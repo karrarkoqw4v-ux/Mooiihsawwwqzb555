@@ -66,7 +66,7 @@ dump; python3 scripts/tap_text.py "الإعدادات" > g.txt && adb shell inpu
 sleep 2; dump
 python3 scripts/tap_text.py "مشاركة الكمبيوتر" > r.txt && adb shell input tap $(cat r.txt) || { echo "FAIL: pc-share row not found in settings"; FAIL=1; }
 sleep 3; dump
-python3 scripts/tap_text.py "Allow" > al.txt && adb shell input tap $(cat al.txt) && sleep 2 && dump   # نافذة صلاحية البلوتوث إن ظهرت
+python3 scripts/tap_text.py "ALLOW" > al.txt && adb shell input tap $(cat al.txt) && sleep 2 && dump   # نافذة صلاحية البلوتوث إن ظهرت
 echo "--- pc-share screen ---"; texts
 snap 5_pc_share
 if ! texts | grep -qE "اختر الكمبيوتر|البلوتوث|أندرويد|اقتران"; then echo "FAIL: pc-share screen content missing"; FAIL=1; fi
