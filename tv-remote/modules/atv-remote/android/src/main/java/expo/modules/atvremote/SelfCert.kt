@@ -28,7 +28,7 @@ object SelfCert {
     private val sigAlg = tlv(0x30, cat(tlv(0x06, byteArrayOf(0x2A, 0x86.toByte(), 0x48, 0x86.toByte(), 0xF7.toByte(), 0x0D, 0x01, 0x01, 0x0B)), byteArrayOf(0x05, 0x00)))
     private fun name(cn: String) = tlv(0x30, tlv(0x31, tlv(0x30, cat(tlv(0x06, byteArrayOf(0x55, 0x04, 0x03)), tlv(0x0C, cn.toByteArray(Charsets.UTF_8))))))
     private fun utc(d: Date): ByteArray {
-        val f = SimpleDateFormat("yyMMddHHmmss'Z'"); f.timeZone = TimeZone.getTimeZone("UTC")
+        val f = SimpleDateFormat("yyMMddHHmmss'Z'", java.util.Locale.US); f.timeZone = TimeZone.getTimeZone("UTC")
         return tlv(0x17, f.format(d).toByteArray(Charsets.US_ASCII))
     }
 
