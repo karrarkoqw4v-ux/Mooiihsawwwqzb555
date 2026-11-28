@@ -8,7 +8,7 @@ import { Screen, SectionTitle } from './ui';
 import { tv } from '../tv/manager';
 import {
   AD_DNS, Pkg, adbAvailable, adbConnect, adbEnsure, adbHost, disablePkg, dnsOff, dnsOn, dnsStatus, enablePkg,
-  Night, getDesign, installSystem, setSystemHome, listLaunchers, resetDesign, scanPackages, setAnim, setDensity, setFont, setLauncher, setNight, useAdb,
+  Night, getDesign, installSystemFlow, initialSteps, Step, setSystemHome, listLaunchers, resetDesign, scanPackages, setAnim, setDensity, setFont, setLauncher, setNight, useAdb,
 } from '../tv/adb';
 
 // ===== إدارة التلفزيون: منع الإعلانات / تغيير الواجهة / الاتصال المباشر =====
@@ -148,6 +148,7 @@ export function TvLauncherScreen() {
   const [cur, setCur] = useState('');
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
+  const [steps, setSteps] = useState<Step[]>([]);
   const load = async () => {
     setBusy('load'); setMsg('');
     try {
@@ -181,11 +182,9 @@ export function TvLauncherScreen() {
       <Note>ينزّل الواجهة على الجوال ثم يثبتها على التلفزيون عبر ADB ويمنحها صلاحيات الإعدادات.</Note>
       <View style={{ marginHorizontal: 18, marginTop: 10, flexDirection: 'row-reverse', gap: 10, alignItems: 'center' }}>
         <Btn label="تثبيت على التلفزيون" color="#2fbf71" disabled={!!busy} onPress={async () => {
-          setBusy('inst'); setMsg('');
-          try {
-            if (!(await adbEnsure())) { setMsg('ما اتصل بالتلفزيون. افتح «ربط التلفزيون» أولاً.'); return; }
-            await installSystem(); setMsg('تم التثبيت. اضغط «جعلها الواجهة» لتعيينها.');
-          } catch (e: any) { setMsg('صار خطأ: ' + String(e?.message ?? e)); } finally { setBusy(''); }
+          setBusy('inst'); setMsg(''); setSteps(initialSteps());
+          try { await installSystemFlow(setSteps); setMsg('تم التثبيت بنجاح. اضغط «جعلها الواجهة» ثم Home في التلفزيون.'); }
+          catch (e: any) { setMsg('توقف التثبيت: ' + String(e?.message ?? e)); } finally { setBusy(''); }
         }} />
         <Btn label="جعلها الواجهة" disabled={!!busy} onPress={async () => {
           setBusy('home'); setMsg('');
@@ -194,6 +193,25 @@ export function TvLauncherScreen() {
         }} />
         {(busy === 'inst' || busy === 'home') && <ActivityIndicator color="#fff" />}
       </View>
+      {steps.length > 0 && (
+        <View style={{ marginHorizontal: 18, marginTop: 12, padding: 14, borderRadius: 16, backgroundColor: colors.surface, gap: 10 }}>
+          {steps.map((st) => (
+            <View key={st.id}>
+              <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10 }}>
+                {st.state === 'run' ? <ActivityIndicator color="#8f84ff" size="small" />
+                  : <Ionicons name={st.state === 'ok' ? 'checkmark-circle' : st.state === 'err' ? 'close-circle' : 'ellipse-outline'} size={22} color={st.state === 'ok' ? colors.green : st.state === 'err' ? '#ff5a4f' : '#666'} />}
+                <Text style={{ flex: 1, textAlign: 'right', color: st.state === 'wait' ? '#777' : '#fff', fontSize: 15, fontWeight: '700' }}>{st.label}{st.pct != null && st.state === 'run' ? `  ${st.pct}%` : ''}</Text>
+              </View>
+              {st.pct != null && st.state === 'run' && (
+                <View style={{ height: 6, borderRadius: 3, backgroundColor: '#2a2a30', marginTop: 6, overflow: 'hidden' }}>
+                  <View style={{ height: 6, width: `${st.pct}%`, backgroundColor: '#8f84ff' }} />
+                </View>
+              )}
+              {st.note ? <Text style={{ color: st.state === 'err' ? '#ff8a80' : '#f5a623', fontSize: 13, textAlign: 'right', marginTop: 4, lineHeight: 20 }}>{st.note}</Text> : null}
+            </View>
+          ))}
+        </View>
+      )}
       <SectionTitle>واجهات مقترحة (تثبيتها من متجر التلفزيون)</SectionTitle>
       {SUGGEST.map((s) => (
         <View key={s.pkg} style={{ marginHorizontal: 18, marginTop: 8, padding: 12, borderRadius: 14, backgroundColor: colors.surface, flexDirection: 'row-reverse', alignItems: 'center', gap: 10 }}>

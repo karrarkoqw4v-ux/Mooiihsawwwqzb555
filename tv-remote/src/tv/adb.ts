@@ -103,13 +103,59 @@ export async function resetDesign() {
 // ===== تثبيت واجهة TV Raymond System على التلفزيون =====
 export const SYS_PKG = 'com.raymond.tvsystem';
 export const SYS_URL = 'https://github.com/karrarkoqw4v-ux/Mooiihsawwwqzb555/releases/download/tv-system-latest/TV-Raymond-System.apk';
-/** ينزّل الـAPK على الجوال ثم يبثه للتلفزيون ويثبته ويمنحه صلاحيات تعديل الإعدادات (لا يغيّر الواجهة الافتراضية) */
-export async function installSystem(): Promise<string> {
-  if (!Adb) throw new Error('ADB غير متاح');
-  const r = (await Adb.installFromUrl(SYS_URL)).trim();
-  if (!/Success/i.test(r)) throw new Error(r || 'فشل التثبيت');
-  await Adb.shell(`pm grant ${SYS_PKG} android.permission.WRITE_SECURE_SETTINGS`);
-  await Adb.shell(`appops set ${SYS_PKG} WRITE_SETTINGS allow`);
-  return r;
+export type Step = { id: string; label: string; state: 'wait' | 'run' | 'ok' | 'err'; note?: string; pct?: number };
+const LABELS: [string, string][] = [
+  ['probe', 'فحص أن التلفزيون يستقبل الاتصال (وضع المطور)'],
+  ['connect', 'الاتصال والموافقة على التلفزيون'],
+  ['download', 'تنزيل الواجهة على الجوال'],
+  ['install', 'تثبيت الواجهة على التلفزيون'],
+  ['grant', 'منح الصلاحيات (تعديل الإعدادات)'],
+];
+export const initialSteps = (): Step[] => LABELS.map(([id, label]) => ({ id, label, state: 'wait' }));
+
+/** تثبيت كامل بخطوات ظاهرة: فحص ← اتصال ← تنزيل ← تثبيت ← صلاحيات. onStep يُستدعى عند كل تغيير. */
+export async function installSystemFlow(onStep: (s: Step[]) => void): Promise<void> {
+  if (!Adb) throw new Error('هذه الميزة تعمل على أندرويد فقط');
+  const steps = initialSteps();
+  const upd = (id: string, p: Partial<Step>) => { const s = steps.find((x) => x.id === id)!; Object.assign(s, p); onStep(steps.map((x) => ({ ...x }))); };
+  const fail = (id: string, note: string): never => { upd(id, { state: 'err', note }); throw new Error(note); };
+  const host = adbHost();
+  if (!host) fail('probe', 'اختر تلفزيوناً أولاً من الشاشة الرئيسية.');
+
+  upd('probe', { state: 'run' });
+  if (!(await Adb.probe(host, 5555))) {
+    fail('probe', 'التلفزيون لا يستقبل الاتصال على المنفذ 5555. فعّل «تصحيح USB» (وإن وُجد «ADB عبر الشبكة») من خيارات المطوّر، وتأكد أن الجوال على نفس الشبكة.');
+  }
+  upd('probe', { state: 'ok' });
+
+  upd('connect', { state: 'run', note: 'انظر لشاشة التلفزيون: اختر «السماح دائماً» ثم موافق' });
+  if (!(Adb.isConnected() && useAdb.getState().status === 'ready')) {
+    if (!(await adbConnect())) fail('connect', useAdb.getState().error || 'تعذر الاتصال');
+  }
+  upd('connect', { state: 'ok', note: undefined });
+
+  const sub = Adb.addListener('onInstall', (e) => {
+    const pct = e.total > 0 ? Math.min(100, Math.round((e.done / e.total) * 100)) : undefined;
+    if (e.stage === 'download') upd('download', { state: 'run', pct });
+    else { if (steps.find((x) => x.id === 'download')!.state !== 'ok') upd('download', { state: 'ok', pct: 100 }); upd('install', { state: 'run', pct }); }
+  });
+  try {
+    upd('download', { state: 'run', pct: 0 });
+    const r = (await Adb.installFromUrl(SYS_URL)).trim();
+    upd('download', { state: 'ok', pct: 100 });
+    if (!/Success/i.test(r)) fail('install', r || 'فشل التثبيت');
+    upd('install', { state: 'ok', pct: 100 });
+  } catch (e: any) {
+    const cur = steps.find((x) => x.state === 'run')?.id ?? 'install';
+    if (steps.find((x) => x.id === cur)!.state !== 'err') upd(cur, { state: 'err', note: String(e?.message ?? e) });
+    throw e;
+  } finally { sub.remove(); }
+
+  upd('grant', { state: 'run' });
+  try {
+    await Adb.shell(`pm grant ${SYS_PKG} android.permission.WRITE_SECURE_SETTINGS`);
+    await Adb.shell(`appops set ${SYS_PKG} WRITE_SETTINGS allow`);
+  } catch (e: any) { fail('grant', String(e?.message ?? e)); }
+  upd('grant', { state: 'ok' });
 }
 export const setSystemHome = () => sh(`cmd package set-home-activity ${SYS_PKG}/.MainActivity`);

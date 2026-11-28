@@ -31,6 +31,7 @@ class AdbTvModule : Module() {
 
     override fun definition() = ModuleDefinition {
         Name("AdbTv")
+        Events("onInstall")
 
         AsyncFunction("connect") { host: String, port: Int, promise: Promise ->
             thread(name = "adb-connect") {
@@ -79,15 +80,40 @@ class AdbTvModule : Module() {
                         conn.connectTimeout = 15000; conn.readTimeout = 30000
                     }
                     if (conn.responseCode != 200) throw java.io.IOException("download " + conn.responseCode)
-                    conn.inputStream.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+                    val total = conn.contentLengthLong
+                    sendEvent("onInstall", mapOf("stage" to "download", "done" to 0L, "total" to total))
+                    var lastEv = 0L
+                    conn.inputStream.use { i -> f.outputStream().use { o ->
+                        val b = ByteArray(32768); var d = 0L
+                        while (true) {
+                            val n = i.read(b); if (n <= 0) break
+                            o.write(b, 0, n); d += n
+                            if (d - lastEv > 262144) { lastEv = d; sendEvent("onInstall", mapOf("stage" to "download", "done" to d, "total" to total)) }
+                        }
+                    } }
                     val size = f.length()
-                    val res = f.inputStream().use { c.execStream("cmd package install -S $size -r", it, 180_000) }
+                    sendEvent("onInstall", mapOf("stage" to "install", "done" to 0L, "total" to size))
+                    var lastI = 0L
+                    val res = f.inputStream().use { c.execStream("cmd package install -S $size -r", it, 180_000) { d ->
+                        if (d - lastI > 262144 || d == size) { lastI = d; sendEvent("onInstall", mapOf("stage" to "install", "done" to d, "total" to size)) }
+                    } }
                     f.delete()
                     promise.resolve(res.trim())
                 } catch (e: Exception) {
                     if (e is java.io.IOException) { try { client?.close() } catch (_: Exception) {}; client = null }
                     promise.reject("ADB", e.message ?: "error", e)
                 }
+            }
+        }
+
+
+        // فحص سريع: هل المنفذ مفتوح على التلفزيون؟ (يميّز «ADB مغلق» عن «ننتظر الموافقة»)
+        AsyncFunction("probe") { host: String, port: Int, promise: Promise ->
+            thread(name = "adb-probe") {
+                try {
+                    java.net.Socket().use { it.connect(java.net.InetSocketAddress(host, port), 2500) }
+                    promise.resolve(true)
+                } catch (e: Exception) { promise.resolve(false) }
             }
         }
 
