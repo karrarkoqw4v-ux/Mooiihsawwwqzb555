@@ -8,7 +8,7 @@ import { Screen, SectionTitle } from './ui';
 import { tv } from '../tv/manager';
 import {
   AD_DNS, Pkg, adbAvailable, adbConnect, adbEnsure, adbHost, disablePkg, dnsOff, dnsOn, dnsStatus, enablePkg,
-  Night, getDesign, listLaunchers, resetDesign, scanPackages, setAnim, setDensity, setFont, setLauncher, setNight, useAdb,
+  Night, getDesign, installSystem, setSystemHome, listLaunchers, resetDesign, scanPackages, setAnim, setDensity, setFont, setLauncher, setNight, useAdb,
 } from '../tv/adb';
 
 // ===== إدارة التلفزيون: منع الإعلانات / تغيير الواجهة / الاتصال المباشر =====
@@ -177,6 +177,23 @@ export function TvLauncherScreen() {
           {busy === c ? <ActivityIndicator color="#fff" /> : c !== cur && <Btn label="تعيين" onPress={() => apply(c)} />}
         </View>
       ))}
+      <SectionTitle>TV Raymond System</SectionTitle>
+      <Note>ينزّل الواجهة على الجوال ثم يثبتها على التلفزيون عبر ADB ويمنحها صلاحيات الإعدادات.</Note>
+      <View style={{ marginHorizontal: 18, marginTop: 10, flexDirection: 'row-reverse', gap: 10, alignItems: 'center' }}>
+        <Btn label="تثبيت على التلفزيون" color="#2fbf71" disabled={!!busy} onPress={async () => {
+          setBusy('inst'); setMsg('');
+          try {
+            if (!(await adbEnsure())) { setMsg('ما اتصل بالتلفزيون. افتح «ربط التلفزيون» أولاً.'); return; }
+            await installSystem(); setMsg('تم التثبيت. اضغط «جعلها الواجهة» لتعيينها.');
+          } catch (e: any) { setMsg('صار خطأ: ' + String(e?.message ?? e)); } finally { setBusy(''); }
+        }} />
+        <Btn label="جعلها الواجهة" disabled={!!busy} onPress={async () => {
+          setBusy('home'); setMsg('');
+          try { const o = await setSystemHome(); setMsg(o.trim() || 'تم. اضغط Home في التلفزيون.'); }
+          catch (e: any) { setMsg('صار خطأ: ' + String(e?.message ?? e)); } finally { setBusy(''); }
+        }} />
+        {(busy === 'inst' || busy === 'home') && <ActivityIndicator color="#fff" />}
+      </View>
       <SectionTitle>واجهات مقترحة (تثبيتها من متجر التلفزيون)</SectionTitle>
       {SUGGEST.map((s) => (
         <View key={s.pkg} style={{ marginHorizontal: 18, marginTop: 8, padding: 12, borderRadius: 14, backgroundColor: colors.surface, flexDirection: 'row-reverse', alignItems: 'center', gap: 10 }}>

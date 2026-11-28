@@ -99,3 +99,17 @@ export async function resetDesign() {
   await sh('cmd uimode night auto; settings put system font_scale 1.0; wm density reset');
   await setAnim(1);
 }
+
+// ===== تثبيت واجهة TV Raymond System على التلفزيون =====
+export const SYS_PKG = 'com.raymond.tvsystem';
+export const SYS_URL = 'https://github.com/karrarkoqw4v-ux/Mooiihsawwwqzb555/releases/download/tv-system-latest/TV-Raymond-System.apk';
+/** ينزّل الـAPK على الجوال ثم يبثه للتلفزيون ويثبته ويمنحه صلاحيات تعديل الإعدادات (لا يغيّر الواجهة الافتراضية) */
+export async function installSystem(): Promise<string> {
+  if (!Adb) throw new Error('ADB غير متاح');
+  const r = (await Adb.installFromUrl(SYS_URL)).trim();
+  if (!/Success/i.test(r)) throw new Error(r || 'فشل التثبيت');
+  await Adb.shell(`pm grant ${SYS_PKG} android.permission.WRITE_SECURE_SETTINGS`);
+  await Adb.shell(`appops set ${SYS_PKG} WRITE_SETTINGS allow`);
+  return r;
+}
+export const setSystemHome = () => sh(`cmd package set-home-activity ${SYS_PKG}/.MainActivity`);
