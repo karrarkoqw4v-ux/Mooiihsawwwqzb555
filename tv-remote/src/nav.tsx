@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState } from 'react';
 
 export type Route =
   | 'remote' | 'settings' | 'remoteStyle' | 'behavior' | 'manageApps' | 'devices'
-  | 'tvPicker' | 'keyboard' | 'addApp' | 'pcShare' | 'pair' | 'gamepad' | 'mouse' | 'tvTools' | 'tvAds' | 'tvLauncher' | 'tvLink';
+  | 'tvPicker' | 'keyboard' | 'addApp' | 'pcShare' | 'pair' | 'gamepad' | 'mouse' | 'tvTools' | 'tvAds' | 'tvLauncher' | 'tvLink' | 'tvDesign';
 
 interface Nav { route: Route; stack: Route[]; push: (r: Route) => void; pop: () => void; replace: (r: Route) => void; }
 const Ctx = createContext<Nav>(null as any);

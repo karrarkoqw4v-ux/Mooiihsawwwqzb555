@@ -71,10 +71,13 @@ export default function DPad({ size = 250 }: { size?: number }) {
           fill={down === 'ok' ? '#2a2a33' : '#1b1b1e'} stroke={colors.ringA} strokeWidth={1.5}
         />
       </Svg>
-      {arrow('chevron-up', { top: size * 0.09, left: c - 11 })}
-      {arrow('chevron-down', { bottom: size * 0.09, left: c - 11 })}
-      {arrow('chevron-back', { left: size * 0.09, top: c - 11 })}
-      {arrow('chevron-forward', { right: size * 0.09, top: c - 11 })}
+      {/* الأيقونات لا تستقبل اللمس: وإلا يُحسب الاتجاه من مكان اللمسة داخل الأيقونة (فيطلع اتجاه غلط) */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: size, height: size }}>
+        {arrow('chevron-up', { top: size * 0.09, left: c - 11 })}
+        {arrow('chevron-down', { bottom: size * 0.09, left: c - 11 })}
+        {arrow('chevron-back', { left: size * 0.09, top: c - 11 })}
+        {arrow('chevron-forward', { right: size * 0.09, top: c - 11 })}
+      </View>
     </View>
   );
 }

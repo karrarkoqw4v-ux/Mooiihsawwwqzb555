@@ -95,23 +95,58 @@ export default function MouseScreen() {
     },
   })).current;
 
-  // ---- إعداد الماوس الحقيقي ----
-  const enable = async () => {
+  // ---- إعداد الماوس الحقيقي (بلوتوث) ----
+  const [found, setFound] = useState<Bonded[]>([]);
+  const [scanning, setScanning] = useState(false);
+  const tvName = useStore((st) => st.devices.find((d) => d.id === st.activeId)?.name ?? '');
+  const perms = async () => {
+    if (Platform.OS !== 'android') return false;
+    const need = Number(Platform.Version) >= 31
+      ? ['android.permission.BLUETOOTH_CONNECT', 'android.permission.BLUETOOTH_SCAN', 'android.permission.BLUETOOTH_ADVERTISE']
+      : ['android.permission.ACCESS_FINE_LOCATION'];
+    const r = await PermissionsAndroid.requestMultiple(need as any);
+    return Object.values(r).every((v) => v === 'granted');
+  };
+  const prepare = async (): Promise<boolean> => {
     setMsg('');
-    if (!Mouse || !Mouse.isSupported()) { setMsg('الماوس الحقيقي يحتاج أندرويد 9 أو أحدث وبلوتوث.'); return; }
-    try {
-      if (Platform.OS === 'android' && Number(Platform.Version) >= 31) {
-        const r = await PermissionsAndroid.requestMultiple(['android.permission.BLUETOOTH_CONNECT', 'android.permission.BLUETOOTH_ADVERTISE'] as any);
-        if (Object.values(r).some((v) => v !== 'granted')) { setMsg('اسمح للتطبيق بصلاحيات البلوتوث ثم جرّب مرة ثانية.'); return; }
-      }
-      await Mouse.start();
-      setBonded(Mouse.bonded());
-      setMsg('تم التفعيل. الآن اقرن الجوال مع التلفزيون (الخطوات بالأسفل)، ثم اختر التلفزيون من القائمة.');
-      try { await Linking.sendIntent('android.bluetooth.adapter.action.REQUEST_DISCOVERABLE', [{ key: 'android.bluetooth.adapter.extra.DISCOVERABLE_DURATION', value: 300 }]); } catch {}
-    } catch (e: any) {
+    if (!Mouse || !Mouse.isSupported()) { setMsg('الماوس الحقيقي يحتاج أندرويد 9 أو أحدث وبلوتوث.'); return false; }
+    if (!(await perms())) { setMsg('اسمح للتطبيق بصلاحيات البلوتوث ثم جرّب مرة ثانية.'); return false; }
+    try { await Mouse.start(); return true; }
+    catch (e: any) {
       const m = String(e?.message ?? e);
       setMsg(m.includes('bt_off') ? 'البلوتوث مطفي. شغّله ثم جرّب.' : m.includes('register_failed') ? 'ما قدر يسجل الجهاز كماوس. جرّب إيقاف وتشغيل البلوتوث.' : 'تعذر تفعيل الماوس: ' + m);
+      return false;
     }
+  };
+  // الاتصال بجهاز مقترن: يطلب الاقتران إذا ما كان مقترناً (يظهر طلب موافقة على التلفزيون) ثم يوصل
+  const pairAndConnect = async (b: Bonded) => {
+    Mouse?.stopScan(); setScanning(false);
+    setMsg(`جاري الاقتران مع ${b.name || b.address}… وافق على طلب الاقتران في التلفزيون.`);
+    if (!Mouse?.bond(b.address)) { setMsg('تعذر طلب الاقتران.'); return; }
+    for (let i = 0; i < 50; i++) {
+      const st = Mouse.bondState(b.address);
+      if (st === 12) { Mouse.connect(b.address); setMsg(`تم الاقتران. جاري توصيل الماوس بـ ${b.name || b.address}…`); setBonded(Mouse.bonded()); return; }
+      if (st === 10 && i > 6) { setMsg('ما تم الاقتران (رُفض أو انتهت المهلة).'); return; }
+      await new Promise((r) => setTimeout(r, 800));
+    }
+    setMsg('انتهت مهلة الاقتران.');
+  };
+  // «تفعيل»: يسجل الماوس، يظهر الجوال للبلوتوث، ويتصل تلقائياً بالتلفزيون المقترن (نفس اسم التلفزيون المختار)
+  const enable = async () => {
+    if (!(await prepare())) return;
+    const list = Mouse!.bonded(); setBonded(list);
+    const key = tvName.toLowerCase();
+    const match = key ? list.find((x) => x.name.toLowerCase().includes(key) || key.includes(x.name.toLowerCase())) : undefined;
+    if (match) { Mouse!.connect(match.address); setMsg(`جاري الاتصال بالتلفزيون المقترن (${match.name})…`); return; }
+    setMsg('التلفزيون غير مقترن. اضغط «بحث عن التلفزيون» أو اقرن الجوال من إعدادات بلوتوث التلفزيون.');
+    try { await Linking.sendIntent('android.bluetooth.adapter.action.REQUEST_DISCOVERABLE', [{ key: 'android.bluetooth.adapter.extra.DISCOVERABLE_DURATION', value: 300 }]); } catch {}
+  };
+  const scan = async () => {
+    if (!(await prepare())) return;
+    setFound([]); setScanning(true); setMsg('جاري البحث عن أجهزة بلوتوث قريبة… شغّل بلوتوث التلفزيون.');
+    const sub = Mouse!.addListener('found', (e) => setFound((cur) => (cur.some((x) => x.address === e.address) ? cur : [...cur, e])));
+    Mouse!.startScan();
+    setTimeout(() => { sub.remove(); Mouse?.stopScan(); setScanning(false); }, 14000);
   };
   const connect = (b: Bonded) => {
     const ok = Mouse?.connect(b.address);
@@ -162,20 +197,28 @@ export default function MouseScreen() {
         {setup && (
           <View style={{ width: pad + 20, marginTop: 12, padding: 14, borderRadius: 18, backgroundColor: '#1b1b1f', gap: 8 }}>
             <Text style={{ color: '#d0d0d6', fontSize: 14, lineHeight: 24, textAlign: 'right' }}>
-              1) اضغط «تفعيل» (يخلي الجوال يظهر كماوس ويظهر للبلوتوث لمدة 5 دقائق).{'\n'}
-              2) على التلفزيون: الإعدادات ← الريموتات والملحقات ← إضافة ملحق، ثم اختر اسم جوالك.{'\n'}
-              3) إذا ما اتصل لحاله، اختر التلفزيون من القائمة هنا واضغط «اتصال».
+              1) اضغط «تفعيل»: يسجل الجوال كماوس ويتصل تلقائياً بالتلفزيون إذا كان مقترناً.{'\n'}
+              2) إذا ما كان مقترناً: اضغط «بحث عن التلفزيون» واختره من القائمة ووافق على الطلب في التلفزيون.
             </Text>
             <Pressable onPress={enable} style={{ height: 46, borderRadius: 14, backgroundColor: '#2fbf71', alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>تفعيل</Text>
             </Pressable>
+            <Pressable onPress={scan} disabled={scanning} style={{ height: 46, borderRadius: 14, backgroundColor: scanning ? '#333' : '#2f6bff', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>{scanning ? 'جاري البحث…' : 'بحث عن التلفزيون'}</Text>
+            </Pressable>
+            {found.map((b) => (
+              <Pressable key={'f' + b.address} onPress={() => pairAndConnect(b)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, height: 44, borderRadius: 12, backgroundColor: '#26262c' }}>
+                <Text style={{ color: '#7fb0ff', fontSize: 14, fontWeight: '700' }}>اقتران واتصال</Text>
+                <Text numberOfLines={1} style={{ color: '#fff', fontSize: 14, flexShrink: 1 }}>{b.name || b.address}</Text>
+              </Pressable>
+            ))}
+            {bonded.length > 0 && <Text style={{ color: '#9a9aa2', fontSize: 13, textAlign: 'right', marginTop: 4 }}>الأجهزة المقترنة:</Text>}
             {bonded.map((b) => (
               <Pressable key={b.address} onPress={() => connect(b)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, height: 44, borderRadius: 12, backgroundColor: '#26262c' }}>
                 <Text style={{ color: '#7fb0ff', fontSize: 14, fontWeight: '700' }}>اتصال</Text>
                 <Text numberOfLines={1} style={{ color: '#fff', fontSize: 14, flexShrink: 1 }}>{b.name}</Text>
               </Pressable>
             ))}
-            {bonded.length > 0 && <Pressable onPress={() => setBonded(Mouse?.bonded() ?? [])}><Text style={{ color: '#9a9aa2', fontSize: 13, textAlign: 'center' }}>تحديث القائمة</Text></Pressable>}
           </View>
         )}
         {msg ? <Text style={{ color: '#f5a623', fontSize: 14, fontWeight: '700', textAlign: 'center', paddingHorizontal: 24, marginTop: 12 }}>{msg}</Text> : null}

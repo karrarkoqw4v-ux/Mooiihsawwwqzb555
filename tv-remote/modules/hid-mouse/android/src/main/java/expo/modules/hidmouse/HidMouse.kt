@@ -6,7 +6,10 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHidDevice
 import android.bluetooth.BluetoothHidDeviceAppSdpSettings
 import android.bluetooth.BluetoothProfile
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import java.util.concurrent.Executors
 
@@ -82,6 +85,46 @@ class HidMouse(private val ctx: Context, private val onState: (String) -> Unit) 
         return try { adapter.bondedDevices.map { (it.name ?: it.address) to it.address } } catch (_: Exception) { emptyList() }
     }
 
+    // ---- بحث بلوتوث عن الأجهزة القريبة (التلفزيون) وإقرانها من التطبيق ----
+    private var scanReceiver: BroadcastReceiver? = null
+
+    fun startScan(onFound: (String, String) -> Unit): Boolean {
+        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return false
+        stopScan()
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                if (i.action != BluetoothDevice.ACTION_FOUND) return
+                val d: BluetoothDevice? = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                else @Suppress("DEPRECATION") i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+                if (d != null) onFound(d.name ?: "", d.address)
+            }
+        }
+        ctx.registerReceiver(r, IntentFilter(BluetoothDevice.ACTION_FOUND))
+        scanReceiver = r
+        return try { adapter.startDiscovery() } catch (_: Exception) { false }
+    }
+
+    fun stopScan() {
+        try { BluetoothAdapter.getDefaultAdapter()?.cancelDiscovery() } catch (_: Exception) {}
+        scanReceiver?.let { try { ctx.unregisterReceiver(it) } catch (_: Exception) {} }
+        scanReceiver = null
+    }
+
+    /** يطلب اقتران مع الجهاز (يظهر على التلفزيون طلب موافقة) */
+    fun bond(address: String): Boolean {
+        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return false
+        return try {
+            val d = adapter.getRemoteDevice(address)
+            if (d.bondState == BluetoothDevice.BOND_BONDED) true else d.createBond()
+        } catch (_: Exception) { false }
+    }
+
+    /** 12 = مقترن، 11 = جاري الاقتران، 10 = غير مقترن */
+    fun bondState(address: String): Int {
+        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return 10
+        return try { adapter.getRemoteDevice(address).bondState } catch (_: Exception) { 10 }
+    }
+
     fun connect(address: String): Boolean {
         val h = hid ?: return false
         val adapter = BluetoothAdapter.getDefaultAdapter() ?: return false
@@ -111,6 +154,7 @@ class HidMouse(private val ctx: Context, private val onState: (String) -> Unit) 
     fun scroll(amount: Int) { send(0, 0, 0, amount) }
 
     fun stop() {
+        stopScan()
         try { hid?.unregisterApp() } catch (_: Exception) {}
         try { if (hid != null) BluetoothAdapter.getDefaultAdapter()?.closeProfileProxy(BluetoothProfile.HID_DEVICE, hid) } catch (_: Exception) {}
         hid = null; host = null; registered = false

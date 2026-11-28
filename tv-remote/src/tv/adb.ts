@@ -78,3 +78,24 @@ export async function listLaunchers(): Promise<{ list: string[]; current: string
   return { list, current: r[r.length - 1] ?? '' };
 }
 export const setLauncher = (comp: string) => sh(`cmd package set-home-activity ${comp}`);
+
+// ===== تصميم النظام (كل التطبيقات تتبعه) =====
+export type Night = 'yes' | 'no' | 'auto';
+export async function getDesign() {
+  const night = (await sh('cmd uimode night')).trim();
+  const font = (await sh('settings get system font_scale')).trim();
+  const den = await sh('wm density');
+  const phys = Number(/Physical density:\s*(\d+)/.exec(den)?.[1] ?? 0);
+  const over = Number(/Override density:\s*(\d+)/.exec(den)?.[1] ?? 0);
+  const anim = (await sh('settings get global window_animation_scale')).trim();
+  return { night, font: font === 'null' ? '1.0' : font, phys, density: over || phys, anim: anim === 'null' ? '1.0' : anim };
+}
+export const setNight = (m: Night) => sh(`cmd uimode night ${m}`);
+export const setFont = (f: number) => sh(`settings put system font_scale ${f}`);
+export const setDensity = (d: number | null) => sh(d ? `wm density ${d}` : 'wm density reset');
+export const setAnim = (x: number) =>
+  sh(`settings put global window_animation_scale ${x} && settings put global transition_animation_scale ${x} && settings put global animator_duration_scale ${x}`);
+export async function resetDesign() {
+  await sh('cmd uimode night auto; settings put system font_scale 1.0; wm density reset');
+  await setAnim(1);
+}

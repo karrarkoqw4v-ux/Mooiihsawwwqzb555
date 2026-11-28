@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, PanResponder, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, StatusBar, TextInput, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
@@ -55,9 +55,13 @@ function Btn({
     if (repeat) t1.current = setTimeout(() => { t2.current = setInterval(() => tv.sendKey(k), REPEAT_EVERY); }, REPEAT_DELAY);
   };
   const W = w ?? size ?? 60, H = h ?? size ?? 60;
+  const isDown = useRef(false);
+  const begin = () => { if (isDown.current) return; isDown.current = true; press(); };
+  const end = () => { if (!isDown.current) return; isDown.current = false; stop(); };
+  // لمس خام (onTouchStart/End) بدل Pressable: يستجيب فوراً ويسمح بعدة أصابع بنفس الوقت (دراع + زر)
   return (
-    <Pressable
-      onPressIn={press} onPressOut={stop}
+    <View
+      onTouchStart={begin} onTouchEnd={end} onTouchCancel={end}
       style={{
         width: W, height: H, borderRadius: radius ?? Math.min(W, H) / 2, alignItems: 'center', justifyContent: 'center',
         backgroundColor: down ? '#55555e' : bg, borderWidth: down ? 2.5 : 1.5, borderColor: down ? '#ffffff' : border,
@@ -66,8 +70,8 @@ function Btn({
         ...(extra ?? {}),
       }}
     >
-      {children}
-    </Pressable>
+      <View pointerEvents="none" style={{ alignItems: 'center', justifyContent: 'center' }}>{children}</View>
+    </View>
   );
 }
 
@@ -127,31 +131,45 @@ function Stick({ u }: { u: number }) {
     }
     if (!keys.length) stopTick();
   };
-  const pan = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onStartShouldSetPanResponderCapture: () => true,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: () => { Animated.timing(glow, { toValue: 1, duration: 120, useNativeDriver: false }).start(); },
-    onPanResponderMove: (_, g) => {
-      const d = Math.hypot(g.dx, g.dy), f = d > maxR ? maxR / d : 1;
-      pos.setValue({ x: g.dx * f, y: g.dy * f });
-      const dead = R * 0.2;
-      if (d < dead) { apply([], 0); return; }
-      const thr = R * 0.26, keys: Key[] = [];
-      if (g.dx > thr) keys.push('right'); else if (g.dx < -thr) keys.push('left');
-      if (g.dy > thr) keys.push('down'); else if (g.dy < -thr) keys.push('up');
-      if (!keys.length) keys.push(Math.abs(g.dx) > Math.abs(g.dy) ? (g.dx > 0 ? 'right' : 'left') : (g.dy > 0 ? 'down' : 'up'));
-      apply(keys, Math.min(1, d / maxR));
+  // لمس خام: الدراع يشتغل مع أزرار اليد بنفس الوقت (إصبع على الدراع وإصبع على زر)
+  const tid = useRef<number | null>(null);
+  const origin = useRef({ x: 0, y: 0 });
+  const move = (dx: number, dy: number) => {
+    const d = Math.hypot(dx, dy), f = d > maxR ? maxR / d : 1;
+    pos.setValue({ x: dx * f, y: dy * f });
+    const dead = R * 0.2;
+    if (d < dead) { apply([], 0); return; }
+    const thr = R * 0.26, keys: Key[] = [];
+    if (dx > thr) keys.push('right'); else if (dx < -thr) keys.push('left');
+    if (dy > thr) keys.push('down'); else if (dy < -thr) keys.push('up');
+    if (!keys.length) keys.push(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    apply(keys, Math.min(1, d / maxR));
+  };
+  const release = () => {
+    tid.current = null; apply([], 0);
+    Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: false, friction: 6, tension: 180 }).start();
+    Animated.timing(glow, { toValue: 0, duration: 200, useNativeDriver: false }).start();
+  };
+  const touch = {
+    onTouchStart: (e: any) => {
+      if (tid.current !== null) return;
+      const t = e.nativeEvent.changedTouches[0];
+      tid.current = t.identifier; origin.current = { x: t.pageX, y: t.pageY };
+      Animated.timing(glow, { toValue: 1, duration: 120, useNativeDriver: false }).start();
     },
-    onPanResponderRelease: () => { apply([], 0); Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: false, friction: 6, tension: 180 }).start(); Animated.timing(glow, { toValue: 0, duration: 200, useNativeDriver: false }).start(); },
-    onPanResponderTerminate: () => { apply([], 0); Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start(); Animated.timing(glow, { toValue: 0, duration: 200, useNativeDriver: false }).start(); },
-  })).current;
+    onTouchMove: (e: any) => {
+      if (tid.current === null) return;
+      const t = (e.nativeEvent.touches as any[]).find((x) => x.identifier === tid.current);
+      if (t) move(t.pageX - origin.current.x, t.pageY - origin.current.y);
+    },
+    onTouchEnd: (e: any) => { if (tid.current !== null && (e.nativeEvent.changedTouches as any[]).some((x) => x.identifier === tid.current)) release(); },
+    onTouchCancel: () => { if (tid.current !== null) release(); },
+  };
   const on = (k: Key) => act.includes(k);
   const ar = (n: any, k: Key, st: object) => <View style={[{ position: 'absolute' }, st]}><Ionicons name={n} size={(on(k) ? 20 : 16) * u} color={on(k) ? accent : '#5b5b64'} /></View>;
   return (
-    <View {...pan.panHandlers} style={{ width: R * 2, height: R * 2, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={{
+    <View {...touch} style={{ width: R * 2, height: R * 2, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View pointerEvents="none" style={{
         position: 'absolute', width: R * 2, height: R * 2, borderRadius: R, borderWidth: 2.5,
         borderColor: glow.interpolate({ inputRange: [0, 1], outputRange: ['#3a3a42', accent] }),
         backgroundColor: '#17171b',
@@ -553,8 +571,22 @@ export default function GamepadScreen() {
     SO?.lockAsync?.(SO.OrientationLock.LANDSCAPE).catch?.(() => {});
     return () => { SO?.lockAsync?.(SO.OrientationLock.PORTRAIT_UP).catch?.(() => {}); };
   }, []);
-  const land = Math.max(width, height), port = Math.min(width, height);
-  const u = Math.max(0.55, Math.min(land / 880, port / 400, 1.25));
+  // وضع ملء الشاشة: نخفي شريط الحالة وشريط التنقل حتى ما يغطون الأزرار
+  useEffect(() => {
+    let NB: any = null;
+    try { NB = require('expo-navigation-bar'); } catch {}
+    try { StatusBar.setHidden(true, 'none'); } catch {}
+    try { NB?.setVisibilityAsync?.('hidden')?.catch?.(() => {}); } catch {}
+    return () => {
+      try { StatusBar.setHidden(false, 'none'); } catch {}
+      try { NB?.setVisibilityAsync?.('visible')?.catch?.(() => {}); } catch {}
+    };
+  }, []);
+  // المقاسات تُحسب من مساحة المحتوى الفعلية (بعد خصم الترويسة) وليس من النافذة، حتى تتوزع الأزرار بنفس المقاسات
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const u = box.w && box.h
+    ? Math.max(0.5, Math.min(box.w / 880, box.h / 330, 1.4))
+    : Math.max(0.55, Math.min(Math.max(width, height) / 880, Math.min(width, height) / 400, 1.25));
   const dot = conn === 'connected' ? colors.green : conn === 'connecting' ? '#f5a623' : colors.red;
   const th = THEMES.find((t) => t.id === theme) ?? THEMES[0];
   const nextTheme = () => set({ gameTheme: THEMES[(THEMES.findIndex((t) => t.id === theme) + 1) % THEMES.length].id });
@@ -564,6 +596,10 @@ export default function GamepadScreen() {
     setGames(false);
     setToast(`تم إرسال «${g.name}» للتلفزيون`);
     setTimeout(() => setToast(''), 2600);
+  };
+  const reconnect = () => {
+    if (device) tv.connect(device);
+    else { nav.pop(); setTimeout(() => nav.push('tvPicker'), 50); }
   };
   const chip = (on: boolean) => ({ paddingHorizontal: 11, paddingVertical: 4, borderRadius: 14, backgroundColor: on ? '#5b4bd6' : '#222227' });
   return (
@@ -595,7 +631,15 @@ export default function GamepadScreen() {
             ))}
           </ScrollView>
         </View>
+        {conn !== 'connected' && (
+          <Pressable onPress={reconnect} style={{ alignSelf: 'center', flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: 'rgba(192,57,43,0.92)', paddingHorizontal: 16, paddingVertical: 5, borderRadius: 16, marginTop: 2 }}>
+            <Ionicons name="warning" size={16} color="#fff" />
+            <Text style={{ color: '#fff', fontSize: 13.5, fontWeight: '800' }}>{device ? (conn === 'connecting' ? 'جاري الاتصال بالتلفزيون…' : 'غير متصل بالتلفزيون — اضغط للاتصال') : 'ما في تلفزيون مختار — اضغط لاختياره'}</Text>
+          </Pressable>
+        )}
+        <View style={{ flex: 1 }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {style === 'ps' ? <PS u={u} /> : style === 'classic' ? <Classic u={u} /> : style === 'xbox' ? <Xbox u={u} /> : style === 'joy' ? <Joy u={u} /> : style === 'pro' ? <Pro u={u} /> : style === 'neon' ? <Neon u={u} /> : <StickPad u={u} />}
+        </View>
       </View>
       {toast ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: 54, alignSelf: 'center', backgroundColor: 'rgba(30,30,36,0.95)', paddingHorizontal: 16, paddingVertical: 7, borderRadius: 16 }}>

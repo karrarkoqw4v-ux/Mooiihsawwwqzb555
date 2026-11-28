@@ -8,7 +8,7 @@ import { Screen, SectionTitle } from './ui';
 import { tv } from '../tv/manager';
 import {
   AD_DNS, Pkg, adbAvailable, adbConnect, adbEnsure, adbHost, disablePkg, dnsOff, dnsOn, dnsStatus, enablePkg,
-  listLaunchers, scanPackages, setLauncher, useAdb,
+  Night, getDesign, listLaunchers, resetDesign, scanPackages, setAnim, setDensity, setFont, setLauncher, setNight, useAdb,
 } from '../tv/adb';
 
 // ===== إدارة التلفزيون: منع الإعلانات / تغيير الواجهة / الاتصال المباشر =====
@@ -41,6 +41,7 @@ export function TvToolsHome() {
     <Screen title="منع الإعلانات وإدارة التلفزيون">
       <Note>هذي الأدوات تتحكم بإعدادات التلفزيون نفسه عبر اتصال مباشر (ADB) بنفس شبكة الواي فاي. تحتاج تفعيل «تصحيح الأخطاء» من خيارات المطور في التلفزيون.</Note>
       <Card icon="shield-checkmark" title="إعلانات التلفزيون" desc="حجب الإعلانات بـDNS، وتعطيل تطبيقات الإعلانات والتوصيات." onPress={() => nav.push('tvAds')} />
+      <Card icon="brush" title="تغيير تصميم النظام والتطبيقات" desc="الوضع الداكن، حجم الخط، حجم الواجهة كلها، وسرعة الحركات." onPress={() => nav.push('tvDesign')} />
       <Card icon="color-palette" title="تغيير تصميم واجهة التلفزيون" desc="اختيار واجهة (Launcher) ثانية للشاشة الرئيسية في التلفزيون." onPress={() => nav.push('tvLauncher')} />
       <Card icon="link" title="ربط التلفزيون (اتصال مباشر)" desc="معلومات الشاشة، وحالة الاتصال، وخطوات التفعيل." onPress={() => nav.push('tvLink')} />
     </Screen>
@@ -184,6 +185,66 @@ export function TvLauncherScreen() {
         </View>
       ))}
       <Note c="#8a8a94">بعد التثبيت اضغط «تحديث القائمة» ثم «تعيين». للرجوع للواجهة الأصلية اختر الواجهة الأولى (غالباً com.google.android.tvlauncher).</Note>
+      {msg ? <Note c="#f5a623">{msg}</Note> : null}
+    </Screen>
+  );
+}
+
+// ---------- تصميم النظام والتطبيقات ----------
+const Chips = ({ items, active, onPick, busy }: { items: { id: string; label: string }[]; active: string; onPick: (id: string) => void; busy?: boolean }) => (
+  <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, paddingHorizontal: 18, marginTop: 8 }}>
+    {items.map((i) => (
+      <Pressable key={i.id} disabled={busy} onPress={() => onPick(i.id)} style={{ paddingHorizontal: 16, height: 40, borderRadius: 20, backgroundColor: active === i.id ? '#5b4bd6' : '#26262c', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}>
+        <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{i.label}</Text>
+      </Pressable>
+    ))}
+  </View>
+);
+
+export function TvDesignScreen() {
+  const { status } = useAdb();
+  const [d, setD] = useState<{ night: string; font: string; phys: number; density: number; anim: string } | null>(null);
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  const load = async () => { try { if (await adbEnsure()) setD(await getDesign()); else setMsg('ما اتصل بالتلفزيون. افتح «ربط التلفزيون» وتأكد من التفعيل.'); } catch (e: any) { setMsg('صار خطأ: ' + String(e?.message ?? e)); } };
+  useEffect(() => { if (status === 'ready') load(); }, [status]);
+  const act = async (label: string, f: () => Promise<any>) => {
+    setBusy(label); setMsg('');
+    try { if (!(await adbEnsure())) { setMsg('ما اتصل بالتلفزيون.'); return; } await f(); setD(await getDesign()); setMsg('تم التطبيق على التلفزيون.'); }
+    catch (e: any) { setMsg('صار خطأ: ' + String(e?.message ?? e)); } finally { setBusy(''); }
+  };
+  const fonts = [0.85, 1.0, 1.15, 1.3, 1.5];
+  const dens = [0.8, 0.9, 1.0, 1.1, 1.25];
+  const anims = [{ id: '0', label: 'بدون' }, { id: '0.5', label: 'سريعة' }, { id: '1', label: 'عادية' }, { id: '1.5', label: 'بطيئة' }];
+  const fontNow = d ? String(Number(d.font)) : '';
+  const denRatio = d && d.phys ? (d.density / d.phys).toFixed(2) : '';
+  return (
+    <Screen title="تصميم النظام والتطبيقات">
+      <Note>هذي الإعدادات تغيّر النظام كله في التلفزيون، وكل التطبيقات تتبعها. ما أقدر أعيد رسم تصميم التطبيقات نفسها أو أغيّر أسماءها، لكن تقدر تغيّر الوضع والحجم والخط والحركات.</Note>
+      <View style={{ marginHorizontal: 18, marginTop: 10, flexDirection: 'row-reverse', gap: 10, alignItems: 'center' }}>
+        <Btn label={d ? 'تحديث القراءة' : 'قراءة إعدادات التلفزيون'} onPress={() => act('load', async () => {})} disabled={!!busy} />
+        {busy && <ActivityIndicator color="#fff" />}
+      </View>
+
+      <SectionTitle>الوضع (فاتح / داكن)</SectionTitle>
+      <Chips busy={!!busy || !d} active={d?.night.includes('yes') ? 'yes' : d?.night.includes('no') ? 'no' : 'auto'} onPick={(id) => act('night', () => setNight(id as Night))}
+        items={[{ id: 'yes', label: 'داكن' }, { id: 'no', label: 'فاتح' }, { id: 'auto', label: 'تلقائي' }]} />
+
+      <SectionTitle>حجم الخط</SectionTitle>
+      <Chips busy={!!busy || !d} active={fontNow} onPick={(id) => act('font', () => setFont(Number(id)))}
+        items={fonts.map((f) => ({ id: String(f), label: f === 1 ? 'عادي' : `${f}×` }))} />
+
+      <SectionTitle>حجم عناصر النظام (كل الواجهة)</SectionTitle>
+      <Chips busy={!!busy || !d || !d.phys} active={denRatio ? (Number(denRatio) === 1 ? '1' : String(Number(denRatio))) : ''} onPick={(id) => act('den', () => setDensity(id === '1' ? null : Math.round((d?.phys ?? 320) * Number(id))))}
+        items={dens.map((x) => ({ id: String(x), label: x === 1 ? 'الأصلي' : `${x}×` }))} />
+      <Note c="#8a8a94">أرقام أقل = عناصر أصغر وتتسع أكثر. أرقام أكثر = أكبر.</Note>
+
+      <SectionTitle>سرعة الحركات والانتقالات</SectionTitle>
+      <Chips busy={!!busy || !d} active={d ? String(Number(d.anim)) : ''} onPick={(id) => act('anim', () => setAnim(Number(id)))} items={anims} />
+
+      <View style={{ marginHorizontal: 18, marginTop: 22 }}>
+        <Btn label="رجوع كل شي للافتراضي" color="#c0392b" onPress={() => act('reset', resetDesign)} disabled={!!busy} />
+      </View>
       {msg ? <Note c="#f5a623">{msg}</Note> : null}
     </Screen>
   );

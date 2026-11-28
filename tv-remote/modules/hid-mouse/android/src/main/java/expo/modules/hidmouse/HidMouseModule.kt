@@ -14,7 +14,7 @@ class HidMouseModule : Module() {
 
     override fun definition() = ModuleDefinition {
         Name("HidMouse")
-        Events("state")
+        Events("state", "found")
 
         Function("isSupported") { try { m().supported() } catch (_: Exception) { false } }
         Function("isConnected") { mouse?.connected ?: false }
@@ -26,6 +26,10 @@ class HidMouseModule : Module() {
             } catch (e: Exception) { promise.reject("HID", e.message ?: "error", e) }
         }
         Function("bonded") { try { m().bonded().map { mapOf("name" to it.first, "address" to it.second) } } catch (_: Exception) { emptyList<Map<String, String>>() } }
+        Function("startScan") { try { m().startScan { n, a -> sendEvent("found", mapOf("name" to n, "address" to a)) } } catch (_: Exception) { false } }
+        Function("stopScan") { mouse?.stopScan() }
+        Function("bond") { address: String -> try { m().bond(address) } catch (_: Exception) { false } }
+        Function("bondState") { address: String -> try { m().bondState(address) } catch (_: Exception) { 10 } }
         Function("connect") { address: String -> try { m().connect(address) } catch (_: Exception) { false } }
         Function("move") { dx: Int, dy: Int -> mouse?.move(dx, dy) }
         Function("click") { button: Int -> mouse?.click(button) }
