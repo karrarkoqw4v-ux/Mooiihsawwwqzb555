@@ -91,6 +91,18 @@ export default function RemoteScreen({ startPage = 1 }: { startPage?: number }) 
         </View>
       </View>
 
+      {/* Play TV: يد ألعاب (تقلب الشاشة أفقياً) */}
+      <Pressable
+        accessibilityLabel="Play TV" onPress={() => nav.push('gamepad')}
+        style={({ pressed }) => ({
+          alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingHorizontal: 26, marginBottom: 12,
+          borderRadius: 22, backgroundColor: pressed ? '#4b3fb8' : '#5b4bd6',
+        })}
+      >
+        <Ionicons name="game-controller" size={24} color="#fff" />
+        <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>Play TV</Text>
+      </Pressable>
+
       <View style={{ paddingBottom: 28 }}><BottomPanel onToggleNumpad={toggle} /></View>
     </View>
   );

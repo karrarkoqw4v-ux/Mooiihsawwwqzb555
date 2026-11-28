@@ -81,6 +81,7 @@ export function BehaviorScreen() {
       <SectionTitle>السلوك عن بعد</SectionTitle>
       <ToggleRow title="ردود الفعل اللمسية" desc="رد فعل اهتزاز خفيف عند الضغط على أزرار التحكم عن بعد." value={s.haptics} onChange={(v) => s.set({ haptics: v })} />
       <ToggleRow title="الضغط السلس" desc="حاول تقليد السلوك الطبيعي عن بعد عندما تضغط مع الاستمرار على مستوى الصوت والقناة ومفاتيح التنقل." value={s.holdRepeat} onChange={(v) => s.set({ holdRepeat: v })} />
+      <ToggleRow title="فتح لوحة المفاتيح تلقائياً" desc="عند الإيقاف (الافتراضي) ما تظهر لوحة المفاتيح لحالها عندما يفتح التلفزيون حقل بحث. تفتحها بنفسك من زر لوحة المفاتيح." value={s.autoKeyboard} onChange={(v) => s.set({ autoKeyboard: v })} />
       <ToggleRow title="إبقاء الشاشة مفتوحة" desc="ستظل شاشتك قيد التشغيل أثناء استخدام جهاز التحكم عن بعد، لذا لن تحتاج إلى الاستمرار في إلغاء قفلها." value={s.keepAwake} onChange={(v) => s.set({ keepAwake: v })} />
       <ToggleRow title="وضع المسرح" desc="يقوم بتعتيم الشاشة عند عدم استخدامها لتوفير الطاقة ومنع الإزعاج أثناء المشاهدة." value={s.theater} onChange={(v) => s.set({ theater: v })} />
     </Screen>

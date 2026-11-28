@@ -26,6 +26,7 @@
     "expo-linear-gradient": "~14.1.5",
     "expo-navigation-bar": "~4.2.8",
     "expo-network": "~7.1.5",
+    "expo-screen-orientation": "~8.1.7",
     "expo-splash-screen": "~0.30.10",
     "expo-status-bar": "~2.2.3",
     "expo-system-ui": "~5.0.11",

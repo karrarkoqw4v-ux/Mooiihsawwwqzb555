@@ -6,7 +6,7 @@ import { Text } from './Text';
 import { useSendKey } from './common';
 import { Key } from '../tv/driver';
 
-const STEP = 42; // كل 42 بكسل سحب = ضغطة اتجاه (مثل ريموت Apple TV)
+const STEP = 22; // كل 22 بكسل سحب = ضغطة اتجاه (حساسية عالية مثل الماوس)
 
 // سطح لمس بنمط ريموت Apple TV: اسحب للتنقل، المس للاختيار
 export default function TouchPad({ size = 270 }: { size?: number }) {
@@ -27,9 +27,14 @@ export default function TouchPad({ size = 270 }: { size?: number }) {
         const s = st.current;
         const dx = g.dx - s.x, dy = g.dy - s.y;
         if (Math.abs(dx) < STEP && Math.abs(dy) < STEP) return;
-        const k: Key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
-        sendRef.current(k); flash(k);
-        s.x = g.dx; s.y = g.dy; s.moved = true;
+        const horiz = Math.abs(dx) > Math.abs(dy);
+        const k: Key = horiz ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+        // سحبة سريعة/طويلة = عدة ضغطات دفعة واحدة (حتى 5) حتى يلحق التلفزيون يدك
+        const n = Math.min(5, Math.floor(Math.abs(horiz ? dx : dy) / STEP));
+        for (let i = 0; i < n; i++) sendRef.current(k);
+        flash(k);
+        if (horiz) { s.x += Math.sign(dx) * n * STEP; s.y = g.dy; } else { s.y += Math.sign(dy) * n * STEP; s.x = g.dx; }
+        s.moved = true;
       },
       onPanResponderRelease: (_, g) => {
         if (!st.current.moved && Math.hypot(g.dx, g.dy) < 12) { sendRef.current('ok'); flash('ok'); }

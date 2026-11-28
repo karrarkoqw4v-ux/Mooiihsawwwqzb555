@@ -14,6 +14,7 @@ import { tv } from './src/tv/manager';
 import { useStore } from './src/store';
 import Intro from './src/screens/Intro';
 import ShareScreen from './src/screens/ShareScreen';
+import GamepadScreen from './src/screens/GamepadScreen';
 import AddAppScreen from './src/screens/AddAppScreen';
 import { useFonts, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold } from '@expo-google-fonts/cairo';
 
@@ -43,7 +44,8 @@ function Router() {
   // التلفزيون فتح حقل كتابة (بحث...) => نفتح لوحة المفاتيح على الجوال تلقائياً
   React.useEffect(() => tv.onKeyboard((text) => {
     kb.text = text;
-    if (routeRef.current !== 'keyboard') nav.push('keyboard');
+    // اختياري: لا تظهر لوحة المفاتيح لحالها إلا إذا فعّل المستخدم ذلك من الإعدادات
+    if (useStore.getState().autoKeyboard && routeRef.current !== 'keyboard') nav.push('keyboard');
   }), []);
   // جهاز Android TV يحتاج اقتران (مثلاً عند الاتصال التلقائي) => نفتح شاشة الرمز
   React.useEffect(() => { if (pairingFor && route === 'remote') nav.push('pair'); }, [pairingFor, route]);
@@ -61,6 +63,7 @@ function Router() {
     case 'pair': page = <PairSheet />; break;
     case 'addApp': page = <AddAppScreen />; break;
     case 'pcShare': page = <ShareScreen />; break;
+    case 'gamepad': page = <GamepadScreen />; break;
     default: page = <RemoteScreen />;
   }
   // النوافذ تُرسم فوق الريموت بخلفية شفافة ضبابية
@@ -69,8 +72,8 @@ function Router() {
       {overlay ? <RemoteScreen /> : page}
       {overlay && (
         <View style={StyleSheet.absoluteFill}>
-          <BlurView intensity={70} tint="dark" experimentalBlurMethod="dimezisBlurView" style={StyleSheet.absoluteFill} />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(8,8,10,0.5)' }]} />
+          <BlurView intensity={30} tint="dark" experimentalBlurMethod="dimezisBlurView" style={StyleSheet.absoluteFill} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(8,8,10,0.2)' }]} />
           {page}
         </View>
       )}

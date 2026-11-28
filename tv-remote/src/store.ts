@@ -52,6 +52,8 @@ interface State {
   holdRepeat: boolean;
   keepAwake: boolean;
   theater: boolean;
+  autoKeyboard: boolean;      // فتح لوحة المفاتيح تلقائياً عندما يفتح التلفزيون حقل بحث (اختياري)
+  gamepadStyle: 'ps' | 'classic' | 'xbox' | 'stick';
   set: (p: Partial<State>) => void;
   addDevice: (d: TvDevice) => void;
   renameDevice: (id: string, name: string) => void;
@@ -74,6 +76,8 @@ export const useStore = create<State>()(persist((set) => ({
   holdRepeat: true,
   keepAwake: true,
   theater: false,
+  autoKeyboard: false,
+  gamepadStyle: 'ps',
   set: (p) => set(p),
   addDevice: (d) =>
     set((s) => (s.devices.some((x) => x.id === d.id) ? s : { devices: [...s.devices, d] })),
@@ -91,9 +95,9 @@ export const useStore = create<State>()(persist((set) => ({
     }),
 }), {
   name: 'tv-raymond',
-  version: 2,
+  version: 3,
   migrate: (st: any) => ({ ...st, controlMode: 'touch' }),   // الافتراضي الجديد: لوحة لمس مثل Apple TV
   storage: createJSONStorage(() => AsyncStorage),
   // نحفظ الأجهزة والإعدادات فقط (التطبيقات تحتوي صور require فلا تُحفظ)
-  partialize: (s) => ({ pc: s.pc, devices: s.devices, activeId: s.activeId, controlMode: s.controlMode, haptics: s.haptics, holdRepeat: s.holdRepeat, keepAwake: s.keepAwake, theater: s.theater }),
+  partialize: (s) => ({ pc: s.pc, devices: s.devices, activeId: s.activeId, controlMode: s.controlMode, haptics: s.haptics, holdRepeat: s.holdRepeat, keepAwake: s.keepAwake, theater: s.theater, autoKeyboard: s.autoKeyboard, gamepadStyle: s.gamepadStyle }),
 }));
