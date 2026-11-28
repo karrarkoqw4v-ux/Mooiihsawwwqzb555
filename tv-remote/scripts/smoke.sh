@@ -30,6 +30,7 @@ trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1
 adb shell wm size 1268x2756; adb shell wm density 440
 adb install -r TV-Raymond.apk || FAIL=1
+adb shell pm grant com.raymond.tv android.permission.BLUETOOTH_CONNECT 2>/dev/null || true   # كأن المستخدم ضغط السماح
 adb shell cmd locale set-app-locales com.raymond.tv --locales ar-IQ || echo 'locale set failed'
 adb logcat -c
 adb shell monkey -p com.raymond.tv -c android.intent.category.LAUNCHER 1
