@@ -115,6 +115,8 @@ class TvManager {
   sendText(t: string) { this.d?.sendText(t); }
   launchApp(id: string) { this.d?.launchApp(id); }
   /** يشغّل لعبة بحزمتها على التلفزيون (Android TV فقط) */
+  /** يفتح صفحة التطبيق في متجر التلفزيون */
+  openStore(pkg: string) { this.d?.launchLink?.('market://details?id=' + pkg); }
   launchPackage(pkg: string) { this.d?.launchLink?.('market://launch?id=' + pkg); }
 }
 export const tv = new TvManager();

@@ -14,6 +14,7 @@ import { tv } from './src/tv/manager';
 import { useStore } from './src/store';
 import Intro from './src/screens/Intro';
 import ShareScreen from './src/screens/ShareScreen';
+import { TvAdsScreen, TvLauncherScreen, TvLinkScreen, TvToolsHome } from './src/screens/TvToolsScreens';
 import MouseScreen from './src/screens/MouseScreen';
 import GamepadScreen from './src/screens/GamepadScreen';
 import AddAppScreen from './src/screens/AddAppScreen';
@@ -66,6 +67,10 @@ function Router() {
     case 'pcShare': page = <ShareScreen />; break;
     case 'gamepad': page = <GamepadScreen />; break;
     case 'mouse': page = <MouseScreen />; break;
+    case 'tvTools': page = <TvToolsHome />; break;
+    case 'tvAds': page = <TvAdsScreen />; break;
+    case 'tvLauncher': page = <TvLauncherScreen />; break;
+    case 'tvLink': page = <TvLinkScreen />; break;
     default: page = <RemoteScreen />;
   }
   // النوافذ تُرسم فوق الريموت بخلفية شفافة ضبابية
