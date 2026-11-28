@@ -6,7 +6,15 @@
     "orientation": "landscape",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0a0c12",
-    "android": { "package": "com.raymond.tvsystem" },
-    "web": { "bundler": "metro" }
+    "android": {
+      "package": "com.raymond.tvsystem",
+      "permissions": []
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "./plugins/withTv"
+    ]
   }
 }
