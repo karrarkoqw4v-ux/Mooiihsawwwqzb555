@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PanResponder, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { PanResponder, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
@@ -10,6 +10,7 @@ import { useNav } from '../nav';
 import { tv } from '../tv/manager';
 import { Key } from '../tv/driver';
 import { colors } from '../theme';
+import GameBackground, { THEMES, Theme } from './GameFx';
 
 // ===== يد ألعاب (Play TV): تنقلب الشاشة أفقياً وتبقى الجلسة متصلة بالتلفزيون =====
 // ملاحظة: الأزرار تُرسل كأزرار ريموت (اتجاهات + A/B/X/Y + L1/R1...). الألعاب والتطبيقات اللي تقبل أزرار الريموت تشتغل،
@@ -140,6 +141,16 @@ function Stick({ u }: { u: number }) {
   );
 }
 
+// التحكم بالحركة: أزرار اتجاهات (صليب) أو دراع دائري، حسب اختيار المستخدم من الأعلى
+function Move({ u, accent }: { u: number; accent?: string }) {
+  const mode = useStore((s) => s.moveMode);
+  if (mode === 'stick') {
+    const side = 62 * u * 3;
+    return <View style={{ width: side, height: side, alignItems: 'center', justifyContent: 'center' }}><Stick u={u * 1.12} /></View>;
+  }
+  return <DPadCross u={u} accent={accent} />;
+}
+
 // ---------- التصاميم ----------
 function PS({ u }: { u: number }) {
   const f = 58 * u;
@@ -157,7 +168,7 @@ function PS({ u }: { u: number }) {
         </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24 * u }}>
-        <DPadCross u={u} />
+        <Move u={u} />
         <View style={{ alignItems: 'center', gap: 14 * u }}>
           <View style={{ flexDirection: 'row', gap: 12 * u }}>
             <Btn k="select" w={74 * u} h={30 * u} radius={15 * u}><Label t="SHARE" s={12} /></Btn>
@@ -184,7 +195,7 @@ function Classic({ u }: { u: number }) {
         <Btn k="r1" w={120 * u} h={36 * u} radius={10 * u}><Label t="R" /></Btn>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 34 * u, backgroundColor: '#2b2b30', marginHorizontal: 14 * u, borderRadius: 26 * u, paddingVertical: 18 * u, borderWidth: 2, borderColor: '#3c3c44' }}>
-        <DPadCross u={u * 0.95} />
+        <Move u={u * 0.95} />
         <View style={{ alignItems: 'center', gap: 16 * u }}>
           <Label t="TV RAYMOND" s={13} c="#8a8a94" />
           <View style={{ flexDirection: 'row', gap: 16 * u }}>
@@ -212,7 +223,7 @@ function Xbox({ u }: { u: number }) {
         <View style={{ gap: 6 * u, alignItems: 'flex-end' }}>{lt('r2', 'RT')}{lt('r1', 'RB')}</View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24 * u }}>
-        <DPadCross u={u} />
+        <Move u={u} />
         <View style={{ alignItems: 'center', gap: 14 * u }}>
           <Btn k="home" size={54 * u} bg="#12301a" border="#3fbf5a"><Ionicons name="logo-xbox" size={28 * u} color="#5fe07c" /></Btn>
           <View style={{ flexDirection: 'row', gap: 12 * u }}>
@@ -335,7 +346,7 @@ function Pro({ u: u0 }: { u: number }) {
           style={{ position: 'absolute', left: 0, right: 0, top: 36 * u, height: 190 * u, borderRadius: 95 * u, borderWidth: 2, borderColor: '#9aa1b0' }} />
         <View style={{ position: 'absolute', left: 36 * u, top: 0, flexDirection: 'row', gap: 6 * u }}>{sh('l2', 'L2')}{sh('l1', 'L1')}</View>
         <View style={{ position: 'absolute', right: 36 * u, top: 0, flexDirection: 'row', gap: 6 * u }}>{sh('r1', 'R1')}{sh('r2', 'R2')}</View>
-        <View style={{ position: 'absolute', left: 64 * u, top: 78 * u }}><DPadCross u={u * 0.62} accent="#cfd3df" /></View>
+        <View style={{ position: 'absolute', left: 64 * u, top: 78 * u }}><Move u={u * 0.62} accent="#cfd3df" /></View>
         <View style={{ position: 'absolute', right: 52 * u, top: 74 * u, width: f * 3, height: f * 3 }}>
           <View style={{ position: 'absolute', left: f, top: 0 }}>{face('btn_y', 'tri', '#4fd1a5')}</View>
           <View style={{ position: 'absolute', left: f * 2, top: f }}>{face('btn_b', 'circle', '#ef5b5b')}</View>
@@ -358,6 +369,7 @@ function Pro({ u: u0 }: { u: number }) {
 
 // Neon: أزرار متوهجة
 function Neon({ u }: { u: number }) {
+  const moveMode = useStore((s) => s.moveMode);
   const f = 56 * u;
   const CY = '#22e6ff', MG = '#ff3df2', YE = '#ffe94d', GR = '#47ff8a';
   const glow = (c: string) => ({ boxShadow: `0 0 ${14 * u}px ${c}aa` });
@@ -374,12 +386,16 @@ function Neon({ u }: { u: number }) {
         <View style={{ flexDirection: 'row', gap: 10 * u }}>{sh('r1', 'R1', MG)}{sh('r2', 'R2', MG)}</View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 30 * u }}>
-        <View style={{ width: c * 3, height: c * 3 }}>
-          {dp('up', 'caret-up', { left: c, top: 0 })}
-          {dp('left', 'caret-back', { left: 0, top: c })}
-          {dp('right', 'caret-forward', { left: c * 2, top: c })}
-          {dp('down', 'caret-down', { left: c, top: c * 2 })}
-        </View>
+        {moveMode === 'stick' ? (
+          <View style={{ width: c * 3, height: c * 3, alignItems: 'center', justifyContent: 'center' }}><Stick u={u * 1.12} /></View>
+        ) : (
+          <View style={{ width: c * 3, height: c * 3 }}>
+            {dp('up', 'caret-up', { left: c, top: 0 })}
+            {dp('left', 'caret-back', { left: 0, top: c })}
+            {dp('right', 'caret-forward', { left: c * 2, top: c })}
+            {dp('down', 'caret-down', { left: c, top: c * 2 })}
+          </View>
+        )}
         <View style={{ alignItems: 'center', gap: 14 * u }}>
           <Btn k="home" size={54 * u} bg="#0b0b10" border={GR} extra={glow(GR)}><Ionicons name="home" size={24 * u} color={GR} /></Btn>
           <View style={{ flexDirection: 'row', gap: 12 * u }}>
@@ -398,12 +414,92 @@ function Neon({ u }: { u: number }) {
   );
 }
 
+// مكتبة ألعاب (حزم أندرويد المعروفة). ما يمكن اكتشاف الألعاب المثبتة تلقائياً عبر بروتوكول الريموت، فنعرض الشائع وتقدر تضيف لعبتك.
+type Game = { id: string; name: string; pkg: string; theme: 'war' | 'racing' | 'adventure' };
+const CATALOG: Game[] = [
+  { id: 'mc5', name: 'Modern Combat 5', pkg: 'com.gameloft.android.ANMP.GloftMBHM', theme: 'war' },
+  { id: 'dt2', name: 'Dead Trigger 2', pkg: 'com.madfingergames.deadtrigger2', theme: 'war' },
+  { id: 'cod', name: 'Call of Duty Mobile', pkg: 'com.activision.callofduty.shooter', theme: 'war' },
+  { id: 'pubg', name: 'PUBG Mobile', pkg: 'com.tencent.ig', theme: 'war' },
+  { id: 'ff', name: 'Free Fire', pkg: 'com.dts.freefireth', theme: 'war' },
+  { id: 'a9', name: 'Asphalt 9', pkg: 'com.gameloft.android.ANMP.GloftA9HM', theme: 'racing' },
+  { id: 'rr3', name: 'Real Racing 3', pkg: 'com.ea.games.r3_row', theme: 'racing' },
+  { id: 'hcr2', name: 'Hill Climb Racing 2', pkg: 'com.fingersoft.hcr2', theme: 'racing' },
+  { id: 'mc', name: 'Minecraft', pkg: 'com.mojang.minecraftpe', theme: 'adventure' },
+  { id: 'subway', name: 'Subway Surfers', pkg: 'com.kiloo.subwaysurf', theme: 'adventure' },
+  { id: 'crossy', name: 'Crossy Road', pkg: 'com.yodo1.crossyroad', theme: 'adventure' },
+];
+const GENRE_ICON: Record<string, any> = { war: 'flame', racing: 'speedometer', adventure: 'leaf' };
+const GENRE_NAME: Record<string, string> = { war: 'حرب', racing: 'سباق', adventure: 'مغامرات' };
+const GENRE_COLOR: Record<string, string> = { war: '#ff6a2b', racing: '#22b8ff', adventure: '#3be8a0' };
+
+function GamesSheet({ onClose, onPick }: { onClose: () => void; onPick: (g: Game) => void }) {
+  const custom = useStore((s) => s.customGames);
+  const set = useStore((s) => s.set);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [pkg, setPkg] = useState('');
+  const [theme, setTheme] = useState<Game['theme']>('war');
+  const all = [...CATALOG, ...custom];
+  const save = () => {
+    if (!name.trim() || !pkg.trim()) return;
+    set({ customGames: [...custom, { id: 'c' + Date.now(), name: name.trim(), pkg: pkg.trim(), theme }] });
+    setName(''); setPkg(''); setAdding(false);
+  };
+  const input = { color: '#fff', fontSize: 15, backgroundColor: '#1c1c22', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, minWidth: 190, borderWidth: 1, borderColor: '#34343c' } as const;
+  return (
+    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(8,8,12,0.95)', paddingTop: 10, paddingHorizontal: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 40 }}>
+        <Pressable onPress={onClose} hitSlop={12}><Ionicons name="close" size={28} color="#eee" /></Pressable>
+        <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800' }}>ألعابي</Text>
+        <Pressable onPress={() => setAdding(!adding)} style={{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: '#5b4bd6' }}>
+          <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{adding ? 'إلغاء' : '+ أضف لعبة'}</Text>
+        </Pressable>
+      </View>
+      {adding ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginTop: 12 }}>
+          <TextInput value={name} onChangeText={setName} placeholder="اسم اللعبة" placeholderTextColor="#777" style={input} />
+          <TextInput value={pkg} onChangeText={setPkg} placeholder="اسم الحزمة com.game.name" placeholderTextColor="#777" autoCapitalize="none" autoCorrect={false} style={[input, { minWidth: 260 }]} />
+          {(['war', 'racing', 'adventure'] as const).map((t) => (
+            <Pressable key={t} onPress={() => setTheme(t)} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: theme === t ? GENRE_COLOR[t] : '#222227' }}>
+              <Text style={{ color: theme === t ? '#000' : '#fff', fontSize: 13, fontWeight: '800' }}>{GENRE_NAME[t]}</Text>
+            </Pressable>
+          ))}
+          <Pressable onPress={save} style={{ paddingHorizontal: 16, paddingVertical: 7, borderRadius: 14, backgroundColor: '#2fbf71' }}><Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>حفظ</Text></Pressable>
+        </View>
+      ) : (
+        <Text style={{ color: '#8a8a94', fontSize: 12.5, marginTop: 6, textAlign: 'right' }}>
+          اختر لعبة لتفتحها على التلفزيون وتتغير الخلفية حسب نوعها. التطبيق ما يقدر يكتشف ألعاب التلفزيون المثبتة تلقائياً، فأضف لعبتك بحزمتها إذا ما لقيتها.
+        </Text>
+      )}
+      <ScrollView style={{ marginTop: 10 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 20 }}>
+        {all.map((g) => (
+          <Pressable key={g.id} onPress={() => onPick(g)}
+            style={({ pressed }) => ({ width: 190, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: pressed ? '#2c2c34' : '#1b1b21', borderWidth: 1.5, borderColor: GENRE_COLOR[g.theme] + '77' })}>
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: GENRE_COLOR[g.theme] + '2a', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={GENRE_ICON[g.theme]} size={20} color={GENRE_COLOR[g.theme]} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>{g.name}</Text>
+              <Text style={{ color: '#8a8a94', fontSize: 12 }}>{GENRE_NAME[g.theme]}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
 export default function GamepadScreen() {
   const nav = useNav();
   const style = useStore((s) => s.gamepadStyle);
   const set = useStore((s) => s.set);
   const conn = useStore((s) => s.conn);
+  const moveMode = useStore((s) => s.moveMode);
+  const theme = useStore((s) => s.gameTheme) as Theme;
   const device = useStore((s) => s.devices.find((d) => d.id === s.activeId));
+  const [games, setGames] = useState(false);
+  const [toast, setToast] = useState('');
   const { width, height } = useWindowDimensions();
   // الشاشة تنقلب أفقياً عند فتح اليد وترجع عمودية عند الإغلاق
   useEffect(() => {
@@ -415,25 +511,53 @@ export default function GamepadScreen() {
   const land = Math.max(width, height), port = Math.min(width, height);
   const u = Math.max(0.55, Math.min(land / 880, port / 400, 1.25));
   const dot = conn === 'connected' ? colors.green : conn === 'connecting' ? '#f5a623' : colors.red;
+  const th = THEMES.find((t) => t.id === theme) ?? THEMES[0];
+  const nextTheme = () => set({ gameTheme: THEMES[(THEMES.findIndex((t) => t.id === theme) + 1) % THEMES.length].id });
+  const pick = (g: Game) => {
+    tv.launchPackage(g.pkg);
+    set({ gameTheme: g.theme });
+    setGames(false);
+    setToast(`تم إرسال «${g.name}» للتلفزيون`);
+    setTimeout(() => setToast(''), 2600);
+  };
+  const chip = (on: boolean) => ({ paddingHorizontal: 11, paddingVertical: 4, borderRadius: 14, backgroundColor: on ? '#5b4bd6' : '#222227' });
   return (
-    <View style={{ flex: 1, backgroundColor: '#0d0d0f', paddingTop: 8, paddingHorizontal: 12, paddingBottom: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44 }}>
-        <Pressable onPress={nav.pop} hitSlop={14} style={{ padding: 6 }}><Ionicons name="close" size={28} color="#eee" /></Pressable>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} />
-          <Text numberOfLines={1} style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>{device?.name ?? 'غير متصل'}</Text>
-          <Text style={{ color: '#7d7d86', fontSize: 13 }}>· Play TV</Text>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, maxWidth: '45%' }} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
-          {STYLES.map((s) => (
-            <Pressable key={s.id} onPress={() => set({ gamepadStyle: s.id })}
-              style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 14, backgroundColor: style === s.id ? '#5b4bd6' : '#222227' }}>
-              <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{s.name}</Text>
+    <View style={{ flex: 1, backgroundColor: '#0d0d0f' }}>
+      <GameBackground theme={theme} />
+      <View style={{ flex: 1, paddingTop: 8, paddingHorizontal: 12, paddingBottom: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Pressable onPress={nav.pop} hitSlop={14} style={{ padding: 6 }}><Ionicons name="close" size={28} color="#eee" /></Pressable>
+            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} />
+            <Text numberOfLines={1} style={{ color: '#fff', fontSize: 15, fontWeight: '800', flexShrink: 1 }}>{device?.name ?? 'غير متصل'}</Text>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, maxWidth: '72%' }} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
+            {/* الحركة: أزرار اتجاهات أو دراع دائري */}
+            <View style={{ flexDirection: 'row', backgroundColor: '#1a1a1f', borderRadius: 16, padding: 2 }}>
+              <Pressable onPress={() => set({ moveMode: 'dpad' })} style={chip(moveMode === 'dpad')} accessibilityLabel="أزرار الاتجاهات"><Ionicons name="add" size={18} color="#fff" /></Pressable>
+              <Pressable onPress={() => set({ moveMode: 'stick' })} style={chip(moveMode === 'stick')} accessibilityLabel="دراع"><Ionicons name="radio-button-on" size={18} color="#fff" /></Pressable>
+            </View>
+            <Pressable onPress={() => setGames(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 14, backgroundColor: '#2fbf71' }}>
+              <Ionicons name="game-controller" size={16} color="#fff" /><Text style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>ألعابي</Text>
             </Pressable>
-          ))}
-        </ScrollView>
+            <Pressable onPress={nextTheme} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 14, backgroundColor: '#222227', borderWidth: 1.5, borderColor: th.accent }}>
+              <Ionicons name={th.icon as any} size={16} color={th.accent} /><Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{th.name}</Text>
+            </Pressable>
+            {STYLES.map((s) => (
+              <Pressable key={s.id} onPress={() => set({ gamepadStyle: s.id })} style={chip(style === s.id)}>
+                <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{s.name}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+        {style === 'ps' ? <PS u={u} /> : style === 'classic' ? <Classic u={u} /> : style === 'xbox' ? <Xbox u={u} /> : style === 'joy' ? <Joy u={u} /> : style === 'pro' ? <Pro u={u} /> : style === 'neon' ? <Neon u={u} /> : <StickPad u={u} />}
       </View>
-      {style === 'ps' ? <PS u={u} /> : style === 'classic' ? <Classic u={u} /> : style === 'xbox' ? <Xbox u={u} /> : style === 'joy' ? <Joy u={u} /> : style === 'pro' ? <Pro u={u} /> : style === 'neon' ? <Neon u={u} /> : <StickPad u={u} />}
+      {toast ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 54, alignSelf: 'center', backgroundColor: 'rgba(30,30,36,0.95)', paddingHorizontal: 16, paddingVertical: 7, borderRadius: 16 }}>
+          <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{toast}</Text>
+        </View>
+      ) : null}
+      {games && <GamesSheet onClose={() => setGames(false)} onPick={pick} />}
     </View>
   );
 }

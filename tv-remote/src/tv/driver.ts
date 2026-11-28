@@ -24,6 +24,7 @@ export interface TvDriver {
   sendKey(key: Key): void;
   sendText(text: string): void;
   launchApp(appId: string): void;
+  launchLink?(link: string): void;   // فتح تطبيق/لعبة برابط (Android TV)
 }
 
 export const withTimeout = <T,>(p: Promise<T>, ms: number, msg = 'timeout') =>

@@ -38,5 +38,6 @@ export class AndroidTvDriver implements TvDriver {
   disconnect() { this.subs.forEach((s) => s.remove()); this.subs = []; Atv?.disconnect(); }
   sendKey(k: Key) { Atv?.key(KEYS[k]); }
   sendText(t: string) { Atv?.text(t); }
+  launchLink(link: string) { Atv?.launch(link); }
   launchApp(id: string) { if (APPS[id]) Atv?.launch(APPS[id]); }
 }

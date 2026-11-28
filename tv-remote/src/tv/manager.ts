@@ -67,5 +67,7 @@ class TvManager {
   sendKey(k: Key) { this.d?.sendKey(k); }
   sendText(t: string) { this.d?.sendText(t); }
   launchApp(id: string) { this.d?.launchApp(id); }
+  /** يشغّل لعبة بحزمتها على التلفزيون (Android TV فقط) */
+  launchPackage(pkg: string) { this.d?.launchLink?.('market://launch?id=' + pkg); }
 }
 export const tv = new TvManager();

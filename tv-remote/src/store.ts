@@ -54,6 +54,9 @@ interface State {
   theater: boolean;
   autoKeyboard: boolean;      // فتح لوحة المفاتيح تلقائياً عندما يفتح التلفزيون حقل بحث (اختياري)
   gamepadStyle: 'ps' | 'classic' | 'xbox' | 'stick' | 'joy' | 'pro' | 'neon';
+  moveMode: 'dpad' | 'stick';          // التحكم بالحركة في اليد: أزرار اتجاهات أو دراع دائري
+  gameTheme: 'none' | 'war' | 'racing' | 'adventure';
+  customGames: { id: string; name: string; pkg: string; theme: 'war' | 'racing' | 'adventure' }[];
   set: (p: Partial<State>) => void;
   addDevice: (d: TvDevice) => void;
   renameDevice: (id: string, name: string) => void;
@@ -78,6 +81,9 @@ export const useStore = create<State>()(persist((set) => ({
   theater: false,
   autoKeyboard: false,
   gamepadStyle: 'ps',
+  moveMode: 'dpad',
+  gameTheme: 'none',
+  customGames: [],
   set: (p) => set(p),
   addDevice: (d) =>
     set((s) => (s.devices.some((x) => x.id === d.id) ? s : { devices: [...s.devices, d] })),
@@ -99,5 +105,5 @@ export const useStore = create<State>()(persist((set) => ({
   migrate: (st: any) => ({ ...st, controlMode: 'touch' }),   // الافتراضي الجديد: لوحة لمس مثل Apple TV
   storage: createJSONStorage(() => AsyncStorage),
   // نحفظ الأجهزة والإعدادات فقط (التطبيقات تحتوي صور require فلا تُحفظ)
-  partialize: (s) => ({ pc: s.pc, devices: s.devices, activeId: s.activeId, controlMode: s.controlMode, haptics: s.haptics, holdRepeat: s.holdRepeat, keepAwake: s.keepAwake, theater: s.theater, autoKeyboard: s.autoKeyboard, gamepadStyle: s.gamepadStyle }),
+  partialize: (s) => ({ pc: s.pc, devices: s.devices, activeId: s.activeId, controlMode: s.controlMode, haptics: s.haptics, holdRepeat: s.holdRepeat, keepAwake: s.keepAwake, theater: s.theater, autoKeyboard: s.autoKeyboard, gamepadStyle: s.gamepadStyle, moveMode: s.moveMode, gameTheme: s.gameTheme, customGames: s.customGames }),
 }));
