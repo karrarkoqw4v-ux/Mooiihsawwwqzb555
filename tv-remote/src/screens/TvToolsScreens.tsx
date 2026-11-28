@@ -8,7 +8,7 @@ import { Screen, SectionTitle } from './ui';
 import { tv } from '../tv/manager';
 import {
   AD_DNS, Pkg, adbAvailable, adbConnect, adbEnsure, adbHost, disablePkg, dnsOff, dnsOn, dnsStatus, enablePkg,
-  Night, getDesign, installSystemFlow, initialSteps, Step, setSystemHome, listLaunchers, resetDesign, scanPackages, setAnim, setDensity, setFont, setLauncher, setNight, useAdb,
+  Night, getDesign, installSystemFlow, initialSteps, friendly, Step, setSystemHome, listLaunchers, resetDesign, scanPackages, setAnim, setDensity, setFont, setLauncher, setNight, useAdb,
 } from '../tv/adb';
 
 // ===== إدارة التلفزيون: منع الإعلانات / تغيير الواجهة / الاتصال المباشر =====
@@ -85,7 +85,7 @@ export function TvAdsScreen() {
   const run = async (label: string, f: () => Promise<void>) => {
     setBusy(label); setMsg('');
     try { if (!(await adbEnsure())) { setMsg('ما اتصل بالتلفزيون. افتح «ربط التلفزيون» وتأكد من التفعيل.'); return; } await f(); }
-    catch (e: any) { setMsg('صار خطأ: ' + String(e?.message ?? e)); }
+    catch (e: any) { setMsg('صار خطأ: ' + friendly(e)); }
     finally { setBusy(''); }
   };
   useEffect(() => { if (status === 'ready') dnsStatus().then((s) => setDns(s.on)).catch(() => {}); }, [status]);
@@ -154,12 +154,12 @@ export function TvLauncherScreen() {
     try {
       if (!(await adbEnsure())) { setMsg('ما اتصل بالتلفزيون. افتح «ربط التلفزيون» وتأكد من التفعيل.'); return; }
       const r = await listLaunchers(); setList(r.list); setCur(r.current);
-    } catch (e: any) { setMsg('صار خطأ: ' + String(e?.message ?? e)); } finally { setBusy(''); }
+    } catch (e: any) { setMsg('صار خطأ: ' + friendly(e)); } finally { setBusy(''); }
   };
   const apply = async (c: string) => {
     setBusy(c); setMsg('');
     try { const o = await setLauncher(c); setCur(c); setMsg(o.trim() || 'تم تغيير الواجهة. اضغط زر Home في التلفزيون.'); }
-    catch (e: any) { setMsg('صار خطأ: ' + String(e?.message ?? e)); } finally { setBusy(''); }
+    catch (e: any) { setMsg('صار خطأ: ' + friendly(e)); } finally { setBusy(''); }
   };
   return (
     <Screen title="واجهة التلفزيون">
@@ -184,12 +184,12 @@ export function TvLauncherScreen() {
         <Btn label="تثبيت على التلفزيون" color="#2fbf71" disabled={!!busy} onPress={async () => {
           setBusy('inst'); setMsg(''); setSteps(initialSteps());
           try { await installSystemFlow(setSteps); setMsg('تم التثبيت بنجاح. اضغط «جعلها الواجهة» ثم Home في التلفزيون.'); }
-          catch (e: any) { setMsg('توقف التثبيت: ' + String(e?.message ?? e)); } finally { setBusy(''); }
+          catch (e: any) { setMsg('توقف التثبيت: ' + friendly(e)); } finally { setBusy(''); }
         }} />
         <Btn label="جعلها الواجهة" disabled={!!busy} onPress={async () => {
           setBusy('home'); setMsg('');
           try { const o = await setSystemHome(); setMsg(o.trim() || 'تم. اضغط Home في التلفزيون.'); }
-          catch (e: any) { setMsg('صار خطأ: ' + String(e?.message ?? e)); } finally { setBusy(''); }
+          catch (e: any) { setMsg('صار خطأ: ' + friendly(e)); } finally { setBusy(''); }
         }} />
         {(busy === 'inst' || busy === 'home') && <ActivityIndicator color="#fff" />}
       </View>
@@ -241,12 +241,12 @@ export function TvDesignScreen() {
   const [d, setD] = useState<{ night: string; font: string; phys: number; density: number; anim: string } | null>(null);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
-  const load = async () => { try { if (await adbEnsure()) setD(await getDesign()); else setMsg('ما اتصل بالتلفزيون. افتح «ربط التلفزيون» وتأكد من التفعيل.'); } catch (e: any) { setMsg('صار خطأ: ' + String(e?.message ?? e)); } };
+  const load = async () => { try { if (await adbEnsure()) setD(await getDesign()); else setMsg('ما اتصل بالتلفزيون. افتح «ربط التلفزيون» وتأكد من التفعيل.'); } catch (e: any) { setMsg('صار خطأ: ' + friendly(e)); } };
   useEffect(() => { if (status === 'ready') load(); }, [status]);
   const act = async (label: string, f: () => Promise<any>) => {
     setBusy(label); setMsg('');
     try { if (!(await adbEnsure())) { setMsg('ما اتصل بالتلفزيون.'); return; } await f(); setD(await getDesign()); setMsg('تم التطبيق على التلفزيون.'); }
-    catch (e: any) { setMsg('صار خطأ: ' + String(e?.message ?? e)); } finally { setBusy(''); }
+    catch (e: any) { setMsg('صار خطأ: ' + friendly(e)); } finally { setBusy(''); }
   };
   const fonts = [0.85, 1.0, 1.15, 1.3, 1.5];
   const dens = [0.8, 0.9, 1.0, 1.1, 1.25];

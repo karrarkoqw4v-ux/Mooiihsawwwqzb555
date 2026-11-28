@@ -13,9 +13,19 @@ const set = useAdb.setState;
 
 export const adbAvailable = !!Adb;
 
+const isDrop = (e: any) => /abort|broken pipe|reset|closed|eof|not.?connected|timed? ?out/i.test(String(e?.message ?? e));
+export const friendly = (e: any) => isDrop(e) ? 'انقطع الاتصال بالتلفزيون (الاتصال كان قديماً أو التلفزيون قطعه). أعد المحاولة.' : String(e?.message ?? e);
+
 export async function sh(cmd: string): Promise<string> {
   if (!Adb) throw new Error('هذه الميزة تعمل على أندرويد فقط');
-  return Adb.shell(cmd);
+  try { return await Adb.shell(cmd); }
+  catch (e) {
+    if (!isDrop(e)) throw e;
+    // الاتصال ميت: نعيد الاتصال من جديد ونكرر الأمر مرة واحدة
+    set({ status: 'idle' });
+    if (!(await adbConnect())) throw e;
+    return Adb.shell(cmd);
+  }
 }
 
 export function adbHost() {
@@ -129,9 +139,10 @@ export async function installSystemFlow(onStep: (s: Step[]) => void): Promise<vo
   upd('probe', { state: 'ok' });
 
   upd('connect', { state: 'run', note: 'انظر لشاشة التلفزيون: اختر «السماح دائماً» ثم موافق' });
-  if (!(Adb.isConnected() && useAdb.getState().status === 'ready')) {
-    if (!(await adbConnect())) fail('connect', useAdb.getState().error || 'تعذر الاتصال');
-  }
+  // نقطع أي اتصال قديم (قد يكون ميتاً دون أن يعلم التطبيق) ونتصل من جديد دائماً
+  try { Adb.disconnect(); } catch {}
+  set({ status: 'idle' });
+  if (!(await adbConnect())) fail('connect', friendly(useAdb.getState().error));
   upd('connect', { state: 'ok', note: undefined });
 
   const sub = Adb.addListener('onInstall', (e) => {
@@ -141,13 +152,20 @@ export async function installSystemFlow(onStep: (s: Step[]) => void): Promise<vo
   });
   try {
     upd('download', { state: 'run', pct: 0 });
-    const r = (await Adb.installFromUrl(SYS_URL)).trim();
+    let r: string;
+    try { r = (await Adb.installFromUrl(SYS_URL)).trim(); }
+    catch (e1: any) {
+      if (!isDrop(e1)) throw e1;
+      upd('install', { state: 'run', note: 'انقطع الاتصال، أعيد المحاولة...' });
+      if (!(await adbConnect())) throw e1;
+      r = (await Adb.installFromUrl(SYS_URL)).trim();
+    }
     upd('download', { state: 'ok', pct: 100 });
     if (!/Success/i.test(r)) fail('install', r || 'فشل التثبيت');
     upd('install', { state: 'ok', pct: 100 });
   } catch (e: any) {
     const cur = steps.find((x) => x.state === 'run')?.id ?? 'install';
-    if (steps.find((x) => x.id === cur)!.state !== 'err') upd(cur, { state: 'err', note: String(e?.message ?? e) });
+    if (steps.find((x) => x.id === cur)!.state !== 'err') upd(cur, { state: 'err', note: friendly(e) });
     throw e;
   } finally { sub.remove(); }
 
