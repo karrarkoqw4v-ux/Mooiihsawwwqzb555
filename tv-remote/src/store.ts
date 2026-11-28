@@ -53,7 +53,7 @@ interface State {
   keepAwake: boolean;
   theater: boolean;
   autoKeyboard: boolean;      // فتح لوحة المفاتيح تلقائياً عندما يفتح التلفزيون حقل بحث (اختياري)
-  gamepadStyle: 'ps' | 'classic' | 'xbox' | 'stick';
+  gamepadStyle: 'ps' | 'classic' | 'xbox' | 'stick' | 'joy' | 'pro' | 'neon';
   set: (p: Partial<State>) => void;
   addDevice: (d: TvDevice) => void;
   renameDevice: (id: string, name: string) => void;

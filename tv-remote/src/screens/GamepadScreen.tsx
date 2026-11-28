@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,12 +15,15 @@ import { colors } from '../theme';
 // ملاحظة: الأزرار تُرسل كأزرار ريموت (اتجاهات + A/B/X/Y + L1/R1...). الألعاب والتطبيقات اللي تقبل أزرار الريموت تشتغل،
 // أما العصا التناظرية (Analog) فتُرسل كاتجاهات لأن بروتوكول الريموت ما يدعم محاور.
 
-type Style = 'ps' | 'classic' | 'xbox' | 'stick';
+type Style = 'ps' | 'classic' | 'xbox' | 'stick' | 'joy' | 'pro' | 'neon';
 const STYLES: { id: Style; name: string }[] = [
   { id: 'ps', name: 'PlayStation' },
   { id: 'classic', name: 'كلاسيك' },
   { id: 'xbox', name: 'Xbox' },
   { id: 'stick', name: 'دراع' },
+  { id: 'joy', name: 'Joy-Con' },
+  { id: 'pro', name: 'Pro' },
+  { id: 'neon', name: 'Neon' },
 ];
 
 const REPEAT_DELAY = 360;
@@ -27,10 +31,10 @@ const REPEAT_EVERY = 85;
 
 // زر: يرسل عند اللمس، ويكرر عند الضغط المستمر (للاتجاهات فقط)
 function Btn({
-  k, repeat, size, w, h, radius, bg = '#2a2a2f', border = '#3c3c42', children,
+  k, repeat, size, w, h, radius, bg = '#2a2a2f', border = '#3c3c42', children, extra,
 }: {
   k: Key; repeat?: boolean; size?: number; w?: number; h?: number; radius?: number;
-  bg?: string; border?: string; children?: React.ReactNode;
+  bg?: string; border?: string; children?: React.ReactNode; extra?: any;
 }) {
   const [down, setDown] = useState(false);
   const t1 = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -54,8 +58,10 @@ function Btn({
       onPressIn={press} onPressOut={stop}
       style={{
         width: W, height: H, borderRadius: radius ?? Math.min(W, H) / 2, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: down ? '#4a4a52' : bg, borderWidth: 1.5, borderColor: border,
-        transform: [{ scale: down ? 0.94 : 1 }],
+        backgroundColor: down ? '#55555e' : bg, borderWidth: down ? 2.5 : 1.5, borderColor: down ? '#ffffff' : border,
+        transform: [{ scale: down ? 0.9 : 1 }],
+        ...(down ? { boxShadow: `0 0 18px ${border === '#3c3c42' ? '#ffffff' : border}` } : {}),
+        ...(extra ?? {}),
       }}
     >
       {children}
@@ -260,6 +266,138 @@ function StickPad({ u }: { u: number }) {
   );
 }
 
+// ---------- تصاميم احترافية ----------
+const arrowIc = (n: any, size: number, c = '#e6e6ec') => <Ionicons name={n} size={size} color={c} />;
+
+// Joy-Con: جانبين ملونين مثل Nintendo Switch
+function Joy({ u: u0 }: { u: number }) {
+  const u = u0 * 0.9;
+  const BLUE = '#0ab9e6', RED = '#ff4554';
+  const panel = (col: string) => ({
+    flex: 1, backgroundColor: col + '22', borderWidth: 3, borderColor: col, borderRadius: 52 * u,
+    paddingVertical: 12 * u, paddingHorizontal: 14 * u, alignItems: 'center' as const, gap: 8 * u,
+    boxShadow: `0 0 ${18 * u}px ${col}66`,
+  });
+  const d = 46 * u;
+  const dp = (k: Key, ic: string) => <Btn k={k} repeat size={d} bg="#16212a" border={BLUE}>{arrowIc(ic, 22 * u)}</Btn>;
+  const fb = (k: Key, t: string) => <Btn k={k} size={d} bg="#2a1619" border={RED}><Label t={t} s={18} c="#fff" /></Btn>;
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 * u, paddingHorizontal: 10 * u }}>
+      <View style={panel(BLUE)}>
+        <View style={{ flexDirection: 'row', gap: 8 * u }}>
+          <Btn k="l2" w={74 * u} h={30 * u} radius={14 * u} border={BLUE}><Label t="ZL" s={13} /></Btn>
+          <Btn k="l1" w={74 * u} h={30 * u} radius={14 * u} border={BLUE}><Label t="L" s={13} /></Btn>
+        </View>
+        <Stick u={u * 0.85} />
+        <View style={{ width: d * 3, height: d * 2.2 }}>
+          <View style={{ position: 'absolute', left: d, top: 0 }}>{dp('up', 'caret-up')}</View>
+          <View style={{ position: 'absolute', left: 0, top: d * 0.6 }}>{dp('left', 'caret-back')}</View>
+          <View style={{ position: 'absolute', left: d * 2, top: d * 0.6 }}>{dp('right', 'caret-forward')}</View>
+          <View style={{ position: 'absolute', left: d, top: d * 1.2 }}>{dp('down', 'caret-down')}</View>
+        </View>
+      </View>
+      <View style={{ alignItems: 'center', gap: 14 * u, width: 96 * u }}>
+        <Btn k="select" size={38 * u}><Ionicons name="remove" size={22 * u} color="#ccc" /></Btn>
+        <Btn k="home" size={52 * u} bg="#1a1a1d" border="#9a9aa4"><Ionicons name="home" size={24 * u} color="#ddd" /></Btn>
+        <Btn k="start" size={38 * u}><Ionicons name="add" size={22 * u} color="#ccc" /></Btn>
+      </View>
+      <View style={panel(RED)}>
+        <View style={{ flexDirection: 'row', gap: 8 * u }}>
+          <Btn k="r1" w={74 * u} h={30 * u} radius={14 * u} border={RED}><Label t="R" s={13} /></Btn>
+          <Btn k="r2" w={74 * u} h={30 * u} radius={14 * u} border={RED}><Label t="ZR" s={13} /></Btn>
+        </View>
+        <View style={{ width: d * 3, height: d * 2.2, marginTop: 4 * u }}>
+          <View style={{ position: 'absolute', left: d, top: 0 }}>{fb('btn_x', 'X')}</View>
+          <View style={{ position: 'absolute', left: 0, top: d * 0.6 }}>{fb('btn_y', 'Y')}</View>
+          <View style={{ position: 'absolute', left: d * 2, top: d * 0.6 }}>{fb('btn_a', 'A')}</View>
+          <View style={{ position: 'absolute', left: d, top: d * 1.2 }}>{fb('btn_b', 'B')}</View>
+        </View>
+        <View style={{ height: 70 * u, justifyContent: 'flex-end' }}><Label t="TV RAYMOND" s={12} c={RED} /></View>
+      </View>
+    </View>
+  );
+}
+
+// Pro: جسم يد حقيقي مع قبضتين ولوحة لمس (لمسها = OK)
+function Pro({ u: u0 }: { u: number }) {
+  const u = u0 * 1.05;
+  const f = 50 * u;
+  const face = (k: Key, kind: any, col: string) => <Btn k={k} size={f} bg="#15151a" border={col + '99'}><Glyph kind={kind} color={col} size={f * 0.5} /></Btn>;
+  const W = 760 * u;
+  const grip = { position: 'absolute' as const, bottom: 0, width: 190 * u, height: 210 * u, borderRadius: 100 * u };
+  const sh = (k: Key, t: string) => <Btn k={k} w={74 * u} h={34 * u} radius={14 * u} bg="#2b2f3a" border="#5a6070"><Label t={t} s={13} c="#fff" /></Btn>;
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: W, height: 300 * u }}>
+        <LinearGradient colors={['#f4f6fa', '#b9bfcd']} style={[grip, { left: 10 * u }]} />
+        <LinearGradient colors={['#f4f6fa', '#b9bfcd']} style={[grip, { right: 10 * u }]} />
+        <LinearGradient colors={['#fbfcff', '#cfd4de']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }}
+          style={{ position: 'absolute', left: 0, right: 0, top: 36 * u, height: 190 * u, borderRadius: 95 * u, borderWidth: 2, borderColor: '#9aa1b0' }} />
+        <View style={{ position: 'absolute', left: 36 * u, top: 0, flexDirection: 'row', gap: 6 * u }}>{sh('l2', 'L2')}{sh('l1', 'L1')}</View>
+        <View style={{ position: 'absolute', right: 36 * u, top: 0, flexDirection: 'row', gap: 6 * u }}>{sh('r1', 'R1')}{sh('r2', 'R2')}</View>
+        <View style={{ position: 'absolute', left: 64 * u, top: 78 * u }}><DPadCross u={u * 0.62} accent="#cfd3df" /></View>
+        <View style={{ position: 'absolute', right: 52 * u, top: 74 * u, width: f * 3, height: f * 3 }}>
+          <View style={{ position: 'absolute', left: f, top: 0 }}>{face('btn_y', 'tri', '#4fd1a5')}</View>
+          <View style={{ position: 'absolute', left: f * 2, top: f }}>{face('btn_b', 'circle', '#ef5b5b')}</View>
+          <View style={{ position: 'absolute', left: f, top: f * 2 }}>{face('btn_a', 'cross', '#6aa8ff')}</View>
+          <View style={{ position: 'absolute', left: 0, top: f }}>{face('btn_x', 'square', '#e589c6')}</View>
+        </View>
+        <View style={{ position: 'absolute', left: W / 2 - 100 * u, top: 62 * u, width: 200 * u }}>
+          <View style={{ height: 5 * u, borderRadius: 3, backgroundColor: '#3b82ff', marginBottom: 6 * u, marginHorizontal: 30 * u, boxShadow: `0 0 ${10 * u}px #3b82ff` } as any} />
+          <Btn k="ok" w={200 * u} h={92 * u} radius={22 * u} bg="#17171c" border="#3a3a44"><Label t="OK" s={14} c="#7d7d88" /></Btn>
+        </View>
+        <View style={{ position: 'absolute', left: W / 2 - 100 * u, top: 178 * u, width: 200 * u, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Btn k="select" w={52 * u} h={22 * u} radius={11 * u} bg="#2b2f3a" border="#5a6070"><Label t="SHARE" s={9} c="#fff" /></Btn>
+          <Btn k="home" size={40 * u} bg="#15151a" border="#3a3a44"><Ionicons name="logo-playstation" size={22 * u} color="#8fb2ff" /></Btn>
+          <Btn k="start" w={52 * u} h={22 * u} radius={11 * u} bg="#2b2f3a" border="#5a6070"><Label t="OPT" s={9} c="#fff" /></Btn>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// Neon: أزرار متوهجة
+function Neon({ u }: { u: number }) {
+  const f = 56 * u;
+  const CY = '#22e6ff', MG = '#ff3df2', YE = '#ffe94d', GR = '#47ff8a';
+  const glow = (c: string) => ({ boxShadow: `0 0 ${14 * u}px ${c}aa` });
+  const face = (k: Key, t: string, c: string) => <Btn k={k} size={f} bg="#0b0b10" border={c} extra={glow(c)}><Label t={t} s={20} c={c} /></Btn>;
+  const sh = (k: Key, t: string, c: string) => <Btn k={k} w={104 * u} h={36 * u} radius={18 * u} bg="#0b0b10" border={c} extra={glow(c)}><Label t={t} s={14} c={c} /></Btn>;
+  const c = 60 * u;
+  const dp = (k: Key, ic: string, style: object) => (
+    <View style={[{ position: 'absolute' }, style]}><Btn k={k} repeat w={c} h={c} radius={14 * u} bg="#0b0b10" border={CY} extra={glow(CY)}>{arrowIc(ic, 26 * u, CY)}</Btn></View>
+  );
+  return (
+    <View style={{ flex: 1, justifyContent: 'center' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 22 * u, marginBottom: 12 * u }}>
+        <View style={{ flexDirection: 'row', gap: 10 * u }}>{sh('l2', 'L2', MG)}{sh('l1', 'L1', MG)}</View>
+        <View style={{ flexDirection: 'row', gap: 10 * u }}>{sh('r1', 'R1', MG)}{sh('r2', 'R2', MG)}</View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 30 * u }}>
+        <View style={{ width: c * 3, height: c * 3 }}>
+          {dp('up', 'caret-up', { left: c, top: 0 })}
+          {dp('left', 'caret-back', { left: 0, top: c })}
+          {dp('right', 'caret-forward', { left: c * 2, top: c })}
+          {dp('down', 'caret-down', { left: c, top: c * 2 })}
+        </View>
+        <View style={{ alignItems: 'center', gap: 14 * u }}>
+          <Btn k="home" size={54 * u} bg="#0b0b10" border={GR} extra={glow(GR)}><Ionicons name="home" size={24 * u} color={GR} /></Btn>
+          <View style={{ flexDirection: 'row', gap: 12 * u }}>
+            <Btn k="select" w={70 * u} h={28 * u} radius={14 * u} bg="#0b0b10" border="#8a8a98"><Label t="SELECT" s={11} /></Btn>
+            <Btn k="start" w={70 * u} h={28 * u} radius={14 * u} bg="#0b0b10" border="#8a8a98"><Label t="START" s={11} /></Btn>
+          </View>
+        </View>
+        <View style={{ width: f * 3, height: f * 3 }}>
+          <View style={{ position: 'absolute', left: f, top: 0 }}>{face('btn_y', 'Y', YE)}</View>
+          <View style={{ position: 'absolute', left: f * 2, top: f }}>{face('btn_b', 'B', MG)}</View>
+          <View style={{ position: 'absolute', left: f, top: f * 2 }}>{face('btn_a', 'A', GR)}</View>
+          <View style={{ position: 'absolute', left: 0, top: f }}>{face('btn_x', 'X', CY)}</View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export default function GamepadScreen() {
   const nav = useNav();
   const style = useStore((s) => s.gamepadStyle);
@@ -295,7 +433,7 @@ export default function GamepadScreen() {
           ))}
         </ScrollView>
       </View>
-      {style === 'ps' ? <PS u={u} /> : style === 'classic' ? <Classic u={u} /> : style === 'xbox' ? <Xbox u={u} /> : <StickPad u={u} />}
+      {style === 'ps' ? <PS u={u} /> : style === 'classic' ? <Classic u={u} /> : style === 'xbox' ? <Xbox u={u} /> : style === 'joy' ? <Joy u={u} /> : style === 'pro' ? <Pro u={u} /> : style === 'neon' ? <Neon u={u} /> : <StickPad u={u} />}
     </View>
   );
 }
