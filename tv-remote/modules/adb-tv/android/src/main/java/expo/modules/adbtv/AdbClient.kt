@@ -146,6 +146,44 @@ class AdbClient(private val keys: KeyPair, private val ident: String = "tvraymon
         }
     }
 
+
+    /** ينفذ خدمة exec: ويرسل لها بيانات خام (مثل تثبيت APK بالبث: cmd package install -S <size>) ويرجع الناتج */
+    @Synchronized
+    fun execStream(cmd: String, src: java.io.InputStream, timeoutMs: Int = 120_000, onProgress: ((Long) -> Unit)? = null): String {
+        val s = sock ?: throw IOException("not connected")
+        s.soTimeout = timeoutMs
+        val local = nextId++
+        send(A_OPEN, local, 0, ("exec:" + cmd + "\u0000").toByteArray())
+        var remote = 0
+        // ننتظر OKAY الأولى من التلفزيون
+        while (remote == 0) { val m = read(); if (m.cmd == A_OKAY && m.a1 == local) remote = m.a0 else if (m.cmd == A_CLSE) throw IOException("exec refused") }
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(maxData.coerceAtMost(16384))
+        var sent = 0L
+        var closed = false
+        while (!closed) {
+            val n = src.read(buf)
+            if (n <= 0) break
+            send(A_WRTE, local, remote, buf.copyOf(n))
+            // لا نرسل الدفعة التالية قبل OKAY (نستقبل أي ناتج مع الانتظار)
+            while (true) {
+                val m = read()
+                if (m.cmd == A_OKAY && m.a1 == local) break
+                if (m.cmd == A_WRTE && m.a1 == local) { out.write(m.data); send(A_OKAY, local, m.a0) }
+                if (m.cmd == A_CLSE && (m.a1 == local || m.a1 == 0)) { closed = true; break }
+            }
+            sent += n; onProgress?.invoke(sent)
+        }
+        // بعد آخر بايت ننتظر ناتج الأمر (Success / Failure) حتى يغلق التلفزيون القناة
+        while (!closed) {
+            val m = read()
+            if (m.cmd == A_WRTE && m.a1 == local) { out.write(m.data); send(A_OKAY, local, m.a0) }
+            if (m.cmd == A_CLSE && (m.a1 == local || m.a1 == 0)) closed = true
+        }
+        try { send(A_CLSE, local, remote) } catch (_: Exception) {}
+        return out.toString("UTF-8")
+    }
+
     val connected: Boolean get() = sock?.isConnected == true && sock?.isClosed == false
 
     @Synchronized

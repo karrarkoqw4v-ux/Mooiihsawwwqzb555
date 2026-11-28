@@ -4,6 +4,7 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 type Native = {
   connect(host: string, port: number): Promise<string>;   // يرجع وصف الجهاز (banner)
   shell(cmd: string): Promise<string>;
+  installFromUrl(url: string): Promise<string>;   // يرجع Success أو Failure ...
   isConnected(): boolean;
   disconnect(): void;
 };

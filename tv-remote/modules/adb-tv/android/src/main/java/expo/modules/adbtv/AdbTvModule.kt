@@ -62,6 +62,35 @@ class AdbTvModule : Module() {
             }
         }
 
+
+        // يحمّل APK من رابط على الجوال ثم يبثه للتلفزيون ويثبته (cmd package install -S)
+        AsyncFunction("installFromUrl") { url: String, promise: Promise ->
+            thread(name = "adb-install") {
+                try {
+                    val c = client ?: throw IllegalStateException("NOT_CONNECTED")
+                    val ctx = appContext.reactContext ?: throw IllegalStateException("no context")
+                    val f = File(ctx.cacheDir, "install.apk")
+                    var conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    conn.instanceFollowRedirects = true; conn.connectTimeout = 15000; conn.readTimeout = 30000
+                    var hops = 0
+                    while (conn.responseCode in 301..308 && hops++ < 5) {
+                        val loc = conn.getHeaderField("Location"); conn.disconnect()
+                        conn = java.net.URL(loc).openConnection() as java.net.HttpURLConnection
+                        conn.connectTimeout = 15000; conn.readTimeout = 30000
+                    }
+                    if (conn.responseCode != 200) throw java.io.IOException("download " + conn.responseCode)
+                    conn.inputStream.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+                    val size = f.length()
+                    val res = f.inputStream().use { c.execStream("cmd package install -S $size -r", it, 180_000) }
+                    f.delete()
+                    promise.resolve(res.trim())
+                } catch (e: Exception) {
+                    if (e is java.io.IOException) { try { client?.close() } catch (_: Exception) {}; client = null }
+                    promise.reject("ADB", e.message ?: "error", e)
+                }
+            }
+        }
+
         Function("isConnected") { client?.connected ?: false }
         Function("disconnect") { try { client?.close() } catch (_: Exception) {}; client = null }
     }
