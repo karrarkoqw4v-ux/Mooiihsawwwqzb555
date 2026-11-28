@@ -184,6 +184,50 @@ class AdbClient(private val keys: KeyPair, private val ident: String = "tvraymon
         return out.toString("UTF-8")
     }
 
+    /** يدفع ملفاً للتلفزيون عبر بروتوكول sync (مثل adb push). بديل عندما يرفض التلفزيون خدمة exec: */
+    @Synchronized
+    fun pushFile(path: String, src: java.io.InputStream, size: Long, mode: Int = 33188, timeoutMs: Int = 120_000, onProgress: ((Long) -> Unit)? = null) {
+        val s = sock ?: throw IOException("not connected")
+        s.soTimeout = timeoutMs
+        val local = nextId++
+        send(A_OPEN, local, 0, "sync:\u0000".toByteArray())
+        var remote = 0
+        while (remote == 0) { val m = read(); if (m.cmd == A_OKAY && m.a1 == local) remote = m.a0 else if (m.cmd == A_CLSE) throw IOException("sync refused") }
+        val reply = ByteArrayOutputStream()
+        val chunk = maxData.coerceAtMost(16384)
+        var closed = false
+        fun pump(untilOkay: Boolean) {
+            while (true) {
+                val m = read()
+                if (m.cmd == A_OKAY && m.a1 == local) { if (untilOkay) return }
+                else if (m.cmd == A_WRTE && m.a1 == local) { reply.write(m.data); send(A_OKAY, local, m.a0); if (!untilOkay && reply.size() >= 8) return }
+                else if (m.cmd == A_CLSE && (m.a1 == local || m.a1 == 0)) { closed = true; throw IOException("sync closed") }
+            }
+        }
+        fun writeAll(b: ByteArray) {
+            var off = 0
+            while (off < b.size) { val n = minOf(chunk, b.size - off); send(A_WRTE, local, remote, b.copyOfRange(off, off + n)); off += n; pump(true) }
+        }
+        fun le(v: Int) = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(v).array()
+        val spec = "$path,$mode".toByteArray()
+        writeAll("SEND".toByteArray() + le(spec.size) + spec)
+        val buf = ByteArray(16384)
+        var sent = 0L
+        while (true) {
+            val n = src.read(buf); if (n <= 0) break
+            writeAll("DATA".toByteArray() + le(n) + buf.copyOf(n))
+            sent += n; onProgress?.invoke(sent)
+        }
+        writeAll("DONE".toByteArray() + le((System.currentTimeMillis() / 1000).toInt()))
+        pump(false)
+        val r = reply.toByteArray()
+        try { if (!closed) send(A_CLSE, local, remote) } catch (_: Exception) {}
+        if (String(r, 0, 4, Charsets.US_ASCII) != "OKAY") {
+            val ml = if (r.size >= 8) ByteBuffer.wrap(r, 4, 4).order(ByteOrder.LITTLE_ENDIAN).int else 0
+            throw IOException("push failed: " + String(r, 8, minOf(ml, r.size - 8).coerceAtLeast(0)))
+        }
+    }
+
     val connected: Boolean get() = sock?.isConnected == true && sock?.isClosed == false
 
     @Synchronized

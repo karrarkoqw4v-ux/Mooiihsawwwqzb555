@@ -94,9 +94,19 @@ class AdbTvModule : Module() {
                     val size = f.length()
                     sendEvent("onInstall", mapOf("stage" to "install", "done" to 0L, "total" to size))
                     var lastI = 0L
-                    val res = f.inputStream().use { c.execStream("cmd package install -S $size -r", it, 180_000) { d ->
-                        if (d - lastI > 262144 || d == size) { lastI = d; sendEvent("onInstall", mapOf("stage" to "install", "done" to d, "total" to size)) }
-                    } }
+                    val prog: (Long) -> Unit = { d -> if (d - lastI > 262144 || d == size) { lastI = d; sendEvent("onInstall", mapOf("stage" to "install", "done" to d, "total" to size)) } }
+                    val res = try {
+                        f.inputStream().use { c.execStream("cmd package install -S $size -r", it, 180_000) { d -> prog(d) } }
+                    } catch (e: java.io.IOException) {
+                        if (e.message != "exec refused") throw e
+                        // التلفزيون يرفض exec: فندفع الملف بـsync ثم نثبته بـpm
+                        val rp = "/data/local/tmp/tvraymond.apk"
+                        lastI = 0L
+                        f.inputStream().use { c.pushFile(rp, it, size, 33188, 180_000) { d -> prog(d) } }
+                        val o = c.shell("pm install -r $rp", 120_000)
+                        try { c.shell("rm -f $rp") } catch (_: Exception) {}
+                        o
+                    }
                     f.delete()
                     promise.resolve(res.trim())
                 } catch (e: Exception) {
