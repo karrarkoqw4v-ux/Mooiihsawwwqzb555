@@ -47,6 +47,7 @@ jobs:
 
   release:
     needs: [apk, smoke]
+    if: ${{ always() && needs.apk.result == 'success' }}   # ينشر حتى لو الاختبار فشل (بطلب المستخدم)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +58,7 @@ jobs:
           # نسخة مرقّمة تبقى محفوظة (v18, v19, ...) حتى تقدر ترجع لأي إصدار قديم
           VER="v${{ github.run_number }}"
           cp TV-Raymond.apk "TV-Raymond-$VER.apk"
-          gh release create "$VER" "TV-Raymond-$VER.apk" --title "TV Raymond $VER" --notes "إصدار $VER (commit ${GITHUB_SHA::7})" --target "${{ github.sha }}" || true
+          gh release create "$VER" "TV-Raymond-$VER.apk" --title "TV Raymond $VER" --notes "إصدار $VER (commit ${GITHUB_SHA::7}) - نتيجة اختبار المحاكي: ${{ needs.smoke.result }}" --target "${{ github.sha }}" || true
           # وهذا الرابط الثابت يشير دائماً لآخر نسخة
           gh release delete apk-latest --yes --cleanup-tag || true
-          gh release create apk-latest TV-Raymond.apk --title "TV Raymond (آخر نسخة)" --notes "آخر نسخة ناجحة: $VER" --target "${{ github.sha }}"
+          gh release create apk-latest TV-Raymond.apk --title "TV Raymond (آخر نسخة)" --notes "آخر نسخة: $VER - نتيجة اختبار المحاكي: ${{ needs.smoke.result }}" --target "${{ github.sha }}"
