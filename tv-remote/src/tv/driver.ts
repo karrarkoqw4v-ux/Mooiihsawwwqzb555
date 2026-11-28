@@ -4,6 +4,7 @@ export type Key =
   | 'power' | 'mute' | 'del'
   | 'vol_up' | 'vol_down' | 'ch_up' | 'ch_down'
   | 'btn_a' | 'btn_b' | 'btn_x' | 'btn_y' | 'l1' | 'r1' | 'l2' | 'r2' | 'start' | 'select'   // أزرار اليد (Play TV)
+  | 'pg_up' | 'pg_down'
   | 'num_0' | 'num_1' | 'num_2' | 'num_3' | 'num_4'
   | 'num_5' | 'num_6' | 'num_7' | 'num_8' | 'num_9';
 

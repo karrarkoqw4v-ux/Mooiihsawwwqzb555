@@ -82,10 +82,20 @@ class AtvRemoteModule : Module() {
         val c = SSLContext.getInstance("TLSv1.2")
         c.init(arrayOf<KeyManager>(km), arrayOf(trustAll), null)
         val s = c.socketFactory.createSocket() as SSLSocket
+        s.tcpNoDelay = true      // بدون تأخير تجميع الحزم: استجابة فورية للأزرار
+        s.keepAlive = true       // يكشف الاتصال الميت
         s.connect(InetSocketAddress(host, port), 5000)
         s.soTimeout = 10_000
         s.startHandshake()
         return s
+    }
+
+    /** إرسال فشل = الاتصال ميت: نغلقه ونبلّغ الواجهة لتعيد الاتصال فوراً */
+    private fun dropControl() {
+        val c = control ?: return
+        control = null
+        try { c.socket.close() } catch (_: Exception) {}
+        sendEvent("closed", mapOf("host" to ""))
     }
 
     private fun closeControl() {
@@ -263,9 +273,9 @@ class AtvRemoteModule : Module() {
             }
         }
 
-        AsyncFunction("key") { code: Int -> try { control?.session?.sendKey(code) } catch (_: Exception) {} }
-        AsyncFunction("text") { text: String -> try { control?.session?.sendText(text) } catch (_: Exception) {} }
-        AsyncFunction("launch") { link: String -> try { control?.session?.launch(link) } catch (_: Exception) {} }
+        AsyncFunction("key") { code: Int -> try { control?.session?.sendKey(code) } catch (_: Exception) { dropControl() } }
+        AsyncFunction("text") { text: String -> try { control?.session?.sendText(text) } catch (_: Exception) { dropControl() } }
+        AsyncFunction("launch") { link: String -> try { control?.session?.launch(link) } catch (_: Exception) { dropControl() } }
         Function("disconnect") { closeControl() }
     }
 

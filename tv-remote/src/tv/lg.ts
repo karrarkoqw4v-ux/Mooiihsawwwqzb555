@@ -5,6 +5,7 @@ const BTN: Record<Key, string> = {
   tv: 'LIVETV', power: 'POWER', mute: 'MUTE', del: 'DELETE', vol_up: 'VOLUMEUP', vol_down: 'VOLUMEDOWN',
   ch_up: 'CHANNELUP', ch_down: 'CHANNELDOWN',
   btn_a: 'ENTER', btn_b: 'BACK', btn_x: 'INFO', btn_y: 'HOME', l1: 'REWIND', r1: 'FASTFORWARD', l2: 'REWIND', r2: 'FASTFORWARD', start: 'PLAY', select: 'INFO',
+  pg_up: 'UP', pg_down: 'DOWN',
   num_0: '0', num_1: '1', num_2: '2', num_3: '3', num_4: '4', num_5: '5', num_6: '6', num_7: '7', num_8: '8', num_9: '9',
 };
 const APPS: Record<string, string> = {

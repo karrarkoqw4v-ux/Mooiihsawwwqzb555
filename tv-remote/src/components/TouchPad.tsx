@@ -13,7 +13,15 @@ export default function TouchPad({ size = 270 }: { size?: number }) {
   const send = useSendKey();
   const sendRef = useRef(send); sendRef.current = send;
   const [hot, setHot] = useState<string | null>(null);
-  const st = useRef({ x: 0, y: 0, moved: false });
+  const st = useRef({ x: 0, y: 0, moved: false, lx: 0, ly: 0 });
+  const hold = useRef<{ t?: ReturnType<typeof setTimeout>; i?: ReturnType<typeof setInterval> }>({});
+  const stopHold = () => { if (hold.current.t) clearTimeout(hold.current.t); if (hold.current.i) clearInterval(hold.current.i); hold.current = {}; };
+  // مكان اللمس => اتجاه (مثل الريموت: فوق/تحت/يمين/يسار، والوسط = OK)
+  const dirAt = (x: number, y: number): Key => {
+    const c = size / 2, dx = x - c, dy = y - c;
+    if (Math.hypot(dx, dy) < size * 0.19) return 'ok';
+    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+  };
   const flash = (k: string) => { setHot(k); setTimeout(() => setHot(null), 140); };
 
   const pan = useRef(
@@ -22,7 +30,18 @@ export default function TouchPad({ size = 270 }: { size?: number }) {
       onStartShouldSetPanResponderCapture: () => true,   // لوحة اللمس تأخذ اللمسة قبل أي ScrollView
       onMoveShouldSetPanResponderCapture: () => true,
       onPanResponderTerminationRequest: () => false,      // لا أحد يسحب اللمسة منها (السحب الأفقي يتحول لـ Left/Right وليس تمرير الصفحة)
-      onPanResponderGrant: () => { st.current = { x: 0, y: 0, moved: false }; },
+      onPanResponderGrant: (e) => {
+        const lx = e.nativeEvent.locationX, ly = e.nativeEvent.locationY;
+        st.current = { x: 0, y: 0, moved: false, lx, ly };
+        stopHold();
+        const k = dirAt(lx, ly);
+        // ضغط مستمر بدون تحريك = تكرار الاتجاه
+        if (k !== 'ok') hold.current.t = setTimeout(() => {
+          if (st.current.moved) return;
+          sendRef.current(k); flash(k);
+          hold.current.i = setInterval(() => { sendRef.current(k); flash(k); }, 90);
+        }, 380);
+      },
       onPanResponderMove: (_, g) => {
         const s = st.current;
         const dx = g.dx - s.x, dy = g.dy - s.y;
@@ -34,11 +53,17 @@ export default function TouchPad({ size = 270 }: { size?: number }) {
         for (let i = 0; i < n; i++) sendRef.current(k);
         flash(k);
         if (horiz) { s.x += Math.sign(dx) * n * STEP; s.y = g.dy; } else { s.y += Math.sign(dy) * n * STEP; s.x = g.dx; }
-        s.moved = true;
+        s.moved = true; stopHold();
       },
       onPanResponderRelease: (_, g) => {
-        if (!st.current.moved && Math.hypot(g.dx, g.dy) < 12) { sendRef.current('ok'); flash('ok'); }
+        const wasHolding = !!hold.current.i;
+        stopHold();
+        if (!st.current.moved && !wasHolding && Math.hypot(g.dx, g.dy) < 12) {
+          const k = dirAt(st.current.lx, st.current.ly);
+          sendRef.current(k); flash(k);
+        }
       },
+      onPanResponderTerminate: () => stopHold(),
     }),
   ).current;
 

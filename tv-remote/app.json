@@ -18,6 +18,7 @@
         "BLUETOOTH",
         "BLUETOOTH_ADMIN",
         "BLUETOOTH_CONNECT",
+        "BLUETOOTH_ADVERTISE",
         "CHANGE_WIFI_MULTICAST_STATE",
         "INTERNET",
         "RECORD_AUDIO",

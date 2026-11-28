@@ -14,6 +14,7 @@ import { tv } from './src/tv/manager';
 import { useStore } from './src/store';
 import Intro from './src/screens/Intro';
 import ShareScreen from './src/screens/ShareScreen';
+import MouseScreen from './src/screens/MouseScreen';
 import GamepadScreen from './src/screens/GamepadScreen';
 import AddAppScreen from './src/screens/AddAppScreen';
 import { useFonts, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold } from '@expo-google-fonts/cairo';
@@ -64,6 +65,7 @@ function Router() {
     case 'addApp': page = <AddAppScreen />; break;
     case 'pcShare': page = <ShareScreen />; break;
     case 'gamepad': page = <GamepadScreen />; break;
+    case 'mouse': page = <MouseScreen />; break;
     default: page = <RemoteScreen />;
   }
   // النوافذ تُرسم فوق الريموت بخلفية شفافة ضبابية
@@ -106,7 +108,7 @@ function Main() {
       const { devices, activeId } = useStore.getState();
       const d = devices.find((x) => x.id === activeId);
       if (d) tv.connect(d);
-    }, 300);
+    }, 40);
     return () => clearTimeout(t);
   }, []);
   return (

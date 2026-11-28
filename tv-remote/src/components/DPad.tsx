@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -34,11 +34,16 @@ export default function DPad({ size = 250 }: { size?: number }) {
   const send = useSendKey();
   const [down, setDown] = useState<Dir | null>(null);
   const c = size / 2;
+  const t = useRef<{ a?: ReturnType<typeof setTimeout>; i?: ReturnType<typeof setInterval> }>({});
+  const stop = () => { if (t.current.a) clearTimeout(t.current.a); if (t.current.i) clearInterval(t.current.i); t.current = {}; setDown(null); };
+  useEffect(() => () => { if (t.current.a) clearTimeout(t.current.a); if (t.current.i) clearInterval(t.current.i); }, []);
 
   const start = (e: GestureResponderEvent) => {
     const d = dirAt(e.nativeEvent.locationX, e.nativeEvent.locationY, size);
     setDown(d);
     send(d === 'ok' ? 'ok' : (d as Key));
+    // ضغط مستمر على اتجاه = تكرار سريع
+    if (d !== 'ok') t.current.a = setTimeout(() => { t.current.i = setInterval(() => send(d as Key), 85); }, 360);
   };
   const arrow = (name: any, style: object) => (
     <Ionicons name={name} size={22} color="#d8d8de" style={[{ position: 'absolute' }, style]} />
@@ -49,8 +54,8 @@ export default function DPad({ size = 250 }: { size?: number }) {
       style={{ width: size, height: size }}
       onStartShouldSetResponder={() => true}
       onResponderGrant={start}
-      onResponderRelease={() => setDown(null)}
-      onResponderTerminate={() => setDown(null)}
+      onResponderRelease={stop}
+      onResponderTerminate={stop}
     >
       <Svg width={size} height={size} pointerEvents="none">
         <Defs>

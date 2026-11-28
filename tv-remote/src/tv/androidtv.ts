@@ -6,6 +6,7 @@ const KEYS: Record<Key, number> = {
   up: 19, down: 20, left: 21, right: 22, ok: 23, back: 4, home: 3, menu: 82, tv: 170,
   power: 26, mute: 164, del: 67, vol_up: 24, vol_down: 25, ch_up: 166, ch_down: 167,
   btn_a: 96, btn_b: 97, btn_x: 99, btn_y: 100, l1: 102, r1: 103, l2: 104, r2: 105, start: 108, select: 109,
+  pg_up: 92, pg_down: 93,
   num_0: 7, num_1: 8, num_2: 9, num_3: 10, num_4: 11, num_5: 12, num_6: 13, num_7: 14, num_8: 15, num_9: 16,
 };
 // روابط فتح التطبيقات على Android TV

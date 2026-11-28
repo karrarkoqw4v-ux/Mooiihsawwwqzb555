@@ -56,6 +56,9 @@ interface State {
   gamepadStyle: 'ps' | 'classic' | 'xbox' | 'stick' | 'joy' | 'pro' | 'neon';
   moveMode: 'dpad' | 'stick';          // التحكم بالحركة في اليد: أزرار اتجاهات أو دراع دائري
   gameTheme: 'none' | 'war' | 'racing' | 'adventure';
+  mouseSpeed: number;                   // 0..4 سرعة الماوس
+  activeGame: string | null;            // آخر لعبة اختارها المستخدم (للخلفية)
+  gameImages: Record<string, string>;   // صورة خلفية لكل لعبة (يختارها المستخدم من المعرض)
   customGames: { id: string; name: string; pkg: string; theme: 'war' | 'racing' | 'adventure' }[];
   set: (p: Partial<State>) => void;
   addDevice: (d: TvDevice) => void;
@@ -83,6 +86,9 @@ export const useStore = create<State>()(persist((set) => ({
   gamepadStyle: 'ps',
   moveMode: 'dpad',
   gameTheme: 'none',
+  mouseSpeed: 2,
+  activeGame: null,
+  gameImages: {},
   customGames: [],
   set: (p) => set(p),
   addDevice: (d) =>
@@ -105,5 +111,5 @@ export const useStore = create<State>()(persist((set) => ({
   migrate: (st: any) => ({ ...st, controlMode: 'touch' }),   // الافتراضي الجديد: لوحة لمس مثل Apple TV
   storage: createJSONStorage(() => AsyncStorage),
   // نحفظ الأجهزة والإعدادات فقط (التطبيقات تحتوي صور require فلا تُحفظ)
-  partialize: (s) => ({ pc: s.pc, devices: s.devices, activeId: s.activeId, controlMode: s.controlMode, haptics: s.haptics, holdRepeat: s.holdRepeat, keepAwake: s.keepAwake, theater: s.theater, autoKeyboard: s.autoKeyboard, gamepadStyle: s.gamepadStyle, moveMode: s.moveMode, gameTheme: s.gameTheme, customGames: s.customGames }),
+  partialize: (s) => ({ pc: s.pc, devices: s.devices, activeId: s.activeId, controlMode: s.controlMode, haptics: s.haptics, holdRepeat: s.holdRepeat, keepAwake: s.keepAwake, theater: s.theater, autoKeyboard: s.autoKeyboard, gamepadStyle: s.gamepadStyle, moveMode: s.moveMode, gameTheme: s.gameTheme, customGames: s.customGames, mouseSpeed: s.mouseSpeed, activeGame: s.activeGame, gameImages: s.gameImages }),
 }));

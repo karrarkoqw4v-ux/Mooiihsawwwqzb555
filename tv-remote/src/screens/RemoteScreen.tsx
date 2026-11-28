@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, View, LayoutChangeEvent } from 'react-native';
 import { Text } from '../components/Text';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { useStore } from '../store';
 import { useNav } from '../nav';
@@ -91,17 +91,23 @@ export default function RemoteScreen({ startPage = 1 }: { startPage?: number }) 
         </View>
       </View>
 
-      {/* Play TV: يد ألعاب (تقلب الشاشة أفقياً) */}
-      <Pressable
-        accessibilityLabel="Play TV" onPress={() => nav.push('gamepad')}
-        style={({ pressed }) => ({
-          alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingHorizontal: 26, marginBottom: 12,
-          borderRadius: 22, backgroundColor: pressed ? '#4b3fb8' : '#5b4bd6',
-        })}
-      >
-        <Ionicons name="game-controller" size={24} color="#fff" />
-        <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>Play TV</Text>
-      </Pressable>
+      {/* الماوس + Play TV */}
+      <View style={{ flexDirection: 'row', alignSelf: 'center', gap: 10, marginBottom: 12 }}>
+        <Pressable
+          accessibilityLabel="الماوس" onPress={() => nav.push('mouse')}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: pressed ? '#2f2f36' : '#26262c' })}
+        >
+          <MaterialCommunityIcons name="mouse" size={22} color="#fff" />
+          <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>الماوس</Text>
+        </Pressable>
+        <Pressable
+          accessibilityLabel="Play TV" onPress={() => nav.push('gamepad')}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingHorizontal: 24, borderRadius: 22, backgroundColor: pressed ? '#4b3fb8' : '#5b4bd6' })}
+        >
+          <Ionicons name="game-controller" size={24} color="#fff" />
+          <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>Play TV</Text>
+        </Pressable>
+      </View>
 
       <View style={{ paddingBottom: 28 }}><BottomPanel onToggleNumpad={toggle} /></View>
     </View>

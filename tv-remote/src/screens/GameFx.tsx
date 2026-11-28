@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Image, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 
 // خلفيات متحركة حسب نوع اللعبة (حرب / سباق / مغامرات)
@@ -12,6 +13,10 @@ export const THEMES: { id: Theme; name: string; icon: string; accent: string }[]
 ];
 
 const native = Platform.OS !== 'web';
+
+// وميض في الخلفية عند ضغط أي زر في اليد
+const listeners = new Set<(i: number) => void>();
+export const fxPulse = (intensity = 1) => listeners.forEach((f) => f(intensity));
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 function Particle({ theme, w, h }: { theme: Theme; w: number; h: number }) {
@@ -62,9 +67,26 @@ function Particle({ theme, w, h }: { theme: Theme; w: number; h: number }) {
   );
 }
 
-export default function GameBackground({ theme }: { theme: Theme }) {
+export default function GameBackground({ theme, image, title }: { theme: Theme; image?: string; title?: string }) {
   const { width, height } = useWindowDimensions();
-  if (theme === 'none') return null;
+  const flash = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const f = (i: number) => {
+      flash.setValue(Math.min(0.5, 0.32 * i));
+      Animated.timing(flash, { toValue: 0, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: native }).start();
+    };
+    listeners.add(f);
+    return () => { listeners.delete(f); };
+  }, []);
+  const tint = theme === 'war' ? '#ff6a2b' : theme === 'racing' ? '#22b8ff' : '#3be8a0';
+  if (theme === 'none' && !image) return null;
+  if (theme === 'none') {
+    return (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Image source={{ uri: image }} style={[StyleSheet.absoluteFill, { opacity: 0.3 }]} resizeMode="cover" />
+      </View>
+    );
+  }
   const n = theme === 'war' ? 28 : theme === 'racing' ? 16 : 20;
   const grad: Record<string, [string, string, string]> = {
     war: ['#2a0707', '#120505', '#3a1204'],
@@ -75,7 +97,14 @@ export default function GameBackground({ theme }: { theme: Theme }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <LinearGradient colors={g} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
+      {image ? <Image source={{ uri: image }} style={[StyleSheet.absoluteFill, { opacity: 0.32 }]} resizeMode="cover" /> : null}
+      {!image && title ? (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <Text style={{ color: tint, opacity: 0.09, fontSize: 64, fontWeight: '800' }} numberOfLines={1}>{title}</Text>
+        </View>
+      ) : null}
       {Array.from({ length: n }, (_, i) => <Particle key={theme + i} theme={theme} w={width} h={height} />)}
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: tint, opacity: flash }]} />
       {theme === 'war' && (
         <LinearGradient colors={['transparent', 'rgba(255,90,20,0.28)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: height * 0.45 }} />
       )}

@@ -5,6 +5,7 @@ const KEYS: Record<Key, string> = {
   home: 'KEY_HOME', menu: 'KEY_MENU', tv: 'KEY_TV', power: 'KEY_POWER', mute: 'KEY_MUTE', del: 'KEY_BACKSPACE',
   vol_up: 'KEY_VOLUP', vol_down: 'KEY_VOLDOWN', ch_up: 'KEY_CHUP', ch_down: 'KEY_CHDOWN',
   btn_a: 'KEY_ENTER', btn_b: 'KEY_RETURN', btn_x: 'KEY_INFO', btn_y: 'KEY_HOME', l1: 'KEY_REWIND', r1: 'KEY_FF', l2: 'KEY_REWIND', r2: 'KEY_FF', start: 'KEY_PLAY', select: 'KEY_INFO',
+  pg_up: 'KEY_UP', pg_down: 'KEY_DOWN',
   num_0: 'KEY_0', num_1: 'KEY_1', num_2: 'KEY_2', num_3: 'KEY_3', num_4: 'KEY_4',
   num_5: 'KEY_5', num_6: 'KEY_6', num_7: 'KEY_7', num_8: 'KEY_8', num_9: 'KEY_9',
 };

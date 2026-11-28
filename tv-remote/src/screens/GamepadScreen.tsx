@@ -1,16 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PanResponder, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, PanResponder, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { Text } from '../components/Text';
 import { useStore } from '../store';
 import { useNav } from '../nav';
 import { tv } from '../tv/manager';
 import { Key } from '../tv/driver';
 import { colors } from '../theme';
-import GameBackground, { THEMES, Theme } from './GameFx';
+import GameBackground, { THEMES, Theme, fxPulse } from './GameFx';
 
 // ===== يد ألعاب (Play TV): تنقلب الشاشة أفقياً وتبقى الجلسة متصلة بالتلفزيون =====
 // ملاحظة: الأزرار تُرسل كأزرار ريموت (اتجاهات + A/B/X/Y + L1/R1...). الألعاب والتطبيقات اللي تقبل أزرار الريموت تشتغل،
@@ -50,7 +51,7 @@ function Btn({
   const press = () => {
     setDown(true);
     if (haptics && Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    tv.sendKey(k);
+    tv.sendKey(k); fxPulse(1);
     if (repeat) t1.current = setTimeout(() => { t2.current = setInterval(() => tv.sendKey(k), REPEAT_EVERY); }, REPEAT_DELAY);
   };
   const W = w ?? size ?? 60, H = h ?? size ?? 60;
@@ -101,42 +102,72 @@ function DPadCross({ u, accent = '#9a9aa2' }: { u: number; accent?: string }) {
   );
 }
 
-// دراع (عصا تناظرية): اسحب لتحريك الاتجاهات، وتكرر ما دمت ماسكها
+// دراع (عصا): الكرة تتبع إصبعك بسلاسة (بدون إعادة رسم)، تدعم الاتجاهات المائلة، وتزيد السرعة كلما بعدت عن الوسط
 function Stick({ u }: { u: number }) {
-  const R = 78 * u, knob = 64 * u;
-  const [pos, setPos] = useState({ x: 0, y: 0 });
-  const dir = useRef<Key | null>(null);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const stopT = () => { if (timer.current) clearInterval(timer.current); timer.current = null; dir.current = null; };
-  useEffect(() => stopT, []);
-  const setDir = (k: Key | null) => {
-    if (k === dir.current) return;
-    stopT();
-    if (!k) return;
-    dir.current = k; tv.sendKey(k);
-    timer.current = setInterval(() => dir.current && tv.sendKey(dir.current), 95);
+  const R = 78 * u, knob = 66 * u, maxR = R * 0.62;
+  const pos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const glow = useRef(new Animated.Value(0)).current;
+  const theme = useStore((s) => s.gameTheme);
+  const accent = theme === 'war' ? '#ff6a2b' : theme === 'racing' ? '#22b8ff' : theme === 'adventure' ? '#3be8a0' : '#7a6cff';
+  const [act, setAct] = useState<Key[]>([]);
+  const cur = useRef<{ keys: Key[]; every: number; last: number }>({ keys: [], every: 100, last: 0 });
+  const tick = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopTick = () => { if (tick.current) clearInterval(tick.current); tick.current = null; cur.current = { keys: [], every: 100, last: 0 }; };
+  useEffect(() => stopTick, []);
+  const apply = (keys: Key[], ratio: number) => {
+    const c = cur.current;
+    const changed = keys.join() !== c.keys.join();
+    c.keys = keys; c.every = 105 - 62 * ratio;   // 105ms قريب من الوسط → 43ms بأقصى الحافة
+    if (changed) { setAct(keys); c.last = 0; }
+    if (keys.length && !tick.current) {
+      tick.current = setInterval(() => {
+        const now = Date.now(), cc = cur.current;
+        if (cc.keys.length && now - cc.last >= cc.every) { cc.last = now; cc.keys.forEach((k) => tv.sendKey(k)); fxPulse(0.5); }
+      }, 15);
+    }
+    if (!keys.length) stopTick();
   };
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
+    onStartShouldSetPanResponderCapture: () => true,
     onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: () => { Animated.timing(glow, { toValue: 1, duration: 120, useNativeDriver: false }).start(); },
     onPanResponderMove: (_, g) => {
-      const d = Math.hypot(g.dx, g.dy), max = R * 0.62;
-      const k = d > R * 0.28 ? (Math.abs(g.dx) > Math.abs(g.dy) ? (g.dx > 0 ? 'right' : 'left') : (g.dy > 0 ? 'down' : 'up')) as Key : null;
-      setDir(k);
-      const f = d > max ? max / d : 1;
-      setPos({ x: g.dx * f, y: g.dy * f });
+      const d = Math.hypot(g.dx, g.dy), f = d > maxR ? maxR / d : 1;
+      pos.setValue({ x: g.dx * f, y: g.dy * f });
+      const dead = R * 0.2;
+      if (d < dead) { apply([], 0); return; }
+      const thr = R * 0.26, keys: Key[] = [];
+      if (g.dx > thr) keys.push('right'); else if (g.dx < -thr) keys.push('left');
+      if (g.dy > thr) keys.push('down'); else if (g.dy < -thr) keys.push('up');
+      if (!keys.length) keys.push(Math.abs(g.dx) > Math.abs(g.dy) ? (g.dx > 0 ? 'right' : 'left') : (g.dy > 0 ? 'down' : 'up'));
+      apply(keys, Math.min(1, d / maxR));
     },
-    onPanResponderRelease: () => { setDir(null); setPos({ x: 0, y: 0 }); },
-    onPanResponderTerminate: () => { setDir(null); setPos({ x: 0, y: 0 }); },
+    onPanResponderRelease: () => { apply([], 0); Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: false, friction: 6, tension: 180 }).start(); Animated.timing(glow, { toValue: 0, duration: 200, useNativeDriver: false }).start(); },
+    onPanResponderTerminate: () => { apply([], 0); Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start(); Animated.timing(glow, { toValue: 0, duration: 200, useNativeDriver: false }).start(); },
   })).current;
+  const on = (k: Key) => act.includes(k);
+  const ar = (n: any, k: Key, st: object) => <View style={[{ position: 'absolute' }, st]}><Ionicons name={n} size={(on(k) ? 20 : 16) * u} color={on(k) ? accent : '#5b5b64'} /></View>;
   return (
-    <View {...pan.panHandlers} style={{ width: R * 2, height: R * 2, borderRadius: R, backgroundColor: '#1d1d21', borderWidth: 2, borderColor: '#3a3a42', alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', top: 6 * u }}><Ionicons name="caret-up" size={16 * u} color="#55555c" /></View>
-      <View style={{ position: 'absolute', bottom: 6 * u }}><Ionicons name="caret-down" size={16 * u} color="#55555c" /></View>
-      <View style={{ position: 'absolute', left: 6 * u }}><Ionicons name="caret-back" size={16 * u} color="#55555c" /></View>
-      <View style={{ position: 'absolute', right: 6 * u }}><Ionicons name="caret-forward" size={16 * u} color="#55555c" /></View>
-      <View style={{ width: knob, height: knob, borderRadius: knob / 2, backgroundColor: '#35353c', borderWidth: 2, borderColor: '#5a5a64', transform: [{ translateX: pos.x }, { translateY: pos.y }] }} />
+    <View {...pan.panHandlers} style={{ width: R * 2, height: R * 2, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View style={{
+        position: 'absolute', width: R * 2, height: R * 2, borderRadius: R, borderWidth: 2.5,
+        borderColor: glow.interpolate({ inputRange: [0, 1], outputRange: ['#3a3a42', accent] }),
+        backgroundColor: '#17171b',
+        opacity: 1,
+      }} />
+      <View style={{ position: 'absolute', width: R * 1.5, height: R * 1.5, borderRadius: R * 0.75, borderWidth: 1, borderColor: '#2c2c33' }} />
+      {ar('caret-up', 'up', { top: 7 * u })}
+      {ar('caret-down', 'down', { bottom: 7 * u })}
+      {ar('caret-back', 'left', { left: 7 * u })}
+      {ar('caret-forward', 'right', { right: 7 * u })}
+      <Animated.View style={{ width: knob, height: knob, borderRadius: knob / 2, transform: pos.getTranslateTransform(), boxShadow: `0 0 ${12 * u}px ${accent}88` } as any}>
+        <LinearGradient colors={['#6a6a78', '#2c2c34']} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }}
+          style={{ flex: 1, borderRadius: knob / 2, borderWidth: 2, borderColor: act.length ? accent : '#5a5a64', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: knob * 0.42, height: knob * 0.42, borderRadius: knob * 0.21, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+        </LinearGradient>
+      </Animated.View>
     </View>
   );
 }
@@ -436,6 +467,13 @@ const GENRE_COLOR: Record<string, string> = { war: '#ff6a2b', racing: '#22b8ff',
 function GamesSheet({ onClose, onPick }: { onClose: () => void; onPick: (g: Game) => void }) {
   const custom = useStore((s) => s.customGames);
   const set = useStore((s) => s.set);
+  const images = useStore((s) => s.gameImages);
+  const pickImage = async (g: Game) => {
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+      if (!r.canceled && r.assets[0]) set({ gameImages: { ...images, [g.id]: r.assets[0].uri } });
+    } catch {}
+  };
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [pkg, setPkg] = useState('');
@@ -483,6 +521,9 @@ function GamesSheet({ onClose, onPick }: { onClose: () => void; onPick: (g: Game
               <Text numberOfLines={1} style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>{g.name}</Text>
               <Text style={{ color: '#8a8a94', fontSize: 12 }}>{GENRE_NAME[g.theme]}</Text>
             </View>
+            <Pressable onPress={() => pickImage(g)} hitSlop={8} accessibilityLabel="صورة خلفية">
+              <Ionicons name={images[g.id] ? 'image' : 'image-outline'} size={22} color={images[g.id] ? '#3be8a0' : '#8a8a94'} />
+            </Pressable>
           </Pressable>
         ))}
       </ScrollView>
@@ -498,6 +539,10 @@ export default function GamepadScreen() {
   const moveMode = useStore((s) => s.moveMode);
   const theme = useStore((s) => s.gameTheme) as Theme;
   const device = useStore((s) => s.devices.find((d) => d.id === s.activeId));
+  const gameImages = useStore((s) => s.gameImages);
+  const activeId = useStore((s) => s.activeGame);
+  const customGames = useStore((s) => s.customGames);
+  const activeGame = [...CATALOG, ...customGames].find((g) => g.id === activeId);
   const [games, setGames] = useState(false);
   const [toast, setToast] = useState('');
   const { width, height } = useWindowDimensions();
@@ -515,7 +560,7 @@ export default function GamepadScreen() {
   const nextTheme = () => set({ gameTheme: THEMES[(THEMES.findIndex((t) => t.id === theme) + 1) % THEMES.length].id });
   const pick = (g: Game) => {
     tv.launchPackage(g.pkg);
-    set({ gameTheme: g.theme });
+    set({ gameTheme: g.theme, activeGame: g.id });
     setGames(false);
     setToast(`تم إرسال «${g.name}» للتلفزيون`);
     setTimeout(() => setToast(''), 2600);
@@ -523,7 +568,7 @@ export default function GamepadScreen() {
   const chip = (on: boolean) => ({ paddingHorizontal: 11, paddingVertical: 4, borderRadius: 14, backgroundColor: on ? '#5b4bd6' : '#222227' });
   return (
     <View style={{ flex: 1, backgroundColor: '#0d0d0f' }}>
-      <GameBackground theme={theme} />
+      <GameBackground theme={theme} image={activeGame ? gameImages[activeGame.id] : undefined} title={activeGame?.name} />
       <View style={{ flex: 1, paddingTop: 8, paddingHorizontal: 12, paddingBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
