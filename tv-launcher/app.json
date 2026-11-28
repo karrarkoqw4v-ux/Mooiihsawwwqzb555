@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "TV Raymond System",
+    "slug": "tv-raymond-system",
+    "version": "0.1.0",
+    "orientation": "landscape",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0a0c12",
+    "android": { "package": "com.raymond.tvsystem" },
+    "web": { "bundler": "metro" }
+  }
+}
