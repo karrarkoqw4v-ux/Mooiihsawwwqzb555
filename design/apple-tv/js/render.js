@@ -2,7 +2,9 @@ const D = window.DATA;
 const G = window.IONICONS;
 const ic = (n) => `<i class="ion">${String.fromCodePoint(G[n])}</i>`;
 const $ = (h) => h;
-const appTile = (a, focus, w) => `<div><div class="app ${focus ? 'focus' : ''}" style="background:linear-gradient(135deg,${a.c[0]},${a.c[1]});${w ? 'width:' + w + 'px;height:' + Math.round(w * .56) + 'px' : ''}">${ic(a.g)}</div><div class="applabel ${focus ? 'on' : ''}">${a.n}</div></div>`;
+const appTileOld = (a, focus, w) => `<div><div class="app ${focus ? 'focus' : ''}" style="background:linear-gradient(135deg,${a.c[0]},${a.c[1]});${w ? 'width:' + w + 'px;height:' + Math.round(w * .56) + 'px' : ''}">${ic(a.g)}</div><div class="applabel ${focus ? 'on' : ''}">${a.n}</div></div>`;
+// أيقونة تطبيق: الاسم يظهر تحت الأيقونة المركّزة فقط (سلوك tvOS)، مع لمعة ضوئية وظل أعمق عند التركيز
+const appTile = (a, focus, w) => `<div style="width:${w || 300}px;text-align:center"><div class="app ${focus ? 'focus' : ''}" style="background:linear-gradient(135deg,${a.c[0]},${a.c[1]});${w ? 'width:' + w + 'px;height:' + Math.round(w * .56) + 'px;font-size:' + Math.round(w * .18) + 'px' : ''}">${ic(a.g)}</div><div class="applabel on" style="opacity:${focus ? 1 : 0};margin-top:${focus ? 30 : 18}px">${a.n}</div></div>`;
 const topbar = (active) => `<div class="topbar">
   <div class="tabs glass">${['الرئيسية', 'الأجهزة', 'التطبيقات', 'البحث'].map((t, i) => `<div class="tab ${i === active ? 'on' : ''}">${t}</div>`).join('')}</div>
   <div class="status"><span>9:41</span><span style="font-size:34px">${ic('wifi')}</span><span style="font-size:34px">${ic('person-circle')}</span></div></div>`;
@@ -11,15 +13,17 @@ const NOTE = 'تصميمي أنا · ليست لقطة من Apple';
 
 const S = {};
 
-S.home = () => `<div class="screen"><div class="bg a"></div>${topbar(0)}
-  <div class="abs" style="right:var(--safe-x);top:230px;width:900px">
+S.home = () => `<div class="screen"><div class="bg a"></div>
+  <div class="abs status" style="left:var(--safe-x);top:var(--safe-y)"><span>9:41</span><span style="font-size:34px">${ic('wifi')}</span><span style="font-size:36px">${ic('person-circle')}</span></div>
+  <div class="abs" style="right:var(--safe-x);top:190px;width:900px">
     <div class="badge" style="margin-bottom:22px">مميّز في المسلسلات</div>
     <div style="font:var(--t1)">رحلة إلى الأفق</div>
     <div class="sub" style="margin-top:10px">الحلقة الأولى · دراما · 2026</div>
     <div class="row" style="margin-top:36px;gap:18px"><div class="btn focus">${ic('play')} تشغيل</div><div class="btn">مزيد من المعلومات</div></div>
   </div>
-  <div class="abs row" style="right:var(--safe-x);bottom:150px">${D.apps.slice(0, 5).map((a, i) => appTile(a, i === 1)).join('')}</div>
-  ${src(NOTE + ' — الصف العلوي ومعاينة المحتوى (Top Shelf) كما في وصف HIG')}</div>`;
+  <div class="abs row" style="right:var(--safe-x);top:590px;gap:30px">${D.apps.slice(0, 5).map((a, i) => appTile(a, i === 1)).join('')}</div>
+  <div class="abs row" style="right:var(--safe-x);top:826px;gap:30px;opacity:.9">${D.apps.slice(2, 8).concat(D.apps.slice(0, 1)).slice(0, 6).map((a) => appTile(a, false, 250)).join('')}</div>
+  ${src(NOTE + ' — الصف العلوي ومعاينة المحتوى (Top Shelf) كما في وصف HIG؛ ما يظهر أعلى اليسار غير مؤكد')}</div>`;
 
 S.settings = () => `<div class="screen"><div class="bg b dim"></div>
   <div class="abs" style="right:var(--safe-x);top:var(--safe-y);font:var(--t2)">الإعدادات</div>
@@ -41,14 +45,20 @@ S.control = () => `<div class="screen"><div class="bg a"></div><div class="bg di
     <div class="row" style="flex-wrap:wrap;gap:26px;justify-content:center">${[['power', 'الطاقة'], ['volume-high', 'الصوت'], ['wifi', 'Wi-Fi'], ['game-controller', 'أجهزة الألعاب'], ['moon', 'عدم الإزعاج'], ['timer', 'مؤقت النوم'], ['accessibility', 'تسهيلات'], ['lock-closed', 'الرقابة الأبوية'], ['search', 'بحث']].map((x, i) => `<div style="width:380px;height:150px;border-radius:34px;display:flex;align-items:center;gap:22px;padding:0 34px;font:var(--callout);${i === 4 ? 'background:#fff;color:#000;transform:scale(1.05);box-shadow:0 24px 50px rgba(0,0,0,.4)' : 'background:rgba(255,255,255,.12)'}"><span style="font-size:46px">${ic(x[0])}</span>${x[1]}</div>`).join('')}</div></div>
   ${src(NOTE + ' — محتوى تبويب «عام» من دليل Apple، يُفتح بضغط مطوّل على زر TV')}</div>`;
 
-S.notifications = () => `<div class="screen"><div class="bg a"></div>${topbar(0)}
-  <div class="abs glass" style="left:var(--safe-x);top:140px;width:760px;border-radius:40px;padding:26px 30px;display:flex;gap:24px;align-items:center;direction:rtl">
-    <div class="app" style="width:110px;height:110px;border-radius:26px;background:linear-gradient(135deg,#ff375f,#ff9f0a);font-size:56px">${ic('tv')}</div>
-    <div style="flex:1"><div class="note">المسلسلات · الآن</div><div class="callout" style="font:var(--callout)">حلقة جديدة متاحة</div><div class="note" style="margin-top:4px">«رحلة إلى الأفق» — الحلقة 2</div></div></div>
-  <div class="abs list" style="right:var(--safe-x);top:420px;width:1000px">
-    <div class="title" style="margin-bottom:18px">الإشعارات</div>
-    ${D.notif.map((x, i) => `<div class="item ${i === 1 ? 'focus' : ''}"><div class="k"><div class="app" style="width:96px;height:54px;border-radius:12px;font-size:28px;background:${D.apps.find((a) => a.n === x.n).c[0]}">${ic(D.apps.find((a) => a.n === x.n).g)}</div>${x.n}</div><div class="toggle ${x.on ? 'on' : ''}"></div></div>`).join('')}</div>
-  ${src(NOTE + ' — الإشعارات لكل تطبيق ومؤشر الشارة من دليل Apple، وشكل الإشعار المنبثق تقدير مني')}</div>`;
+const banner = (icn, grad, app, time, title, body, extra) => `<div class="abs glass" style="left:var(--safe-x);top:44px;width:720px;border-radius:34px;padding:22px 26px;display:flex;gap:22px;align-items:center;direction:rtl;background:rgba(40,40,52,.55);z-index:20">
+    <div class="app" style="width:112px;height:112px;border-radius:26px;background:linear-gradient(135deg,${grad});font-size:56px;flex:none;transform:none">${ic(icn)}</div>
+    <div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between;gap:10px"><div class="note" style="font-weight:700">${app}</div><div class="note">${time}</div></div>
+      <div style="font:var(--callout);margin-top:2px">${title}</div><div class="note" style="margin-top:2px;line-height:30px">${body}</div>${extra || ''}</div></div>`;
+S.notifications = () => `<div class="screen"><div class="bg a"></div>
+  <div class="abs row" style="right:var(--safe-x);top:300px;gap:30px">${D.apps.slice(0, 5).map((a, i) => appTile(a, i === 0)).join('')}</div>
+  <div class="abs" style="right:var(--safe-x);top:140px;font:var(--t2)">رحلة إلى الأفق</div>
+  ${banner('tv', '#ff375f,#ff9f0a', 'المسلسلات', 'الآن', 'حلقة جديدة متاحة', '«رحلة إلى الأفق» — الحلقة 2 جاهزة للمشاهدة.')}
+  <div class="abs" style="left:calc(var(--safe-x) + 720px - 70px);top:20px;width:0;height:0"></div>
+  ${src(NOTE + ' — لافتة منبثقة أعلى الشاشة بزجاج داكن؛ موضعها وشكلها تقدير مني (الإشعارات لكل تطبيق وشارة الأيقونة موثقة)')}</div>`;
+S.notifDownload = () => `<div class="screen"><div class="bg b"></div>
+  <div class="abs row" style="right:var(--safe-x);top:300px;gap:30px">${D.apps.slice(0, 5).map((a, i) => appTile(a, i === 4)).join('')}</div>
+  ${banner('storefront', '#0a84ff,#64d2ff', 'المتجر', 'الآن', 'اكتمل التنزيل', 'تم تثبيت «الألعاب».', `<div class="row" style="gap:14px;margin-top:14px"><div class="btn focus" style="height:58px;padding:0 34px;font-size:24px">فتح</div><div class="btn" style="height:58px;padding:0 34px;font-size:24px">لاحقاً</div></div>`)}
+  ${src(NOTE + ' — إشعار تثبيت بأزرار (فتح / لاحقاً): إضافة مطلوبة من المستخدم وليست موثقة في tvOS')}</div>`;
 
 S.users = () => `<div class="screen"><div class="bg b"></div>
   <div class="abs" style="left:0;right:0;top:170px;text-align:center;font:var(--t2)">من يشاهد الآن؟</div>
@@ -78,20 +88,34 @@ S.switcher = () => `<div class="screen"><div class="bg a"></div><div class="bg d
   <div class="abs note" style="left:0;right:0;bottom:90px;text-align:center">اسحب للأعلى لإغلاق التطبيق · اضغط رجوع للخروج</div>
   ${src(NOTE + ' — التبديل بنقر زر TV مرتين وإغلاق التطبيق بالسحب للأعلى (من دليل Apple)')}</div>`;
 
-S.search = () => `<div class="screen"><div class="bg b dim"></div>${topbar(3)}
-  <div class="abs" style="right:var(--safe-x);top:190px;width:760px">
-    <div class="glass" style="height:96px;border-radius:48px;display:flex;align-items:center;padding:0 36px;font:var(--sub1);color:var(--ink2)">${ic('search')} &nbsp; رحلة</div>
-    <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:26px">${'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'.split('').map((c, i) => `<div style="width:92px;height:84px;border-radius:20px;display:flex;align-items:center;justify-content:center;font:var(--callout);${i === 6 ? 'background:#fff;color:#000;transform:scale(1.12);box-shadow:0 20px 40px #0007' : 'background:rgba(255,255,255,.12)'}">${c}</div>`).join('')}</div></div>
-  <div class="abs" style="left:var(--safe-x);top:190px;width:820px"><div class="sub" style="margin-bottom:24px">أفضل النتائج</div>
-    <div class="row" style="gap:26px">${[0, 1, 4].map((i) => `<div style="width:250px;height:376px;border-radius:24px;background:linear-gradient(160deg,${D.apps[i].c[0]},${D.apps[i].c[1]});${i === 0 ? 'transform:scale(1.08);box-shadow:0 30px 60px #000a' : ''}"></div>`).join('')}</div></div>
-  ${src(NOTE + ' — البحث في تطبيق TV وبحث Siri موثقان؛ التخطيط من تصميمي')}</div>`;
+const KEY = (c, f, w) => `<div style="width:${w || 56}px;height:88px;flex:none;border-radius:20px;display:flex;align-items:center;justify-content:center;font:var(--callout);${f ? 'background:#fff;color:#000;transform:scale(1.18);box-shadow:0 24px 44px #0008;z-index:3' : 'background:rgba(255,255,255,.12)'}">${c}</div>`;
+S.search = () => `<div class="screen"><div class="bg b dim"></div>
+  <div class="abs" style="left:var(--safe-x);right:var(--safe-x);top:70px">
+    <div class="glass" style="height:100px;border-radius:50px;display:flex;align-items:center;gap:20px;padding:0 40px;font:var(--sub1)"><span style="font-size:42px;color:var(--ink2)">${ic('search')}</span><span>رحلة</span><span style="width:3px;height:52px;background:#fff;opacity:.9"></span></div>
+    <div class="row" style="justify-content:center;gap:7px;margin-top:34px;direction:rtl">${'ابتثجحخدذرزسشصضطظعغفقكلمنهوىي'.split('').map((c, i) => KEY(c, i === 12, 46)).join('')}${KEY(ic('backspace'), 0, 80)}${KEY('مسافة', 0, 110)}</div></div>
+  <div class="abs" style="left:var(--safe-x);right:var(--safe-x);top:330px"><div class="sub" style="margin-bottom:26px">أفضل النتائج</div>
+    <div class="row" style="gap:30px">${[0, 1, 4, 2, 3].map((i, k) => `<div style="width:300px"><div style="height:450px;border-radius:26px;background:linear-gradient(160deg,${D.apps[i].c[0]},${D.apps[i].c[1]});${k === 0 ? 'transform:scale(1.07);box-shadow:0 36px 70px #000a' : ''};display:flex;align-items:center;justify-content:center;font-size:90px">${ic(D.apps[i].g)}</div><div class="applabel on" style="margin-top:${k === 0 ? 34 : 20}px;opacity:${k === 0 ? 1 : .6}">${D.apps[i].n}</div></div>`).join('')}</div></div>
+  ${src(NOTE + ' — لوحة مفاتيح بصف أفقي واحد أسفل حقل البحث (أسلوب tvOS المعروف)؛ ترتيب الحروف العربية من عندي')}</div>`;
+
+// إدخال نص (كلمة مرور): شبكة مفاتيح بملء الشاشة
+S.keyboardText = () => `<div class="screen"><div class="bg b dim"></div>
+  <div class="abs" style="left:0;right:0;top:110px;text-align:center"><div class="title">كلمة مرور الشبكة</div><div class="sub" style="margin-top:6px">أدخل كلمة مرور «Home-5G»</div></div>
+  <div class="abs glass" style="left:380px;right:380px;top:300px;height:104px;border-radius:52px;display:flex;align-items:center;justify-content:center;gap:16px;font:var(--t3)">${'●●●●●●●'.split('').map((d) => `<span style="font-size:30px">${d}</span>`).join('')}</div>
+  <div class="abs" style="left:240px;right:240px;top:450px;display:flex;flex-direction:column;gap:14px;align-items:center">
+    ${['ضصثقفغعهخحج', 'شسيبلاتنمكط', 'ئءؤرىةوزظدذ'].map((r, ri) => `<div class="row" style="gap:12px;direction:rtl">${r.split('').map((c, i) => KEY(c, ri === 1 && i === 3, 100)).join('')}</div>`).join('')}
+    <div class="row" style="gap:12px;direction:rtl">${KEY('123', 0, 140)}${KEY('EN', 0, 140)}${KEY('مسافة', 0, 420)}${KEY(ic('backspace'), 0, 140)}<div class="btn focus" style="height:88px;padding:0 60px;flex:none">تم</div></div></div>
+  ${src(NOTE + ' — شبكة لإدخال النص (كلمات المرور)؛ ترتيب الحروف العربي هو القياسي، والشكل تقدير مني')}</div>`;
 
 S.appinfo = () => `<div class="screen"><div class="bg a"></div><div class="bg dim"></div>
-  <div class="abs glass" style="left:200px;right:200px;top:140px;height:800px;border-radius:60px;padding:60px;display:flex;gap:60px;direction:rtl">
-    <div style="width:420px">${appTile(D.apps[3], false, 420).replace('class="app ', 'class="app ')}</div>
-    <div style="flex:1"><div class="title">الألعاب</div><div class="sub" style="margin-top:8px">الإصدار 1.0 · المساحة 1.2 جيجابايت</div>
-      <div class="list" style="margin-top:44px">${['فتح', 'نقل إلى مجلد جديد', 'عرض معلومات التطبيق', 'حذف'].map((x, i) => `<div class="item ${i === 0 ? 'focus' : ''}" style="${i === 3 ? 'color:var(--red)' : ''}">${x}</div>`).join('')}</div></div></div>
-  ${src(NOTE + ' — «نقل إلى» ومجلد جديد موثقان؛ باقي الخيارات تقدير مني وليست مؤكدة')}</div>`;
+  <div class="abs" style="right:var(--safe-x);left:var(--safe-x);top:100px;display:flex;gap:70px;direction:rtl">
+    <div style="width:440px;flex:none;padding-top:20px">${appTile(D.apps[3], false, 440).replace('opacity:0', 'opacity:0')}</div>
+    <div style="flex:1"><div style="font:var(--t1)">الألعاب</div>
+      <div class="sub" style="margin-top:8px">ألعاب · للجميع · ★ 4.8</div>
+      <div class="row" style="gap:18px;margin-top:40px"><div class="btn focus">${ic('play')} فتح</div><div class="btn">${ic('folder-open')} نقل إلى مجلد</div><div class="btn" style="color:var(--red)">${ic('trash')} حذف</div></div>
+      <div class="note" style="margin-top:44px;font:var(--body);color:var(--ink2);max-width:980px;line-height:46px">مكتبتك من الألعاب في مكان واحد. العب بجهاز التحكم أو بيد الألعاب، وتابع تقدّمك على كل أجهزتك.</div></div></div>
+  <div class="abs row" style="right:var(--safe-x);left:var(--safe-x);top:560px;gap:26px">${[0, 1, 2, 3].map((i) => `<div style="width:410px;height:230px;border-radius:22px;background:linear-gradient(150deg,${D.apps[(i + 2) % 7].c[0]}99,${D.apps[(i + 4) % 7].c[1]}55),#0b1222;border:1.5px solid rgba(255,255,255,.14)"></div>`).join('')}</div>
+  <div class="abs row" style="right:var(--safe-x);left:var(--safe-x);bottom:110px;gap:0;justify-content:space-between;border-top:2px solid rgba(255,255,255,.18);padding-top:34px;direction:rtl">${[['الحجم', '1.2 جيجابايت'], ['الإصدار', '1.0'], ['الفئة', 'ألعاب'], ['المطوّر', 'استوديو الأفق'], ['اللغات', 'العربية، الإنجليزية']].map((x) => `<div style="text-align:right"><div class="note">${x[0]}</div><div style="font:var(--callout);margin-top:4px">${x[1]}</div></div>`).join('')}</div>
+  ${src(NOTE + ' — صفحة تفاصيل تطبيق بأسلوب المتجر؛ «نقل إلى مجلد» موثق، والبيانات والتخطيط من عندي')}</div>`;
 
 const name = new URLSearchParams(location.search).get('s') || 'home';
 document.getElementById('root').innerHTML = (S[name] || S.home)();
