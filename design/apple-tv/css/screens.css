@@ -61,3 +61,15 @@
 .item.focus .toggle { background: rgba(0,0,0,.2); } .item.focus .toggle.on { background: var(--green); }
 .seg span { direction: ltr; }
 .btn { white-space: nowrap; }
+/* تكبير النصوص للمعاينة على الجوال (v4): الصفوف والعناوين الفرعية وسطر المصدر */
+.item { font-size: 34px; line-height: 42px; }
+.item .v { font-size: 32px; }
+.item .note { font-size: 24px !important; line-height: 30px !important; }
+.sech { font-size: 30px; line-height: 36px; padding-top: 22px; }
+.label-src { font-size: 26px; line-height: 32px; max-width: 1500px; }
+.seg { font-size: 28px; } .seg span { padding: 8px 26px; }
+.note { font-size: 28px; line-height: 34px; }
+.applabel { font-size: 30px; line-height: 36px; }
+.sugg .s { font-size: 30px; }
+.btn { font-size: 34px; }
+.key { font-size: 40px; }

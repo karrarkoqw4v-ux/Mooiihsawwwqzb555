@@ -27,7 +27,7 @@ S.home = () => `<div class="screen"><div class="bg a"></div>
 
 S.settings = () => `<div class="screen"><div class="bg b dim"></div>
   <div class="abs" style="right:var(--safe-x);top:var(--safe-y);font:var(--t2)">الإعدادات</div>
-  <div class="abs list" style="right:var(--safe-x);top:150px;width:760px;gap:8px">${D.settings.slice(0, 9).map((s, i) => `<div class="item ${i === 2 ? 'focus' : ''}" style="height:86px"><div class="k"><div class="ico" style="background:${s.c}">${ic(s.ic)}</div>${s.n}</div><div class="v"><span style="font-size:30px">${ic('chevron-back')}</span></div></div>`).join('')}</div>
+  <div class="abs list" style="right:var(--safe-x);top:140px;width:760px;gap:6px">${D.settings.slice(0, 9).map((s, i) => `<div class="item ${i === 2 ? 'focus' : ''}" style="height:78px"><div class="k"><div class="ico" style="background:${s.c}">${ic(s.ic)}</div>${s.n}</div><div class="v"><span style="font-size:30px">${ic('chevron-back')}</span></div></div>`).join('')}</div>
   <div class="abs glass" style="left:var(--safe-x);top:150px;width:880px;height:800px;border-radius:44px;padding:50px 56px">
     <div class="row" style="align-items:center;gap:26px"><div class="ico" style="width:96px;height:96px;border-radius:26px;font-size:52px;background:#5e5ce6">${ic('tv')}</div><div><div class="title">الفيديو والصوت</div><div class="note">الصيغة، مطابقة المحتوى، الصوت المحيط</div></div></div>
     <div class="list" style="margin-top:36px;gap:8px">${D.video.slice(0, 5).map((x) => `<div class="item" style="height:82px;font-size:27px"><div class="k">${x.k}</div><div class="v" style="font-size:24px">${x.t ? '<div class="toggle on" style="transform:scale(.8)"></div>' : x.v.split(' · ')[0]}</div></div>`).join('')}</div></div>
@@ -131,13 +131,13 @@ const row = (r, focus) => {
   if (r.h) return `<div class="sech">${r.h}</div>`;
   const right = r.seg ? segEl(r.seg, r.on) : r.t != null ? `<div class="toggle ${r.t ? 'on' : ''}"></div>` : r.bar != null ? `<div class="bar"><i style="width:${r.bar}%"></i></div>${r.v ? '<span>' + val(r.v) + '</span>' : ''}` : r.w ? (r.ck ? `<span style="color:var(--green);font-size:34px">${ic('checkmark-circle')}</span>` : '') + (r.lock ? `<span style="font-size:30px">${ic('lock-closed')}</span>` : '') + wifi(r.w) : (r.v ? `<span>${val(r.v)}</span>` : '') + (r.chev ? `<span style="font-size:30px">${ic('chevron-back')}</span>` : '');
   const lead = r.app != null ? `<div class="app" style="width:84px;height:48px;border-radius:12px;font-size:28px;background:linear-gradient(135deg,${D.apps[r.app].c[0]},${D.apps[r.app].c[1]});transform:none;box-shadow:none">${ic(D.apps[r.app].g)}</div>` : '';
-  return `<div class="item ${focus ? 'focus' : ''}" style="height:${r.d ? 96 : 80}px"><div class="k">${lead}<div><div>${r.k}</div>${r.d ? `<div class="note" style="font-size:21px;line-height:26px;color:${focus ? 'rgba(0,0,0,.5)' : 'var(--ink2)'}">${r.d}</div>` : ''}</div></div><div class="v">${right}</div></div>`;
+  return `<div class="item ${focus ? 'focus' : ''}" style="height:${r.d ? 92 : 74}px"><div class="k">${lead}<div><div>${r.k}</div>${r.d ? `<div class="note" style="font-size:21px;line-height:26px;color:${focus ? 'rgba(0,0,0,.5)' : 'var(--ink2)'}">${r.d}</div>` : ''}</div></div><div class="v">${right}</div></div>`;
 };
 const pageScreen = (P) => {
   let ri = -1;
   return `<div class="screen"><div class="bg b dim"></div>
   <div class="abs" style="right:var(--safe-x);top:var(--safe-y)"><div class="note">${P.crumb} ‹</div><div class="row" style="align-items:center;gap:22px;margin-top:4px"><div class="ico" style="width:78px;height:78px;border-radius:22px;font-size:42px;background:${P.c}">${ic(P.icon)}</div><div class="title">${P.title}</div></div></div>
-  <div class="abs list" style="right:260px;left:260px;top:190px;gap:8px">${P.rows.map((r) => { if (!r.h) ri++; return row(r, !r.h && ri === P.f); }).join('')}</div>
+  <div class="abs list" style="right:260px;left:260px;top:178px;gap:6px">${P.rows.map((r) => { if (!r.h) ri++; return row(r, !r.h && ri === P.f); }).join('')}</div>
   ${src(NOTE + ' — ' + P.src)}</div>`;
 };
 Object.keys(window.PAGES).forEach((k) => { S[k] = () => pageScreen(window.PAGES[k]); });
