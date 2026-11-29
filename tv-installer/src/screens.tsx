@@ -104,7 +104,7 @@ export function ReadyScreen({ info, onBack, onInstall }: { info: TvInfo; onBack:
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
         <Card>
           <T style={{ fontSize: 22, fontWeight: '800' }}>ماذا سيحدث؟</T>
-          {['يُثبَّت نظام واجهة كامل على التلفزيون (وليس تطبيقاً عادياً)', 'يُعيَّن نظاماً رئيسياً بدل القديم، وبإعداداته الجديدة بدل إعدادات النظام القديم', 'يُعاد تشغيل التلفزيون ويبدأ النظام الجديد تلقائياً', 'لا يرجع النظام القديم إلا إذا ضغطت «الرجوع للنظام القديم» من هذا التطبيق'].map((x, i) => (
+          {['يُثبَّت نظام واجهة كامل على التلفزيون (وليس تطبيقاً عادياً)', 'يُعيَّن نظاماً رئيسياً بدل القديم، وبإعداداته الجديدة بدل إعدادات النظام القديم', 'يبدأ النظام الجديد فوراً على الشاشة (بدون إعادة تشغيل)', 'لا يرجع النظام القديم إلا إذا ضغطت «الرجوع للنظام القديم» من هذا التطبيق'].map((x, i) => (
             <View key={i} style={{ flexDirection: 'row-reverse', gap: 10, marginTop: 12, alignItems: 'flex-start' }}><Ionicons name="checkmark-circle" size={26} color={C.green} /><T style={{ flex: 1, fontSize: 19 }}>{x}</T></View>))}
         </Card>
         <Card style={{ borderColor: C.orange }}><T style={{ fontSize: 16, color: C.sub }}>ملاحظة: هذا لا يستبدل نظام أندرويد نفسه (النواة)، بل يثبّت الواجهة والنظام الذي نبنيه فوقه. وشاشة الإقلاع الأولى للشركة تبقى كما هي.</T></Card>
@@ -149,7 +149,7 @@ export function DoneScreen({ onRollback, onClose }: { onRollback: () => void; on
   return (
     <Screen title="تم تثبيت النظام">
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
-        <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 30 }}><Ionicons name="checkmark-circle" size={80} color={C.green} /><T style={{ fontSize: 24, fontWeight: '800', textAlign: 'center' }}>التلفزيون يعيد التشغيل بالنظام الجديد</T><T style={{ fontSize: 18, color: C.sub, textAlign: 'center' }}>سيبدأ تلقائياً بعد الإقلاع. لا حاجة لتشغيل أي شيء بالريموت.</T></Card>
+        <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 30 }}><Ionicons name="checkmark-circle" size={80} color={C.green} /><T style={{ fontSize: 24, fontWeight: '800', textAlign: 'center' }}>النظام الجديد يعمل الآن على التلفزيون</T><T style={{ fontSize: 18, color: C.sub, textAlign: 'center' }}>ثُبّت وعُيّن نظاماً رئيسياً بشكل ثابت، فيبقى بعد إطفاء التلفزيون وتشغيله.</T></Card>
         <Btn label="إغلاق" onPress={onClose} />
         <Btn label="الرجوع للنظام القديم" icon="arrow-undo" color={C.orange} ghost onPress={onRollback} />
       </ScrollView>

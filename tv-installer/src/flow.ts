@@ -2,7 +2,7 @@ import { Adb } from '../modules/adb-tv';
 import { Atv } from '../modules/atv-remote';
 import * as Network from 'expo-network';
 
-// ===== منطق التثبيت: بحث ← اتصال ← معلومات ← تثبيت نظام كامل ← إعادة تشغيل ←→ رجوع للقديم =====
+// ===== منطق التثبيت: بحث ← اتصال ← معلومات ← تثبيت نظام كامل وتفعيله فوراً (بدون إعادة تشغيل) ←→ رجوع للقديم =====
 export const SYS_PKG = 'com.raymond.tvsystem';
 export const SYS_HOME = `${SYS_PKG}/.MainActivity`;
 export const SYS_URL = 'https://github.com/karrarkoqw4v-ux/Mooiihsawwwqzb555/releases/download/tv-system-latest/TV-Raymond-System.apk';
@@ -54,11 +54,11 @@ export async function connectAndRead(host: string): Promise<TvInfo> {
   return { brand: props[0] || '—', model: props[1] || '—', android: props[2] || '—', sdk: parseInt(props[3] || '0', 10) || 0, ssid: ssid || 'غير معروف', host, oldHome };
 }
 
-export type StepId = 'save' | 'download' | 'install' | 'grant' | 'home' | 'start' | 'reboot';
+export type StepId = 'save' | 'download' | 'install' | 'grant' | 'home' | 'start' | 'verify';
 export interface Step { id: StepId; label: string; state: 'wait' | 'run' | 'ok' | 'err'; pct?: number; note?: string }
 export const STEPS: [StepId, string][] = [
   ['save', 'حفظ النظام القديم للرجوع إليه'], ['download', 'تنزيل النظام الجديد'], ['install', 'تثبيت النظام على التلفزيون'],
-  ['grant', 'منح صلاحيات النظام (الإعدادات)'], ['home', 'تعيينه نظاماً رئيسياً بدل القديم (مع التحقق)'], ['start', 'تشغيل النظام الجديد'], ['reboot', 'إعادة تشغيل التلفزيون'],
+  ['grant', 'منح صلاحيات النظام (الإعدادات)'], ['home', 'تعيينه نظاماً رئيسياً بدل القديم (مع التحقق)'], ['start', 'تشغيل النظام الجديد فوراً (بدون إعادة تشغيل)'], ['verify', 'التحقق أن النظام الجديد يعمل على الشاشة الآن'],
 ];
 export const initialSteps = (): Step[] => STEPS.map(([id, label]) => ({ id, label, state: 'wait' }));
 
@@ -138,15 +138,20 @@ export async function installSystem(info: TvInfo, onStep: (s: Step[]) => void): 
     upd('start', { state: 'ok' });
   } catch (e) { fail('start', e); }
 
-  // إعادة التشغيل: خدمة reboot: المباشرة (تعمل حتى لو منع النظام أمر reboot في shell) ثم نتحقق أن التلفزيون أغلق الاتصال فعلاً
-  upd('reboot', { state: 'run' });
-  let rebooted = false;
-  for (const how of ['service', 'shell'] as const) {
-    try { if (how === 'service') await Adb.service('reboot:'); else await sh('reboot'); } catch {}
-    await new Promise((r) => setTimeout(r, 5000));
-    try { await sh('echo alive'); } catch { rebooted = true; break; }
-  }
-  upd('reboot', rebooted ? { state: 'ok', note: 'التلفزيون يعيد التشغيل الآن' } : { state: 'ok', note: 'لم يقبل التلفزيون أمر إعادة التشغيل. افصل الكهرباء 10 ثوانٍ وأعد التوصيل. النظام الجديد مثبّت ومعيّن.' });
+  // التحقق: هل النظام الجديد هو الذي يعمل أمام المستخدم الآن؟ (بدون إعادة تشغيل)
+  upd('verify', { state: 'run' });
+  try {
+    let top = '';
+    for (let i = 0; i < 4; i++) {
+      top = await out('dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -2');
+      if (top.includes(SYS_PKG)) break;
+      await sh(`am start -n ${SYS_HOME}`); await new Promise((r) => setTimeout(r, 1800));
+    }
+    const cur = await currentHome();
+    if (pkgOf(cur) !== SYS_PKG) throw new Error('الواجهة الرئيسية ليست النظام الجديد: ' + (cur || '؟'));
+    const perm = await out(`dumpsys package ${SYS_PKG} | grep -c "android.permission.WRITE_SECURE_SETTINGS: granted=true"`);
+    upd('verify', { state: 'ok', note: (top.includes(SYS_PKG) ? 'النظام الجديد يعمل الآن على الشاشة. ' : 'النظام الجديد هو الرئيسي ويظهر عند الضغط على Home. ') + (perm.trim() === '1' ? 'الصلاحيات ممنوحة.' : 'تحذير: صلاحية الإعدادات لم تُؤكَّد.') });
+  } catch (e) { fail('verify', e); }
   return { disabled };
 }
 
