@@ -73,7 +73,7 @@ export const CATALOG: Cat[] = [
     ch('tanim', 'حركة الانتقالات', 'global', 'transition_animation_scale', SCALES),
     ch('aanim', 'مدة الحركات', 'global', 'animator_duration_scale', SCALES),
   ] },
-  { id: 'dev', title: 'خيارات المطور', icon: 'code-slash', items: [
+  { id: 'dev', title: 'خيارات المطور', icon: 'terminal', items: [
     t('devon', 'تفعيل خيارات المطور', 'global', 'development_settings_enabled'),
     t('adb', 'تصحيح أخطاء USB (ADB)', 'global', 'adb_enabled'),
     t('adbwifi', 'تصحيح لاسلكي', 'global', 'adb_wifi_enabled', 'أندرويد 11 وأحدث'),

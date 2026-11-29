@@ -209,7 +209,7 @@ export default function ControlHome() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row-reverse', gap: 8, paddingTop: 10 }}>
                 {list.map((d) => (
                   <Press key={d.id} onPress={() => connect(d)} scale={0.94} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: '#eaf3ff', paddingHorizontal: 14, height: 38, borderRadius: 19 }}>
-                    <Ionicons name="tv-outline" size={16} color={L.blue} />
+                    <Ionicons name="tv" size={16} color={L.blue} />
                     <Text style={{ color: L.blue, fontSize: 13.5, fontWeight: '800' }}>{d.name}</Text>
                   </Press>
                 ))}
@@ -227,10 +227,10 @@ export default function ControlHome() {
             <View style={{ height: 1, backgroundColor: L.line, marginTop: 14 }} />
             <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-around', paddingTop: 12 }}>
               {[
-                { i: 'scan-outline', t: 'بحث', f: search },
-                { i: 'keypad-outline', t: 'عنوان IP', f: () => setManual(true) },
-                { i: 'tv-outline', t: 'أجهزتي', f: () => nav.push('devices') },
-                { i: 'construct-outline', t: 'أدوات', f: () => nav.push('tvTools') },
+                { i: 'scan', t: 'بحث', f: search },
+                { i: 'keypad', t: 'عنوان IP', f: () => setManual(true) },
+                { i: 'tv', t: 'أجهزتي', f: () => nav.push('devices') },
+                { i: 'construct', t: 'أدوات', f: () => nav.push('tvTools') },
               ].map((b) => (
                 <Press key={b.t} onPress={b.f} scale={0.88} style={{ alignItems: 'center', width: 70 }}>
                   <Ionicons name={b.i as any} size={25} color={L.blue} />

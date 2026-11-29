@@ -309,7 +309,7 @@ function Home({ setRoute, setCat, goSettings }: { setRoute: (r: Route) => void; 
   const quick: [string, any, boolean, () => void][] = [
     ['حجب الإعلانات (DNS)', 'shield-checkmark', dns.v === 'hostname', () => { putSetting('global', 'private_dns_mode', dns.v === 'hostname' ? 'opportunistic' : 'hostname'); if (dns.v !== 'hostname') putSetting('global', 'private_dns_specifier', 'dns.adguard-dns.com'); dns.set(dns.v === 'hostname' ? 'opportunistic' : 'hostname'); }],
     ['الدقة والهيرتز', 'tv', false, () => goSettings('display')],
-    ['خيارات المطور', 'code-slash', dev.v === '1', () => dev.set(dev.v === '1' ? '0' : '1')],
+    ['خيارات المطور', 'terminal', dev.v === '1', () => dev.set(dev.v === '1' ? '0' : '1')],
     ['الشبكة', 'wifi', false, () => goSettings('net')],
     ['الخلفيات والمظهر', 'color-palette', false, () => goSettings('look')],
   ];
