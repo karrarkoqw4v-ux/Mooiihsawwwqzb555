@@ -145,26 +145,36 @@ Object.keys(window.PAGES).forEach((k) => { S[k] = () => pageScreen(window.PAGES[
 
 // ===== لوحات المفاتيح الكاملة =====
 const KB = {
-  ar: { rows: [['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج','د'], ['ش','س','ي','ب','ل','ا','ت','ن','م','ك','ط','ذ'], ['ئ','ء','ؤ','ر','لا','ى','ة','و','ز','ظ']], num: '١٢٣٤٥٦٧٨٩٠', dia: ['ً', 'ٌ', 'ٍ', 'َ', 'ُ', 'ِ', 'ّ', 'ْ'], sw: 'EN', space: 'مسافة', done: 'تم' },
-  en: { rows: [[...'qwertyuiop'], [...'asdfghjkl'], [...'zxcvbnm']], num: '1234567890', sw: 'ع', space: 'space', done: 'Done' },
-  sym: { rows: [[...'!@#$%^&*()'], [...'-_=+[]{}\\|'], [...';:\'",.<>/?']], num: '1234567890', sw: 'ABC', space: 'space', done: 'Done' },
+  // ترتيب أبجدي، أعمدة متراصة (حرف فوق حرف) مثل لوحة الشبكة في tvOS
+  ar: { rows: [[...'ابتثجحخدذر'], [...'زسشصضطظعغف'], [...'قكلمنهويءة'], ['ى', 'ئ', 'ؤ', 'أ', 'إ', 'آ', 'لا', '،', '؟', '!']], num: '١٢٣٤٥٦٧٨٩٠', sw: 'EN', space: 'مسافة', done: 'تم', W: 112, extra: 'ـَ' },
+  en: { rows: [[...'ABCDEFGHI'], [...'JKLMNOPQR'], [...'STUVWXYZ-'], [...'@._/:#&+?']], num: '1234567890', sw: 'ع', space: 'space', done: 'Done', W: 124 },
+  sym: { rows: [[...'!@#$%^&*()'], [...'-_=+[]{}\\|'], [...';:\'",.<>/?'], [...'~`€£¥§©®™°']], num: '1234567890', sw: 'ABC', space: 'space', done: 'Done', W: 112 },
 };
 const kbCard = (lang, o = {}) => {
-  const L = KB[lang]; const rtl = lang === 'ar'; const W = lang === 'ar' ? 104 : 118;
-  const rows = L.rows.map((r, ri) => `<div class="row" style="gap:12px;direction:${rtl ? 'rtl' : 'ltr'};justify-content:center">${ri === 2 && lang === 'en' ? KEY(ic('arrow-up'), 0, 150, 'fn') : ''}${r.map((c, i) => KEY((lang === 'en' && o.caps ? c.toUpperCase() : c), o.focus && o.focus[0] === ri && o.focus[1] === i, W, o.press && o.press[0] === ri && o.press[1] === i ? 'pressed' : '')).join('')}${ri === 2 ? KEY(ic('backspace'), 0, 150, 'fn') : ''}</div>`).join('');
-  const dia = lang === 'ar' ? `<div class="row" style="gap:12px;justify-content:center;direction:rtl">${L.dia.map((d) => KEY('<span style="font-size:60px;line-height:60px">ـ' + d + '</span>', 0, 80, 'fn')).join('')}</div>` : '';
+  const L = KB[lang]; const rtl = lang === 'ar'; const W = L.W;
+  const dir = rtl ? 'rtl' : 'ltr';
+  const rows = L.rows.map((r, ri) => `<div class="row" style="gap:12px;direction:${dir};justify-content:center">${r.map((c, i) => KEY(lang === 'en' && o.caps === 0 ? c.toLowerCase() : c, o.focus && o.focus[0] === ri && o.focus[1] === i, W, o.press && o.press[0] === ri && o.press[1] === i ? 'pressed' : '')).join('')}</div>`).join('');
   return `<div style="display:flex;flex-direction:column;gap:12px;align-items:center">
-    <div class="row" style="gap:12px;direction:${rtl ? 'rtl' : 'ltr'};justify-content:center">${[...L.num].map((c) => KEY(c, 0, W, 'fn')).join('')}</div>${rows}${dia}
-    <div class="row" style="gap:12px;direction:${rtl ? 'rtl' : 'ltr'}">${KEY('123', 0, 130, 'fn')}${KEY(L.sw, 0, 130, 'fn')}${KEY(ic('mic'), 0, 130, 'fn')}${KEY(L.space, 0, 420)}${KEY(',', 0, 80, 'fn')}${KEY('.', 0, 80, 'fn')}<div class="btn focus" style="height:88px;padding:0 54px;flex:none">${L.done}</div></div></div>`;
+    <div class="row" style="gap:12px;direction:${dir};justify-content:center">${[...L.num].map((c) => KEY(c, 0, W, 'fn')).join('')}</div>${rows}
+    <div class="row" style="gap:12px;direction:${dir}">${KEY('123', 0, 120, 'fn')}${KEY(L.sw, 0, 120, 'fn')}${L.extra ? KEY('<span style="font-size:54px;line-height:54px">' + L.extra + '</span>', 0, 120, 'fn') : KEY(ic('arrow-up'), 0, 120, 'fn')}${KEY(ic('mic'), 0, 120, 'fn')}${KEY(L.space, 0, 330)}${KEY(ic('backspace'), 0, 120, 'fn')}<div class="btn focus" style="height:88px;padding:0 54px;flex:none">${L.done}</div></div></div>`;
 };
 const kbScreen = (title, sub, lang, o, note) => `<div class="screen"><div class="bg b dim"></div>
-  <div class="abs" style="left:0;right:0;top:80px;text-align:center"><div class="title">${title}</div><div class="sub" style="margin-top:6px">${sub}</div></div>
-  <div class="abs glass" style="left:380px;right:380px;top:250px;height:100px;border-radius:50px;display:flex;align-items:center;justify-content:center;font:var(--t3);direction:${lang === 'ar' ? 'rtl' : 'ltr'}">${o.text || '<span style="opacity:.4">…</span>'}<span style="width:3px;height:56px;background:#fff;margin:0 8px"></span></div>
-  <div class="abs" style="left:0;right:0;top:395px">${kbCard(lang, o)}</div>
+  <div class="abs" style="left:0;right:0;top:70px;text-align:center"><div class="title">${title}</div><div class="sub" style="margin-top:6px">${sub}</div></div>
+  <div class="abs glass" style="left:380px;right:380px;top:230px;height:100px;border-radius:50px;display:flex;align-items:center;justify-content:center;font:var(--t3);direction:${lang === 'ar' ? 'rtl' : 'ltr'}">${o.text || '<span style="opacity:.4">…</span>'}<span style="width:3px;height:56px;background:#fff;margin:0 8px"></span></div>
+  <div class="abs" style="left:0;right:0;top:365px">${kbCard(lang, o)}</div>
   ${src(NOTE + ' — ' + note)}</div>`;
-S.kbArabic = () => kbScreen('اسم الشبكة', 'اكتب بالعربية', 'ar', { text: 'منزل', focus: [1, 3], press: [0, 5] }, 'لوحة عربية كاملة: أرقام، 3 صفوف حروف (الترتيب القياسي)، صف حركات التشكيل، وصف وظيفي. المفتاح الأبيض مركّز والرمادي مضغوط.');
-S.kbEnglish = () => kbScreen('Network name', 'Type in English', 'en', { text: 'Home-5G', caps: 0, focus: [1, 4], press: [0, 3] }, 'لوحة إنجليزية كاملة QWERTY: أرقام، 3 صفوف، Shift وحذف، ومفتاح تبديل للعربية.');
-S.kbSymbols = () => kbScreen('Password', 'رموز وأرقام', 'sym', { text: '••••••••', focus: [0, 2] }, 'لوحة الرموز: علامات الترقيم والأقواس، للتبديل بين الأرقام والحروف.');
+S.kbArabic = () => kbScreen('اسم الشبكة', 'اكتب بالعربية · الصفحة 1: الحروف', 'ar', { text: 'منزل', focus: [1, 2], press: [0, 4] }, 'لوحة عربية بترتيب أبجدي (ا ب ت ث…)، أعمدة متراصة حرفاً فوق حرف. مفتاح «ـَ» يفتح صفحة الحركات.');
+S.kbArabicDia = () => `<div class="screen"><div class="bg b dim"></div>
+  <div class="abs" style="left:0;right:0;top:70px;text-align:center"><div class="title">اسم الشبكة</div><div class="sub" style="margin-top:6px">الصفحة 2: الحركات والعلامات</div></div>
+  <div class="abs glass" style="left:380px;right:380px;top:230px;height:100px;border-radius:50px;display:flex;align-items:center;justify-content:center;font:var(--t3);direction:rtl">مَنْزِل<span style="width:3px;height:56px;background:#fff;margin:0 8px"></span></div>
+  <div class="abs" style="left:0;right:0;top:380px;display:flex;flex-direction:column;gap:16px;align-items:center">
+    <div class="row" style="gap:16px;justify-content:center">${[['َ', 'فتحة'], ['ُ', 'ضمة'], ['ِ', 'كسرة'], ['ْ', 'سكون'], ['ّ', 'شدّة'], ['ً', 'تنوين فتح'], ['ٌ', 'تنوين ضم'], ['ٍ', 'تنوين كسر']].map((d, i) => `<div class="key ${i === 2 ? 'focus' : ''}" style="width:150px;height:150px;flex-direction:column;gap:2px"><span style="font:700 78px/90px Cairo">ب${d[0]}</span><span style="font:600 20px/24px Cairo;opacity:.7">${d[1]}</span></div>`).join('')}</div>
+    <div class="row" style="gap:12px;justify-content:center">${['ـ', 'ٰ', 'ٓ', '٪', '«', '»', '؛', '،', '؟', '!'].map((c) => KEY(c, 0, 112, 'fn')).join('')}</div>
+    <div class="row" style="gap:12px">${KEY('أبج', 0, 160, 'fn')}${KEY(ic('mic'), 0, 120, 'fn')}${KEY('مسافة', 0, 330)}${KEY(ic('backspace'), 0, 120, 'fn')}<div class="btn focus" style="height:88px;padding:0 54px;flex:none">تم</div></div></div>
+  ${src(NOTE + ' — صفحة الحركات منفصلة عن صفحة الحروف حسب طلبك (مفتاح أبج للرجوع)')}</div>`;
+S.kbEnglish = () => kbScreen('Network name', 'Type in English · Page 1: Letters', 'en', { text: 'Home-5G', focus: [1, 3], press: [0, 4] }, 'لوحة إنجليزية بترتيب أبجدي A–Z وأعمدة متراصة، ومفتاح Shift/123 للصفحات الأخرى.');
+S.kbEnglishLow = () => kbScreen('Search', 'Lowercase', 'en', { text: 'home', caps: 0, focus: [0, 7] }, 'الحروف الصغيرة بنفس الترتيب الأبجدي.');
+S.kbSymbols = () => kbScreen('Password', 'رموز وأرقام · الصفحة 3', 'sym', { text: '••••••••', focus: [0, 2] }, 'لوحة الرموز: ترقيم وأقواس وعملات.');
 
 // ===== مواصفات القياسات =====
 const guide = (x, y, w, h, c, t) => `<div class="abs" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border:2px dashed ${c};border-radius:6px"><span style="position:absolute;top:-30px;left:0;font:700 20px/24px Cairo;color:${c};background:#000a;padding:0 8px;border-radius:6px;white-space:nowrap">${t}</span></div>`;
@@ -197,6 +207,38 @@ S.loading = () => `<div class="screen"><div class="bg a"></div><div class="abs" 
 S.settingsMain2 = () => `<div class="screen"><div class="bg b dim"></div><div class="abs" style="right:var(--safe-x);top:var(--safe-y);font:var(--t2)">الإعدادات (تابع)</div>
   <div class="abs list" style="right:var(--safe-x);top:150px;width:900px;gap:8px">${[['البلوتوث', 'bluetooth', '#0a84ff'], ['أجهزة التحكم', 'radio-button-on', '#8e8e93'], ['الماوس عن بعد', 'navigate', '#ff9f0a'], ['لوحة المفاتيح', 'keypad', '#8e8e93'], ['البث والمشاركة', 'albums', '#0a84ff'], ['الإشعارات', 'notifications', '#ff453a'], ['الرقابة الأبوية', 'lock-closed', '#ff453a'], ['أجهزة الألعاب', 'game-controller', '#bf5af2'], ['الطاقة', 'power', '#ff9f0a']].map((x, i) => `<div class="item ${i === 0 ? 'focus' : ''}" style="height:86px"><div class="k"><div class="ico" style="background:${x[2]}">${ic(x[1])}</div>${x[0]}</div><div class="v"><span style="font-size:30px">${ic('chevron-back')}</span></div></div>`).join('')}</div>
   ${src(NOTE + ' — الصفحة الثانية من قائمة الإعدادات (الرئيسية فيها: عام، الملفات، الفيديو، شاشة التوقف، الشبكة، التطبيقات، التسهيلات...)')}</div>`;
+
+
+// ===== تحميل داخل الإعدادات + حوارات + خريطة الإعدادات =====
+const settingsLoading = (P, msg, sp) => `${pageScreen(P).replace(/<div class="label-src">.*?<\/div><\/div>$/s, '')}<div class="abs glass" style="left:560px;right:560px;top:420px;height:240px;border-radius:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;z-index:30">${spinner(sp || 90)}<div class="sub">${msg}</div></div>${src(NOTE + ' — حالة تحميل داخل الإعدادات: دائرة بيضاء دوّارة داخل لوحة زجاجية')}</div>`;
+S.loadNetwork = () => settingsLoading(window.PAGES.settingsNetwork, 'جارٍ البحث عن الشبكات…');
+S.loadUpdate = () => settingsLoading(window.PAGES.settingsUpdate, 'جارٍ التحقق من التحديثات…');
+S.loadStorage = () => settingsLoading(window.PAGES.settingsStorage, 'جارٍ حساب المساحة…');
+const dialog = (title, body, btns, icn, col) => `<div class="screen"><div class="bg a"></div><div class="bg dim"></div>
+  <div class="abs glass" style="left:520px;right:520px;top:240px;border-radius:60px;padding:56px;text-align:center">
+    <div class="ico" style="width:110px;height:110px;border-radius:30px;font-size:60px;margin:0 auto 26px;background:${col}">${ic(icn)}</div>
+    <div class="title" style="font-size:46px;line-height:54px">${title}</div><div class="sub" style="margin-top:14px;font-size:30px;line-height:40px">${body}</div>
+    <div class="row" style="justify-content:center;gap:22px;margin-top:44px">${btns.map((b, i) => `<div class="btn ${i === 0 ? 'focus' : ''}" style="${b[1] ? 'color:var(--red)' : ''}">${b[0]}</div>`).join('')}</div></div>
+  ${src(NOTE + ' — حوار منبثق: عنوان وأيقونة ونص وأزرار؛ الزر الأول مركّز')}</div>`;
+S.dlgReset = () => dialog('إعادة ضبط الإعدادات؟', 'ستعود كل الإعدادات إلى قيمها الافتراضية. لن تُحذف التطبيقات.', [['إلغاء'], ['إعادة الضبط', 1]], 'refresh', '#ff453a');
+S.dlgAdb = () => dialog('السماح بتصحيح USB؟', 'سيتمكن هذا الجهاز (الجوال) من تثبيت التطبيقات وتعديل الإعدادات.', [['السماح دائماً'], ['السماح مرة'], ['رفض', 1]], 'terminal', '#30d158');
+S.dlgInstall = () => dialog('تثبيت التطبيق؟', 'سيُثبَّت «Twitter» على هذا التلفزيون.', [['تثبيت'], ['إلغاء']], 'download', '#0a84ff');
+S.dlgRestart = () => dialog('إعادة تشغيل التلفزيون؟', 'سيُعاد تشغيل النظام وقد يستغرق دقيقة.', [['إعادة التشغيل'], ['إلغاء']], 'power', '#ff9f0a');
+S.settingsMap = () => `<div class="screen"><div class="bg b dim"></div><div class="abs" style="right:var(--safe-x);top:var(--safe-y);font:var(--t2)">خريطة الإعدادات الكاملة</div>
+  <div class="abs" style="right:var(--safe-x);left:var(--safe-x);top:150px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px">${[
+  ['عام', ['المظهر', 'اللغة والمنطقة', 'التاريخ والوقت', 'الطاقة', 'لوحة المفاتيح', 'تحديث النظام']],
+  ['الملفات والحسابات', ['الملف الحالي', 'تفاصيل الحساب', 'إضافة ملف', 'اختيار الملف عند التشغيل']],
+  ['الشبكة', ['Wi-Fi', 'تفاصيل الشبكة', 'DNS خاص', 'البلوتوث']],
+  ['الفيديو والشاشة', ['الدقة', 'معدل التحديث', 'HDR', 'مطابقة المحتوى', 'الكثافة']],
+  ['الصوت', ['المخرج', 'Dolby Atmos', 'المؤثرات', 'مستوى التنبيه']],
+  ['التطبيقات', ['المثبّتة', 'الأذونات', 'الافتراضية', 'تعطيل المزعجة']],
+  ['التحكم', ['الريموت', 'الماوس عن بعد', 'أجهزة الألعاب', 'المداخل']],
+  ['الخصوصية', ['حجب الإعلانات', 'الموقع', 'التحقق', 'الرقابة الأبوية']],
+  ['الإشعارات', ['السماح', 'عدم الإزعاج', 'لكل تطبيق', 'الصوت']],
+  ['المظهر', ['الخلفيات', 'شاشة التوقف', 'تأثير الزجاج', 'الحركة']],
+  ['البث والمشاركة', ['عرض الجوال', 'QR', 'تثبيت من الجوال']],
+  ['النظام', ['التخزين', 'حول التلفزيون', 'خيارات المطوّر (5 صفحات)', 'إعادة الضبط']]].map((g) => `<div class="glass" style="border-radius:28px;padding:20px 24px"><div style="font:var(--callout);margin-bottom:8px">${g[0]}</div>${g[1].map((x) => `<div class="note" style="font-size:22px;line-height:32px">• ${x}</div>`).join('')}</div>`).join('')}</div>
+  ${src(NOTE + ' — الشجرة الكاملة لأقسام الإعدادات (12 قسماً رئيسياً)')}</div>`;
 
 const name = new URLSearchParams(location.search).get('s') || 'home';
 document.getElementById('root').innerHTML = (S[name] || S.home)();
