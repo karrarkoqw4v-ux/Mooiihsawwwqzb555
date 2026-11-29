@@ -10,8 +10,8 @@ window.DATA = {
     { n: 'يوتيوب', c: ['#ff3b30', '#b3150d'], g: 'logo-youtube' },
   ],
   profiles: [
-    { n: 'كرّار', c: ['#0a84ff', '#5e5ce6'] }, { n: 'الضيف', c: ['#30d158', '#0fa66b'] },
-    { n: 'الأطفال', c: ['#ff9f0a', '#ff375f'] }, { n: 'غرفة النوم', c: ['#bf5af2', '#5e5ce6'] },
+    { n: 'كرّار', c: ['#0a84ff', '#5e5ce6'], g: 'person' }, { n: 'الضيف', c: ['#30d158', '#0fa66b'], g: 'happy' },
+    { n: 'الأطفال', c: ['#ff9f0a', '#ff375f'], g: 'rocket' }, { n: 'غرفة النوم', c: ['#bf5af2', '#5e5ce6'], g: 'moon' },
   ],
   settings: [
     { id: 'general', n: 'عام', ic: 'settings', c: '#8e8e93', src: 'support' },
@@ -19,7 +19,7 @@ window.DATA = {
     { id: 'video', n: 'الفيديو والصوت', ic: 'tv', c: '#5e5ce6', src: 'support' },
     { id: 'screensaver', n: 'شاشة التوقف', ic: 'moon', c: '#64d2ff', src: 'support' },
     { id: 'remotes', n: 'أجهزة التحكم والأجهزة', ic: 'radio-button-on', c: '#8e8e93', src: 'support' },
-    { id: 'airplay', n: 'AirPlay و‏Apple Home', ic: 'albums', c: '#0a84ff', src: 'support' },
+    { id: 'airplay', n: 'AirPlay و Apple Home', ic: 'albums', c: '#0a84ff', src: 'support' },
     { id: 'apps', n: 'التطبيقات', ic: 'apps', c: '#ff9f0a', src: 'support' },
     { id: 'network', n: 'الشبكة', ic: 'wifi', c: '#30d158', src: 'support' },
     { id: 'access', n: 'تسهيلات الاستخدام', ic: 'accessibility', c: '#0a84ff', src: 'support' },
