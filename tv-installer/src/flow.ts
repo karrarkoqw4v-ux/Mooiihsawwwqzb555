@@ -69,8 +69,10 @@ const pkgOf = (comp: string) => comp.split('/')[0];
 
 /** الواجهة الرئيسية الفعلية الآن (كما يراها النظام) */
 export async function currentHome(): Promise<string> {
-  const r = (await sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME')).split('\n').map((l) => l.trim()).filter((l) => /^[\w.]+\/[\w.$]+$/.test(l));
-  return r[r.length - 1] ?? '';
+  const find = (txt: string) => { const r = txt.split('\n').map((l) => (l.match(/[\w.]+\/[\w.$]+/) ?? [''])[0]).filter(Boolean); return r[r.length - 1] ?? ''; };
+  let r = find(await sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME'));
+  if (!r) r = find(await sh('pm resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME'));
+  return r;
 }
 async function homeList(): Promise<string[]> {
   const q = await sh('cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME');
@@ -113,22 +115,30 @@ export async function installSystem(info: TvInfo, onStep: (s: Step[]) => void): 
     upd('grant', { state: 'ok', note: g && BAD.test(g) ? 'تحذير: ' + g.slice(0, 120) : undefined });
   } catch (e) { fail('grant', e); }
 
-  // تعيين الواجهة الرئيسية: جرّب كل الطرق ثم تحقّق، وإن لم يتغير نعطّل الواجهة القديمة
+  // تعيين الواجهة الرئيسية بأمان: لا نعطّل الواجهة القديمة إلا بعد التأكد أن الجديدة مسجّلة، وإن فشل كل شيء نعيد القديمة فوراً
   upd('home', { state: 'run' });
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const persist = async () => { try { await sh(`settings put global tvraymond_disabled ${disabled.join(',') || 'none'}`); } catch {} };
+  const reenable = async () => { for (const p of disabled) { try { await sh(`pm enable ${p}`); } catch {} } disabled.length = 0; await persist(); };
   try {
     const replies: string[] = [];
-    replies.push(await out(`cmd role add-role-holder --user 0 android.app.role.HOME ${SYS_PKG}`));
     replies.push(await out(`cmd package set-home-activity ${SYS_HOME}`));
+    try { replies.push(await out(`cmd role add-role-holder --user 0 android.app.role.HOME ${SYS_PKG}`)); } catch {}
+    await wait(800);
     let cur = await currentHome();
     if (pkgOf(cur) !== SYS_PKG) {
-      const olds = Array.from(new Set((await homeList()).map(pkgOf).filter((p) => p && p !== SYS_PKG)));
-      for (const p of olds) { const r = await out(`pm disable-user --user 0 ${p}`); if (!BAD.test(r)) disabled.push(p); else replies.push(`${p}: ${r.slice(0, 80)}`); }
-      cur = await currentHome();
+      const list = await homeList();
+      if (!list.some((c) => pkgOf(c) === SYS_PKG)) throw new Error('النظام الجديد غير مسجّل واجهة رئيسية على التلفزيون. القائمة: ' + (list.join('، ') || 'فارغة'));
+      const olds = Array.from(new Set(list.map(pkgOf).filter((p) => p && p !== SYS_PKG)));
+      for (const p of olds) { const r = await out(`pm disable-user --user 0 ${p}`); if (!BAD.test(r)) { disabled.push(p); await persist(); } else replies.push(`${p}: ${r.slice(0, 80)}`); }
+      for (let i = 0; i < 4 && pkgOf(cur) !== SYS_PKG; i++) { await wait(1200); cur = await currentHome(); }
+      if (pkgOf(cur) !== SYS_PKG) {
+        await reenable();   // لا نترك التلفزيون بدون واجهة
+        throw new Error('لم يقبل التلفزيون تغيير الواجهة، وأُعيدت الواجهة القديمة تلقائياً. الحالية: ' + (cur || '؟') + ' · ردود: ' + replies.filter(Boolean).join(' | ').slice(0, 160));
+      }
     }
-    if (pkgOf(cur) !== SYS_PKG) throw new Error('التلفزيون لم يقبل تغيير الواجهة. الواجهة الحالية: ' + (cur || '؟') + ' · ردود: ' + replies.filter(Boolean).join(' | ').slice(0, 200));
-    if (disabled.length) { try { await sh(`settings put global tvraymond_disabled ${disabled.join(',')}`); } catch {} }
     upd('home', { state: 'ok', note: disabled.length ? 'عُطّلت الواجهة القديمة: ' + disabled.join('، ') : 'الواجهة الحالية الآن: ' + pkgOf(cur) });
-  } catch (e) { fail('home', e); }
+  } catch (e) { if (disabled.length) await reenable(); fail('home', e); }
 
   upd('start', { state: 'run' });
   try {
@@ -187,4 +197,23 @@ export async function scanNetwork(onFound: (d: NetDev) => void, onInfo: (ip: str
     }
   };
   await Promise.all(Array.from({ length: 64 }, worker));
+}
+
+
+const KNOWN_HOMES = ['com.google.android.tvlauncher', 'com.google.android.apps.tv.launcherx', 'com.google.android.leanbacklauncher', 'com.android.tv.launcher'];
+/** استعادة طارئة: يعيد تفعيل كل الواجهات القديمة ويعيّن الأصلية رئيسية (يُستعمل إذا بقي التلفزيون بدون واجهة تعمل) */
+export async function emergencyRestore(host: string): Promise<string> {
+  if (!Adb) throw new Error('هذا التطبيق يعمل على أندرويد فقط');
+  try { Adb.disconnect(); } catch {}
+  await Adb.connect(host, 5555);
+  const names = new Set<string>(KNOWN_HOMES);
+  try { const v = (await sh('settings get global tvraymond_disabled')).trim(); if (v && v !== 'null' && v !== 'none') v.split(',').forEach((x) => names.add(x)); } catch {}
+  const done: string[] = [];
+  for (const p of names) { try { const r = (await sh(`pm enable ${p}`)).trim(); if (/enabled/i.test(r)) done.push(p); } catch {} }
+  let old = '';
+  try { const v = (await sh('settings get global tvraymond_old_home')).trim(); if (/^[\w.]+\/[\w.$]+$/.test(v)) old = v; } catch {}
+  if (old) { try { await sh(`cmd package set-home-activity ${old}`); } catch {} }
+  try { await sh('input keyevent KEYCODE_HOME'); } catch {}
+  const cur = await currentHome();
+  return `أُعيد تفعيل: ${done.join('، ') || 'لا شيء (كانت مفعّلة)'}\nالواجهة الحالية الآن: ${cur || 'غير معروفة'}`;
 }

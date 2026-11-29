@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold, useFonts } from '@expo-google-fonts/cairo';
-import { DetailsScreen, DoneScreen, NetScreen, ProgressScreen, ReadyScreen, RollbackScreen, ScanScreen } from './src/screens';
+import { DetailsScreen, DoneScreen, NetScreen, ProgressScreen, ReadyScreen, RescueScreen, RollbackScreen, ScanScreen } from './src/screens';
 import { Found, TvInfo } from './src/flow';
 import { Saved, loadSaved } from './src/store';
 import { C } from './src/ui';
 
 // تطبيق منفصل: يبحث عن الشاشة ← تفاصيل ← تثبيت مباشر لنظام كامل ← إعادة تشغيل. ويرجع للنظام القديم عند الطلب فقط.
-type Route = 'scan' | 'net' | 'details' | 'ready' | 'progress' | 'done' | 'rollback';
+type Route = 'scan' | 'rescue' | 'net' | 'details' | 'ready' | 'progress' | 'done' | 'rollback';
 export default function App() {
   useFonts({ Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold });
   const [route, setRoute] = useState<Route>('scan');
@@ -18,7 +18,7 @@ export default function App() {
   useEffect(() => { loadSaved().then(setSaved); }, [route]);
   useEffect(() => {
     const h = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (route === 'details' || route === 'net') { setRoute('scan'); return true; }
+      if (route === 'details' || route === 'net' || route === 'rescue') { setRoute('scan'); return true; }
       if (route === 'ready') { setRoute('details'); return true; }
       if (route === 'rollback') { setRoute('scan'); return true; }
       return route === 'progress';   // أثناء التثبيت لا نخرج
@@ -28,7 +28,8 @@ export default function App() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <StatusBar style="light" />
-      {route === 'scan' && <ScanScreen saved={saved} onPick={(f) => { setFound(f); setRoute('details'); }} onRollback={() => setRoute('rollback')} onNet={() => setRoute('net')} />}
+      {route === 'scan' && <ScanScreen saved={saved} onPick={(f) => { setFound(f); setRoute('details'); }} onRollback={() => setRoute('rollback')} onNet={() => setRoute('net')} onRescue={() => setRoute('rescue')} />}
+      {route === 'rescue' && <RescueScreen onBack={() => setRoute('scan')} />}
       {route === 'net' && <NetScreen onBack={() => setRoute('scan')} />}
       {route === 'details' && found && <DetailsScreen f={found} onBack={() => setRoute('scan')} onNext={(i) => { setInfo(i); setRoute('ready'); }} />}
       {route === 'ready' && info && <ReadyScreen info={info} onBack={() => setRoute('details')} onInstall={() => setRoute('progress')} />}

@@ -2,11 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, C, Card, Row, Screen, T } from './ui';
-import { Found, NetDev, Step, TvInfo, connectAndRead, guessForeign, initialSteps, installSystem, rollback, scan, scanNetwork } from './flow';
+import { Found, NetDev, Step, TvInfo, connectAndRead, guessForeign, initialSteps, installSystem, rollback, scan, scanNetwork, emergencyRestore } from './flow';
 import { Saved, clearSaved, saveSaved } from './store';
 
 // ===== 1) البحث: زر كبير + بحث تلقائي عن الشاشات في الشبكة =====
-export function ScanScreen({ onPick, saved, onRollback, onNet }: { onPick: (f: Found) => void; saved: Saved | null; onRollback: () => void; onNet: () => void }) {
+export function ScanScreen({ onPick, saved, onRollback, onNet, onRescue }: { onPick: (f: Found) => void; saved: Saved | null; onRollback: () => void; onNet: () => void; onRescue: () => void }) {
   const [list, setList] = useState<Found[]>([]);
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState('');
@@ -26,6 +26,7 @@ export function ScanScreen({ onPick, saved, onRollback, onNet }: { onPick: (f: F
         <Btn label={busy ? 'جارٍ البحث عن الشاشات…' : 'بحث عن الشاشة'} icon="search" onPress={run} busy={false} />
         {busy && <View style={{ alignItems: 'center' }}><Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}><Ionicons name="sync" size={30} color={C.sub} /></Animated.View></View>}
         <Btn label="الشبكة والكمبيوتر" icon="desktop" ghost onPress={onNet} />
+        <Btn label="استعادة طارئة للواجهة الأصلية" icon="medkit" ghost color={C.orange} onPress={onRescue} />
         {list.map((f) => (
           <Pressable key={f.host} onPress={() => onPick(f)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <Card style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 16 }}>
@@ -206,6 +207,32 @@ export function NetScreen({ onBack }: { onBack: () => void }) {
               </Card>))}
           </View>))}
         <T style={{ fontSize: 15, color: C.sub }}>التعرف تقديري: أعتمد على المنافذ المفتوحة (مثل 445 وWindows للكمبيوتر، و5555 وAndroid TV للتلفزيون). جدار حماية الكمبيوتر قد يخفيه.</T>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+
+// ===== استعادة طارئة: إذا بقي التلفزيون بدون واجهة تعمل =====
+export function RescueScreen({ onBack }: { onBack: () => void }) {
+  const [list, setList] = useState<Found[]>([]);
+  const [busy, setBusy] = useState(true);
+  const [res, setRes] = useState('');
+  const [work, setWork] = useState('');
+  const dead = useRef(false);
+  useEffect(() => { dead.current = false; scan((f) => setList((l) => (l.some((x) => x.host === f.host) ? l : [...l, f])), () => dead.current).finally(() => !dead.current && setBusy(false)); return () => { dead.current = true; }; }, []);
+  const go = (h: string) => { setWork(h); setRes(''); emergencyRestore(h).then(setRes).catch((e) => setRes('تعذر: ' + String(e?.message ?? e))).finally(() => setWork('')); };
+  return (
+    <Screen title="استعادة طارئة" sub="يعيد تفعيل الواجهة الأصلية للتلفزيون" onBack={onBack}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 60 }}>
+        <Card><T style={{ fontSize: 19 }}>استخدمها إذا ضغطت Home ولم يظهر شيء بعد التثبيت. اختر التلفزيون:</T></Card>
+        {busy && <ActivityIndicator color="#fff" />}
+        {list.filter((f) => f.adb).map((f) => (
+          <Card key={f.host} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 14 }}>
+            <View style={{ flex: 1 }}><T style={{ fontSize: 24, fontWeight: '800' }}>{f.name || 'تلفزيون'}</T><T style={{ fontSize: 19, color: C.sub }}>{f.host}</T></View>
+            <View style={{ width: 160 }}><Btn label="استعادة" busy={work === f.host} color={C.orange} onPress={() => go(f.host)} /></View>
+          </Card>))}
+        {res ? <Card><T style={{ fontSize: 19 }} selectable>{res}</T></Card> : null}
       </ScrollView>
     </Screen>
   );
