@@ -90,13 +90,17 @@ S.switcher = () => `<div class="screen"><div class="bg a"></div><div class="bg d
 
 const KEY = (c, f, w, cls) => `<div class="key ${f ? 'focus' : ''} ${cls || ''}" style="width:${w || 56}px;height:88px">${c}</div>`;
 S.search = () => `<div class="screen"><div class="bg b dim"></div>
-  <div class="abs" style="left:var(--safe-x);right:var(--safe-x);top:70px">
-    <div class="glass" style="height:100px;border-radius:50px;display:flex;align-items:center;gap:20px;padding:0 40px;font:var(--sub1)"><span style="font-size:42px;color:var(--ink2)">${ic('search')}</span><span>رحلة</span><span style="width:3px;height:52px;background:#fff;opacity:.9"></span></div>
-    <div class="row" style="justify-content:center;gap:7px;margin-top:30px;direction:rtl">${KEY(ic('mic'), 0, 74, 'fn')}${KEY(ic('globe'), 0, 74, 'fn')}${'ابتثجحخدذرزسشصضطظعغفقكلمنهوىي'.split('').map((c, i) => KEY(c, i === 12, 42, i === 13 ? 'pressed' : '')).join('')}${KEY(ic('backspace'), 0, 74, 'fn')}${KEY('مسافة', 0, 104)}</div>
-    <div class="sugg" style="margin-top:26px"><div class="s focus">رحلة إلى الأفق</div><div class="s">رحلات</div><div class="s">رحلة الأحلام</div></div></div>
-  <div class="abs" style="left:var(--safe-x);right:var(--safe-x);top:420px"><div class="sub" style="margin-bottom:22px">أفضل النتائج</div>
-    <div class="row" style="gap:30px">${[0, 1, 4, 2, 3].map((i, k) => `<div style="width:300px"><div style="height:380px;border-radius:26px;background:linear-gradient(160deg,${D.apps[i].c[0]},${D.apps[i].c[1]});${k === 0 ? 'transform:scale(1.07);box-shadow:0 36px 70px #000a' : ''};display:flex;align-items:center;justify-content:center;font-size:90px">${ic(D.apps[i].g)}</div><div class="applabel on" style="margin-top:${k === 0 ? 34 : 20}px;opacity:${k === 0 ? 1 : .6}">${D.apps[i].n}</div></div>`).join('')}</div></div>
-  ${src(NOTE + ' — لوحة مفاتيح بصف أفقي واحد أسفل حقل البحث (أسلوب tvOS المعروف)؛ ترتيب الحروف العربية من عندي')}</div>`;
+  <div class="abs" style="right:var(--safe-x);top:60px;width:900px">
+    <div class="glass" style="height:96px;border-radius:48px;display:flex;align-items:center;gap:20px;padding:0 38px;font:var(--sub1)"><span style="font-size:40px;color:var(--ink2)">${ic('search')}</span><span>رحلة</span><span style="width:3px;height:50px;background:#fff"></span></div>
+    <div class="sugg" style="margin-top:22px;justify-content:flex-start"><div class="s focus">رحلة إلى الأفق</div><div class="s">رحلات</div><div class="s">رحلة الأحلام</div></div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:30px;align-items:center">
+      <div class="row" style="gap:10px">${'١٢٣٤٥٦٧٨٩٠'.split('').map((c) => KEY(c, 0, 76, 'fn')).join('')}</div>
+      ${['ضصثقفغعهخحج', 'شسيبلاتنمكط', 'ئءؤرىةوزظدذ'].map((r, ri) => `<div class="row" style="gap:10px">${r.split('').map((c, i) => KEY(c, ri === 1 && i === 3, 76, ri === 0 && i === 4 ? 'pressed' : '')).join('')}</div>`).join('')}
+      <div class="row" style="gap:10px">${KEY('123', 0, 96, 'fn')}${KEY(ic('globe'), 0, 96, 'fn')}${KEY(ic('mic'), 0, 96, 'fn')}${KEY('مسافة', 0, 270)}${KEY(ic('backspace'), 0, 96, 'fn')}${KEY('بحث', 0, 130, 'fn')}</div></div></div>
+  <div class="abs" style="left:var(--safe-x);top:60px;width:780px"><div class="sub" style="margin-bottom:22px">أفضل النتائج</div>
+    <div class="row" style="gap:26px;flex-wrap:wrap">${[0, 1, 4].map((i, k) => `<div style="width:230px"><div style="height:340px;border-radius:24px;background:linear-gradient(160deg,${D.apps[i].c[0]},${D.apps[i].c[1]});${k === 0 ? 'transform:scale(1.06);box-shadow:0 30px 60px #000a' : ''};display:flex;align-items:center;justify-content:center;font-size:76px">${ic(D.apps[i].g)}</div><div class="applabel on" style="margin-top:${k === 0 ? 30 : 16}px;opacity:${k === 0 ? 1 : .6}">${D.apps[i].n}</div></div>`).join('')}</div>
+    <div class="sub" style="margin:44px 0 18px">الإعدادات المطابقة</div><div class="row" style="gap:16px"><div class="item" style="width:760px;height:76px"><div class="k"><div class="ico" style="background:#30d158;width:46px;height:46px">${ic('wifi')}</div>الشبكة</div></div></div></div>
+  ${src(NOTE + ' — لوحة مفاتيح كاملة (أرقام + 3 صفوف حروف + صف وظيفي) بدل الصف الواحد؛ شكلها تقدير مني')}</div>`;
 
 // إدخال نص (كلمة مرور): شبكة مفاتيح بملء الشاشة
 S.keyboardText = () => `<div class="screen"><div class="bg b dim"></div>
@@ -117,6 +121,26 @@ S.appinfo = () => `<div class="screen"><div class="bg a"></div><div class="bg di
   <div class="abs row" style="right:var(--safe-x);left:var(--safe-x);top:560px;gap:26px">${[0, 1, 2, 3].map((i) => `<div style="width:410px;height:230px;border-radius:22px;background:linear-gradient(150deg,${D.apps[(i + 2) % 7].c[0]}99,${D.apps[(i + 4) % 7].c[1]}55),#0b1222;border:1.5px solid rgba(255,255,255,.14)"></div>`).join('')}</div>
   <div class="abs row" style="right:var(--safe-x);left:var(--safe-x);bottom:110px;gap:0;justify-content:space-between;border-top:2px solid rgba(255,255,255,.18);padding-top:34px;direction:rtl">${[['الحجم', '1.2 جيجابايت'], ['الإصدار', '1.0'], ['الفئة', 'ألعاب'], ['المطوّر', 'استوديو الأفق'], ['اللغات', 'العربية، الإنجليزية']].map((x) => `<div style="text-align:right"><div class="note">${x[0]}</div><div style="font:var(--callout);margin-top:4px">${x[1]}</div></div>`).join('')}</div>
   ${src(NOTE + ' — صفحة تفاصيل تطبيق بأسلوب المتجر؛ «نقل إلى مجلد» موثق، والبيانات والتخطيط من عندي')}</div>`;
+
+
+// ===== باني صفحات الإعدادات من البيانات (PAGES) =====
+const segEl = (o, on) => `<div class="seg">${o.map((x, i) => `<span class="${i === on ? 'on' : ''}">${x}</span>`).join('')}</div>`;
+const wifi = (n) => `<span style="font-size:36px;opacity:${n >= 1 ? 1 : .3}">${ic(n >= 3 ? 'wifi' : n === 2 ? 'wifi' : 'wifi')}</span>`;
+const val = (x) => (/^[\x20-\x7E×]/.test(x) ? `<span dir="ltr">${x}</span>` : x);
+const row = (r, focus) => {
+  if (r.h) return `<div class="sech">${r.h}</div>`;
+  const right = r.seg ? segEl(r.seg, r.on) : r.t != null ? `<div class="toggle ${r.t ? 'on' : ''}"></div>` : r.bar != null ? `<div class="bar"><i style="width:${r.bar}%"></i></div>${r.v ? '<span>' + val(r.v) + '</span>' : ''}` : r.w ? (r.ck ? `<span style="color:var(--green);font-size:34px">${ic('checkmark-circle')}</span>` : '') + (r.lock ? `<span style="font-size:30px">${ic('lock-closed')}</span>` : '') + wifi(r.w) : (r.v ? `<span>${val(r.v)}</span>` : '') + (r.chev ? `<span style="font-size:30px">${ic('chevron-back')}</span>` : '');
+  const lead = r.app != null ? `<div class="app" style="width:84px;height:48px;border-radius:12px;font-size:28px;background:linear-gradient(135deg,${D.apps[r.app].c[0]},${D.apps[r.app].c[1]});transform:none;box-shadow:none">${ic(D.apps[r.app].g)}</div>` : '';
+  return `<div class="item ${focus ? 'focus' : ''}" style="height:${r.d ? 96 : 80}px"><div class="k">${lead}<div><div>${r.k}</div>${r.d ? `<div class="note" style="font-size:21px;line-height:26px;color:${focus ? 'rgba(0,0,0,.5)' : 'var(--ink2)'}">${r.d}</div>` : ''}</div></div><div class="v">${right}</div></div>`;
+};
+const pageScreen = (P) => {
+  let ri = -1;
+  return `<div class="screen"><div class="bg b dim"></div>
+  <div class="abs" style="right:var(--safe-x);top:var(--safe-y)"><div class="note">${P.crumb} ‹</div><div class="row" style="align-items:center;gap:22px;margin-top:4px"><div class="ico" style="width:78px;height:78px;border-radius:22px;font-size:42px;background:${P.c}">${ic(P.icon)}</div><div class="title">${P.title}</div></div></div>
+  <div class="abs list" style="right:260px;left:260px;top:190px;gap:8px">${P.rows.map((r) => { if (!r.h) ri++; return row(r, !r.h && ri === P.f); }).join('')}</div>
+  ${src(NOTE + ' — ' + P.src)}</div>`;
+};
+Object.keys(window.PAGES).forEach((k) => { S[k] = () => pageScreen(window.PAGES[k]); });
 
 const name = new URLSearchParams(location.search).get('s') || 'home';
 document.getElementById('root').innerHTML = (S[name] || S.home)();
