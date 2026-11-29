@@ -17,6 +17,7 @@ import ShareScreen from './src/screens/ShareScreen';
 import { TvAdsScreen, TvDesignScreen, TvLauncherScreen, TvLinkScreen, TvToolsHome } from './src/screens/TvToolsScreens';
 import MouseScreen from './src/screens/MouseScreen';
 import GamepadScreen from './src/screens/GamepadScreen';
+import NeuRemote from './src/screens/NeuRemote';
 import ControlHome, { ControlApps } from './src/screens/ControlHome';
 import AddAppScreen from './src/screens/AddAppScreen';
 import { useFonts, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold } from '@expo-google-fonts/cairo';
@@ -81,18 +82,13 @@ function Router() {
     case 'tvLauncher': page = <TvLauncherScreen />; break;
     case 'tvLink': page = <TvLinkScreen />; break;
     case 'tvDesign': page = <TvDesignScreen />; break;
-    case 'remote': page = <RemoteScreen />; break;
+    case 'remote': page = <NeuRemote />; break;
     default: page = <ControlHome />;
   }
   // النوافذ تُرسم فوق الريموت بخلفية شفافة ضبابية
   return (
     <>
-      {overlay ? <RemoteScreen /> : page}
-      {route === 'remote' && (
-        <Pressable onPress={nav.pop} style={{ position: 'absolute', left: 12, top: 40, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="home" size={20} color="#fff" />
-        </Pressable>
-      )}
+      {overlay ? <NeuRemote /> : page}
       {overlay && (
         <View style={StyleSheet.absoluteFill}>
           <BlurView intensity={30} tint="dark" experimentalBlurMethod="dimezisBlurView" style={StyleSheet.absoluteFill} />
@@ -119,8 +115,8 @@ function Main() {
   React.useEffect(() => { if (fontError) console.error('FONT ERROR: ' + fontError.message); }, [fontError]);
   React.useEffect(() => {
     if (Platform.OS === 'android') {   // شريط أندرويد السفلي بنفس لون التطبيق (بدل الأبيض)
-      NavigationBar.setBackgroundColorAsync(colors.bg).catch(() => {});
-      NavigationBar.setButtonStyleAsync('light').catch(() => {});
+      NavigationBar.setBackgroundColorAsync('#f1f5fb').catch(() => {});
+      NavigationBar.setButtonStyleAsync('dark').catch(() => {});
     }
   }, []);
   React.useEffect(() => {
