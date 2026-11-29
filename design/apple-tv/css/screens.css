@@ -1,0 +1,43 @@
+.screen { position: relative; width: var(--w); height: var(--h); overflow: hidden; direction: rtl; }
+.bg { position: absolute; inset: 0; }
+.bg.a { background: radial-gradient(1200px 800px at 75% 20%, #3b2f8f 0%, transparent 60%), radial-gradient(1100px 900px at 15% 85%, #0b6b83 0%, transparent 62%), linear-gradient(160deg, #0b1030, #1a0f3a 60%, #06223a); }
+.bg.b { background: radial-gradient(1000px 700px at 20% 30%, #12476b 0%, transparent 60%), radial-gradient(900px 700px at 90% 90%, #4a1f6d 0%, transparent 60%), #071022; }
+.bg.dim::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+.glass { background: var(--glass); backdrop-filter: blur(40px) saturate(1.6); -webkit-backdrop-filter: blur(40px) saturate(1.6); border: 1.5px solid rgba(255,255,255,.22); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+.abs { position: absolute; }
+/* شريط علوي */
+.topbar { position: absolute; top: var(--tab-top); left: var(--safe-x); right: var(--safe-x); height: var(--tab-h); display: flex; align-items: center; justify-content: space-between; }
+.tabs { display: flex; gap: 8px; padding: 6px; border-radius: 40px; }
+.tab { font: var(--callout); padding: 10px 30px; border-radius: 30px; color: var(--ink2); }
+.tab.on { background: #fff; color: #000; box-shadow: 0 10px 30px rgba(0,0,0,.35); transform: scale(1.06); }
+.status { display: flex; gap: 22px; align-items: center; font: var(--callout); color: var(--ink2); }
+.pill { border-radius: 40px; padding: 6px 22px; }
+/* تطبيقات */
+.app { width: 300px; height: 168px; border-radius: 22px; position: relative; display: flex; align-items: center; justify-content: center; font: 800 54px/1 'Cairo'; color: #fff; overflow: hidden; transition: transform .35s var(--ease); }
+.app::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,.28), transparent 45%); }
+.app.focus { transform: scale(1.14); box-shadow: 0 40px 70px rgba(0,0,0,.55), 0 0 0 4px rgba(255,255,255,.0); z-index: 5; }
+.app.focus::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.45), transparent 55%); z-index: 2; }
+.applabel { font: var(--cap1); text-align: center; margin-top: 18px; color: var(--ink2); }
+.applabel.on { color: #fff; }
+.row { display: flex; gap: 34px; direction: rtl; }
+/* قوائم الإعدادات */
+.list { display: flex; flex-direction: column; gap: 10px; }
+.item { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 92px; padding: 0 34px; border-radius: 24px; background: rgba(255,255,255,.08); font: var(--body); transition: transform .3s var(--ease); }
+.item .k { display: flex; align-items: center; gap: 22px; }
+.item .v { color: var(--ink2); font: var(--body); display: flex; align-items: center; gap: 14px; }
+.item.focus { background: #fff; color: #000; transform: scale(1.04); box-shadow: 0 28px 60px rgba(0,0,0,.45); }
+.item.focus .v { color: rgba(0,0,0,.55); }
+.ico { width: 56px; height: 56px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 30px; color: #fff; }
+.toggle { width: 86px; height: 50px; border-radius: 25px; background: rgba(255,255,255,.28); position: relative; }
+.toggle.on { background: var(--green); }
+.toggle::after { content: ''; position: absolute; top: 4px; right: 4px; width: 42px; height: 42px; border-radius: 50%; background: #fff; transition: .3s; }
+.toggle.on::after { right: 40px; }
+.title { font: var(--t2); }
+.sub { font: var(--sub1); color: var(--ink2); }
+.note { font: var(--cap1); color: var(--ink2); }
+.btn { font: var(--callout); height: 82px; padding: 0 56px; border-radius: 41px; display: inline-flex; align-items: center; gap: 14px; background: rgba(255,255,255,.22); }
+.btn.focus { background: #fff; color: #000; transform: scale(1.08); box-shadow: 0 28px 60px rgba(0,0,0,.45); }
+.badge { display: inline-block; font: var(--cap2); padding: 4px 16px; border-radius: 20px; background: rgba(255,255,255,.2); }
+.label-src { position: absolute; bottom: 22px; left: 28px; font: 600 20px/24px 'Cairo'; color: rgba(255,255,255,.5); direction: rtl; background: rgba(0,0,0,.35); padding: 6px 16px; border-radius: 12px; z-index: 50; }
+
+.ion { font-family: 'Ion'; font-style: normal; font-weight: 400; line-height: 1; }
