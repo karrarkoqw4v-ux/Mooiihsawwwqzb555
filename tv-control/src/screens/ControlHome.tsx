@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StatusBar, StyleProp, TextInput, View, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Defs, Ellipse, LinearGradient as SvgGrad, Circle, Stop } from 'react-native-svg';
@@ -117,6 +118,53 @@ const GRID: Item[] = [
   { id: 'ui', label: 'واجهة التلفزيون', icon: 'color-palette', c: ['#e0709a', '#f0a0bd'], go: 'tvLauncher' },
 ];
 
+
+// ===== زجاج شفاف بنمط iOS (ضبابية + طبقة لمعان + حد أبيض رفيع) =====
+export function Glass({ children, style, radius = 26, tint = 0.5 }: { children?: React.ReactNode; style?: StyleProp<ViewStyle>; radius?: number; tint?: number }) {
+  return (
+    <View style={[{ borderRadius: radius, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)', shadowColor: '#5f8fd0', shadowOpacity: 0.22, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 4 }, style]}>
+      <BlurView intensity={55} tint="light" experimentalBlurMethod="dimezisBlurView" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      <LinearGradient colors={[`rgba(255,255,255,${tint + 0.25})`, `rgba(255,255,255,${tint - 0.25})`]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      {children}
+    </View>
+  );
+}
+
+// لمعان "الماء": قبة بيضاء شفافة أعلى الزر + خط لمعان سفلي خفيف
+export function Gloss({ r = 20 }: { r?: number }) {
+  return (
+    <>
+      <LinearGradient colors={['rgba(255,255,255,0.65)', 'rgba(255,255,255,0.04)']} style={{ position: 'absolute', left: 3, right: 3, top: 2, height: '52%', borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomLeftRadius: r * 1.6, borderBottomRightRadius: r * 1.6 }} pointerEvents="none" />
+      <View pointerEvents="none" style={{ position: 'absolute', left: r * 0.6, right: r * 0.6, bottom: 3, height: 2, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.45)' }} />
+    </>
+  );
+}
+
+// خلفية ملونة ناعمة كي يظهر الزجاج (كتل لونية هادئة تتحرك ببطء)
+function Backdrop() {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 9000, easing: Easing.inOut(Easing.sin), useNativeDriver: native }),
+      Animated.timing(v, { toValue: 0, duration: 9000, easing: Easing.inOut(Easing.sin), useNativeDriver: native }),
+    ]));
+    a.start(); return () => a.stop();
+  }, []);
+  const blob = (c: string, size: number, x: number, y: number, dx: number, dy: number) => (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: x, top: y, width: size, height: size, borderRadius: size / 2, backgroundColor: c, opacity: 0.55,
+      transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, dx] }) }, { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, dy] }) }] }} />
+  );
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden' }}>
+      <LinearGradient colors={['#bfe0fb', '#e9f2fc', '#f6efff']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      {blob('#7fb8ff', 280, -80, 60, 60, 40)}
+      {blob('#8fe3cf', 240, 220, 330, -50, 60)}
+      {blob('#c6b2ff', 260, -60, 640, 70, -40)}
+      {blob('#ffc9a6', 200, 230, 40, -40, 50)}
+    </View>
+  );
+}
+
 export function TabBar({ active }: { active: 'home' | 'remote' | 'cApps' | 'settings' }) {
   const nav = useNav();
   const tabs: { id: any; icon: any; label: string }[] = [
@@ -126,19 +174,19 @@ export function TabBar({ active }: { active: 'home' | 'remote' | 'cApps' | 'sett
     { id: 'settings', icon: 'settings', label: 'الإعدادات' },
   ];
   return (
-    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: Platform.OS === 'android' ? 10 : 22, paddingTop: 10, backgroundColor: 'rgba(255,255,255,0.985)', borderTopWidth: 1, borderTopColor: L.line, flexDirection: 'row-reverse', justifyContent: 'space-around' }}>
+    <Glass radius={34} tint={0.55} style={{ position: 'absolute', left: 14, right: 14, bottom: Platform.OS === 'android' ? 14 : 24, paddingVertical: 8, flexDirection: 'row-reverse', justifyContent: 'space-around' }}>
       {tabs.map((t) => {
         const on = t.id === active;
         return (
           <Press key={t.id} scale={0.88} onPress={() => { if (!on) { if (t.id === 'home') nav.pop(); else if (active === 'home') nav.push(t.id); else nav.replace(t.id); } }} style={{ alignItems: 'center', width: 74 }}>
-            <View style={{ width: 48, height: 40, borderRadius: 14, backgroundColor: on ? '#e3efff' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 48, height: 40, borderRadius: 14, backgroundColor: on ? 'rgba(63,134,246,0.16)' : 'transparent', borderWidth: on ? 1 : 0, borderColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={t.icon} size={24} color={on ? L.blue : '#9aa7b8'} />
             </View>
             <Text style={{ fontSize: 11.5, fontWeight: '700', color: on ? L.blue : '#9aa7b8' }}>{t.label}</Text>
           </Press>
         );
       })}
-    </View>
+    </Glass>
   );
 }
 
@@ -188,14 +236,14 @@ export default function ControlHome() {
 
   return (
     <View style={{ flex: 1, direction: 'ltr' }}>
-      <LinearGradient colors={[L.top, L.bottom]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      <Backdrop />
       <ScrollView contentContainerStyle={{ paddingTop: TOP + 6, paddingHorizontal: 16, paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
         {/* بطاقة البحث عن الجهاز */}
         <Reveal i={0}>
-          <View style={{ backgroundColor: L.card, borderRadius: 28, padding: 18, overflow: 'hidden', shadowColor: '#7aa7dd', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 4 }}>
+          <Glass radius={30} style={{ padding: 18 }}>
             <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View style={{ marginTop: -10, marginRight: -8 }}><LiveMark scanning={scanning && !connected} connected={connected} /></View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#eaf3ff', borderRadius: 14, paddingHorizontal: 12, height: 38 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(63,134,246,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', borderRadius: 14, paddingHorizontal: 12, height: 38 }}>
                 <Ionicons name="wifi" size={18} color={L.blue} />
                 <Text style={{ color: L.blue, fontSize: 13, fontWeight: '800' }}>{ip && ip !== '0.0.0.0' ? ip : 'Wi-Fi'}</Text>
               </View>
@@ -208,7 +256,7 @@ export default function ControlHome() {
             {!connected && list.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row-reverse', gap: 8, paddingTop: 10 }}>
                 {list.map((d) => (
-                  <Press key={d.id} onPress={() => connect(d)} scale={0.94} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: '#eaf3ff', paddingHorizontal: 14, height: 38, borderRadius: 19 }}>
+                  <Press key={d.id} onPress={() => connect(d)} scale={0.94} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: 'rgba(63,134,246,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 14, height: 38, borderRadius: 19 }}>
                     <Ionicons name="tv" size={16} color={L.blue} />
                     <Text style={{ color: L.blue, fontSize: 13.5, fontWeight: '800' }}>{d.name}</Text>
                   </Press>
@@ -218,7 +266,7 @@ export default function ControlHome() {
             {connected && (
               <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', marginTop: 12 }}>
                 {([['power', 'power', '#e5484d'], ['vol_down', 'volume-low', L.blue], ['vol_up', 'volume-high', L.blue], ['mute', 'volume-mute', L.blue], ['back', 'arrow-undo', L.blue], ['home', 'home', L.blue]] as const).map(([k, ic, c]) => (
-                  <Press key={k} scale={0.86} strong onPress={() => tv.sendKey(k as any)} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: k === 'power' ? '#fdeceb' : '#eaf3ff', alignItems: 'center', justifyContent: 'center' }}>
+                  <Press key={k} scale={0.86} strong onPress={() => tv.sendKey(k as any)} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: k === 'power' ? 'rgba(229,72,77,0.14)' : 'rgba(63,134,246,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name={ic as any} size={22} color={c} />
                   </Press>
                 ))}
@@ -238,14 +286,14 @@ export default function ControlHome() {
                 </Press>
               ))}
             </View>
-          </View>
+          </Glass>
         </Reveal>
 
         {/* البث + ريموت */}
         <Reveal i={1} style={{ flexDirection: 'row-reverse', gap: 12, marginTop: 14 }}>
           <View style={{ flex: 1 }}>
             <Press scale={0.95} strong onPress={() => say('البث: قريباً')}>
-              <LinearGradient colors={L.cast} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={{ height: 100, borderRadius: 24, padding: 16, overflow: 'hidden' }}>
+              <LinearGradient colors={['rgba(80,150,250,0.92)', 'rgba(130,185,252,0.78)']} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={{ height: 100, borderRadius: 26, padding: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)' }}><Gloss r={26} />
                 <Text style={{ color: '#fff', fontSize: 25, fontWeight: '800', textAlign: 'right' }}>البث</Text>
                 <Ionicons name="tv" size={64} color="rgba(255,255,255,0.35)" style={{ position: 'absolute', left: 14, bottom: 6 }} />
                 <Ionicons name="phone-portrait" size={40} color="rgba(255,255,255,0.45)" style={{ position: 'absolute', left: 6, bottom: 4 }} />
@@ -255,7 +303,7 @@ export default function ControlHome() {
           </View>
           <View style={{ flex: 1 }}>
             <Press scale={0.95} strong onPress={() => nav.push('remote')}>
-              <LinearGradient colors={L.green} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={{ height: 100, borderRadius: 24, padding: 16, overflow: 'hidden' }}>
+              <LinearGradient colors={['rgba(70,200,170,0.92)', 'rgba(130,216,200,0.78)']} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={{ height: 100, borderRadius: 26, padding: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)' }}><Gloss r={26} />
                 <Text style={{ color: '#fff', fontSize: 25, fontWeight: '800', textAlign: 'right' }}>ريموت</Text>
                 <Ionicons name="navigate-circle" size={74} color="rgba(255,255,255,0.4)" style={{ position: 'absolute', left: 10, bottom: 2 }} />
               </LinearGradient>
@@ -265,7 +313,7 @@ export default function ControlHome() {
 
         {/* تطبيقات سريعة */}
         <Reveal i={2} style={{ marginTop: 14 }}>
-          <View style={{ backgroundColor: L.card, borderRadius: 24, paddingVertical: 12, shadowColor: '#7aa7dd', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 }}>
+          <Glass radius={26} style={{ paddingVertical: 12 }}>
             <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 8 }}>
               <Text style={{ color: L.ink, fontSize: 16, fontWeight: '800' }}>تطبيقات سريعة</Text>
               <Pressable onPress={() => nav.push('cApps')}><Text style={{ color: L.blue, fontSize: 13, fontWeight: '800' }}>عرض الكل</Text></Pressable>
@@ -278,16 +326,16 @@ export default function ControlHome() {
                 </Press>
               ))}
             </ScrollView>
-          </View>
+          </Glass>
         </Reveal>
 
         {/* شبكة الأدوات */}
         <Reveal i={3}>
-          <View style={{ backgroundColor: L.card, borderRadius: 28, paddingVertical: 6, marginTop: 14, flexDirection: 'row-reverse', flexWrap: 'wrap', shadowColor: '#7aa7dd', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 }}>
+          <Glass radius={30} style={{ paddingVertical: 6, marginTop: 14, flexDirection: 'row-reverse', flexWrap: 'wrap' }}>
             {GRID.map((g) => (
               <View key={g.id} style={{ width: '33.33%', alignItems: 'center' }}>
                 <Press scale={0.9} strong onPress={() => (g.soon ? say(g.label + ': قريباً') : nav.push(g.go as any))} style={{ alignItems: 'center', paddingVertical: 9 }}>
-                  <LinearGradient colors={g.c} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', opacity: g.soon ? 0.78 : 1 }}>
+                  <LinearGradient colors={g.c} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center', opacity: g.soon ? 0.78 : 1, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)' }}><Gloss r={20} />
                     <Ionicons name={g.icon} size={28} color="#fff" />
                   </LinearGradient>
                   <Text numberOfLines={1} style={{ color: L.ink, fontSize: 13.5, fontWeight: '700', marginTop: 6, maxWidth: 100 }}>{g.label}</Text>
@@ -295,7 +343,7 @@ export default function ControlHome() {
                 </Press>
               </View>
             ))}
-          </View>
+          </Glass>
         </Reveal>
       </ScrollView>
 
@@ -327,7 +375,7 @@ export function ControlApps() {
   const [toast, setToast] = useState('');
   return (
     <View style={{ flex: 1, direction: 'ltr' }}>
-      <LinearGradient colors={[L.top, L.bottom]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      <Backdrop />
       <View style={{ paddingTop: TOP + 14, paddingHorizontal: 20, paddingBottom: 8, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={{ color: L.ink, fontSize: 28, fontWeight: '800' }}>تطبيقات التلفزيون</Text>
         <Pressable onPress={() => nav.push('addApp')} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
