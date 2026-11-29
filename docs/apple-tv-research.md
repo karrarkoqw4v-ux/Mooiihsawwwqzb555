@@ -2,6 +2,9 @@
 
 مصادر هذه الوثيقة: صفحات Apple HIG الرسمية لـtvOS (developer.apple.com) وصفحات دليل مستخدم Apple TV (support.apple.com) كما أعادتها أداة البحث. كل رقم أدناه منقول من HIG ما لم يُذكر خلاف ذلك.
 
+## تحديث (بعد الجولة الثانية)
+المواقع المحجوبة بقيت محجوبة (support.apple.com وwww.apple.com وdocs-assets.developer.apple.com)، ورفض المستخدم تعديل إعدادات البيئة. المصادر المستخدمة: نصوص HIG من developer.apple.com + نتائج بحث موجزة من صفحات support.apple.com.
+
 ## ما لم أستطع الحصول عليه
 - لقطات الشاشة الحقيقية للنظام (الرئيسية، الإعدادات، مركز التحكم...) مستضافة على support.apple.com وwww.apple.com وdocs-assets.developer.apple.com، وهي محجوبة من بيئة التنفيذ. لا توجد في هذه الوثيقة أي صورة.
 - لا شيء هنا مصنوع لينتحل لقطة أصلية.
@@ -73,3 +76,13 @@
 
 ## ما بقي غير مدروس (يحتاج مصدراً أو لقطة)
 شاشة معلومات التطبيق، شاشة اختيار المستخدم بشكلها، نافذة إيقاف التشغيل/إعادة التشغيل بشكلها، النوافذ المنبثقة والقوائم، تفاصيل الإشعارات، مقاييس الحركة الدقيقة، أحجام الأيقونات على الشاشة الرئيسية، وكل الأشكال البصرية الفعلية (الألوان والخلفيات الحقيقية).
+
+## إضافات الجولة الثانية (مصدرها دليل Apple عبر أداة البحث)
+- الإعدادات: General ← Appearance (فاتح/داكن/تلقائي، حجم العناصر Default أو Large، ومع Large يظهر خمس أيقونات في الصف العلوي بدل ست). Screen Saver: النوع (Aerials، Memories & Slideshows، Portraits، Snoopy)، Start After، Show During Music and Podcasts. Video and Audio: Format، Match Content (Match Dynamic Range، Match Frame Rate، Unverified Formats)، HDMI Output (YCbCr)، Audio Format (Immersive Audio / Change Format)، Audio Output، Sound Effects and Music. Network ← Wi-Fi (متاح أيضاً من مركز التحكم)، وشبكات الدخول عبر المتصفح تُستكمل على iPhone. Remotes and Devices: Clickpad، سرعة تتبّع سطح اللمس (Fast/Medium/Slow)، زر TV (تطبيق TV أو الشاشة الرئيسية)، Home Theater Control، Volume Control (Auto/HDMI/Learn New Device)، Learn Remote. Profiles and Accounts: Add New Profile، حتى خمسة ملفات مُدارة، Choose Profile on Wake، اقتراح الملفات في مركز التحكم. Notifications: تشغيل/إيقاف لكل تطبيق، وشارة على أيقونة التطبيق في الشاشة الرئيسية. Accessibility: VoiceOver (Follow Focus/Direct Touch)، Zoom حتى 15x، Increase Contrast، Reduce Motion.
+- مركز التحكم: Do Not Disturb يوقف كل الإشعارات أثناء المشاهدة.
+- التشغيل: وضع اللمس على لوحة النقر يُظهر عناصر التحكم (الوقت المنقضي والمتبقي)، السحب للأسفل يفتح لوحة المعلومات، السحب للأعلى يفتح الترجمة، زر Audio Options (Enhance Dialogue وReduce Loud Sounds ومسار الصوت)، التمرير بعد الإيقاف المؤقت مع معاينة مصغّرة.
+- مبدّل التطبيقات: نقر زر TV مرتين، ثم تحديد التطبيق أو السحب للأعلى لإغلاقه، وBack للخروج.
+- النوم والطاقة: Sleep وPower Off من مركز التحكم، وSleep Now من الإعدادات، وSleep After في General.
+
+## نماذج التصميم (تصميمي أنا، وليست لقطات من Apple)
+في المجلد design/apple-tv: index.html وcss/tokens.css (أرقام HIG) وcss/screens.css وjs/data.js (مع وسم المصدر لكل عنصر) وjs/render.js. تفتح كل شاشة بـ ?s=home|settings|settingsInner|control|notifications|users|player|power|switcher|search|appinfo.
