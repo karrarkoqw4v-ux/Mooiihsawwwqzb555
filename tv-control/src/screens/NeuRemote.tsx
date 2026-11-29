@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Platform, Pressable, StatusBar, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StatusBar, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../components/Text';
 import TouchPad from '../components/TouchPad';
@@ -16,14 +17,49 @@ const SOFT = '-3px -3px 8px rgba(255,255,255,0.95), 4px 4px 10px rgba(150,168,16
 const PRESSED = 'inset 4px 4px 10px rgba(150,168,166,0.40), inset -4px -4px 9px rgba(255,255,255,0.95)';
 const sh = (v: string) => ({ boxShadow: v } as any);
 
-function NeuBtn({ children, onPress, onDown, onUp, w, h, r, soft }: { children: React.ReactNode; onPress?: () => void; onDown?: () => void; onUp?: () => void; w: number; h: number; r?: number; soft?: boolean }) {
+const native = Platform.OS !== 'web';
+// تأثير الماء: عند الضغط تنتشر موجة زرقاء شفافة من مركز الزر وتتلاشى
+function useRipple(size: number) {
+  const r = useRef(new Animated.Value(1)).current;
+  const fire = () => { r.setValue(0); Animated.timing(r, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start(); };
+  const node = (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, backgroundColor: 'rgba(63,134,246,0.5)',
+      opacity: r.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }), transform: [{ scale: r.interpolate({ inputRange: [0, 1], outputRange: [0.15, 1] }) }] }} />
+  );
+  return { fire, node };
+}
+// لمعة الماء: قبة بيضاء شفافة أعلى السطح + لون مائي خفيف جداً
+function Water({ r, circle }: { r: number; circle?: boolean }) {
   return (
-    <Pressable onPress={onPress} onPressIn={onDown} onPressOut={onUp}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: r, overflow: 'hidden' }}>
+      <LinearGradient colors={['rgba(190,225,255,0.22)', 'rgba(255,255,255,0)']} start={{ x: 0.5, y: 1 }} end={{ x: 0.5, y: 0 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      <LinearGradient colors={['rgba(255,255,255,0.85)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: circle ? '20%' : '9%', right: circle ? '20%' : '9%', top: circle ? '6%' : '5%', height: circle ? '30%' : '46%', borderRadius: 999 }} />
+    </View>
+  );
+}
+
+function NeuBtn({ children, onPress, onDown, onUp, w, h, r, soft }: { children: React.ReactNode; onPress?: () => void; onDown?: () => void; onUp?: () => void; w: number; h: number; r?: number; soft?: boolean }) {
+  const rad = r ?? h / 2;
+  const rp = useRipple(Math.max(w, h) * 1.3);
+  return (
+    <Pressable onPress={onPress} onPressIn={() => { rp.fire(); onDown?.(); }} onPressOut={onUp}>
       {({ pressed }) => (
-        <View style={[{ width: w, height: h, borderRadius: r ?? h / 2, backgroundColor: BG, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.985 : 1 }] }, sh(pressed ? PRESSED : soft ? SOFT : RAISED)]}>
-          <View pointerEvents="none" style={{ alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 }}>{children}</View>
+        <View style={[{ width: w, height: h, borderRadius: rad, backgroundColor: BG, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.985 : 1 }] }, sh(pressed ? PRESSED : soft ? SOFT : RAISED)]}>
+          <Water r={rad} circle={w === h} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>{rp.node}</View>
+          <View pointerEvents="none" style={{ alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 }}>{children}</View>
         </View>
       )}
+    </Pressable>
+  );
+}
+
+
+function Arrow({ name, k, D, down, stop, style }: { name: string; k: Key; D: number; down: (k: Key) => void; stop: () => void; style: any }) {
+  const rp = useRipple(D * 0.34);
+  return (
+    <Pressable onPressIn={() => { rp.fire(); down(k); }} onPressOut={stop} style={[{ position: 'absolute', width: D * 0.3, height: D * 0.3, alignItems: 'center', justifyContent: 'center' }, style]}>
+      {({ pressed }) => (<>{rp.node}<Ionicons name={name as any} size={pressed ? 30 : 26} color={pressed ? BLUE : IC} /></>)}
     </Pressable>
   );
 }
@@ -42,11 +78,7 @@ export default function NeuRemote() {
   const pw = Math.min(124, (width - 32 - 36) / 3);          // عرض زر الكبسولة
   const ph = Math.round(pw * 0.64);
   const D = Math.min(300, width - 70);                      // قطر القرص
-  const arrow = (name: string, k: Key, style: any) => (
-    <Pressable onPressIn={() => down(k)} onPressOut={stop} style={[{ position: 'absolute', width: D * 0.3, height: D * 0.3, alignItems: 'center', justifyContent: 'center' }, style]}>
-      {({ pressed }) => <Ionicons name={name as any} size={pressed ? 30 : 26} color={pressed ? BLUE : IC} />}
-    </Pressable>
-  );
+  const arrow = (name: string, k: Key, style: any) => <Arrow key={k} name={name} k={k} D={D} down={down} stop={stop} style={style} />;
   const Pill = ({ children, k, onPress }: { children: React.ReactNode; k?: Key; onPress?: () => void }) => (
     <NeuBtn w={pw} h={ph} onPress={onPress ?? (() => k && send(k))}>{children}</NeuBtn>
   );
@@ -96,6 +128,7 @@ export default function NeuRemote() {
           <TouchPad size={Math.min(D, 290)} />
         ) : (
           <View style={[{ width: D, height: D, borderRadius: D / 2, backgroundColor: BG, alignItems: 'center', justifyContent: 'center' }, sh(RAISED)]}>
+            <Water r={D / 2} circle />
             {arrow('caret-up', 'up', { top: D * 0.07 })}
             {arrow('caret-down', 'down', { bottom: D * 0.07 })}
             {arrow('caret-back', 'left', { left: D * 0.05 })}
