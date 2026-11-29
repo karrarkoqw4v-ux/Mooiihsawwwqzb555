@@ -45,6 +45,30 @@ jobs:
           gh release delete tv-system-latest --yes --cleanup-tag || true
           gh release create tv-system-latest TV-Raymond-System.apk --title "TV Raymond System (آخر نسخة)" --notes "واجهة التلفزيون - commit ${GITHUB_SHA::7}" --target "${{ github.sha }}"
 
+  # تطبيق التحكم المباشر (مشروع منفصل: com.raymond.tvcontrol)
+  control:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: tv-control } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm install
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew assembleRelease --no-daemon
+        working-directory: tv-control/android
+      - run: cp android/app/build/outputs/apk/release/app-release.apk TV-Control.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: TV-Control-apk, path: tv-control/TV-Control.apk }
+      - name: publish tv-control-latest
+        env: { GH_TOKEN: "${{ github.token }}" }
+        working-directory: tv-control
+        run: |
+          gh release delete tv-control-latest --yes --cleanup-tag || true
+          gh release create tv-control-latest TV-Control.apk --title "TV Control (آخر نسخة)" --notes "تطبيق التحكم المباشر - commit ${GITHUB_SHA::7}" --target "${{ github.sha }}"
+
   # يشغّل التطبيق فعلياً على محاكي أندرويد ويطبع الأخطاء
   smoke:
     needs: apk
