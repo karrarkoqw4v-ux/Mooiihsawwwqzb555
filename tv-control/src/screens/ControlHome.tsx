@@ -165,27 +165,70 @@ function Backdrop() {
   );
 }
 
+// موقع "قطرة الماء" يُحفظ بين الشاشات: كل شاشة لها شريطها، فتبدأ القطرة من مكان التبويب السابق وتسيل للجديد
+const TAB_IDS = ['home', 'remote', 'cApps', 'settings'] as const;
+const dropPos = new Animated.Value(0);
+let dropIdx = 0;
+
 export function TabBar({ active }: { active: 'home' | 'remote' | 'cApps' | 'settings' }) {
   const nav = useNav();
+  const [W, setW] = useState(0);
+  const str = useRef(new Animated.Value(0)).current;       // تمدد القطرة أثناء الحركة (مثل سائل)
+  const bounce = useRef(new Animated.Value(0)).current;    // قفزة أيقونة التبويب النشط
+  const idx = TAB_IDS.indexOf(active);
   const tabs: { id: any; icon: any; label: string }[] = [
     { id: 'home', icon: 'home', label: 'الرئيسية' },
     { id: 'remote', icon: 'radio-button-on', label: 'الريموت' },
     { id: 'cApps', icon: 'apps', label: 'التطبيقات' },
     { id: 'settings', icon: 'settings', label: 'الإعدادات' },
   ];
+  useEffect(() => {
+    if (idx === dropIdx) { dropPos.setValue(idx); return; }
+    dropIdx = idx;
+    Animated.parallel([
+      Animated.spring(dropPos, { toValue: idx, useNativeDriver: false, speed: 9, bounciness: 14 }),
+      Animated.sequence([
+        Animated.timing(str, { toValue: 1, duration: 150, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+        Animated.spring(str, { toValue: 0, useNativeDriver: false, speed: 7, bounciness: 16 }),
+      ]),
+      Animated.sequence([
+        Animated.delay(120),
+        Animated.spring(bounce, { toValue: 1, useNativeDriver: false, speed: 30, bounciness: 18 }),
+      ]),
+    ]).start(() => bounce.setValue(0));
+  }, [idx]);
+  const cell = W / 4;
+  const DW = 58;
+  // الأول (الرئيسية) على اليمين: x = W - (i+1)*cell
+  const left = dropPos.interpolate({ inputRange: [0, 1, 2, 3], outputRange: [3, 2, 1, 0].map((k) => k * cell + (cell - DW) / 2) });
   return (
-    <Glass radius={34} tint={0.55} style={{ position: 'absolute', left: 14, right: 14, bottom: Platform.OS === 'android' ? 14 : 24, paddingVertical: 8, flexDirection: 'row-reverse', justifyContent: 'space-around' }}>
-      {tabs.map((t) => {
-        const on = t.id === active;
-        return (
-          <Press key={t.id} scale={0.88} onPress={() => { if (!on) { if (t.id === 'home') nav.pop(); else if (active === 'home') nav.push(t.id); else nav.replace(t.id); } }} style={{ alignItems: 'center', width: 74 }}>
-            <View style={{ width: 48, height: 40, borderRadius: 14, backgroundColor: on ? 'rgba(63,134,246,0.16)' : 'transparent', borderWidth: on ? 1 : 0, borderColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={t.icon} size={24} color={on ? L.blue : '#9aa7b8'} />
-            </View>
-            <Text style={{ fontSize: 11.5, fontWeight: '700', color: on ? L.blue : '#9aa7b8' }}>{t.label}</Text>
-          </Press>
-        );
-      })}
+    <Glass radius={34} tint={0.55} style={{ position: 'absolute', left: 14, right: 14, bottom: Platform.OS === 'android' ? 14 : 24, paddingVertical: 8 }}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row-reverse' }}>
+        {W > 0 && (
+          <Animated.View pointerEvents="none" style={{
+            position: 'absolute', top: 0, height: 42, width: Animated.add(DW, Animated.multiply(str, 34)),
+            left: Animated.subtract(left, Animated.multiply(str, 17)),
+            transform: [{ scaleY: str.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86] }) }],
+            borderRadius: 21, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)',
+          }}>
+            <LinearGradient colors={['rgba(95,160,255,0.38)', 'rgba(63,134,246,0.22)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+            <Gloss r={20} />
+          </Animated.View>
+        )}
+        {tabs.map((t) => {
+          const on = t.id === active;
+          return (
+            <Press key={t.id} scale={0.86} onPress={() => { if (!on) { if (t.id === 'home') nav.pop(); else if (active === 'home') nav.push(t.id); else nav.replace(t.id); } }} style={{ alignItems: 'center', width: cell || 74 }}>
+              <View style={{ height: 42, alignItems: 'center', justifyContent: 'center' }}>
+                <Animated.View style={on ? { transform: [{ scale: bounce.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }] } : undefined}>
+                  <Ionicons name={t.icon} size={24} color={on ? L.blue : '#9aa7b8'} />
+                </Animated.View>
+              </View>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: on ? L.blue : '#9aa7b8' }}>{t.label}</Text>
+            </Press>
+          );
+        })}
+      </View>
     </Glass>
   );
 }
