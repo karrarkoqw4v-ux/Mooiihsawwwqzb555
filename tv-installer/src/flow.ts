@@ -54,10 +54,10 @@ export async function connectAndRead(host: string): Promise<TvInfo> {
   return { brand: props[0] || '—', model: props[1] || '—', android: props[2] || '—', sdk: parseInt(props[3] || '0', 10) || 0, ssid: ssid || 'غير معروف', host, oldHome };
 }
 
-export type StepId = 'save' | 'download' | 'install' | 'grant' | 'home' | 'start' | 'verify';
+export type StepId = 'save' | 'install' | 'grant' | 'home' | 'start' | 'verify';
 export interface Step { id: StepId; label: string; state: 'wait' | 'run' | 'ok' | 'err'; pct?: number; note?: string }
 export const STEPS: [StepId, string][] = [
-  ['save', 'حفظ النظام القديم للرجوع إليه'], ['download', 'تنزيل النظام الجديد'], ['install', 'تثبيت النظام على التلفزيون'],
+  ['save', 'حفظ النظام القديم (على الجوال وعلى التلفزيون)'], ['install', 'تنزيل وبث وتثبيت النظام (مباشر)'],
   ['grant', 'منح صلاحيات النظام (الإعدادات)'], ['home', 'تعيينه نظاماً رئيسياً بدل القديم (مع التحقق)'], ['start', 'تشغيل النظام الجديد فوراً (بدون إعادة تشغيل)'], ['verify', 'التحقق أن النظام الجديد يعمل على الشاشة الآن'],
 ];
 export const initialSteps = (): Step[] => STEPS.map(([id, label]) => ({ id, label, state: 'wait' }));
@@ -87,22 +87,21 @@ export async function installSystem(info: TvInfo, onStep: (s: Step[]) => void): 
 
   upd('save', { state: 'run' });
   if (!Adb.isConnected()) { try { await Adb.connect(info.host, 5555); } catch (e) { fail('save', e); } }
-  upd('save', { state: 'ok', note: info.oldHome ? 'النظام القديم: ' + pkgOf(info.oldHome) : undefined });
+  if (info.oldHome && pkgOf(info.oldHome) !== SYS_PKG) { try { await sh(`settings put global tvraymond_old_home ${info.oldHome}`); } catch {} }
+  upd('save', { state: 'ok', note: info.oldHome ? 'النظام القديم محفوظ: ' + pkgOf(info.oldHome) : undefined });
 
   const sub = Adb.addListener('onInstall', (e) => {
     const pct = e.total > 0 ? Math.min(100, Math.round((e.done / e.total) * 100)) : undefined;
-    if (e.stage === 'download') upd('download', { state: 'run', pct });
-    else { if (steps.find((x) => x.id === 'download')!.state !== 'ok') upd('download', { state: 'ok', pct: 100 }); upd('install', { state: 'run', pct }); }
+    upd('install', { state: 'run', pct });
   });
   try {
-    upd('download', { state: 'run', pct: 0 });
+    upd('install', { state: 'run', pct: 0 });
     let r: string;
     try { r = (await Adb.installFromUrl(SYS_URL)).trim(); }
     catch (e1) { if (!isDrop(e1)) throw e1; await Adb.connect(info.host, 5555); r = (await Adb.installFromUrl(SYS_URL)).trim(); }
-    upd('download', { state: 'ok', pct: 100 });
     if (!/Success/i.test(r)) throw new Error('رفض التلفزيون التثبيت: ' + (r || '(بدون رد)'));
     upd('install', { state: 'ok', pct: 100 });
-  } catch (e) { const cur = steps.find((x) => x.state === 'run')?.id ?? 'install'; fail(cur, e); } finally { sub.remove(); }
+  } catch (e) { fail('install', e); } finally { sub.remove(); }
 
   // التحقق أن الحزمة مثبّتة فعلاً
   upd('grant', { state: 'run' });
@@ -127,6 +126,7 @@ export async function installSystem(info: TvInfo, onStep: (s: Step[]) => void): 
       cur = await currentHome();
     }
     if (pkgOf(cur) !== SYS_PKG) throw new Error('التلفزيون لم يقبل تغيير الواجهة. الواجهة الحالية: ' + (cur || '؟') + ' · ردود: ' + replies.filter(Boolean).join(' | ').slice(0, 200));
+    if (disabled.length) { try { await sh(`settings put global tvraymond_disabled ${disabled.join(',')}`); } catch {} }
     upd('home', { state: 'ok', note: disabled.length ? 'عُطّلت الواجهة القديمة: ' + disabled.join('، ') : 'الواجهة الحالية الآن: ' + pkgOf(cur) });
   } catch (e) { fail('home', e); }
 
@@ -142,10 +142,10 @@ export async function installSystem(info: TvInfo, onStep: (s: Step[]) => void): 
   upd('verify', { state: 'run' });
   try {
     let top = '';
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       top = await out('dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -2');
       if (top.includes(SYS_PKG)) break;
-      await sh(`am start -n ${SYS_HOME}`); await new Promise((r) => setTimeout(r, 1800));
+      await sh(`am start -n ${SYS_HOME}`); await new Promise((r) => setTimeout(r, 1000));
     }
     const cur = await currentHome();
     if (pkgOf(cur) !== SYS_PKG) throw new Error('الواجهة الرئيسية ليست النظام الجديد: ' + (cur || '؟'));
@@ -160,6 +160,8 @@ export async function rollback(host: string, oldHome: string, disabled: string[]
   if (!Adb) throw new Error('هذا التطبيق يعمل على أندرويد فقط');
   try { Adb.disconnect(); } catch {}
   await Adb.connect(host, 5555);
+  if (!oldHome) { try { const v = (await sh('settings get global tvraymond_old_home')).trim(); if (/^[\w.]+\/[\w.$]+$/.test(v)) oldHome = v; } catch {} }
+  if (!disabled.length) { try { const v = (await sh('settings get global tvraymond_disabled')).trim(); if (v && v !== 'null') disabled = v.split(','); } catch {} }
   for (const p of disabled) { try { await sh(`pm enable ${p}`); } catch {} }
   if (oldHome) { try { await sh(`cmd role add-role-holder --user 0 android.app.role.HOME ${pkgOf(oldHome)}`); } catch {} await sh(`cmd package set-home-activity ${oldHome}`); }
   await sh(`pm disable-user --user 0 ${SYS_PKG}`);

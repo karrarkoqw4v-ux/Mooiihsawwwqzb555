@@ -81,6 +81,27 @@ class AdbTvModule : Module() {
                     }
                     if (conn.responseCode != 200) throw java.io.IOException("download " + conn.responseCode)
                     val total = conn.contentLengthLong
+                    if (total > 0) {
+                        // بث مباشر: ننزّل ونرسل للتلفزيون في نفس الوقت (بدون ملف مؤقت) = أسرع
+                        var lastS = 0L
+                        val progS: (Long) -> Unit = { d -> if (d - lastS > 524288 || d == total) { lastS = d; sendEvent("onInstall", mapOf("stage" to "install", "done" to d, "total" to total)) } }
+                        sendEvent("onInstall", mapOf("stage" to "install", "done" to 0L, "total" to total))
+                        val inp = conn.inputStream
+                        val res0 = try {
+                            c.execStream("cmd package install -S $total -r", inp, 300_000) { d -> progS(d) }
+                        } catch (e: java.io.IOException) {
+                            if (e.message != "exec refused") throw e
+                            val rp = "/data/local/tmp/tvraymond.apk"
+                            lastS = 0L
+                            c.pushFile(rp, inp, total, 33188, 300_000) { d -> progS(d) }
+                            val o = c.shell("pm install -r $rp", 120_000)
+                            try { c.shell("rm -f $rp") } catch (_: Exception) {}
+                            o
+                        }
+                        try { inp.close() } catch (_: Exception) {}
+                        promise.resolve(res0.trim())
+                        return@thread
+                    }
                     sendEvent("onInstall", mapOf("stage" to "download", "done" to 0L, "total" to total))
                     var lastEv = 0L
                     conn.inputStream.use { i -> f.outputStream().use { o ->

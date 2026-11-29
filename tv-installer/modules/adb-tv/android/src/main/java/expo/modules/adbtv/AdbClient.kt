@@ -158,7 +158,7 @@ class AdbClient(private val keys: KeyPair, private val ident: String = "tvraymon
         // ننتظر OKAY الأولى من التلفزيون
         while (remote == 0) { val m = read(); if (m.cmd == A_OKAY && m.a1 == local) remote = m.a0 else if (m.cmd == A_CLSE) throw IOException("exec refused") }
         val out = ByteArrayOutputStream()
-        val buf = ByteArray(maxData.coerceAtMost(16384))
+        val buf = ByteArray(maxData.coerceAtMost(65536))
         var sent = 0L
         var closed = false
         while (!closed) {
@@ -194,7 +194,7 @@ class AdbClient(private val keys: KeyPair, private val ident: String = "tvraymon
         var remote = 0
         while (remote == 0) { val m = read(); if (m.cmd == A_OKAY && m.a1 == local) remote = m.a0 else if (m.cmd == A_CLSE) throw IOException("sync refused") }
         val reply = ByteArrayOutputStream()
-        val chunk = maxData.coerceAtMost(16384)
+        val chunk = maxData.coerceAtMost(65536)
         var closed = false
         fun pump(untilOkay: Boolean) {
             while (true) {
@@ -211,7 +211,7 @@ class AdbClient(private val keys: KeyPair, private val ident: String = "tvraymon
         fun le(v: Int) = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(v).array()
         val spec = "$path,$mode".toByteArray()
         writeAll("SEND".toByteArray() + le(spec.size) + spec)
-        val buf = ByteArray(16384)
+        val buf = ByteArray(65536)
         var sent = 0L
         while (true) {
             val n = src.read(buf); if (n <= 0) break
