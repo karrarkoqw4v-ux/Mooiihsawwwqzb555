@@ -228,6 +228,29 @@ class AdbClient(private val keys: KeyPair, private val ident: String = "tvraymon
         }
     }
 
+    /** يفتح خدمة adbd مباشرة (مثل "reboot:") ويرجع ما كتبته. الاتصال قد ينقطع مع إعادة التشغيل وهذا طبيعي. */
+    @Synchronized
+    fun service(name: String, timeoutMs: Int = 8000): String {
+        val s = sock ?: throw IOException("not connected")
+        s.soTimeout = timeoutMs
+        val local = nextId++
+        send(A_OPEN, local, 0, (name + "\u0000").toByteArray())
+        val out = ByteArrayOutputStream()
+        var remote = 0
+        try {
+            while (true) {
+                val m = read()
+                when (m.cmd) {
+                    A_OKAY -> if (m.a1 == local) remote = m.a0
+                    A_WRTE -> if (m.a1 == local) { out.write(m.data); send(A_OKAY, local, m.a0) }
+                    A_CLSE -> if (m.a1 == local || m.a1 == 0) { return out.toString("UTF-8") }
+                    else -> {}
+                }
+            }
+        } catch (e: java.net.SocketTimeoutException) { return out.toString("UTF-8") }
+        catch (e: IOException) { return out.toString("UTF-8") + "[closed]" }
+    }
+
     val connected: Boolean get() = sock?.isConnected == true && sock?.isClosed == false
 
     @Synchronized

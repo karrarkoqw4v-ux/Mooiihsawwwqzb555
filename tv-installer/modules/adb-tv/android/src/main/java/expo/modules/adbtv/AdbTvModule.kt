@@ -127,6 +127,17 @@ class AdbTvModule : Module() {
             }
         }
 
+
+        // خدمة مباشرة من adbd (مثل reboot:) — تعمل حتى لو منع النظام أمر reboot من shell
+        AsyncFunction("service") { name: String, promise: Promise ->
+            thread(name = "adb-service") {
+                try {
+                    val c = client ?: throw IllegalStateException("NOT_CONNECTED")
+                    promise.resolve(c.service(name))
+                } catch (e: Exception) { promise.reject("ADB", e.message ?: "error", e) }
+            }
+        }
+
         Function("isConnected") { client?.connected ?: false }
         Function("disconnect") { try { client?.close() } catch (_: Exception) {}; client = null }
     }

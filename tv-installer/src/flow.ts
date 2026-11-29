@@ -58,22 +58,36 @@ export type StepId = 'save' | 'download' | 'install' | 'grant' | 'home' | 'start
 export interface Step { id: StepId; label: string; state: 'wait' | 'run' | 'ok' | 'err'; pct?: number; note?: string }
 export const STEPS: [StepId, string][] = [
   ['save', 'حفظ النظام القديم للرجوع إليه'], ['download', 'تنزيل النظام الجديد'], ['install', 'تثبيت النظام على التلفزيون'],
-  ['grant', 'منح صلاحيات النظام (الإعدادات)'], ['home', 'تعيينه نظاماً رئيسياً بدل القديم'], ['start', 'تشغيل النظام الجديد'], ['reboot', 'إعادة تشغيل التلفزيون'],
+  ['grant', 'منح صلاحيات النظام (الإعدادات)'], ['home', 'تعيينه نظاماً رئيسياً بدل القديم (مع التحقق)'], ['start', 'تشغيل النظام الجديد'], ['reboot', 'إعادة تشغيل التلفزيون'],
 ];
 export const initialSteps = (): Step[] => STEPS.map(([id, label]) => ({ id, label, state: 'wait' }));
 
 const isDrop = (e: any) => /abort|broken pipe|reset|closed|eof|not.?connected|timed? ?out/i.test(String(e?.message ?? e));
+const BAD = /exception|error|failure|not found|denied|unknown|inaccessible|invalid|no such|cannot|unable/i;
+const out = async (c: string) => (await sh(c)).trim();
+const pkgOf = (comp: string) => comp.split('/')[0];
 
-/** تثبيت النظام الكامل. يُعيّن نظاماً رئيسياً دائماً (لا يرجع للقديم إلا بأمر المستخدم) ثم يعيد التشغيل. */
-export async function installSystem(info: TvInfo, onStep: (s: Step[]) => void): Promise<void> {
+/** الواجهة الرئيسية الفعلية الآن (كما يراها النظام) */
+export async function currentHome(): Promise<string> {
+  const r = (await sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME')).split('\n').map((l) => l.trim()).filter((l) => /^[\w.]+\/[\w.$]+$/.test(l));
+  return r[r.length - 1] ?? '';
+}
+async function homeList(): Promise<string[]> {
+  const q = await sh('cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME');
+  return Array.from(new Set(q.split('\n').map((l) => l.trim()).filter((l) => /^[\w.]+\/[\w.$]+$/.test(l))));
+}
+
+/** تثبيت النظام الكامل. كل خطوة تُفحص فعلاً (لا نفترض النجاح). يرجع قائمة الواجهات القديمة التي عُطّلت (للرجوع). */
+export async function installSystem(info: TvInfo, onStep: (s: Step[]) => void): Promise<{ disabled: string[] }> {
   if (!Adb) throw new Error('هذا التطبيق يعمل على أندرويد فقط');
   const steps = initialSteps();
   const upd = (id: StepId, p: Partial<Step>) => { const s = steps.find((x) => x.id === id)!; Object.assign(s, p); onStep(steps.map((x) => ({ ...x }))); };
   const fail = (id: StepId, e: any): never => { const m = isDrop(e) ? 'انقطع الاتصال بالتلفزيون. أعد المحاولة.' : String(e?.message ?? e); upd(id, { state: 'err', note: m }); throw new Error(m); };
+  const disabled: string[] = [];
 
   upd('save', { state: 'run' });
   if (!Adb.isConnected()) { try { await Adb.connect(info.host, 5555); } catch (e) { fail('save', e); } }
-  upd('save', { state: 'ok', note: info.oldHome ? 'النظام القديم: ' + info.oldHome.split('/')[0] : undefined });
+  upd('save', { state: 'ok', note: info.oldHome ? 'النظام القديم: ' + pkgOf(info.oldHome) : undefined });
 
   const sub = Adb.addListener('onInstall', (e) => {
     const pct = e.total > 0 ? Math.min(100, Math.round((e.done / e.total) * 100)) : undefined;
@@ -86,36 +100,84 @@ export async function installSystem(info: TvInfo, onStep: (s: Step[]) => void): 
     try { r = (await Adb.installFromUrl(SYS_URL)).trim(); }
     catch (e1) { if (!isDrop(e1)) throw e1; await Adb.connect(info.host, 5555); r = (await Adb.installFromUrl(SYS_URL)).trim(); }
     upd('download', { state: 'ok', pct: 100 });
-    if (!/Success/i.test(r)) throw new Error(r || 'فشل التثبيت');
+    if (!/Success/i.test(r)) throw new Error('رفض التلفزيون التثبيت: ' + (r || '(بدون رد)'));
     upd('install', { state: 'ok', pct: 100 });
   } catch (e) { const cur = steps.find((x) => x.state === 'run')?.id ?? 'install'; fail(cur, e); } finally { sub.remove(); }
 
+  // التحقق أن الحزمة مثبّتة فعلاً
   upd('grant', { state: 'run' });
   try {
-    await sh(`pm grant ${SYS_PKG} android.permission.WRITE_SECURE_SETTINGS`);
-    await sh(`appops set ${SYS_PKG} WRITE_SETTINGS allow`);
+    const has = await out(`pm list packages ${SYS_PKG}`);
+    if (!has.includes(SYS_PKG)) throw new Error('التثبيت قال نجح لكن الحزمة غير موجودة على التلفزيون.');
+    const g = await out(`pm grant ${SYS_PKG} android.permission.WRITE_SECURE_SETTINGS`);
+    await out(`appops set ${SYS_PKG} WRITE_SETTINGS allow`);
+    upd('grant', { state: 'ok', note: g && BAD.test(g) ? 'تحذير: ' + g.slice(0, 120) : undefined });
   } catch (e) { fail('grant', e); }
-  upd('grant', { state: 'ok' });
 
+  // تعيين الواجهة الرئيسية: جرّب كل الطرق ثم تحقّق، وإن لم يتغير نعطّل الواجهة القديمة
   upd('home', { state: 'run' });
-  try { await sh(`cmd package set-home-activity ${SYS_HOME}`); } catch (e) { fail('home', e); }
-  upd('home', { state: 'ok' });
+  try {
+    const replies: string[] = [];
+    replies.push(await out(`cmd role add-role-holder --user 0 android.app.role.HOME ${SYS_PKG}`));
+    replies.push(await out(`cmd package set-home-activity ${SYS_HOME}`));
+    let cur = await currentHome();
+    if (pkgOf(cur) !== SYS_PKG) {
+      const olds = Array.from(new Set((await homeList()).map(pkgOf).filter((p) => p && p !== SYS_PKG)));
+      for (const p of olds) { const r = await out(`pm disable-user --user 0 ${p}`); if (!BAD.test(r)) disabled.push(p); else replies.push(`${p}: ${r.slice(0, 80)}`); }
+      cur = await currentHome();
+    }
+    if (pkgOf(cur) !== SYS_PKG) throw new Error('التلفزيون لم يقبل تغيير الواجهة. الواجهة الحالية: ' + (cur || '؟') + ' · ردود: ' + replies.filter(Boolean).join(' | ').slice(0, 200));
+    upd('home', { state: 'ok', note: disabled.length ? 'عُطّلت الواجهة القديمة: ' + disabled.join('، ') : 'الواجهة الحالية الآن: ' + pkgOf(cur) });
+  } catch (e) { fail('home', e); }
 
   upd('start', { state: 'run' });
-  try { await sh(`am start -n ${SYS_HOME}`); } catch (e) { fail('start', e); }
-  upd('start', { state: 'ok' });
+  try {
+    const r = await out(`am start -n ${SYS_HOME}`);
+    if (/error|does not exist|exception/i.test(r)) throw new Error('تعذر تشغيل النظام: ' + r.slice(0, 160));
+    try { await sh('input keyevent KEYCODE_HOME'); } catch {}
+    upd('start', { state: 'ok' });
+  } catch (e) { fail('start', e); }
 
+  // إعادة التشغيل: خدمة reboot: المباشرة (تعمل حتى لو منع النظام أمر reboot في shell) ثم نتحقق أن التلفزيون أغلق الاتصال فعلاً
   upd('reboot', { state: 'run' });
-  try { await sh('reboot'); } catch { /* الاتصال ينقطع مع إعادة التشغيل وهذا طبيعي */ }
-  upd('reboot', { state: 'ok', note: 'التلفزيون يعيد التشغيل الآن' });
+  let rebooted = false;
+  for (const how of ['service', 'shell'] as const) {
+    try { if (how === 'service') await Adb.service('reboot:'); else await sh('reboot'); } catch {}
+    await new Promise((r) => setTimeout(r, 5000));
+    try { await sh('echo alive'); } catch { rebooted = true; break; }
+  }
+  upd('reboot', rebooted ? { state: 'ok', note: 'التلفزيون يعيد التشغيل الآن' } : { state: 'ok', note: 'لم يقبل التلفزيون أمر إعادة التشغيل. افصل الكهرباء 10 ثوانٍ وأعد التوصيل. النظام الجديد مثبّت ومعيّن.' });
+  return { disabled };
 }
 
-/** الرجوع للنظام القديم: يعيّد الواجهة القديمة نظاماً رئيسياً ويعطّل الجديد */
-export async function rollback(host: string, oldHome: string): Promise<void> {
+/** الرجوع للنظام القديم: يعيد تفعيل الواجهات القديمة ويعيّن القديم ويعطّل الجديد */
+export async function rollback(host: string, oldHome: string, disabled: string[] = []): Promise<void> {
   if (!Adb) throw new Error('هذا التطبيق يعمل على أندرويد فقط');
   try { Adb.disconnect(); } catch {}
   await Adb.connect(host, 5555);
-  if (oldHome) await sh(`cmd package set-home-activity ${oldHome}`);
+  for (const p of disabled) { try { await sh(`pm enable ${p}`); } catch {} }
+  if (oldHome) { try { await sh(`cmd role add-role-holder --user 0 android.app.role.HOME ${pkgOf(oldHome)}`); } catch {} await sh(`cmd package set-home-activity ${oldHome}`); }
   await sh(`pm disable-user --user 0 ${SYS_PKG}`);
   try { await sh('input keyevent KEYCODE_HOME'); } catch {}
+}
+
+
+// ===== فحص الشبكة: الكمبيوتر والتلفزيون هل هما على نفس الشبكة؟ =====
+export interface NetDev { host: string; kind: 'tv' | 'pc' | 'other'; why: string }
+export async function scanNetwork(onFound: (d: NetDev) => void, onInfo: (ip: string) => void, isCancelled: () => boolean) {
+  const A = Adb; if (!A) return;
+  const ip = await Network.getIpAddressAsync(); onInfo(ip);
+  const p = ip.split('.'); if (p.length !== 4 || ip === '0.0.0.0') return;
+  const base = p.slice(0, 3).join('.');
+  const hosts = Array.from({ length: 254 }, (_, i) => `${base}.${i + 1}`).filter((h) => h !== ip);
+  const PORTS: [number, 'tv' | 'pc', string][] = [[5555, 'tv', 'ADB'], [6466, 'tv', 'Android TV'], [445, 'pc', 'مشاركة ملفات'], [3389, 'pc', 'سطح مكتب بعيد'], [135, 'pc', 'Windows'], [22, 'pc', 'SSH']];
+  let i = 0;
+  const worker = async () => {
+    while (i < hosts.length && !isCancelled()) {
+      const h = hosts[i++]; const hits: [string, string][] = [];
+      for (const [port, kind, why] of PORTS) { if (await A.probe(h, port).catch(() => false)) hits.push([kind, why]); }
+      if (hits.length) { const tv = hits.some((x) => x[0] === 'tv'); onFound({ host: h, kind: tv ? 'tv' : 'pc', why: hits.map((x) => x[1]).join(' · ') }); }
+    }
+  };
+  await Promise.all(Array.from({ length: 64 }, worker));
 }

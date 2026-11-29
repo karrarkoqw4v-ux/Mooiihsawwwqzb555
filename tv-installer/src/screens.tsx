@@ -2,11 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, C, Card, Row, Screen, T } from './ui';
-import { Found, Step, TvInfo, connectAndRead, guessForeign, initialSteps, installSystem, rollback, scan } from './flow';
+import { Found, NetDev, Step, TvInfo, connectAndRead, guessForeign, initialSteps, installSystem, rollback, scan, scanNetwork } from './flow';
 import { Saved, clearSaved, saveSaved } from './store';
 
 // ===== 1) البحث: زر كبير + بحث تلقائي عن الشاشات في الشبكة =====
-export function ScanScreen({ onPick, saved, onRollback }: { onPick: (f: Found) => void; saved: Saved | null; onRollback: () => void }) {
+export function ScanScreen({ onPick, saved, onRollback, onNet }: { onPick: (f: Found) => void; saved: Saved | null; onRollback: () => void; onNet: () => void }) {
   const [list, setList] = useState<Found[]>([]);
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState('');
@@ -25,6 +25,7 @@ export function ScanScreen({ onPick, saved, onRollback }: { onPick: (f: Found) =
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 60 }}>
         <Btn label={busy ? 'جارٍ البحث عن الشاشات…' : 'بحث عن الشاشة'} icon="search" onPress={run} busy={false} />
         {busy && <View style={{ alignItems: 'center' }}><Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}><Ionicons name="sync" size={30} color={C.sub} /></Animated.View></View>}
+        <Btn label="الشبكة والكمبيوتر" icon="desktop" ghost onPress={onNet} />
         {list.map((f) => (
           <Pressable key={f.host} onPress={() => onPick(f)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <Card style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 16 }}>
@@ -118,7 +119,7 @@ export function ProgressScreen({ info, onDone, onBack }: { info: TvInfo; onDone:
   const [steps, setSteps] = useState<Step[]>(initialSteps());
   const [err, setErr] = useState('');
   const started = useRef(false);
-  const run = () => { setErr(''); installSystem(info, setSteps).then(async () => { await saveSaved({ host: info.host, model: `${info.brand} ${info.model}`, oldHome: info.oldHome, at: Date.now() }); setTimeout(onDone, 1500); }).catch((e) => setErr(String(e?.message ?? e))); };
+  const run = () => { setErr(''); installSystem(info, setSteps).then(async (r) => { await saveSaved({ host: info.host, model: `${info.brand} ${info.model}`, oldHome: info.oldHome, disabled: r.disabled, at: Date.now() }); setTimeout(onDone, 2500); }).catch((e) => setErr(String(e?.message ?? e))); };
   useEffect(() => { if (started.current) return; started.current = true; run(); }, []);
   const done = steps.filter((s) => s.state === 'ok').length;
   const cur = steps.find((s) => s.state === 'run');
@@ -160,7 +161,7 @@ export function DoneScreen({ onRollback, onClose }: { onRollback: () => void; on
 export function RollbackScreen({ saved, onBack, onDone }: { saved: Saved; onBack: () => void; onDone: () => void }) {
   const [st, setSt] = useState<'ask' | 'run' | 'ok' | 'err'>('ask');
   const [msg, setMsg] = useState('');
-  const go = () => { setSt('run'); rollback(saved.host, saved.oldHome).then(async () => { await clearSaved(); setSt('ok'); }).catch((e) => { setMsg(String(e?.message ?? e)); setSt('err'); }); };
+  const go = () => { setSt('run'); rollback(saved.host, saved.oldHome, saved.disabled).then(async () => { await clearSaved(); setSt('ok'); }).catch((e) => { setMsg(String(e?.message ?? e)); setSt('err'); }); };
   return (
     <Screen title="الرجوع للنظام القديم" sub={`${saved.model} · ${saved.host}`} onBack={st === 'run' ? undefined : onBack}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
@@ -168,6 +169,43 @@ export function RollbackScreen({ saved, onBack, onDone }: { saved: Saved; onBack
         {st === 'run' && <Card style={{ alignItems: 'center', gap: 14, paddingVertical: 30 }}><ActivityIndicator size="large" color="#fff" /><T style={{ fontSize: 20 }}>جارٍ الرجوع…</T></Card>}
         {st === 'ok' && <><Card style={{ alignItems: 'center', gap: 12, paddingVertical: 30 }}><Ionicons name="checkmark-circle" size={70} color={C.green} /><T style={{ fontSize: 22, fontWeight: '800', textAlign: 'center' }}>رجع النظام القديم</T></Card><Btn label="تم" onPress={onDone} /></>}
         {st === 'err' && <><Card style={{ borderColor: C.red }}><T style={{ fontSize: 18, color: '#ff8a80' }}>{msg}</T></Card><Btn label="إعادة المحاولة" icon="refresh" onPress={go} /></>}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+
+// ===== الشبكة والكمبيوتر: يتعرف على الأجهزة ويخبرك هل الكمبيوتر والتلفزيون على نفس الشبكة =====
+export function NetScreen({ onBack }: { onBack: () => void }) {
+  const [ip, setIp] = useState('');
+  const [devs, setDevs] = useState<NetDev[]>([]);
+  const [busy, setBusy] = useState(false);
+  const dead = useRef(false);
+  const run = () => { if (busy) return; setBusy(true); setDevs([]); scanNetwork((d) => setDevs((l) => (l.some((x) => x.host === d.host) ? l : [...l, d])), setIp, () => dead.current).finally(() => !dead.current && setBusy(false)); };
+  useEffect(() => { dead.current = false; run(); return () => { dead.current = true; }; }, []);
+  const tvs = devs.filter((d) => d.kind === 'tv'), pcs = devs.filter((d) => d.kind === 'pc');
+  const subnet = ip ? ip.split('.').slice(0, 3).join('.') + '.x' : '—';
+  const same = tvs.length > 0 && pcs.length > 0;
+  return (
+    <Screen title="الشبكة والكمبيوتر" sub="هل الكمبيوتر والتلفزيون على نفس الشبكة؟" onBack={onBack}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 60 }}>
+        <Card><Row k="شبكة الجوال" v={subnet} /><Row k="عنوان الجوال" v={ip || '…'} /></Card>
+        <Btn label={busy ? 'جارٍ فحص الشبكة…' : 'إعادة الفحص'} icon="search" onPress={run} busy={false} />
+        {busy && <ActivityIndicator color="#fff" />}
+        <Card style={{ borderColor: same ? C.green : C.orange }}>
+          <T style={{ fontSize: 21, fontWeight: '800', color: same ? C.green : C.orange }}>{same ? 'الكمبيوتر والتلفزيون على نفس الشبكة ✓' : busy ? 'جارٍ البحث…' : 'لم أجد الاثنين معاً على هذه الشبكة'}</T>
+          {!same && !busy ? <T style={{ fontSize: 17, color: C.sub, marginTop: 6 }}>صِل الكمبيوتر بنفس واي فاي التلفزيون (وليس عبر ربط الجوال بكابل USB)، وأوقف «ربط USB» في الجوال، ثم أعد الفحص.</T> : null}
+        </Card>
+        {[['التلفزيونات', tvs, 'tv'], ['الكمبيوترات', pcs, 'desktop']].map(([title, arr, icon]) => (
+          <View key={title as string} style={{ gap: 10 }}>
+            <T style={{ fontSize: 22, fontWeight: '800' }}>{title as string} ({(arr as NetDev[]).length})</T>
+            {(arr as NetDev[]).map((d) => (
+              <Card key={d.host} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 14 }}>
+                <View style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon as any} size={30} color="#fff" /></View>
+                <View style={{ flex: 1 }}><T style={{ fontSize: 22, fontWeight: '700' }} selectable>{d.host}</T><T style={{ fontSize: 16, color: C.sub }}>{d.why}</T></View>
+              </Card>))}
+          </View>))}
+        <T style={{ fontSize: 15, color: C.sub }}>التعرف تقديري: أعتمد على المنافذ المفتوحة (مثل 445 وWindows للكمبيوتر، و5555 وAndroid TV للتلفزيون). جدار حماية الكمبيوتر قد يخفيه.</T>
       </ScrollView>
     </Screen>
   );
