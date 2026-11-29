@@ -4,9 +4,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { Btn, C, Card, Row, Screen, T } from './ui';
 import { Found, NetDev, Step, TvInfo, connectAndRead, guessForeign, initialSteps, installSystem, rollback, scan, scanNetwork, emergencyRestore } from './flow';
 import { Saved, clearSaved, saveSaved } from './store';
+import { NetResult, runNetTest } from './nettest';
 
 // ===== 1) البحث: زر كبير + بحث تلقائي عن الشاشات في الشبكة =====
-export function ScanScreen({ onPick, saved, onRollback, onNet, onRescue }: { onPick: (f: Found) => void; saved: Saved | null; onRollback: () => void; onNet: () => void; onRescue: () => void }) {
+export function ScanScreen({ onPick, saved, onRollback, onNet, onRescue, onSpeed }: { onPick: (f: Found) => void; saved: Saved | null; onRollback: () => void; onNet: () => void; onRescue: () => void; onSpeed: () => void }) {
   const [list, setList] = useState<Found[]>([]);
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState('');
@@ -25,6 +26,7 @@ export function ScanScreen({ onPick, saved, onRollback, onNet, onRescue }: { onP
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 60 }}>
         <Btn label={busy ? 'جارٍ البحث عن الشاشات…' : 'بحث عن الشاشة'} icon="search" onPress={run} busy={false} />
         {busy && <View style={{ alignItems: 'center' }}><Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}><Ionicons name="sync" size={30} color={C.sub} /></Animated.View></View>}
+        <Btn label="فحص سرعة الشبكة وسبب الضعف" icon="speedometer" ghost onPress={onSpeed} />
         <Btn label="الشبكة والكمبيوتر" icon="desktop" ghost onPress={onNet} />
         <Btn label="استعادة طارئة للواجهة الأصلية" icon="medkit" ghost color={C.orange} onPress={onRescue} />
         {list.map((f) => (
@@ -233,6 +235,40 @@ export function RescueScreen({ onBack }: { onBack: () => void }) {
             <View style={{ width: 160 }}><Btn label="استعادة" busy={work === f.host} color={C.orange} onPress={() => go(f.host)} /></View>
           </Card>))}
         {res ? <Card><T style={{ fontSize: 19 }} selectable>{res}</T></Card> : null}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+
+// ===== فحص سرعة الشبكة وتشخيص الضعف =====
+export function SpeedScreen({ onBack }: { onBack: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState('');
+  const [plan, setPlan] = useState('');
+  const [res, setRes] = useState<NetResult | null>(null);
+  const run = () => { setBusy(true); setRes(null); runNetTest(setStep, parseFloat(plan) || undefined).then(setRes).catch((e) => setStep('تعذر الفحص: ' + String(e?.message ?? e))).finally(() => setBusy(false)); };
+  const col = (l: string) => (l === 'ok' ? C.green : l === 'warn' ? C.orange : C.red);
+  const ico = (l: string) => (l === 'ok' ? 'checkmark-circle' : l === 'warn' ? 'alert-circle' : 'close-circle');
+  const Num = ({ k, v, u }: { k: string; v?: number; u: string }) => (
+    <Card style={{ flex: 1, alignItems: 'center', paddingVertical: 14 }}><T style={{ fontSize: 16, color: C.sub, textAlign: 'center' }}>{k}</T><T style={{ fontSize: 30, fontWeight: '800', textAlign: 'center' }}>{v == null || v < 0 ? '—' : v}</T><T style={{ fontSize: 14, color: C.sub, textAlign: 'center' }}>{u}</T></Card>
+  );
+  return (
+    <Screen title="فحص الشبكة" sub="يقيس من جوالك ويشخّص سبب الضعف" onBack={busy ? undefined : onBack}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 60 }}>
+        <Card><T style={{ fontSize: 18 }}>سرعة اشتراكك بالميغا (اختياري، للمقارنة):</T>
+          <TextInput value={plan} onChangeText={setPlan} placeholder="مثلاً 50" placeholderTextColor="#888" keyboardType="numeric" style={{ marginTop: 10, height: 56, borderRadius: 16, backgroundColor: C.glass, color: '#fff', fontSize: 22, paddingHorizontal: 16, textAlign: 'center' }} /></Card>
+        <Btn label={busy ? 'جارٍ الفحص…' : 'ابدأ الفحص'} icon="speedometer" busy={busy} onPress={run} />
+        {busy ? <Card style={{ alignItems: 'center', gap: 10 }}><ActivityIndicator color="#fff" /><T style={{ fontSize: 18, textAlign: 'center' }}>{step}</T></Card> : null}
+        {res && <>
+          <View style={{ flexDirection: 'row-reverse', gap: 10 }}><Num k="تنزيل" v={res.down} u="Mbps" /><Num k="رفع" v={res.up} u="Mbps" /><Num k="Ping" v={res.pingMs} u="ms" /></View>
+          <View style={{ flexDirection: 'row-reverse', gap: 10 }}><Num k="الإشارة" v={res.rssi} u="dBm" /><Num k="ارتباط" v={res.link} u="Mbps" /><Num k="DNS" v={res.dnsMs} u="ms" /></View>
+          <Card style={{ gap: 12 }}>
+            <T style={{ fontSize: 22, fontWeight: '800' }}>التشخيص</T>
+            {res.verdict.map((x, i) => <View key={i} style={{ flexDirection: 'row-reverse', gap: 10, alignItems: 'flex-start' }}><Ionicons name={ico(x.level) as any} size={26} color={col(x.level)} /><T style={{ flex: 1, fontSize: 18 }}>{x.text}</T></View>)}
+          </Card>
+          <T style={{ fontSize: 15, color: C.sub }}>صوّر هذه الشاشة وأرسلها لي لأحلل أكثر.</T>
+        </>}
       </ScrollView>
     </Screen>
   );

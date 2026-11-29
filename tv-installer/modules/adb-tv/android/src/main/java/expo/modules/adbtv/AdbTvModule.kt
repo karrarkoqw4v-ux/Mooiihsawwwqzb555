@@ -159,6 +159,15 @@ class AdbTvModule : Module() {
             }
         }
 
+
+        // معلومات الواي فاي الحالية للجوال: قوة الإشارة وسرعة الارتباط والتردد
+        Function("wifi") {
+            val ctx = appContext.reactContext
+            val wm = ctx?.applicationContext?.getSystemService(android.content.Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+            @Suppress("DEPRECATION") val i = wm?.connectionInfo
+            if (i == null) mapOf("ok" to false) else mapOf("ok" to true, "rssi" to i.rssi, "link" to i.linkSpeed, "freq" to (if (android.os.Build.VERSION.SDK_INT >= 21) i.frequency else 0), "ssid" to (i.ssid ?: ""))
+        }
+
         Function("isConnected") { client?.connected ?: false }
         Function("disconnect") { try { client?.close() } catch (_: Exception) {}; client = null }
     }
