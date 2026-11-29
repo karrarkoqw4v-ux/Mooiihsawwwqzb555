@@ -69,6 +69,30 @@ jobs:
           gh release delete tv-control-latest --yes --cleanup-tag || true
           gh release create tv-control-latest TV-Control.apk --title "TV Control (آخر نسخة)" --notes "تطبيق التحكم المباشر - commit ${GITHUB_SHA::7}" --target "${{ github.sha }}"
 
+  # تطبيق تثبيت النظام على التلفزيون (مشروع منفصل: com.raymond.tvinstaller)
+  installer:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: tv-installer } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm install
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew assembleRelease --no-daemon
+        working-directory: tv-installer/android
+      - run: cp android/app/build/outputs/apk/release/app-release.apk TV-System-Installer.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: TV-System-Installer-apk, path: tv-installer/TV-System-Installer.apk }
+      - name: publish tv-installer-latest
+        env: { GH_TOKEN: "${{ github.token }}" }
+        working-directory: tv-installer
+        run: |
+          gh release delete tv-installer-latest --yes --cleanup-tag || true
+          gh release create tv-installer-latest TV-System-Installer.apk --title "TV System Installer (آخر نسخة)" --notes "تطبيق تثبيت النظام - commit ${GITHUB_SHA::7}" --target "${{ github.sha }}"
+
   # يشغّل التطبيق فعلياً على محاكي أندرويد ويطبع الأخطاء
   smoke:
     needs: apk

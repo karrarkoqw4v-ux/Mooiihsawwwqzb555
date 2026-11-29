@@ -1,3 +1,4 @@
+import Splash from './src/Splash';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Image, Platform, Pressable, ScrollView, Text as RNText, TextInput, TextProps, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -423,6 +424,7 @@ export default function App() {
   const [route, setRoute] = useState<Route>((q('route') as Route) || 'home');
   const [cat, setCat] = useState(Number(q('cat') ?? 0));
   const [wp, setWpState] = useState(q('wp') || 'aurora');
+  const [booting, setBooting] = useState(!q('route'));
   const { width, height } = useWindowDimensions();
   const u = Math.min(width / 1920, height / 1080);
   useEffect(() => { AsyncStorage.getItem('wallpaper').then((s) => s && !q('wp') && setWpState(s)).catch(() => {}); }, []);
@@ -441,6 +443,7 @@ export default function App() {
           {route === 'home' ? <Home setRoute={setRoute} setCat={setCat} goSettings={goSettings} /> : route === 'apps' ? <Apps /> : route === 'settings' ? <Settings cat={cat} setCat={setCat} wp={wp} setWp={setWp} /> : <SystemApp />}
         </View>
       </View>
+      {booting && <Splash onDone={() => setBooting(false)} />}
     </View>
   );
 }
