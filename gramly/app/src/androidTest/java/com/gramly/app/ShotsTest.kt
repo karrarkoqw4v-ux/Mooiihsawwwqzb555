@@ -58,7 +58,8 @@ class ShotsTest {
         rule.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
     } catch (e: Throwable) { false }
     private fun hideKb() { if (kbVisible()) { dev.pressBack(); settle(500) } }
-    private fun back() { hideKb(); dev.pressBack(); settle(600) }
+    private fun overlayOpen() = rule.onAllNodesWithContentDescription("الرئيسية").fetchSemanticsNodes().isEmpty()
+    private fun back() { hideKb(); if (overlayOpen()) { dev.pressBack(); settle(600) } }
 
     @Test
     fun capture() {
@@ -87,7 +88,7 @@ class ShotsTest {
         step("home_top") { rule.onRoot().performTouchInput { swipeDown() } }
         step("menu") { tapDesc("القائمة"); waitText("المحفوظات", 5000) }
         if (rule.onAllNodesWithText("المحفوظات").fetchSemanticsNodes().isNotEmpty()) { dev.pressBack(); settle(500) }
-        step("story") { tapText("nour.art"); Thread.sleep(1500) }
+        step("story") { dev.click(742, 302); Thread.sleep(1500) }
         back()
         step("search") { tapDesc("بحث") }
         step("search_results") { rule.onNode(hasSetTextAction()).performTextInput("nour"); Thread.sleep(800); hideKb() }
