@@ -1,0 +1,21 @@
+/* رموز التصميم: الأرقام من Apple HIG لـtvOS (الشاشة 1920×1080، 1pt = 1px) */
+@font-face { font-family: 'Ion'; src: url('../assets/fonts/Ionicons.ttf'); }
+@font-face { font-family: 'Cairo'; src: url('../assets/fonts/Cairo_600SemiBold.ttf'); font-weight: 400 600; }
+@font-face { font-family: 'Cairo'; src: url('../assets/fonts/Cairo_700Bold.ttf'); font-weight: 700; }
+@font-face { font-family: 'Cairo'; src: url('../assets/fonts/Cairo_800ExtraBold.ttf'); font-weight: 800; }
+:root {
+  --w: 1920px; --h: 1080px;
+  --safe-x: 80px;           /* HIG: 80 من الجانبين */
+  --safe-y: 60px;           /* HIG: 60 أعلى وأسفل */
+  --tab-h: 68px; --tab-top: 46px;   /* HIG: شريط التبويبات */
+  /* أنماط النص (HIG: حجم/تباعد بالـpt) */
+  --t1: 700 76px/96px 'Cairo'; --t2: 700 57px/66px 'Cairo'; --t3: 700 48px/56px 'Cairo';
+  --headline: 700 38px/46px 'Cairo'; --sub1: 600 38px/46px 'Cairo'; --callout: 700 31px/38px 'Cairo';
+  --body: 600 29px/36px 'Cairo'; --cap1: 600 25px/32px 'Cairo'; --cap2: 600 23px/30px 'Cairo';
+  --ink: #fff; --ink2: rgba(255,255,255,.62); --ink3: rgba(255,255,255,.38);
+  --glass: rgba(255,255,255,.14); --glass-hi: rgba(255,255,255,.26);
+  --accent: #0a84ff; --green: #30d158; --red: #ff453a; --orange: #ff9f0a;
+  --ease: cubic-bezier(.2,.8,.2,1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: var(--w); height: var(--h); overflow: hidden; background: #000; font-family: 'Cairo', system-ui, sans-serif; color: var(--ink); }
