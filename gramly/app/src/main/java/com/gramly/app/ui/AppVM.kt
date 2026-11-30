@@ -16,6 +16,7 @@ sealed interface Route {
     data object Inbox : Route
     data object EditProfile : Route
     data object Settings : Route
+    data object Reels : Route
     data object Saved : Route
     data class Chat(val userId: Long) : Route
     data class Profile(val userId: Long) : Route

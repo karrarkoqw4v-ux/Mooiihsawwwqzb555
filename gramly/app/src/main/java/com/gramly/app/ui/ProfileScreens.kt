@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
 import com.gramly.app.data.Media
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -29,56 +31,74 @@ fun ProfileScreen(vm: AppVM, userId: Long, isTab: Boolean) {
     val me = vm.me ?: return
     val user = vmData(vm, userId) { vm.repo.user(userId) }.value
     val stats = vmData(vm, userId) { vm.repo.stats(userId, me.id) }.value
-    val posts = vmData(vm, userId) { vm.repo.userPosts(userId, me.id, false) + vm.repo.userPosts(userId, me.id, true) }.value ?: emptyList()
+    val photos = vmData(vm, userId) { vm.repo.userPosts(userId, me.id, false) }.value ?: emptyList()
+    val reels = vmData(vm, userId) { vm.repo.userPosts(userId, me.id, true) }.value ?: emptyList()
     val isMe = userId == me.id
+    val saved = vmData(vm, userId) { if (isMe) vm.repo.saved(me.id) else emptyList() }.value ?: emptyList()
+    var sel by remember { mutableIntStateOf(0) }
     if (user == null) return
     val locked = user.isPrivate && !isMe && stats?.iFollow != true
+    val tabs = if (isMe) listOf("المنشورات", "ريلز", "المحفوظ") else listOf("المنشورات", "ريلز")
+    val list = if (locked) emptyList() else when (sel) { 0 -> photos; 1 -> reels; else -> saved }
 
-    PostGrid(vm, if (locked) emptyList() else posts.sortedByDescending { it.post.createdAt }, Modifier.fillMaxSize()) {
+    PostGrid(vm, list, Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth()) {
-            ScreenBar(user.username, if (isTab) null else ({ vm.pop() })) {
-                if (isMe) IconButton({ vm.push(Route.Settings) }) { Icon(Icons.Outlined.Settings, "الإعدادات") }
+            if (isTab) ScreenBar("الملف الشخصي", null) {
+                GlassIconButton(Icons.Outlined.Edit, "تعديل") { vm.push(Route.EditProfile) }
+            } else ScreenBar(user.username, { vm.pop() })
+            if (isTab) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.Start) {
+                GlassIconButton(Icons.Outlined.Settings, "الإعدادات") { vm.push(Route.Settings) }
             }
-            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(user, 84.dp)
-                Spacer(Modifier.width(20.dp))
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    Stat(stats?.posts ?: 0, "منشور") {}
-                    Stat(stats?.followers ?: 0, "متابع") { vm.push(Route.People(userId, true)) }
-                    Stat(stats?.following ?: 0, "يتابع") { vm.push(Route.People(userId, false)) }
+            Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 48.dp).clip(RoundedCornerShape(28.dp)).background(Glass).border(1.dp, GlassStroke, RoundedCornerShape(28.dp)).padding(start = 16.dp, end = 16.dp, top = 56.dp, bottom = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(user.fullName, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                    if (user.bio.isNotEmpty()) Text(user.bio.replace("\n", " "), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                    if (user.website.isNotEmpty()) Text(user.website, color = Color(0xFFD28BFF), fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+                    Spacer(Modifier.height(16.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Stat(stats?.followers ?: 0, "متابع") { vm.push(Route.People(userId, true)) }
+                        Stat(stats?.following ?: 0, "يتابع") { vm.push(Route.People(userId, false)) }
+                        Stat(stats?.likes ?: 0, "إعجاب") {}
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (isMe) {
+                            PillButton("تعديل الملف الشخصي", true, Modifier.weight(1f)) { vm.push(Route.EditProfile) }
+                            PillButton("المحفوظات", false, Modifier.weight(1f)) { vm.push(Route.Saved) }
+                        } else {
+                            val f = stats?.iFollow == true
+                            PillButton(if (f) "تتابعه" else "متابعة", !f, Modifier.weight(1f)) { vm.toggleFollow(userId, f) }
+                            PillButton("مراسلة", false, Modifier.weight(1f)) { vm.push(Route.Chat(userId)) }
+                        }
+                    }
+                }
+                Avatar(user, 96.dp, Modifier.align(Alignment.TopCenter).border(3.dp, Color.White, CircleShape))
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth()) {
+                tabs.forEachIndexed { i, t ->
+                    Column(Modifier.weight(1f).clickable { sel = i }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(t, color = if (sel == i) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (sel == i) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(vertical = 10.dp))
+                        Box(Modifier.fillMaxWidth().height(2.dp).background(if (sel == i) Color.White else Color.Transparent))
+                    }
                 }
             }
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text(user.fullName, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                if (user.bio.isNotEmpty()) Text(user.bio, fontSize = 14.sp)
-                if (user.website.isNotEmpty()) Text(user.website, color = Blue, fontSize = 14.sp)
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (isMe) {
-                    OutlinedButton({ vm.push(Route.EditProfile) }, Modifier.weight(1f).height(36.dp), shape = RoundedCornerShape(10.dp)) { Text("تعديل الملف الشخصي", fontSize = 13.sp) }
-                    OutlinedButton({ vm.push(Route.Saved) }, Modifier.weight(1f).height(36.dp), shape = RoundedCornerShape(10.dp)) { Text("المحفوظات", fontSize = 13.sp) }
-                } else {
-                    val f = stats?.iFollow == true
-                    if (f) OutlinedButton({ vm.toggleFollow(userId, true) }, Modifier.weight(1f).height(36.dp), shape = RoundedCornerShape(10.dp)) { Text("تتابعه", fontSize = 13.sp) }
-                    else Button({ vm.toggleFollow(userId, false) }, Modifier.weight(1f).height(36.dp), shape = RoundedCornerShape(10.dp), colors = ButtonDefaults.buttonColors(containerColor = Blue)) { Text("متابعة", fontSize = 13.sp, color = androidx.compose.ui.graphics.Color.White) }
-                    OutlinedButton({ vm.push(Route.Chat(userId)) }, Modifier.weight(1f).height(36.dp), shape = RoundedCornerShape(10.dp)) { Text("مراسلة", fontSize = 13.sp) }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            HorizontalDivider()
             if (locked) Column(Modifier.fillMaxWidth().padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Outlined.Lock, null, modifier = Modifier.size(40.dp)); Spacer(Modifier.height(8.dp))
                 Text("هذا الحساب خاص", fontWeight = FontWeight.Bold); Text("تابع هذا الحساب لمشاهدة صوره.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            } else if (list.isEmpty()) Text("لا يوجد محتوى هنا بعد.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 private fun Stat(n: Int, label: String, onClick: () -> Unit) {
-    Column(Modifier.clickable { onClick() }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(compact(n), fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        Text(label, fontSize = 13.sp)
+    Column(Modifier.clickable { onClick() }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(compact(n), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -157,7 +177,6 @@ fun SettingsScreen(vm: AppVM) {
     var priv by remember(me.id, me.isPrivate) { mutableStateOf(me.isPrivate) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenBar("الإعدادات", { vm.pop() })
-        SettingRow("الوضع الداكن", Icons.Outlined.DarkMode) { Switch(vm.dark, { vm.changeDark(it) }) }
         SettingRow("حساب خاص", Icons.Outlined.Lock) { Switch(priv, { priv = it; vm.io { vm.repo.setPrivate(me.id, it) }; vm.refreshMe() }) }
         SettingRow("تغيير كلمة السر", Icons.Outlined.Key, onClick = { pwDialog = true }) {}
         SettingRow("المحفوظات", Icons.Outlined.BookmarkBorder, onClick = { vm.push(Route.Saved) }) {}

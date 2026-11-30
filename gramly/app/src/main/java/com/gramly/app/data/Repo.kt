@@ -133,6 +133,7 @@ class Repo(ctx: Context) {
             scalar("SELECT COUNT(*) FROM posts WHERE user_id=? AND reel=1", arrayOf(userId.toString())).toInt(),
         followers = scalar("SELECT COUNT(*) FROM follows WHERE followee_id=?", arrayOf(userId.toString())).toInt(),
         following = scalar("SELECT COUNT(*) FROM follows WHERE follower_id=?", arrayOf(userId.toString())).toInt(),
+        likes = scalar("SELECT COUNT(*) FROM likes WHERE post_id IN (SELECT id FROM posts WHERE user_id=?)", arrayOf(userId.toString())).toInt(),
         iFollow = scalar("SELECT COUNT(*) FROM follows WHERE follower_id=? AND followee_id=?", arrayOf(me.toString(), userId.toString())) > 0,
     )
 

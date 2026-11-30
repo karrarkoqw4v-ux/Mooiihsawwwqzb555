@@ -74,49 +74,41 @@ class ShotsTest {
             input("كلمة السر (6 أحرف على الأقل)", "Gramly#2026")
         }
         step("home") {
-            tapText("التسجيل"); waitText("قصتك", 30_000)
+            tapText("التسجيل"); waitText("أضف قصة", 30_000)
             Thread.sleep(2500)
         }
         step("home_scrolled") { rule.onRoot().performTouchInput { swipeUp() } }
         step("comments") { rule.onRoot().performTouchInput { swipeDown() }; tapDesc("تعليق") }
         dev.pressBack(); settle(700)
+        step("menu") { tapDesc("القائمة") }
+        dev.pressBack(); settle(500)
         step("story") { tapText("nour.art"); Thread.sleep(1500) }
         back()
-        step("explore") { tapDesc("استكشاف") }
-        step("search") { rule.onNode(hasSetTextAction()).performTextInput("nour"); Thread.sleep(800); hideKb() }
+        step("search") { tapDesc("بحث") }
+        step("search_results") { rule.onNode(hasSetTextAction()).performTextInput("nour"); Thread.sleep(800); hideKb() }
         step("other_profile") { tapText("nour.art"); Thread.sleep(1200) }
+        step("reels") { tapDesc("الرئيسية"); tapDesc("القائمة"); tapText("ريلز") }
         back()
-        step("reels") { tapDesc("ريلز") }
         step("create") {
             tapDesc("إنشاء")
             input("اكتب وصفا...", "أول منشور لي على التطبيق، يوم جميل في بغداد")
             input("إضافة موقع", "بغداد")
             hideKb()
         }
-        step("home_after_post") { tapText("مشاركة"); waitText("karrar.ahmed"); Thread.sleep(1500) }
+        step("home_after_post") { tapText("مشاركة"); waitText("@karrar.ahmed"); Thread.sleep(1500) }
         step("profile") { tapDesc("الملف الشخصي") }
+        step("profile_reels") { tapText("ريلز") }
         step("edit_profile") { tapText("تعديل الملف الشخصي") }
         back()
         step("settings") { tapDesc("الإعدادات") }
         back()
-        step("inbox") { tapDesc("الرئيسية"); tapDesc("الرسائل") }
+        step("messages") { tapDesc("الرسائل") }
         step("chat") {
             tapText("مراسلة"); Thread.sleep(800)
             rule.onNode(hasSetTextAction()).performTextInput("مرحبا، هل أنت متاح غدا؟")
             tapDesc("إرسال"); Thread.sleep(3500); hideKb()
         }
         back()
-        back()
-        step("notifications") { tapDesc("الإشعارات") }
-        back()
-        step("dark_settings") {
-            tapDesc("الملف الشخصي"); tapDesc("الإعدادات")
-            rule.onAllNodes(isToggleable())[0].performClick()
-        }
-        back()
-        step("dark_profile") { }
-        step("dark_home") { tapDesc("الرئيسية") }
-        step("dark_explore") { tapDesc("استكشاف") }
-        step("dark_reels") { tapDesc("ريلز") }
+        step("notifications") { tapDesc("الرئيسية"); tapDesc("الإشعارات") }
     }
 }

@@ -31,36 +31,48 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
 import com.gramly.app.data.PostView
 import com.gramly.app.data.StoryItem
 import kotlinx.coroutines.delay
+
+@Composable
+fun TabTopBar(vm: AppVM, title: String) {
+    val me = vm.me ?: return
+    var menu by remember { mutableStateOf(false) }
+    val notifCount = vmData(vm) { vm.repo.notifications(me.id).count { it.createdAt > System.currentTimeMillis() - 86_400_000 } }.value ?: 0
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box {
+            GlassIconButton(Icons.Outlined.Menu, "القائمة") { menu = true }
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem({ Text("ريلز") }, { menu = false; vm.push(Route.Reels) })
+                DropdownMenuItem({ Text("المحفوظات") }, { menu = false; vm.push(Route.Saved) })
+                DropdownMenuItem({ Text("الإعدادات") }, { menu = false; vm.push(Route.Settings) })
+            }
+        }
+        Text(title, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+        Box {
+            GlassIconButton(Icons.Outlined.Notifications, "الإشعارات") { vm.push(Route.Notifications) }
+            if (notifCount > 0) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(10.dp).background(Red, CircleShape))
+        }
+    }
+}
 
 @Composable
 fun HomeScreen(vm: AppVM) {
     val me = vm.me ?: return
     val feed = vmData(vm) { vm.repo.feed(me.id) }.value
     val stories = vmData(vm) { vm.repo.stories(me.id) }.value ?: emptyList()
-    val unread = vmData(vm) { vm.repo.unreadMessages(me.id) }.value ?: 0
-    val notifCount = vmData(vm) { vm.repo.notifications(me.id).count { it.createdAt > System.currentTimeMillis() - 86_400_000 } }.value ?: 0
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Wordmark(32, Modifier.weight(1f))
-            IconButton({ vm.push(Route.Notifications) }) {
-                BadgedBox({ if (notifCount > 0) Badge(containerColor = Red) }) { Icon(Icons.Outlined.FavoriteBorder, "الإشعارات") }
-            }
-            IconButton({ vm.push(Route.Inbox) }) {
-                BadgedBox({ if (unread > 0) Badge(containerColor = Red) { Text("$unread") } }) { Icon(Icons.AutoMirrored.Outlined.Send, "الرسائل") }
-            }
-        }
-        LazyColumn(Modifier.fillMaxSize()) {
+        TabTopBar(vm, "اكتشف")
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item { StoriesBar(vm, stories) }
-            item { HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)) }
             if (feed != null && feed.isEmpty()) item {
                 Column(Modifier.fillMaxWidth().padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("لا توجد منشورات بعد", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text("تابع حسابات من صفحة الاستكشاف أو شارك أول منشور لك.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("تابع حسابات من صفحة البحث أو شارك أول منشور لك.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             items(feed ?: emptyList(), key = { it.post.id }) { PostCard(vm, it) }
@@ -72,32 +84,39 @@ fun HomeScreen(vm: AppVM) {
 private fun StoriesBar(vm: AppVM, stories: List<StoryItem>) {
     val me = vm.me ?: return
     val byUser = stories.groupBy { it.user.id }
+    val mine = byUser[me.id]
     val others = byUser.filterKeys { it != me.id }.values.map { it.first().user to it }
-    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            val mine = byUser[me.id]
-            StoryCell(vm, me.username.take(10), me, hasStory = mine != null, viewed = mine?.all { it.id in vm.viewedStories } == true, plus = mine == null) {
-                if (mine != null) vm.push(Route.Story(me.id)) else vm.tab = 2
+            Column(Modifier.width(66.dp).clickable { vm.tab = 2 }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(62.dp).clip(CircleShape).background(Glass).border(1.dp, GlassStroke, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("أضف قصة", fontSize = 12.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (mine != null) item { StoryCell("قصتك", me, mine.all { it.id in vm.viewedStories }) { vm.push(Route.Story(me.id)) } }
         items(others, key = { it.first.id }) { (u, list) ->
-            StoryCell(vm, u.username.take(10), u, hasStory = true, viewed = list.all { it.id in vm.viewedStories }, plus = false) { vm.push(Route.Story(u.id)) }
+            StoryCell(u.username.take(10), u, list.all { it.id in vm.viewedStories }) { vm.push(Route.Story(u.id)) }
         }
     }
 }
 
 @Composable
-private fun StoryCell(vm: AppVM, label: String, user: com.gramly.app.data.User, hasStory: Boolean, viewed: Boolean, plus: Boolean, onClick: () -> Unit) {
-    Column(Modifier.width(72.dp).clickable { onClick() }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box {
-            Avatar(user, 66.dp, ring = hasStory, viewed = viewed)
-            if (plus) Box(
-                Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape).background(Blue).border(2.dp, MaterialTheme.colorScheme.background, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(if (plus) "قصتك" else label, fontSize = 12.sp, maxLines = 1)
+private fun StoryCell(label: String, user: com.gramly.app.data.User, viewed: Boolean, onClick: () -> Unit) {
+    Column(Modifier.width(66.dp).clickable { onClick() }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Avatar(user, 62.dp, ring = true, viewed = viewed)
+        Spacer(Modifier.height(6.dp))
+        Text(label, fontSize = 12.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun CardAction(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, label: String, tint: Color = Color.White, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, desc, tint = tint, modifier = Modifier.size(30.dp).clickable { onClick() })
+        if (label.isNotEmpty()) Text(label, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -108,59 +127,48 @@ fun PostCard(vm: AppVM, pv: PostView) {
     var heart by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     LaunchedEffect(heart) { if (heart) { delay(700); heart = false } }
-    val open = { vm.push(Route.Profile(pv.author.id)) }
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
 
-    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(pv.author, 36.dp, onClick = open)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f).clickable { open() }) {
-                Text(pv.author.username, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                if (pv.post.location.isNotEmpty()) Text(pv.post.location, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Box {
-                IconButton({ menu = true }) { Icon(Icons.Filled.MoreVert, "المزيد") }
-                DropdownMenu(menu, { menu = false }) {
-                    if (pv.author.id == me.id) DropdownMenuItem({ Text("حذف المنشور") }, { menu = false; vm.io { vm.repo.deletePost(pv.post.id, me.id) } })
-                    DropdownMenuItem({ Text("نسخ النص") }, {
-                        menu = false
-                        val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        cm.setPrimaryClip(android.content.ClipData.newPlainText("caption", pv.post.caption))
-                    })
-                }
+    Box(
+        Modifier.fillMaxWidth().aspectRatio(0.86f).clip(shape).pointerInput(pv.post.id) {
+            detectTapGestures(onDoubleTap = { if (!pv.liked) vm.like(pv.post.id); heart = true })
+        },
+    ) {
+        PostImage(pv, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xD9000000))))
+        val sc by animateFloatAsState(if (heart) 1f else 0f, spring(Spring.DampingRatioMediumBouncy), label = "heart")
+        Icon(Icons.Filled.Favorite, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(96.dp).graphicsLayer { scaleX = sc; scaleY = sc; alpha = sc.coerceIn(0f, 1f) })
+
+        Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+            GlassIconButton(Icons.Filled.MoreVert, "المزيد", size = 38.dp) { menu = true }
+            DropdownMenu(menu, { menu = false }) {
+                if (pv.author.id == me.id) DropdownMenuItem({ Text("حذف المنشور") }, { menu = false; vm.io { vm.repo.deletePost(pv.post.id, me.id) } })
+                DropdownMenuItem({ Text("نسخ النص") }, {
+                    menu = false
+                    val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("caption", pv.post.caption))
+                })
             }
         }
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(0.85f).pointerInput(pv.post.id) {
-                detectTapGestures(onDoubleTap = { if (!pv.liked) vm.like(pv.post.id); heart = true })
-            },
-            contentAlignment = Alignment.Center,
-        ) {
-            PostImage(pv, Modifier.fillMaxSize())
-            val sc by animateFloatAsState(if (heart) 1f else 0f, spring(Spring.DampingRatioMediumBouncy), label = "heart")
-            Icon(Icons.Filled.Favorite, null, tint = Color.White, modifier = Modifier.size(96.dp).graphicsLayer { scaleX = sc; scaleY = sc; alpha = sc.coerceIn(0f, 1f) })
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ vm.like(pv.post.id) }) {
-                Icon(if (pv.liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, "إعجاب", tint = if (pv.liked) Red else MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(26.dp))
-            }
-            IconButton({ vm.commentsFor = pv.post.id }) { Icon(Icons.Outlined.ChatBubbleOutline, "تعليق", modifier = Modifier.size(24.dp)) }
-            IconButton({
+
+        Column(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            CardAction(if (pv.liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, "إعجاب", compact(pv.likes), if (pv.liked) Red else Color.White) { vm.like(pv.post.id) }
+            CardAction(Icons.Outlined.ChatBubbleOutline, "تعليق", compact(pv.comments)) { vm.commentsFor = pv.post.id }
+            CardAction(if (pv.saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, "حفظ", "") { vm.save(pv.post.id) }
+            CardAction(Icons.AutoMirrored.Outlined.Send, "مشاركة", "") {
                 val i = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "${pv.author.username}: ${pv.post.caption}") }
                 ctx.startActivity(Intent.createChooser(i, null))
-            }) { Icon(Icons.AutoMirrored.Outlined.Send, "مشاركة", modifier = Modifier.size(24.dp)) }
-            Spacer(Modifier.weight(1f))
-            IconButton({ vm.save(pv.post.id) }) { Icon(if (pv.saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, "حفظ", modifier = Modifier.size(26.dp)) }
+            }
         }
-        Column(Modifier.padding(horizontal = 14.dp)) {
-            if (pv.likes > 0) Text("${compact(pv.likes)} إعجاب", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            if (pv.post.caption.isNotEmpty()) Text(
-                buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(pv.author.username) }; append("  "); append(pv.post.caption) },
-                fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp),
-            )
-            if (pv.comments > 0) Text("عرض كل ${pv.comments} تعليق", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp,
-                modifier = Modifier.padding(top = 4.dp).clickable { vm.commentsFor = pv.post.id })
-            Text(ago(pv.post.createdAt), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+
+        Row(Modifier.align(Alignment.BottomStart).padding(16.dp).padding(end = 64.dp), verticalAlignment = Alignment.Bottom) {
+            Avatar(pv.author, 46.dp, onClick = { vm.push(Route.Profile(pv.author.id)) })
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(pv.author.fullName, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White, maxLines = 1)
+                Text("@" + pv.author.username, fontSize = 12.sp, color = Color(0xFFD0C6DC), maxLines = 1)
+                if (pv.post.caption.isNotEmpty()) Text(pv.post.caption, fontSize = 12.sp, color = Color.White, maxLines = 2, modifier = Modifier.padding(top = 4.dp))
+            }
         }
     }
 }
@@ -220,7 +228,7 @@ fun CommentsSheet(vm: AppVM, postId: Long) {
     val me = vm.me ?: return
     val comments = vmData(vm, postId) { vm.repo.comments(postId) }.value ?: emptyList()
     var text by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = { vm.commentsFor = null }, containerColor = MaterialTheme.colorScheme.background) {
+    ModalBottomSheet(onDismissRequest = { vm.commentsFor = null }, containerColor = Color(0xFF1B1024), contentColor = Color.White) {
         Text("التعليقات", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         HorizontalDivider(Modifier.padding(top = 10.dp))
         LazyColumn(Modifier.weight(1f, fill = false).heightIn(min = 120.dp, max = 420.dp), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

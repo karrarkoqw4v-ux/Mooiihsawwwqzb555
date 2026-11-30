@@ -30,6 +30,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.gramly.app.data.Media
 import com.gramly.app.data.PostView
 import com.gramly.app.data.User
@@ -121,29 +123,30 @@ fun AppField(
     var show by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, modifier = modifier.fillMaxWidth(),
-        singleLine = singleLine, shape = RoundedCornerShape(12.dp),
+        singleLine = singleLine, shape = RoundedCornerShape(18.dp),
         visualTransformation = if (password && !show) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard),
         trailingIcon = if (password) {
             { IconButton({ show = !show }) { Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, null) } }
         } else null,
         colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            unfocusedContainerColor = Glass, focusedContainerColor = Glass,
+            unfocusedBorderColor = GlassStroke, focusedBorderColor = Accent,
         ),
     )
 }
 
 @Composable
 fun PrimaryButton(text: String, enabled: Boolean = true, loading: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Button(
-        onClick = onClick, enabled = enabled && !loading, modifier = modifier.fillMaxWidth().height(48.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Blue, disabledContainerColor = Blue.copy(alpha = 0.4f), disabledContentColor = Color.White),
+    val on = enabled && !loading
+    Box(
+        modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp))
+            .background(if (on) Brush.horizontalGradient(listOf(Color(0xFFC857FF), Color(0xFF8E22DA))) else Brush.horizontalGradient(listOf(Color(0x33FFFFFF), Color(0x33FFFFFF))))
+            .clickable(enabled = on, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-        else Text(text, fontWeight = FontWeight.SemiBold)
+        else Text(text, fontWeight = FontWeight.SemiBold, color = Color.White)
     }
 }
 
@@ -169,20 +172,39 @@ fun compact(n: Int): String = when {
 fun <T> vmData(vm: AppVM, vararg keys: Any?, load: suspend () -> T): State<T?> =
     produceState<T?>(null, vm.version, keys.toList()) { value = withContext(Dispatchers.IO) { load() } }
 
-@OptIn(ExperimentalMaterial3Api::class)
+val appBrush: Brush = Brush.verticalGradient(0f to Color(0xFF5A1A80), 0.4f to Color(0xFF260E38), 1f to Color(0xFF07030B))
+
+@Composable
+fun GlassIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, modifier: Modifier = Modifier, size: Dp = 44.dp, onClick: () -> Unit) {
+    Box(
+        modifier.size(size).clip(CircleShape).background(Glass).border(1.dp, GlassStroke, CircleShape)
+            .clickable { onClick() }.semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * 0.5f)) }
+}
+
+@Composable
+fun PillButton(text: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(44.dp).clip(RoundedCornerShape(22.dp))
+            .background(if (filled) Brush.horizontalGradient(listOf(Color(0xFFC857FF), Color(0xFF8E22DA))) else Brush.horizontalGradient(listOf(Color(0x40FFFFFF), Color(0x40FFFFFF))))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
+}
+
 @Composable
 fun ScreenBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع") } else Spacer(Modifier.width(12.dp))
-        Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
-        actions()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.widthIn(min = 44.dp)) { if (onBack != null) GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, "رجوع", onClick = onBack) }
+        Text(title, Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Row(Modifier.widthIn(min = 44.dp), horizontalArrangement = Arrangement.End, content = actions)
     }
 }
 
 @Composable
 fun FollowButton(following: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    if (following) OutlinedButton(onClick, modifier.height(34.dp), shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 16.dp)) { Text("تتابعه", fontSize = 13.sp) }
-    else Button(onClick, modifier.height(34.dp), shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 16.dp), colors = ButtonDefaults.buttonColors(containerColor = Blue)) { Text("متابعة", fontSize = 13.sp, color = Color.White) }
+    PillButton(if (following) "تتابعه" else "متابعة", filled = !following, modifier = modifier.defaultMinSize(minWidth = 96.dp), onClick = onClick)
 }
 
 @Composable

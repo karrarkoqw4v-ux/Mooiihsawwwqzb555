@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -38,14 +39,46 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
+fun PostTile(vm: AppVM, p: PostView, modifier: Modifier = Modifier) {
+    Box(modifier.aspectRatio(0.78f).clip(RoundedCornerShape(22.dp)).clickable { vm.push(Route.PostDetail(p.post.id)) }) {
+        PostImage(p, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0xB3000000))))
+        if (p.post.isReel) Icon(Icons.Filled.Movie, null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(18.dp))
+        Row(Modifier.align(Alignment.BottomStart).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Favorite, null, tint = Color.White, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(compact(p.likes), color = Color.White, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
 fun PostGrid(vm: AppVM, posts: List<PostView>, modifier: Modifier = Modifier, header: (@Composable () -> Unit)? = null) {
-    LazyVerticalGrid(GridCells.Fixed(3), modifier, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    LazyVerticalGrid(
+        GridCells.Fixed(2), modifier, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 130.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         if (header != null) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { header() }
-        items(posts, key = { it.post.id }) { p ->
-            Box(Modifier.aspectRatio(1f).clickable { vm.push(Route.PostDetail(p.post.id)) }) {
-                PostImage(p, Modifier.fillMaxSize())
-                if (p.post.isReel) Icon(Icons.Filled.Movie, null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp))
-            }
+        items(posts, key = { it.post.id }) { PostTile(vm, it) }
+    }
+}
+
+@Composable
+private fun FeaturedCard(vm: AppVM, p: PostView) {
+    Box(Modifier.width(170.dp).height(210.dp).clip(RoundedCornerShape(22.dp)).clickable { vm.push(Route.PostDetail(p.post.id)) }) {
+        PostImage(p, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xB3000000))))
+        val badge = if (p.post.isReel) "ريل" else p.post.location
+        if (badge.isNotEmpty()) Text(
+            badge, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(12.dp)).background(if (p.post.isReel) Accent else Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+        Row(Modifier.align(Alignment.BottomStart).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.FavoriteBorder, null, tint = Color.White, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(4.dp)); Text(compact(p.likes), color = Color.White, fontSize = 12.sp)
+            Spacer(Modifier.width(12.dp))
+            Icon(Icons.Outlined.ChatBubbleOutline, null, tint = Color.White, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(4.dp)); Text(compact(p.comments), color = Color.White, fontSize = 12.sp)
         }
     }
 }
@@ -57,15 +90,28 @@ fun ExploreScreen(vm: AppVM) {
     val posts = vmData(vm) { vm.repo.explore(me.id) }.value ?: emptyList()
     val results = vmData(vm, q) { if (q.isBlank()) emptyList() else vm.repo.searchUsers(q, me.id) }.value ?: emptyList()
     Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            q, { q = it }, Modifier.fillMaxWidth().padding(12.dp), placeholder = { Text("بحث عن حسابات") }, singleLine = true,
-            leadingIcon = { Icon(Icons.Outlined.Search, null) }, shape = RoundedCornerShape(14.dp),
-            trailingIcon = { if (q.isNotEmpty()) IconButton({ q = "" }) { Icon(Icons.Filled.Close, null) } },
-        )
-        if (q.isBlank()) PostGrid(vm, posts, Modifier.fillMaxSize())
-        else LazyColumn(Modifier.fillMaxSize()) {
-            if (results.isEmpty()) item { Text("لا توجد نتائج", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            items(results, key = { it.id }) { u -> UserRow(vm, u) }
+        TabTopBar(vm, "بحث")
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                q, { q = it }, Modifier.weight(1f), placeholder = { Text("بحث عن حسابات") }, singleLine = true,
+                leadingIcon = { Icon(Icons.Outlined.Search, null) }, shape = RoundedCornerShape(28.dp),
+                trailingIcon = { if (q.isNotEmpty()) IconButton({ q = "" }) { Icon(Icons.Filled.Close, "مسح") } },
+                colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Glass, focusedContainerColor = Glass, unfocusedBorderColor = GlassStroke, focusedBorderColor = Accent),
+            )
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (q.isBlank()) {
+                item {
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(posts.sortedByDescending { it.likes }.take(8), key = { it.post.id }) { FeaturedCard(vm, it) }
+                    }
+                }
+                item { Text("الرائج", fontSize = 22.sp, fontWeight = FontWeight.Medium) }
+                items(posts.drop(2).take(6), key = { "t${it.post.id}" }) { PostCard(vm, it) }
+            } else {
+                if (results.isEmpty()) item { Text("لا توجد نتائج", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                items(results, key = { it.id }) { u -> UserRow(vm, u) }
+            }
         }
     }
 }
@@ -114,7 +160,11 @@ fun ReelsScreen(vm: AppVM) {
                 }
             }
         }
-        Text("الريلز", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.statusBarsPadding().padding(16.dp))
+        Row(Modifier.statusBarsPadding().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, "رجوع") { vm.pop() }
+            Spacer(Modifier.width(12.dp))
+            Text("ريلز", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        }
     }
 }
 
@@ -145,8 +195,8 @@ fun CreateScreen(vm: AppVM) {
         }
     }.value
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("إنشاء جديد", fontWeight = FontWeight.Bold, fontSize = 22.sp)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 130.dp)) {
+        Text("إنشاء جديد", fontWeight = FontWeight.Medium, fontSize = 22.sp, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("منشور", "ريل", "قصة").forEachIndexed { i, t ->

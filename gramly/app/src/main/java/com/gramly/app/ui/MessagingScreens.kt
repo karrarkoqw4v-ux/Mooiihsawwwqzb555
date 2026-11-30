@@ -21,14 +21,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun InboxScreen(vm: AppVM) {
+fun InboxScreen(vm: AppVM, isTab: Boolean = false) {
     val me = vm.me ?: return
     val convs = vmData(vm) { vm.repo.conversations(me.id) }.value ?: emptyList()
     val sugg = vmData(vm) { vm.repo.suggestions(me.id) }.value ?: emptyList()
     Column(Modifier.fillMaxSize()) {
-        ScreenBar(me.username, { vm.pop() })
-        LazyColumn {
-            item { Text("الرسائل", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+        ScreenBar(if (isTab) "الرسائل" else me.username, if (isTab) null else ({ vm.pop() }))
+        LazyColumn(contentPadding = PaddingValues(bottom = 130.dp)) {
+            item { Text("المحادثات", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
             if (convs.isEmpty()) item { Text("لا توجد محادثات بعد. ابدأ محادثة من الاقتراحات أدناه.", Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(convs, key = { it.other.id }) { c ->
                 Row(Modifier.fillMaxWidth().clickable { vm.push(Route.Chat(c.other.id)) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

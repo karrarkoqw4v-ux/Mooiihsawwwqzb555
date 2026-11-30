@@ -45,4 +45,4 @@ data class Conversation(val other: User, val last: Message, val unread: Int)
 
 data class Notif(val id: Long, val actor: User, val type: String, val postId: Long?, val text: String, val createdAt: Long)
 
-data class ProfileStats(val posts: Int, val followers: Int, val following: Int, val iFollow: Boolean)
+data class ProfileStats(val posts: Int, val followers: Int, val following: Int, val likes: Int, val iFollow: Boolean)
