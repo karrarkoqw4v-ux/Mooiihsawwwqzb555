@@ -1,4 +1,4 @@
 --------- beginning of kernel
 --------- beginning of main
 --------- beginning of system
-11-30 14:30:15.610  5911  5931 E SHOTS   : home_after_post failed: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 20000 ms
+11-30 14:41:27.770  5813  5833 E SHOTS   : home_after_post failed: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 20000 ms
