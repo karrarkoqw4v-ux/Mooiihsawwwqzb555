@@ -15,15 +15,22 @@ sealed interface Route {
     data object Notifications : Route
     data object Inbox : Route
     data object EditProfile : Route
-    data object Settings : Route
-    data object Reels : Route
     data object Saved : Route
+    data object Settings : Route
+    data object Privacy : Route
+    data object Security : Route
+    data object NotifSettings : Route
+    data object Appearance : Route
+    data object About : Route
     data class Chat(val userId: Long) : Route
     data class Profile(val userId: Long) : Route
     data class Story(val userId: Long) : Route
     data class PostDetail(val postId: Long) : Route
     data class People(val userId: Long, val followers: Boolean) : Route
+    data class Create(val kind: Int) : Route
 }
+
+enum class AuthStep { Splash, Welcome, Onboarding, Login, Signup, Verify, Setup, Forgot }
 
 class AppVM(app: Application) : AndroidViewModel(app) {
     val repo = Repo(app)
@@ -31,19 +38,28 @@ class AppVM(app: Application) : AndroidViewModel(app) {
 
     var ready by mutableStateOf(false)
     var me by mutableStateOf<User?>(null)
-    var dark by mutableStateOf(prefs.getBoolean("dark", false))
+    var step by mutableStateOf(AuthStep.Splash)
+    var pendingUser by mutableStateOf<User?>(null)
+    var pendingCode by mutableStateOf("")
     var version by mutableIntStateOf(0)
     var tab by mutableIntStateOf(0)
+    var createMenu by mutableStateOf(false)
     var commentsFor by mutableStateOf<Long?>(null)
     val stack = mutableStateListOf<Route>()
     val viewedStories = mutableStateListOf<Long>()
 
     init {
+        AppTheme.light = prefs.getBoolean("light", false)
         viewModelScope.launch(Dispatchers.IO) {
             repo.seedIfNeeded()
             val id = prefs.getLong("uid", -1L)
             val u = if (id > 0) repo.user(id) else null
-            withContext(Dispatchers.Main) { me = u; ready = true }
+            delay(1300)
+            withContext(Dispatchers.Main) {
+                me = u
+                step = if (prefs.getBoolean("onboarded", false)) AuthStep.Login else AuthStep.Welcome
+                ready = true
+            }
         }
     }
 
@@ -58,10 +74,18 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---- settings flags / appearance ----
+    fun flag(key: String, def: Boolean) = prefs.getBoolean(key, def)
+    fun setFlag(key: String, v: Boolean) { prefs.edit().putBoolean(key, v).apply() }
+    fun setLight(v: Boolean) { AppTheme.light = v; setFlag("light", v) }
+    fun finishOnboarding() { setFlag("onboarded", true); step = AuthStep.Login }
+
+    // ---- auth ----
     private fun applyMe(u: User?) {
         me = u
         prefs.edit().putLong("uid", u?.id ?: -1L).apply()
-        stack.clear(); tab = 0; commentsFor = null
+        stack.clear(); tab = 0; commentsFor = null; createMenu = false
+        if (u == null) step = AuthStep.Login
     }
 
     suspend fun login(identifier: String, password: String): String? {
@@ -70,18 +94,28 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         return err
     }
 
-    suspend fun register(username: String, email: String, phone: String, fullName: String, password: String): String? {
+    /** Creates the account, then asks for the verification code before signing in. */
+    suspend fun signup(username: String, email: String, phone: String, fullName: String, password: String): String? {
         val (u, err) = withContext(Dispatchers.IO) { repo.register(username, email, phone, fullName, password) }
-        if (u != null) applyMe(u)
+        if (u != null) { pendingUser = u; newCode(); step = AuthStep.Verify }
         return err
     }
+
+    fun newCode() { pendingCode = (100000..999999).random().toString() }
 
     suspend fun reset(username: String, email: String, pass: String): String? =
         withContext(Dispatchers.IO) { repo.resetPassword(username, email, pass) }
 
-    fun logout() = applyMe(null)
+    fun finishSetup(name: String, bio: String, avatar: String?) {
+        val u = pendingUser ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.updateProfile(u.id, name.ifBlank { u.fullName }, u.username, bio, u.website, u.phone, avatar)
+            val fresh = repo.user(u.id)
+            withContext(Dispatchers.Main) { pendingUser = null; applyMe(fresh) }
+        }
+    }
 
-    fun changeDark(v: Boolean) { dark = v; prefs.edit().putBoolean("dark", v).apply() }
+    fun logout() = applyMe(null)
 
     fun refreshMe() {
         val id = me?.id ?: return

@@ -7,7 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -15,23 +15,30 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import com.gramly.app.data.Media
 import com.gramly.app.data.PostView
 import com.gramly.app.data.User
@@ -45,7 +52,11 @@ private val palette = listOf(
     0xFFFF512F to 0xFFDD2476, 0xFF1D976C to 0xFF93F9B9, 0xFF283048 to 0xFF859398, 0xFFC33764 to 0xFF1D2671,
 )
 
-val instaBrush = Brush.linearGradient(listOf(Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5)))
+@Composable
+fun isDebuggable(): Boolean {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    return remember { (ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
+}
 
 @Composable
 fun GradientArt(seed: Int, modifier: Modifier = Modifier, animated: Boolean = false) {
@@ -93,7 +104,7 @@ fun Avatar(user: User, size: Dp, modifier: Modifier = Modifier, ring: Boolean = 
     val bmp = rememberBitmap(user.avatar)
     val pad = if (ring) 3.dp else 0.dp
     val base = modifier.size(size)
-    val withRing = if (ring) base.border(2.dp, if (viewed) androidx.compose.ui.graphics.SolidColor(Color(0xFF9A9A9A)) else instaBrush, CircleShape).padding(pad) else base
+    val withRing = if (ring) base.border(2.dp, if (viewed) androidx.compose.ui.graphics.SolidColor(Color(0xFF55555F)) else accentBrush, CircleShape).padding(pad) else base
     val click = if (onClick != null) withRing.clip(CircleShape).clickable { onClick() } else withRing
     Box(click.clip(CircleShape), contentAlignment = Alignment.Center) {
         if (bmp != null) Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -104,34 +115,51 @@ fun Avatar(user: User, size: Dp, modifier: Modifier = Modifier, ring: Boolean = 
     }
 }
 
+/** Brand mark: a rounded square with a "V", drawn in the accent gradient (not any third-party logo). */
 @Composable
-fun Wordmark(size: Int = 30, modifier: Modifier = Modifier) {
+fun LogoMark(size: Dp, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(size)) {
+        val s = this.size.minDimension
+        val sw = s * 0.07f
+        val brush = Brush.linearGradient(listOf(Accent2, Color(0xFF7A1FD6)), start = Offset(0f, 0f), end = Offset(s, s))
+        drawRoundRect(Accent.copy(alpha = 0.22f), Offset(sw / 2, sw / 2), Size(s - sw, s - sw), CornerRadius(s * 0.28f), style = Stroke(sw * 2.6f))
+        drawRoundRect(brush, Offset(sw / 2, sw / 2), Size(s - sw, s - sw), CornerRadius(s * 0.28f), style = Stroke(sw))
+        val v = Path().apply {
+            moveTo(s * 0.3f, s * 0.34f); lineTo(s * 0.5f, s * 0.68f); lineTo(s * 0.7f, s * 0.34f)
+        }
+        drawPath(v, brush, style = Stroke(sw * 1.3f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+@Composable
+fun Wordmark(size: Int = 28, modifier: Modifier = Modifier) {
     Text(
-        "Gramly", modifier = modifier,
-        style = TextStyle(
-            brush = instaBrush, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold,
-            fontStyle = FontStyle.Italic, fontSize = size.sp,
-        ),
+        buildAnnotatedString {
+            append("karii ")
+            withStyle(SpanStyle(brush = accentBrush)) { append("Voi") }
+        },
+        modifier = modifier, fontSize = size.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp,
     )
 }
 
 @Composable
 fun AppField(
-    value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier,
-    password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true,
+    value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, icon: ImageVector? = null,
+    password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, minLines: Int = 1,
 ) {
     var show by remember { mutableStateOf(false) }
     OutlinedTextField(
-        value = value, onValueChange = onChange, label = { Text(label) }, modifier = modifier.fillMaxWidth(),
-        singleLine = singleLine, shape = RoundedCornerShape(18.dp),
+        value = value, onValueChange = onChange, placeholder = { Text(hint, color = Muted, fontSize = 14.sp) },
+        modifier = modifier.fillMaxWidth(), singleLine = singleLine, minLines = minLines, shape = RoundedCornerShape(14.dp),
         visualTransformation = if (password && !show) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard),
+        leadingIcon = if (icon != null) ({ Icon(icon, null, tint = Muted) }) else null,
         trailingIcon = if (password) {
-            { IconButton({ show = !show }) { Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, null) } }
+            { IconButton({ show = !show }) { Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, null, tint = Muted) } }
         } else null,
         colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = Glass, focusedContainerColor = Glass,
-            unfocusedBorderColor = GlassStroke, focusedBorderColor = Accent,
+            unfocusedContainerColor = FieldBg, focusedContainerColor = FieldBg,
+            unfocusedBorderColor = FieldStroke, focusedBorderColor = Accent,
         ),
     )
 }
@@ -140,15 +168,55 @@ fun AppField(
 fun PrimaryButton(text: String, enabled: Boolean = true, loading: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val on = enabled && !loading
     Box(
-        modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp))
-            .background(if (on) Brush.horizontalGradient(listOf(Color(0xFFC857FF), Color(0xFF8E22DA))) else Brush.horizontalGradient(listOf(Color(0x33FFFFFF), Color(0x33FFFFFF))))
+        modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (on) accentBrush else Brush.horizontalGradient(listOf(FieldBg, FieldBg)))
             .clickable(enabled = on, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-        else Text(text, fontWeight = FontWeight.SemiBold, color = Color.White)
+        else Text(text, fontWeight = FontWeight.SemiBold, color = if (on) Color.White else Muted)
     }
 }
+
+@Composable
+fun OutlineButton(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, onClick: () -> Unit) {
+    Box(
+        modifier.height(46.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, FieldStroke, RoundedCornerShape(14.dp)).clickable { onClick() },
+        contentAlignment = Alignment.Center,
+    ) { Text(text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = color) }
+}
+
+@Composable
+fun SmallButton(text: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier.height(34.dp).clip(shape).then(if (filled) Modifier.background(accentBrush) else Modifier.border(1.dp, FieldStroke, shape)).clickable { onClick() }.padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (filled) Color.White else MaterialTheme.colorScheme.onBackground) }
+}
+
+@Composable
+fun TopIcon(icon: ImageVector, desc: String, modifier: Modifier = Modifier, tint: Color = Color.Unspecified, onClick: () -> Unit) {
+    Box(modifier.size(42.dp).clip(CircleShape).clickable { onClick() }.semantics { contentDescription = desc }, contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = if (tint == Color.Unspecified) MaterialTheme.colorScheme.onBackground else tint, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** Title bar: actions on the start side, centred title, back chevron on the end side (as in the design). */
+@Composable
+fun ScreenBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.widthIn(min = 42.dp), content = actions)
+        Text(title, Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Box(Modifier.widthIn(min = 42.dp)) {
+            if (onBack != null) TopIcon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "رجوع", onClick = onBack)
+        }
+    }
+}
+
+@Composable
+fun <T> vmData(vm: AppVM, vararg keys: Any?, load: suspend () -> T): State<T?> =
+    produceState<T?>(null, vm.version, keys.toList()) { value = withContext(Dispatchers.IO) { load() } }
 
 fun ago(ts: Long): String {
     val s = (System.currentTimeMillis() - ts) / 1000
@@ -166,49 +234,4 @@ fun compact(n: Int): String = when {
     n >= 10_000 -> "${n / 1000}K"
     n >= 1000 -> "%.1fK".format(n / 1000f)
     else -> n.toString()
-}
-
-@Composable
-fun <T> vmData(vm: AppVM, vararg keys: Any?, load: suspend () -> T): State<T?> =
-    produceState<T?>(null, vm.version, keys.toList()) { value = withContext(Dispatchers.IO) { load() } }
-
-val appBrush: Brush = Brush.verticalGradient(0f to Color(0xFF5A1A80), 0.4f to Color(0xFF260E38), 1f to Color(0xFF07030B))
-
-@Composable
-fun GlassIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, modifier: Modifier = Modifier, size: Dp = 44.dp, onClick: () -> Unit) {
-    Box(
-        modifier.size(size).clip(CircleShape).background(Glass).border(1.dp, GlassStroke, CircleShape)
-            .clickable { onClick() }.semantics { contentDescription = desc },
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * 0.5f)) }
-}
-
-@Composable
-fun PillButton(text: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.height(44.dp).clip(RoundedCornerShape(22.dp))
-            .background(if (filled) Brush.horizontalGradient(listOf(Color(0xFFC857FF), Color(0xFF8E22DA))) else Brush.horizontalGradient(listOf(Color(0x40FFFFFF), Color(0x40FFFFFF))))
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center,
-    ) { Text(text, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
-}
-
-@Composable
-fun ScreenBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.widthIn(min = 44.dp)) { if (onBack != null) GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, "رجوع", onClick = onBack) }
-        Text(title, Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-        Row(Modifier.widthIn(min = 44.dp), horizontalArrangement = Arrangement.End, content = actions)
-    }
-}
-
-@Composable
-fun FollowButton(following: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    PillButton(if (following) "تتابعه" else "متابعة", filled = !following, modifier = modifier.defaultMinSize(minWidth = 96.dp), onClick = onClick)
-}
-
-@Composable
-fun isDebuggable(): Boolean {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    return remember { (ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
 }
