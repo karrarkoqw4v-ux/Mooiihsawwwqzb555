@@ -173,10 +173,12 @@ fun StoryViewer(vm: AppVM, userId: Long) {
     if (list.isEmpty()) { LaunchedEffect(Unit) { vm.pop() }; return }
     var index by remember { mutableIntStateOf(0) }
     val prog = remember(index) { Animatable(0f) }
+    val debug = isDebuggable()
     val cur = list[index.coerceIn(0, list.lastIndex)]
     LaunchedEffect(index) {
         vm.viewedStories.add(cur.id)
         prog.snapTo(0f)
+        if (debug) { kotlinx.coroutines.awaitCancellation() }
         prog.animateTo(1f, tween(5000, easing = LinearEasing))
         if (index < list.lastIndex) index++ else vm.pop()
     }

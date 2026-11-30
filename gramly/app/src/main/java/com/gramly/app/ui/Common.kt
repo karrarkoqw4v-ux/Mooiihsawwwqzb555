@@ -48,7 +48,7 @@ val instaBrush = Brush.linearGradient(listOf(Color(0xFFFEDA75), Color(0xFFFA7E1E
 @Composable
 fun GradientArt(seed: Int, modifier: Modifier = Modifier, animated: Boolean = false) {
     val pair = palette[Math.floorMod(seed, palette.size)]
-    val shift = if (animated) {
+    val shift = if (animated && !isDebuggable()) {
         val t = rememberInfiniteTransition(label = "art")
         t.animateFloat(0f, 1f, infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Reverse), label = "shift").value
     } else 0f
@@ -183,4 +183,10 @@ fun ScreenBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable 
 fun FollowButton(following: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     if (following) OutlinedButton(onClick, modifier.height(34.dp), shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 16.dp)) { Text("تتابعه", fontSize = 13.sp) }
     else Button(onClick, modifier.height(34.dp), shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 16.dp), colors = ButtonDefaults.buttonColors(containerColor = Blue)) { Text("متابعة", fontSize = 13.sp, color = Color.White) }
+}
+
+@Composable
+fun isDebuggable(): Boolean {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    return remember { (ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
 }

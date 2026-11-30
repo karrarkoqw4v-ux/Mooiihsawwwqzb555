@@ -9,6 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun MainShell(vm: AppVM) {
@@ -69,18 +71,19 @@ private fun BottomBar(vm: AppVM) {
             Triple(2, Icons.Filled.AddBox, Icons.Outlined.AddBox),
             Triple(3, Icons.Filled.Movie, Icons.Outlined.Movie),
         )
+        val names = listOf("الرئيسية", "استكشاف", "إنشاء", "ريلز")
         items.forEach { (i, on, off) ->
             NavigationBarItem(
                 selected = vm.tab == i && vm.stack.isEmpty(),
                 onClick = { vm.stack.clear(); vm.tab = i },
-                icon = { Icon(if (vm.tab == i) on else off, null) },
+                icon = { Icon(if (vm.tab == i) on else off, names[i]) },
                 colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent, selectedIconColor = MaterialTheme.colorScheme.onBackground, unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant),
             )
         }
         NavigationBarItem(
             selected = vm.tab == 4 && vm.stack.isEmpty(),
             onClick = { vm.stack.clear(); vm.tab = 4 },
-            icon = { Avatar(me, androidx.compose.ui.unit.Dp(26f), ring = vm.tab == 4) },
+            icon = { Box(Modifier.semantics { contentDescription = "الملف الشخصي" }) { Avatar(me, androidx.compose.ui.unit.Dp(26f), ring = vm.tab == 4) } },
             colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent),
         )
     }
