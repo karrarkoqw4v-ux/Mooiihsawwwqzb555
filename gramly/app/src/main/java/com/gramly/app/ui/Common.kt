@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -65,7 +66,7 @@ fun GradientArt(seed: Int, modifier: Modifier = Modifier, animated: Boolean = fa
         val t = rememberInfiniteTransition(label = "art")
         t.animateFloat(0f, 1f, infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Reverse), label = "shift").value
     } else 0f
-    Canvas(modifier) {
+    Canvas(modifier.clipToBounds()) {
         drawRect(
             Brush.linearGradient(
                 listOf(Color(pair.first), Color(pair.second)),

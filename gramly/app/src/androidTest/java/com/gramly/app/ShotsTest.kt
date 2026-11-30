@@ -106,6 +106,7 @@ class ShotsTest {
         step("search") { tapDesc("بحث") }
         step("search_results") { type(0, "nour"); Thread.sleep(800); hideKb() }
         step("other_profile") { tapText("nour.art"); Thread.sleep(1200) }
+        back()
         step("reels") { tapDesc("ريلز") }
         step("create_menu") { tapDesc("إنشاء"); waitText("مقطع ريلز", 8000) }
         step("create_post") {
