@@ -77,11 +77,12 @@ class ShotsTest {
             tapText("التسجيل"); waitText("أضف قصة", 30_000)
             Thread.sleep(2500)
         }
+        step("comments") { tapDesc("تعليق"); waitText("التعليقات", 8000) }
+        if (rule.onAllNodesWithText("التعليقات").fetchSemanticsNodes().isNotEmpty()) { dev.pressBack(); settle(700) }
         step("home_scrolled") { rule.onRoot().performTouchInput { swipeUp() } }
-        step("comments") { rule.onRoot().performTouchInput { swipeDown() }; tapDesc("تعليق") }
-        dev.pressBack(); settle(700)
-        step("menu") { tapDesc("القائمة") }
-        dev.pressBack(); settle(500)
+        step("home_top") { rule.onRoot().performTouchInput { swipeDown() } }
+        step("menu") { tapDesc("القائمة"); waitText("المحفوظات", 5000) }
+        if (rule.onAllNodesWithText("المحفوظات").fetchSemanticsNodes().isNotEmpty()) { dev.pressBack(); settle(500) }
         step("story") { tapText("nour.art"); Thread.sleep(1500) }
         back()
         step("search") { tapDesc("بحث") }
