@@ -57,7 +57,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun setMe(u: User?) {
+    private fun applyMe(u: User?) {
         me = u
         prefs.edit().putLong("uid", u?.id ?: -1L).apply()
         stack.clear(); tab = 0; commentsFor = null
@@ -65,22 +65,22 @@ class AppVM(app: Application) : AndroidViewModel(app) {
 
     suspend fun login(identifier: String, password: String): String? {
         val (u, err) = withContext(Dispatchers.IO) { repo.login(identifier, password) }
-        if (u != null) setMe(u)
+        if (u != null) applyMe(u)
         return err
     }
 
     suspend fun register(username: String, email: String, phone: String, fullName: String, password: String): String? {
         val (u, err) = withContext(Dispatchers.IO) { repo.register(username, email, phone, fullName, password) }
-        if (u != null) setMe(u)
+        if (u != null) applyMe(u)
         return err
     }
 
     suspend fun reset(username: String, email: String, pass: String): String? =
         withContext(Dispatchers.IO) { repo.resetPassword(username, email, pass) }
 
-    fun logout() = setMe(null)
+    fun logout() = applyMe(null)
 
-    fun setDark(v: Boolean) { dark = v; prefs.edit().putBoolean("dark", v).apply() }
+    fun changeDark(v: Boolean) { dark = v; prefs.edit().putBoolean("dark", v).apply() }
 
     fun refreshMe() {
         val id = me?.id ?: return

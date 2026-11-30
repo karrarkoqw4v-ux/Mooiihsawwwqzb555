@@ -157,7 +157,7 @@ fun SettingsScreen(vm: AppVM) {
     var priv by remember(me.id, me.isPrivate) { mutableStateOf(me.isPrivate) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenBar("الإعدادات", { vm.pop() })
-        SettingRow("الوضع الداكن", Icons.Outlined.DarkMode) { Switch(vm.dark, { vm.setDark(it) }) }
+        SettingRow("الوضع الداكن", Icons.Outlined.DarkMode) { Switch(vm.dark, { vm.changeDark(it) }) }
         SettingRow("حساب خاص", Icons.Outlined.Lock) { Switch(priv, { priv = it; vm.io { vm.repo.setPrivate(me.id, it) }; vm.refreshMe() }) }
         SettingRow("تغيير كلمة السر", Icons.Outlined.Key, onClick = { pwDialog = true }) {}
         SettingRow("المحفوظات", Icons.Outlined.BookmarkBorder, onClick = { vm.push(Route.Saved) }) {}
