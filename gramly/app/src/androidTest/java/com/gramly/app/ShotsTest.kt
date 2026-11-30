@@ -18,7 +18,10 @@ class ShotsTest {
 
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val dev = UiDevice.getInstance(inst)
-    private val dir = File(inst.targetContext.externalCacheDir, "shots").apply { deleteRecursively(); mkdirs() }
+    private fun sh(cmd: String) {
+        val pfd = inst.uiAutomation.executeShellCommand(cmd)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+    }
     private var n = 0
 
     private fun settle(ms: Long = 1200) {
@@ -30,11 +33,14 @@ class ShotsTest {
 
     private fun shot(name: String) {
         settle()
-        dev.takeScreenshot(File(dir, "%02d_%s.png".format(++n, name)))
+        sh("screencap -p /data/local/tmp/shots/%02d_%s.png".format(++n, name))
     }
 
     private fun step(name: String, block: () -> Unit) {
-        try { block() } catch (e: Throwable) { Log.e("SHOTS", "$name failed: $e") }
+        try { block() } catch (e: Throwable) {
+            Log.e("SHOTS", "$name failed: $e")
+            try { rule.onRoot().printToLog("SHOTS_TREE_$name") } catch (_: Throwable) {}
+        }
         shot(name)
     }
 
@@ -48,6 +54,7 @@ class ShotsTest {
 
     @Test
     fun capture() {
+        sh("rm -rf /data/local/tmp/shots"); sh("mkdir -p /data/local/tmp/shots")
         step("login") { waitText("تسجيل الدخول") }
         step("forgot_password") {
             tapText("هل نسيت كلمة السر؟"); waitText("استعادة الحساب")
