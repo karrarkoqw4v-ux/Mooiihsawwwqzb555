@@ -169,7 +169,7 @@ class Repo(ctx: Context) {
 
     fun feed(me: Long) = postViews(
         "WHERE p.reel=0 AND (p.user_id=? OR p.user_id IN (SELECT followee_id FROM follows WHERE follower_id=?))",
-        listOf(me.toString(), me.toString())
+        listOf(me.toString(), me.toString()), me
     )
 
     fun explore(me: Long) = postViews("WHERE p.user_id<>?", listOf(me.toString()), me, "ORDER BY p.seed*7919 % 1013, p.id DESC LIMIT 90")

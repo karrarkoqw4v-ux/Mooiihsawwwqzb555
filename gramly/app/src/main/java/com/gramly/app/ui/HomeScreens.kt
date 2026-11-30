@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -136,9 +137,8 @@ fun PostCard(vm: AppVM, pv: PostView) {
             contentAlignment = Alignment.Center,
         ) {
             PostImage(pv, Modifier.fillMaxSize())
-            AnimatedVisibility(heart, enter = scaleIn(spring(Spring.DampingRatioMediumBouncy)) + fadeIn(), exit = fadeOut()) {
-                Icon(Icons.Filled.Favorite, null, tint = Color.White, modifier = Modifier.size(96.dp))
-            }
+            val sc by animateFloatAsState(if (heart) 1f else 0f, spring(Spring.DampingRatioMediumBouncy), label = "heart")
+            Icon(Icons.Filled.Favorite, null, tint = Color.White, modifier = Modifier.size(96.dp).graphicsLayer { scaleX = sc; scaleY = sc; alpha = sc.coerceIn(0f, 1f) })
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ vm.like(pv.post.id) }) {
