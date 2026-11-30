@@ -47,7 +47,11 @@ class ShotsTest {
     private fun waitText(t: String, ms: Long = 20_000) =
         rule.waitUntil(ms) { rule.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun tapText(t: String) { rule.onAllNodesWithText(t)[0].performScrollTo().performClick() }
+    private fun tapText(t: String) {
+        val n = rule.onAllNodesWithText(t)[0]
+        try { n.performScrollTo() } catch (_: Throwable) {}
+        n.performClick()
+    }
     private fun tapDesc(d: String) { rule.onAllNodesWithContentDescription(d)[0].performClick() }
     private fun input(label: String, v: String) { rule.onNodeWithText(label).performTextInput(v) }
     private fun kbVisible(): Boolean = try {
