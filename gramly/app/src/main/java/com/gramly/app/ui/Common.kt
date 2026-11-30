@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -168,37 +169,48 @@ fun AppField(
 @Composable
 fun PrimaryButton(text: String, enabled: Boolean = true, loading: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val on = enabled && !loading
+    val shape = RoundedCornerShape(16.dp)
     Box(
-        modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp))
+        modifier.fillMaxWidth().height(54.dp)
+            .then(if (on) Modifier.shadow(10.dp, shape, ambientColor = Accent, spotColor = Accent) else Modifier)
+            .clip(shape)
             .background(if (on) accentBrush else Brush.horizontalGradient(listOf(FieldBg, FieldBg)))
+            .border(1.5.dp, if (on) Color(0x40FFFFFF) else FieldStroke, shape)
             .clickable(enabled = on, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-        else Text(text, fontWeight = FontWeight.SemiBold, color = if (on) Color.White else Muted)
+        if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
+        else Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = if (on) Color.White else Muted)
     }
 }
 
 @Composable
 fun OutlineButton(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    val c = if (color == Color.Unspecified) MaterialTheme.colorScheme.onBackground else color
     Box(
-        modifier.height(46.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, FieldStroke, RoundedCornerShape(14.dp)).clickable { onClick() },
+        modifier.height(50.dp).clip(shape).background(FieldBg).border(1.5.dp, if (color == Color.Unspecified) Accent.copy(alpha = 0.7f) else color.copy(alpha = 0.8f), shape).clickable { onClick() },
         contentAlignment = Alignment.Center,
-    ) { Text(text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = color) }
+    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = c) }
 }
 
 @Composable
 fun SmallButton(text: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box(
-        modifier.height(34.dp).clip(shape).then(if (filled) Modifier.background(accentBrush) else Modifier.border(1.dp, FieldStroke, shape)).clickable { onClick() }.padding(horizontal = 16.dp),
+        modifier.height(38.dp).clip(shape)
+            .then(if (filled) Modifier.background(accentBrush).border(1.dp, Color(0x40FFFFFF), shape) else Modifier.background(FieldBg).border(1.5.dp, Accent.copy(alpha = 0.7f), shape))
+            .clickable { onClick() }.padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (filled) Color.White else MaterialTheme.colorScheme.onBackground) }
+    ) { Text(text, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (filled) Color.White else MaterialTheme.colorScheme.onBackground) }
 }
 
 @Composable
 fun TopIcon(icon: ImageVector, desc: String, modifier: Modifier = Modifier, tint: Color = Color.Unspecified, onClick: () -> Unit) {
-    Box(modifier.size(42.dp).clip(CircleShape).clickable { onClick() }.semantics { contentDescription = desc }, contentAlignment = Alignment.Center) {
+    Box(
+        modifier.size(44.dp).clip(CircleShape).background(FieldBg).border(1.dp, FieldStroke, CircleShape).clickable { onClick() }.semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) {
         Icon(icon, null, tint = if (tint == Color.Unspecified) MaterialTheme.colorScheme.onBackground else tint, modifier = Modifier.size(24.dp))
     }
 }

@@ -21,6 +21,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Text
 
 @Composable
 fun MainShell(vm: AppVM) {
@@ -83,15 +86,22 @@ private fun BottomBar(vm: AppVM) {
     val fg = if (vm.tab == 3) Color.White else MaterialTheme.colorScheme.onBackground
     Column(Modifier.fillMaxWidth().background(if (vm.tab == 3) Color.Black else MaterialTheme.colorScheme.background)) {
         HorizontalDivider(color = FieldStroke)
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(56.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(66.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             Tab(vm.tab == 0, Icons.Filled.Home, Icons.Outlined.Home, "الرئيسية", fg) { vm.stack.clear(); vm.tab = 0 }
             Tab(vm.tab == 1, Icons.Filled.Search, Icons.Outlined.Search, "بحث", fg) { vm.stack.clear(); vm.tab = 1 }
-            Tab(false, Icons.Filled.AddBox, Icons.Outlined.AddBox, "إنشاء", fg) { vm.createMenu = true }
-            Tab(vm.tab == 3, Icons.Filled.Movie, Icons.Outlined.Movie, "ريلز", fg) { vm.stack.clear(); vm.tab = 3 }
             Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable { vm.stack.clear(); vm.tab = 4 }.semantics { contentDescription = "الملف الشخصي" },
+                Modifier.size(50.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(accentBrush)
+                    .clickable { vm.createMenu = true }.semantics { contentDescription = "إنشاء" },
                 contentAlignment = Alignment.Center,
-            ) { Avatar(me, 28.dp, ring = vm.tab == 4) }
+            ) { Icon(Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.size(30.dp)) }
+            Tab(vm.tab == 3, Icons.Filled.Movie, Icons.Outlined.Movie, "ريلز", fg) { vm.stack.clear(); vm.tab = 3 }
+            Column(
+                Modifier.width(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).clickable { vm.stack.clear(); vm.tab = 4 }.padding(vertical = 4.dp).semantics { contentDescription = "الملف الشخصي" },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Avatar(me, 28.dp, ring = vm.tab == 4)
+                Text("حسابي", fontSize = 10.sp, color = if (vm.tab == 4) fg else Muted, fontWeight = if (vm.tab == 4) FontWeight.Bold else FontWeight.Normal)
+            }
         }
     }
 }
@@ -99,7 +109,11 @@ private fun BottomBar(vm: AppVM) {
 @Composable
 private fun Tab(selected: Boolean, on: ImageVector, off: ImageVector, desc: String, fg: Color, onClick: () -> Unit) {
     val tint = if (selected) fg else Muted
-    Box(Modifier.size(48.dp).clip(CircleShape).clickable { onClick() }.semantics { contentDescription = desc }, contentAlignment = Alignment.Center) {
-        Icon(if (selected) on else off, null, tint = tint, modifier = Modifier.size(26.dp))
+    Column(
+        Modifier.width(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).clickable { onClick() }.padding(vertical = 4.dp).semantics { contentDescription = desc },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(if (selected) on else off, null, tint = tint, modifier = Modifier.size(27.dp))
+        Text(desc, fontSize = 10.sp, color = tint, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
     }
 }

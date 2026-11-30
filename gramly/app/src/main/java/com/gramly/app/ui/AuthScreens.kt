@@ -24,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
@@ -148,7 +149,7 @@ fun OnboardingScreen(vm: AppVM) {
         Dots(slides.size, pager.currentPage)
         Spacer(Modifier.height(22.dp))
         Box(
-            Modifier.size(58.dp).clip(CircleShape).background(accentBrush).clickable {
+            Modifier.size(64.dp).shadow(10.dp, CircleShape, ambientColor = Accent, spotColor = Accent).clip(CircleShape).background(accentBrush).clickable {
                 if (pager.currentPage < slides.lastIndex) scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } else vm.finishOnboarding()
             }.semantics { contentDescription = "التالي" },
             contentAlignment = Alignment.Center,
@@ -200,7 +201,7 @@ fun LoginScreen(vm: AppVM) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             listOf("G", "A", "f").forEach { l ->
                 Box(
-                    Modifier.size(52.dp).clip(CircleShape).border(1.dp, FieldStroke, CircleShape).background(FieldBg)
+                    Modifier.size(56.dp).clip(CircleShape).border(1.5.dp, Accent.copy(alpha = 0.6f), CircleShape).background(FieldBg)
                         .clickable { Toast.makeText(ctx, "الدخول عبر الحسابات الخارجية غير متاح في هذه النسخة", Toast.LENGTH_SHORT).show() },
                     contentAlignment = Alignment.Center,
                 ) { Text(l, fontWeight = FontWeight.Bold, fontSize = 18.sp) }
