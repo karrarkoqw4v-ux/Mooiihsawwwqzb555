@@ -50,7 +50,11 @@ class ShotsTest {
     private fun tapText(t: String) { rule.onAllNodesWithText(t)[0].performScrollTo().performClick() }
     private fun tapDesc(d: String) { rule.onAllNodesWithContentDescription(d)[0].performClick() }
     private fun input(label: String, v: String) { rule.onNodeWithText(label).performTextInput(v) }
-    private fun back() { dev.pressBack(); settle(600) }
+    private fun kbVisible(): Boolean = try {
+        rule.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
+    } catch (e: Throwable) { false }
+    private fun hideKb() { if (kbVisible()) { dev.pressBack(); settle(500) } }
+    private fun back() { hideKb(); dev.pressBack(); settle(600) }
 
     @Test
     fun capture() {
@@ -75,17 +79,19 @@ class ShotsTest {
         }
         step("home_scrolled") { rule.onRoot().performTouchInput { swipeUp() } }
         step("comments") { rule.onRoot().performTouchInput { swipeDown() }; tapDesc("تعليق") }
-        back()
+        dev.pressBack(); settle(700)
         step("story") { tapText("nour.art"); Thread.sleep(1500) }
         back()
         step("explore") { tapDesc("استكشاف") }
-        step("search") { rule.onNode(hasSetTextAction()).performTextInput("nour") }
+        step("search") { rule.onNode(hasSetTextAction()).performTextInput("nour"); Thread.sleep(800); hideKb() }
         step("other_profile") { tapText("nour.art"); Thread.sleep(1200) }
+        back()
         step("reels") { tapDesc("ريلز") }
         step("create") {
             tapDesc("إنشاء")
             input("اكتب وصفا...", "أول منشور لي على التطبيق، يوم جميل في بغداد")
             input("إضافة موقع", "بغداد")
+            hideKb()
         }
         step("home_after_post") { tapText("مشاركة"); waitText("karrar.ahmed"); Thread.sleep(1500) }
         step("profile") { tapDesc("الملف الشخصي") }
@@ -97,7 +103,7 @@ class ShotsTest {
         step("chat") {
             tapText("مراسلة"); Thread.sleep(800)
             rule.onNode(hasSetTextAction()).performTextInput("مرحبا، هل أنت متاح غدا؟")
-            tapDesc("إرسال"); Thread.sleep(3500)
+            tapDesc("إرسال"); Thread.sleep(3500); hideKb()
         }
         back()
         back()
