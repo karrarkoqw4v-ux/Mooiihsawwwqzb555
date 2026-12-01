@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تطبيق الطقس</title>
+<style>
+:root{--bg1:#1e3c72;--bg2:#2a5298;--card:rgba(255,255,255,.14);--tx:#fff}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:var(--tx);min-height:100vh;
+background:linear-gradient(160deg,var(--bg1),var(--bg2));padding:16px;transition:background .6s}
+main{max-width:480px;margin:0 auto}
+form{display:flex;gap:8px;margin-bottom:12px}
+input{flex:1;padding:12px 14px;border-radius:12px;border:0;font-size:16px}
+button{padding:12px 16px;border:0;border-radius:12px;background:#fff;color:#1e3c72;font-weight:700;font-size:16px;cursor:pointer}
+.card{background:var(--card);backdrop-filter:blur(8px);border-radius:20px;padding:18px;margin-top:14px}
+.now{text-align:center}
+.now .icon{font-size:72px}
+.now .temp{font-size:64px;font-weight:300}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;font-size:14px}
+.grid b{display:block;font-size:18px;margin-top:2px}
+.days{display:flex;flex-direction:column;gap:10px}
+.day{display:flex;align-items:center;justify-content:space-between}
+#msg{text-align:center;margin-top:20px;opacity:.9}
+.hours{display:flex;gap:14px;overflow-x:auto;text-align:center;font-size:14px}
+.hours div{min-width:52px}
+</style>
+</head>
+<body>
+<main>
+<form id="f"><input id="q" placeholder="ابحث عن مدينة..." autocomplete="off"><button>بحث</button><button type="button" id="loc" title="موقعي">📍</button></form>
+<div id="msg">جارٍ تحديد موقعك...</div>
+<div id="out" hidden>
+ <div class="card now"><div id="city" style="font-size:22px"></div><div class="icon" id="ic"></div><div class="temp" id="t"></div><div id="desc"></div></div>
+ <div class="card grid">
+  <div>الإحساس<b id="fl"></b></div><div>الرطوبة<b id="hu"></b></div><div>الرياح<b id="wi"></b></div>
+ </div>
+ <div class="card"><div class="hours" id="hours"></div></div>
+ <div class="card days" id="days"></div>
+</div>
+</main>
+<script>
+const W={0:["☀️","صافٍ"],1:["🌤️","صافٍ غالباً"],2:["⛅","غائم جزئياً"],3:["☁️","غائم"],45:["🌫️","ضباب"],48:["🌫️","ضباب"],
+51:["🌦️","رذاذ"],53:["🌦️","رذاذ"],55:["🌦️","رذاذ"],61:["🌧️","مطر خفيف"],63:["🌧️","مطر"],65:["🌧️","مطر غزير"],
+71:["🌨️","ثلج"],73:["🌨️","ثلج"],75:["❄️","ثلج كثيف"],80:["🌦️","زخات مطر"],81:["🌧️","زخات مطر"],82:["⛈️","زخات غزيرة"],95:["⛈️","عاصفة رعدية"],96:["⛈️","عاصفة برد"],99:["⛈️","عاصفة برد"]};
+const $=id=>document.getElementById(id), w=c=>W[c]||["🌡️","—"];
+const r=n=>Math.round(n);
+const dn=d=>new Date(d).toLocaleDateString("ar",{weekday:"long"});
+function msg(t){$("msg").textContent=t;$("msg").hidden=!t;}
+async function load(lat,lon,name){
+ msg("جارٍ التحميل...");
+ try{
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`;
+  const d=await (await fetch(u)).json(), c=d.current;
+  $("city").textContent=name; $("ic").textContent=w(c.weather_code)[0]; $("desc").textContent=w(c.weather_code)[1];
+  $("t").textContent=r(c.temperature_2m)+"°"; $("fl").textContent=r(c.apparent_temperature)+"°";
+  $("hu").textContent=c.relative_humidity_2m+"%"; $("wi").textContent=r(c.wind_speed_10m)+" كم/س";
+  const i0=Math.max(0,d.hourly.time.findIndex(t=>t>=c.time));
+  $("hours").innerHTML=d.hourly.time.slice(i0,i0+24).map((t,i)=>`<div>${new Date(t).getHours()}:00<div style="font-size:24px">${w(d.hourly.weather_code[i0+i])[0]}</div>${r(d.hourly.temperature_2m[i0+i])}°</div>`).join("");
+  $("days").innerHTML=d.daily.time.map((t,i)=>`<div class="day"><span style="width:90px">${i?dn(t):"اليوم"}</span><span style="font-size:24px">${w(d.daily.weather_code[i])[0]}</span><span>${r(d.daily.temperature_2m_max[i])}° / ${r(d.daily.temperature_2m_min[i])}°</span></div>`).join("");
+  document.body.style.setProperty("--bg1",c.is_day?"#2980b9":"#0f2027");
+  document.body.style.setProperty("--bg2",c.is_day?"#6dd5fa":"#2c5364");
+  $("out").hidden=false; msg("");
+ }catch(e){msg("تعذر جلب البيانات، تحقق من الاتصال.");}
+}
+async function search(q){
+ msg("جارٍ البحث...");
+ try{
+  const g=await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=ar`)).json();
+  if(!g.results)return msg("لم يتم العثور على المدينة.");
+  const p=g.results[0]; load(p.latitude,p.longitude,p.name+(p.country?"، "+p.country:""));
+ }catch(e){msg("تعذر البحث.");}
+}
+function locate(){
+ if(!navigator.geolocation)return search("Riyadh");
+ navigator.geolocation.getCurrentPosition(p=>load(p.coords.latitude,p.coords.longitude,"موقعي"),()=>search("Riyadh"),{timeout:8000});
+}
+$("f").onsubmit=e=>{e.preventDefault();$("q").value.trim()&&search($("q").value.trim());};
+$("loc").onclick=locate;
+locate();
+</script>
+</body>
+</html>
