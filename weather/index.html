@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>الطقس</title>
+<style>
+:root{--card:rgba(74,88,160,.22);--sub:rgba(255,255,255,.62);--blue:#5b8def}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#000}
+body{font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;color:#fff;background:#000;min-height:100vh;direction:rtl}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit;background:none;border:0;outline:0}
+svg{display:block}
+#app{max-width:460px;margin:0 auto;position:relative}
+#bg{position:fixed;top:0;bottom:0;left:50%;width:100%;max-width:460px;transform:translateX(-50%);z-index:0;transition:background .6s}
+body.night{--card:rgba(74,88,160,.22)}
+body.day{--card:rgba(255,255,255,.2)}
+body.night #bg{background:
+ radial-gradient(120% 40% at 30% 12%,rgba(150,160,200,.16),transparent 60%),
+ radial-gradient(100% 30% at 80% 28%,rgba(150,160,200,.1),transparent 60%),
+ linear-gradient(180deg,#070a18 0%,#0e1432 45%,#222c5e 100%)}
+body.day #bg{background:linear-gradient(180deg,#2a68bd 0%,#4f9be3 55%,#8cc8f5 100%)}
+.screen{position:relative;z-index:1;min-height:100vh;padding:0 14px 40px}
+.black{background:#000}
+/* home */
+#bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;height:84px;padding:22px 0 0;margin:0 -14px;padding-inline:14px;transition:background .25s}
+#bar.sc{background:rgba(12,17,40,.72);backdrop-filter:blur(14px)}
+body.day #bar.sc{background:rgba(42,104,189,.75)}
+#bar .t{font-size:22px;font-weight:700;opacity:0;transition:opacity .25s;flex:1}
+#bar.sc .t{opacity:1}
+.ib{width:46px;height:46px;display:grid;place-items:center;border-radius:50%}
+.hero{min-height:calc(67vh - 84px);display:flex;flex-direction:column;padding:4vh 8px 0}
+.hero .city{font-size:22px;font-weight:700;margin-top:6vh}
+.hero .temp{font-size:clamp(120px,38vw,176px);font-weight:300;line-height:1.05;letter-spacing:-4px;margin-top:2px}
+.hero .row{display:flex;gap:14px;align-items:center;font-size:20px;margin-top:4px;opacity:.9}
+.pill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.09);border-radius:22px;padding:10px 14px;font-size:22px;font-weight:700;margin-top:16px}
+.msg{padding:30px 10px;color:var(--sub);font-size:18px}
+.msg button{background:rgba(255,255,255,.15);padding:10px 22px;border-radius:20px;margin-top:14px;color:#fff}
+.card{background:var(--card);border-radius:30px;padding:20px 22px;margin-bottom:14px}
+.ct{display:flex;align-items:center;justify-content:space-between;color:var(--sub);font-size:18px;font-weight:600}
+.ct .l{display:flex;align-items:center;gap:10px}
+.ct .more{font-size:15px;font-weight:400;display:flex;align-items:center;gap:4px}
+.drow{display:grid;grid-template-columns:1fr 56px 40px 64px 40px;align-items:center;height:51px;font-size:20px;font-weight:600}
+.drow+.drow{border-top:1px solid rgba(255,255,255,.1)}
+.drow .d{font-size:21px;font-weight:700}
+.drow .ico{display:grid;place-items:center}
+.drow .mn{text-align:center}
+.drow .mx{text-align:center}
+.bar{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.14)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#f3a35c,#ecd77e)}
+.bar b{position:absolute;top:-2px;width:10px;height:10px;margin-right:-5px;border-radius:50%;background:#fff;border:2px solid #333}
+.big{display:block;width:100%;margin-top:12px;background:rgba(255,255,255,.18);border-radius:22px;padding:16px;font-size:26px;font-weight:700;text-align:center}
+.hscroll{overflow-x:auto;scrollbar-width:none;margin:0 -22px;direction:rtl}
+.hscroll::-webkit-scrollbar{display:none}
+.hw{position:relative}
+.hw>*{position:absolute}
+.hc{text-align:center;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc.t{font-size:20px;font-weight:700;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.tile{background:var(--card);border-radius:30px;padding:20px 22px;height:178px;position:relative}
+.tile .n{color:var(--sub);font-size:17px;font-weight:600}
+.tile .v{font-size:24px;font-weight:700;margin-top:6px}
+.tile svg{position:absolute;left:18px;bottom:16px}
+.tile .sl{position:absolute;left:18px;right:22px;bottom:14px;display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+.aqi{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:26px;padding:20px 22px;margin-bottom:14px}
+.aqi b{font-size:24px;display:flex;align-items:center;gap:10px}
+.aqi span{color:var(--sub);font-size:15px}
+.foot{text-align:center;color:var(--sub);font-size:19px;padding:14px 0 6px;display:flex;justify-content:center;align-items:center;gap:8px}
+.foot b{color:#fff}
+/* sub screens */
+.top{display:flex;align-items:center;height:84px;padding-top:22px}
+h1{font-size:36px;font-weight:600;margin:14px 8px 18px;line-height:1.25}
+.dcard{background:#252525;border-radius:30px;overflow:hidden}
+.dcard .hscroll{margin:0}
+.search{display:flex;align-items:center;gap:10px;background:#242424;border-radius:30px;padding:0 20px;height:62px;color:#8a8a8a;font-size:24px;font-weight:700;margin:0 0 22px}
+.search input{flex:1;width:0;font-size:24px;font-weight:700;color:#fff;min-width:0}
+.search input::placeholder{color:#7d7d7d}
+.sec{color:#8590b3;font-size:19px;font-weight:700;margin:6px 10px 14px}
+.ccard{display:flex;justify-content:space-between;align-items:center;border-radius:26px;padding:20px 22px;margin-bottom:12px;position:relative;overflow:hidden;width:100%;text-align:right}
+body.night .ccard,.ccard.n{background:linear-gradient(135deg,#1d2650,#131938)}
+.ccard.d{background:linear-gradient(135deg,#2f74c7,#5aa5e8)}
+.ccard .r{font-size:22px;font-weight:700;display:flex;align-items:center;gap:8px}
+.ccard .s{margin-top:22px;font-size:20px}
+.ccard .tm{font-size:46px;font-weight:300;direction:ltr;text-align:left}
+.ccard .hl{font-size:18px;direction:ltr;text-align:left}
+.ccard .x{position:absolute;top:8px;left:8px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.3);display:grid;place-items:center;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:26px}
+.chip{background:#222;border-radius:22px;padding:14px 22px;font-size:20px;font-weight:700}
+.shead{display:flex;align-items:center;gap:12px;padding-top:24px;margin-bottom:22px}
+.shead .search{flex:1;min-width:0;margin:0;height:64px}
+.shead .cancel{color:var(--blue);font-size:23px;font-weight:700;padding:8px}
+.hrow{display:flex;justify-content:space-between;align-items:center}
+.res{display:block;width:100%;text-align:right;padding:16px 10px;border-bottom:1px solid #1c1c1c;font-size:21px;font-weight:700}
+.res small{display:block;color:#7d7d7d;font-size:16px;font-weight:400;margin-top:4px}
+.set{background:#232323;border-radius:28px;margin-bottom:18px;overflow:hidden}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:24px 22px;font-size:23px;font-weight:700;width:100%;text-align:right}
+.srow .val{color:#8b8b8b;font-size:19px;font-weight:600;display:flex;align-items:center;gap:6px;max-width:42%;text-align:left;line-height:1.5}
+.srow small{display:block;color:#8b8b8b;font-size:19px;font-weight:500;margin-top:6px;line-height:1.5}
+.sw{flex:none;width:58px;height:36px;border-radius:18px;background:#3d6df0;position:relative;transition:.2s}
+.sw::after{content:"";position:absolute;top:5px;left:5px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.sw.off{background:#555}.sw.off::after{left:27px;background:#bbb}
+#dim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:none}
+#dim.on{display:block}
+.pop{position:fixed;background:#2b2b2b;border-radius:28px;padding:8px 0;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.pop button{display:flex;width:100%;justify-content:flex-start;align-items:center;gap:10px;padding:15px 26px;font-size:21px;font-weight:700;text-align:right;position:relative;line-height:1.4}
+.pop button.sel{color:var(--blue)}
+.pop button.sel::before{content:"";position:absolute;left:24px;width:16px;height:9px;border-left:3px solid var(--blue);border-bottom:3px solid var(--blue);transform:rotate(-45deg) translateY(-3px)}
+#toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:12px 22px;border-radius:24px;z-index:99;font-size:17px;display:none}
+</style>
+</head>
+<body class="night">
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c3cde0"/></linearGradient>
+<linearGradient id="rb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4cd6a0"/><stop offset=".3" stop-color="#e6d84a"/><stop offset=".6" stop-color="#f5a142"/><stop offset=".8" stop-color="#ef5a5a"/><stop offset="1" stop-color="#a35cf5"/></linearGradient>
+<linearGradient id="sg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f0a14a"/><stop offset="1" stop-color="#f6d675"/></linearGradient>
+</defs></svg>
+<div id="bg"></div>
+<div id="app">
+
+<!-- الرئيسية -->
+<section id="home" class="screen">
+ <header id="bar">
+  <div class="t" id="barCity"></div>
+  <button class="ib" id="addB" aria-label="إضافة"><svg width="30" height="30" viewBox="0 0 30 30" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M15 4v22M4 15h22"/></svg></button>
+  <button class="ib" id="menuB" aria-label="القائمة"><svg width="30" height="30" viewBox="0 0 30 30" fill="#fff"><circle cx="15" cy="6" r="2.2"/><circle cx="15" cy="15" r="2.2"/><circle cx="15" cy="24" r="2.2"/></svg></button>
+ </header>
+ <div class="hero" id="hero"><div class="msg">جارٍ التحميل...</div></div>
+ <div id="cards"></div>
+</section>
+
+<!-- التوقعات لعدة أيام -->
+<section id="days" class="screen black" hidden>
+ <div class="top"><button class="ib back" aria-label="رجوع"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h24M22 9l8 8-8 8" transform="rotate(180 17 17)"/></svg></button></div>
+ <h1>5-التوقعات لعدة أيام</h1>
+ <div class="dcard"><div class="hscroll" id="dscroll"></div></div>
+</section>
+
+<!-- إدارة المدن -->
+<section id="cities" class="screen black" hidden>
+ <div class="top"><button class="ib back" aria-label="رجوع"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h24M22 9l8 8-8 8" transform="rotate(180 17 17)"/></svg></button></div>
+ <h1>إدارة المدن</h1>
+ <button class="search" id="fakeSearch" style="width:100%"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L22 22"/></svg><span>ادخل الموقع</span></button>
+ <div id="clist"></div>
+</section>
+
+<!-- البحث -->
+<section id="search" class="screen black" hidden>
+ <div class="shead">
+  <label class="search"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L22 22"/></svg><input id="q" placeholder="ادخل الموقع" autocomplete="off" enterkeyhint="search"></label>
+  <button class="cancel" id="cancelS">إلغاء</button>
+ </div>
+ <div id="sbody"></div>
+</section>
+
+<!-- الإعدادات -->
+<section id="settings" class="screen black" hidden>
+ <div class="top"><button class="ib back" aria-label="رجوع"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h24M22 9l8 8-8 8" transform="rotate(180 17 17)"/></svg></button></div>
+ <h1>الإعدادات</h1>
+ <div class="sec">الوحدات</div>
+ <div class="set">
+  <button class="srow" data-u="t"><span>وحدات درجة الحرارة</span><span class="val"></span></button>
+  <button class="srow" data-u="w"><span>وحدات سرعة الرياح</span><span class="val"></span></button>
+  <button class="srow" data-u="p"><span>وحدات الضغط الجوي</span><span class="val"></span></button>
+ </div>
+ <div class="sec">إعدادات أخرى</div>
+ <div class="set">
+  <button class="srow" id="autoRow"><span>التحديث التلقائي ليلاً<small>تحديث معلومات الطقس مابين الساعة ٢٣:٠٠ و ٠٧:٠٠</small></span><span class="sw" id="autoSw"></span></button>
+ </div>
+ <div class="sec">حول الطقس</div>
+ <div class="set">
+  <button class="srow" data-toast="التعليقات"><span>التعليقات</span><svg width="14" height="24" viewBox="0 0 14 24" fill="none" stroke="#777" stroke-width="2" stroke-linecap="round"><path d="M11 3L3 12l8 9"/></svg></button>
+  <button class="srow" data-toast="سياسة الخصوصية"><span>سياسة الخصوصية</span><svg width="14" height="24" viewBox="0 0 14 24" fill="none" stroke="#777" stroke-width="2" stroke-linecap="round"><path d="M11 3L3 12l8 9"/></svg></button>
+ </div>
+</section>
+</div>
+<div id="dim"></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- أدوات ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toAr=s=>String(s).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]).replace(/\./g,"٫");
+const nf=(n,d=0)=>toAr((+n).toFixed(d).replace(/\.0+$/,""));
+const S={u:store.get("units",{t:"c",w:"kmh",p:"mbar"}),auto:store.get("auto",true),cities:store.get("cities",[]),hist:store.get("hist",[]),cur:store.get("cur",null),gps:store.get("gps",null)};
+const save=()=>{store.set("units",S.u);store.set("auto",S.auto);store.set("cities",S.cities);store.set("hist",S.hist);store.set("cur",S.cur);store.set("gps",S.gps)};
+let toastT;function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>e.style.display="none",1800)}
+
+/* ---------- الوحدات ---------- */
+const bft=v=>[1,6,12,20,29,39,50,62,75,89,103,118].filter(x=>v>=x).length;
+const UT={c:["°م"],f:["°ف"]};
+const UW={bf:["مقياس بوفورت","بوفورت",bft,0],kmh:["كيلومتر في الساعة (كم/س)","كم/س",v=>v,1],ms:["متر في الثانية (م/ث)","م/ث",v=>v/3.6,1],mph:["ميل في الساعة (ميل/ساعة)","ميل/س",v=>v*.621371,1],kn:["عقدة (kn)","عقدة",v=>v*.539957,1]};
+const UP={hpa:["هيكتوباسكال (hPa)","hPa",v=>v,0],mbar:["ملليبار (mbar)","mbar",v=>v,0],mmhg:["ميليمتر زئبقي (mmHg)","mmHg",v=>v*.750062,0],inhg:["بوصة من الزئبق (inHg)","inHg",v=>v*.02953,2],atm:["الجو القياسي (atm)","atm",v=>v/1013.25,3]};
+const tv=c=>Math.round(S.u.t==="f"?c*9/5+32:c);
+const tt=c=>tv(c)+"°";
+const wv=v=>{const u=UW[S.u.w];return nf(u[2](v),u[3])};
+const wu=()=>UW[S.u.w][1];
+const pv=v=>{const u=UP[S.u.p];return nf(u[2](v),u[3])};
+
+/* ---------- الأيقونات ---------- */
+const DESC={0:"صافٍ",1:"صافٍ غالباً",2:"غائم جزئياً",3:"غائم",45:"ضباب",48:"ضباب",51:"رذاذ",53:"رذاذ",55:"رذاذ",56:"رذاذ متجمد",57:"رذاذ متجمد",61:"مطر خفيف",63:"مطر",65:"مطر غزير",66:"مطر متجمد",67:"مطر متجمد",71:"ثلج خفيف",73:"ثلج",75:"ثلج كثيف",77:"حبيبات ثلج",80:"زخات مطر",81:"زخات مطر",82:"زخات غزيرة",85:"زخات ثلج",86:"زخات ثلج",95:"عاصفة رعدية",96:"عاصفة رعدية مع برد",99:"عاصفة رعدية مع برد"};
+const kind=c=>c<=1?"clear":c===2?"pc":c===3?"cloud":c<=48?"fog":c<=57?"drizzle":c<=67?"rain":c<=77?"snow":c<=82?"rain":c<=86?"snow":"thunder";
+const CL='<path d="M9 25a5.5 5.5 0 0 1-.4-11A8 8 0 0 1 24 12.5a6 6 0 0 1-.5 12.5Z" fill="url(#cg)"/>';
+const sun=(x,y,k)=>{let r="";for(let i=0;i<8;i++){const a=i*Math.PI/4;r+=`<line x1="${(9*Math.cos(a)).toFixed(1)}" y1="${(9*Math.sin(a)).toFixed(1)}" x2="${(12.5*Math.cos(a)).toFixed(1)}" y2="${(12.5*Math.sin(a)).toFixed(1)}"/>`}return `<g transform="translate(${x} ${y}) scale(${k})"><g stroke="#FFC83D" stroke-width="2" stroke-linecap="round">${r}</g><circle r="6.2" fill="#FFD23F"/></g>`};
+const moon=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M4 -8.06A9 9 0 1 0 4 8.06A8.06 8.06 0 0 1 4 -8.06Z" fill="#F7C948"/></g>`;
+const drops=(c,n)=>{let s=`<g stroke="${c}" stroke-width="1.9" stroke-linecap="round">`;[11,16,21].slice(0,n).forEach((x,i)=>s+=`<line x1="${x}" y1="${27+(i%2)}" x2="${x-1.2}" y2="${30+(i%2)}"/>`);return s+"</g>"};
+function ic(code,day=true,s=32){
+ const k=kind(code);let b="";
+ if(k==="clear")b=day?sun(16,16,1.25):moon(16,16,1.5);
+ else if(k==="pc")b=(day?sun(11,11,.9):moon(11,11,1.05))+CL;
+ else if(k==="cloud")b='<g transform="translate(-4 -4) scale(.8)" opacity=".7">'+CL+'</g>'+CL;
+ else if(k==="fog")b=CL.replace("25","22")+'<g stroke="#b9c3d6" stroke-width="2" stroke-linecap="round"><path d="M6 26h20M9 30h14"/></g>';
+ else if(k==="drizzle")b=CL+drops("#8cc4ff",2);
+ else if(k==="rain")b=CL+drops("#4ea6ff",3);
+ else if(k==="snow")b=CL+'<g fill="#fff"><circle cx="11" cy="28" r="1.6"/><circle cx="16" cy="30" r="1.6"/><circle cx="21" cy="28" r="1.6"/></g>';
+ else b=CL+'<path d="M17.5 20.5l-4.5 7h3.2l-1.7 5.5 6-8h-3.5z" fill="#FFC83D"/>';
+ return `<svg viewBox="0 0 32 34" width="${s}" height="${s}">${b}</svg>`;
+}
+const leaf='<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21C3 12 9 4 22 4c0 13-6 18-14 17M5 21c3-5 6-8 10-10"/></svg>';
+const chev='<svg width="9" height="14" viewBox="0 0 9 14" fill="currentColor"><path d="M8 1L2 7l6 6z"/></svg>';
+
+/* ---------- جلب البيانات ---------- */
+const cache={};
+async function fetchWx(c){
+ const key=c.lat.toFixed(2)+","+c.lon.toFixed(2);
+ if(cache[key]&&Date.now()-cache[key].t<10*60e3)return cache[key];
+ const f=`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,weather_code,wind_speed_10m,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max&timezone=auto&past_days=1&forecast_days=5`;
+ const a=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${c.lat}&longitude=${c.lon}&current=us_aqi`;
+ const [w,q]=await Promise.all([fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch(a).then(r=>r.json()).catch(()=>null)]);
+ const hr=w.current.time.slice(0,13)+":00";
+ let i0=w.hourly.time.indexOf(hr);if(i0<0)i0=24;
+ let d0=w.daily.time.indexOf(w.current.time.slice(0,10));if(d0<0)d0=1;
+ return cache[key]={t:Date.now(),w,i0,d0,aq:q&&q.current?q.current.us_aqi:null};
+}
+let D=null;
+const dayName=(s,i)=>i===0?"اليوم":i===1?"غدا":new Date(s+"T12:00").toLocaleDateString("ar",{weekday:"long"});
+const dateShort=s=>{const [,m,d]=s.split("-");return toAr(+d+"/"+ +m)};
+
+/* ---------- المخططات ---------- */
+function curve(p){let d=`M${p[0][0]} ${p[0][1]}`;for(let i=1;i<p.length;i++){const[x0,y0]=p[i-1],[x1,y1]=p[i],m=(x0+x1)/2;d+=`C${m} ${y0} ${m} ${y1} ${x1} ${y1}`}return d}
+function arc(r,a0,a1,cx=40,cy=40){const P=a=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];const[x0,y0]=P(a0),[x1,y1]=P(a1);return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`}
+const ang=f=>-125+250*Math.max(0,Math.min(1,f));
+const pt=(r,a,cx=40,cy=40)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];
+const compass=["شمال","شمال شرق","شرق","جنوب شرق","جنوب","جنوب غرب","غرب","شمال غرب"];
+const uvLabel=u=>u<3?"منخفض":u<6?"معتدل":u<8?"مرتفع":u<11?"مرتفع جداً":"متطرف";
+
+/* ---------- الرئيسية ---------- */
+function renderHome(){
+ const {w,i0,d0,aq}=D,c=w.current,dl=w.daily,h=w.hourly;
+ document.body.className=c.is_day?"day":"night";
+ $("#barCity").textContent=S.cur.name;
+ $("#hero").innerHTML=`<div class="city">${esc(S.cur.name)}</div><div class="temp">${tt(c.temperature_2m)}</div>
+ <div class="row"><span>${DESC[c.weather_code]||""}</span><span dir="ltr">${tt(dl.temperature_2m_max[d0])}/${tt(dl.temperature_2m_min[d0])}</span></div>
+ ${aq!=null?`<div class="pill">${leaf}<span>جودة الهواء: ${Math.round(aq)}</span></div>`:""}`;
+
+ /* 5 أيام */
+ const rows=[0,1,2].map(i=>d0+i);
+ const mins=rows.map(i=>dl.temperature_2m_min[i]),maxs=rows.map(i=>dl.temperature_2m_max[i]);
+ const gmin=Math.min(...mins),gmax=Math.max(...maxs),rg=Math.max(1,gmax-gmin);
+ const days=rows.map((di,i)=>{const mn=mins[i],mx=maxs[i];
+  return `<div class="drow"><span class="d">${dayName(dl.time[di],i)}</span><span class="ico">${ic(dl.weather_code[di],true,32)}</span>
+  <span class="mn">${tt(mn)}</span><span class="bar"><i style="right:${(mn-gmin)/rg*100}%;width:${Math.max(6,(mx-mn)/rg*100)}%"></i>${i===0?`<b style="right:${Math.max(0,Math.min(100,(c.temperature_2m-gmin)/rg*100))}%"></b>`:""}</span><span class="mx">${tt(mx)}</span></div>`}).join("");
+
+ /* 24 ساعة */
+ const n=24,cw=72,W=n*cw;
+ const tm=h.temperature_2m.slice(i0,i0+n),lo=Math.min(...tm),hi=Math.max(...tm),k=Math.min(9,40/Math.max(1,hi-lo));
+ const Y=t=>105-(t-lo)*k;
+ let cols="",pts=[];
+ tm.forEach((t,j)=>{const x=W-(j+.5)*cw,y=Y(t),ti=h.time[i0+j],hh=+ti.slice(11,13);pts.push([x,y]);
+  const lab=j===0?"الآن":hh===0?dateShort(ti.slice(0,10)):toAr(ti.slice(11,16));
+  cols+=`<div class="hc t" style="right:${j*cw}px;width:${cw}px;top:${y-32}px">${tt(t)}</div>
+  <div class="hc" style="right:${j*cw}px;width:${cw}px;top:116px;display:grid;place-items:center">${ic(h.weather_code[i0+j],!!h.is_day[i0+j],28)}</div>
+  <div class="hc" style="right:${j*cw}px;width:${cw}px;top:152px">${wv(h.wind_speed_10m[i0+j])}${wu()}</div>
+  <div class="hc" style="right:${j*cw}px;width:${cw}px;top:178px">${lab}</div>`});
+ const hours=`<div class="hscroll"><div class="hw" style="width:${W}px;height:205px">
+ <svg width="${W}" height="150" style="right:0;top:0"><path d="${curve(pts)}" fill="none" stroke="#f2b84b" stroke-width="2.2"/><line x1="${pts[0][0]}" x2="${pts[0][0]}" y1="${pts[0][1]}" y2="112" stroke="rgba(255,255,255,.5)" stroke-dasharray="2 3"/><circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4.5" fill="#fff"/></svg>${cols}</div></div>`;
+
+ /* البلاطات */
+ const uv=h.uv_index?h.uv_index[i0]||0:0,hum=c.relative_humidity_2m,fl=c.apparent_temperature,wd=c.wind_direction_10m;
+ const uvA=ang(uv/11),[ux,uy]=pt(32,uvA);
+ const uvT=`<svg width="80" height="80" viewBox="0 0 80 80"><path d="${arc(32,-125,125)}" fill="none" stroke="url(#rb)" stroke-width="6" stroke-linecap="round"/><circle cx="${ux}" cy="${uy}" r="5" fill="#fff" stroke="#1b2147" stroke-width="2"/><text x="40" y="47" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${Math.round(uv)}</text></svg>`;
+ const huT=`<svg width="80" height="80" viewBox="0 0 80 80"><path d="${arc(32,-125,125)}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="6" stroke-linecap="round"/><path d="${arc(32,-125,ang(hum/100))}" fill="none" stroke="#4aa3ff" stroke-width="6" stroke-linecap="round"/><path d="M40 33c5 6 8 10 8 14a8 8 0 0 1-16 0c0-4 3-8 8-14z" fill="#4aa3ff" transform="translate(0 -1) scale(.9) translate(4.4 5)"/></svg>`;
+ const fa=ang((fl+10)/55),[fx,fy]=pt(24,fa);
+ const flT=`<svg width="80" height="80" viewBox="0 0 80 80"><path d="${arc(32,-125,-30)}" fill="none" stroke="#4aa3ff" stroke-width="6" stroke-linecap="round"/><path d="${arc(32,-26,40)}" fill="none" stroke="#6fcf6f" stroke-width="6" stroke-linecap="round"/><path d="${arc(32,44,125)}" fill="none" stroke="#ff9f43" stroke-width="6" stroke-linecap="round"/><line x1="40" y1="40" x2="${fx}" y2="${fy}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="40" r="6" fill="#1b2147" stroke="#fff" stroke-width="3"/></svg>`;
+ let tk="";for(let i=0;i<60;i++){const a=i*6,[x0,y0]=pt(31,a,0,0),[x1,y1]=pt(i%5?33.5:35,a,0,0);tk+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"/>`}
+ const wiT=`<svg width="80" height="80" viewBox="-40 -40 80 80"><g stroke="rgba(255,255,255,.5)" stroke-width=".8">${tk}</g><g font-size="7" fill="#fff" font-weight="700" text-anchor="middle"><text y="-22">N</text><text y="27">S</text><text x="-24" y="2.5">W</text><text x="24" y="2.5">E</text></g><g transform="rotate(${wd})"><line y1="-27" y2="24" stroke="#4aa3ff" stroke-width="2.4"/><circle cy="-27" r="3" fill="#1b2147" stroke="#4aa3ff" stroke-width="2"/><path d="M-4 21L0 29L4 21z" fill="#4aa3ff"/></g><circle r="14" fill="#4aa3ff"/><text y="3" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">${S.u.w==="kmh"?"km/h":S.u.w==="ms"?"m/s":S.u.w==="mph"?"mph":S.u.w==="kn"?"kn":"Bft"}</text></svg>`;
+ const prT=`<svg width="80" height="80" viewBox="0 0 80 80"><path d="${arc(32,-125,-6)}" fill="none" stroke="#4aa3ff" stroke-width="6" stroke-linecap="round"/><path d="${arc(32,6,125)}" fill="none" stroke="#4aa3ff" stroke-width="6" stroke-linecap="round"/><line x1="40" y1="3" x2="40" y2="12" stroke="#fff" stroke-width="3" stroke-linecap="round"/><g stroke="#4aa3ff" stroke-width="3.5" stroke-linecap="round"><path d="M32 36h16M32 45h16"/></g><text x="40" y="66" text-anchor="middle" font-size="11" fill="#9db4d8">${UP[S.u.p][1]}</text></svg>`;
+ const sr=dl.sunrise[d0],ss=dl.sunset[d0],now=c.time;
+ let sLab="الشروق",sT=sr;
+ if(now>=ss){sT=dl.sunrise[d0+1]||sr}else if(now>=sr){sLab="الغروب";sT=ss}
+ const suT=`<svg width="86" height="48" viewBox="0 0 86 48" style="bottom:34px"><line x1="4" y1="38" x2="82" y2="38" stroke="rgba(255,255,255,.25)" stroke-dasharray="2 3"/><path d="M12 38C24 38 26 8 43 8S62 38 74 38" fill="none" stroke="url(#sg)" stroke-width="3.5" stroke-linecap="round"/><circle cx="8" cy="38" r="4" fill="#1b2147" stroke="rgba(255,255,255,.4)"/><circle cx="78" cy="38" r="4" fill="#1b2147" stroke="rgba(255,255,255,.4)"/></svg><div class="sl"><span>${toAr(ss.slice(11,16))}</span><span>${toAr(sr.slice(11,16))}</span></div>`;
+ const tile=(n,v,s)=>`<div class="tile"><div class="n">${n}</div><div class="v">${v}</div>${s}</div>`;
+
+ $("#cards").innerHTML=`
+ <div class="card"><div class="ct"><span class="l"><svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="rgba(255,255,255,.55)"/><rect x="8.5" y="9.5" width="13" height="12" rx="2" fill="none" stroke="#333" stroke-width="1.6"/><path d="M8.5 13h13" stroke="#333" stroke-width="1.6"/></svg>توقعات ٥ أيام</span><button class="more" id="more">المزيد من التفاصيل ${chev}</button></div>
+ <div style="margin-top:8px">${days}</div><button class="big" id="d5">توقعات 5-أيام</button></div>
+ <div class="card"><div class="ct">توقعات ٢٤ ساعة</div><div style="margin-top:6px">${hours}</div></div>
+ <div class="grid">
+  ${tile("أشعة فوق بنفسجية",uvLabel(uv),uvT)}
+  ${tile("الرطوبة",hum+"%",huT)}
+  ${tile("الشعور الحقيقي",tt(fl),flT)}
+  ${tile(compass[Math.round(wd/45)%8],wv(c.wind_speed_10m),wiT)}
+  ${tile(sLab,toAr(sT.slice(11,16)),suT)}
+  ${tile("الضغط",pv(c.pressure_msl),prT)}
+ </div>
+ ${aq!=null?`<div class="aqi"><b>${leaf}جودة الهواء: ${Math.round(aq)}</b><span>تفاصيل توقعات جودة الهواء ${chev.replace("9","9")}</span></div>`:""}
+ <div class="foot"><svg width="22" height="22" viewBox="0 0 32 32">${sun(16,16,1.1)}</svg>البيانات المقدمة من <b>Open-Meteo</b></div>`;
+ $("#d5").onclick=$("#more").onclick=()=>go("days");
+}
+
+/* ---------- 5 أيام ---------- */
+function renderDays(){
+ const {w}=D,dl=w.daily,sc=$("#dscroll");
+ const n=dl.time.length,cw=Math.max(76,(sc.parentElement.clientWidth||433)/5),W=n*cw;
+ const mx=dl.temperature_2m_max,mn=dl.temperature_2m_min;
+ const rA=Math.max(...mx)-Math.min(...mx),rB=Math.max(...mn)-Math.min(...mn),k=Math.min(11,60/Math.max(1,rA,rB));
+ const yM=t=>252-(t-Math.min(...mx))*k,ym=t=>362-(t-Math.min(...mn))*k;
+ const pM=[],pm=[];let html="";
+ for(let i=0;i<n;i++){const x=W-(i+.5)*cw;pM.push([x,yM(mx[i])]);pm.push([x,ym(mn[i])]);}
+ const ext=a=>[[W+5,a[0][1]],...a,[-5,a[a.length-1][1]]];
+ for(let i=0;i<n;i++){const o=i===0?"opacity:.5;":"",r=`right:${i*cw}px;width:${cw}px;`,x=pM[i][0];
+  const di=i-1,tdy=i===1;
+  html+=(tdy?`<div style="${r}top:22px;bottom:22px;background:rgba(255,255,255,.05);border-radius:26px"></div>`:"")+
+  `<div class="hc" style="${r}${o}top:38px;font-size:21px;font-weight:700;color:#e8e8e8">${i===0?"أمس":dayName(dl.time[i],di)}</div>
+   <div class="hc" style="${r}${o}top:80px;font-size:15px;color:#cfcfcf">${dateShort(dl.time[i])}</div>
+   <div class="hc" style="${r}${o}top:114px;display:grid;place-items:center">${ic(dl.weather_code[i],true,32)}</div>
+   <div class="hc t" style="${r}${o}top:${pM[i][1]-30}px;font-size:23px">${tt(mx[i])}</div>
+   <div class="hc t" style="${r}${o}top:${pm[i][1]+6}px;font-size:23px">${tt(mn[i])}</div>
+   <div class="hc" style="${r}${o}top:398px;display:grid;place-items:center">${ic(dl.weather_code[i],false,32)}</div>
+   <div class="hc" style="${r}${o}top:438px;font-size:14px;color:#bbb">◂ ${wv(dl.wind_speed_10m_max[i])}${wu()}</div>`}
+ const dots=(p,c)=>p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="${c}"/>`).join("");
+ sc.innerHTML=`<div class="hw" style="width:${W}px;height:505px"><svg width="${W}" height="505" style="right:0;top:0">
+  <path d="${curve(ext(pM))}" fill="none" stroke="#a8622c" stroke-width="2"/><path d="${curve(ext(pm))}" fill="none" stroke="#7b8c52" stroke-width="2"/>${dots(pM,"#f08a3c")}${dots(pm,"#a9c46a")}</svg>${html}</div>`;
+ sc.scrollLeft=0;
+}
+
+/* ---------- المدن والبحث ---------- */
+const sk=c=>c.lat.toFixed(2)+","+c.lon.toFixed(2);
+async function renderCities(){
+ const list=[];
+ if(S.gps)list.push({c:S.gps,gps:true});
+ S.cities.forEach(c=>{if(!S.gps||sk(c)!==sk(S.gps))list.push({c})});
+ const box=$("#clist");
+ box.innerHTML=(S.gps?'<div class="sec">الموقع الحالي</div>':"")+list.map((x,i)=>`${i===(S.gps?1:0)&&list.length>(S.gps?1:0)?'<div class="sec">المدن المضافة</div>':""}<div style="position:relative"><button class="ccard n" data-i="${i}"><div><div class="r">${x.gps?'<svg width="20" height="22" viewBox="0 0 20 22" fill="#fff"><path d="M10 0a7 7 0 0 0-7 7c0 5 7 15 7 15s7-10 7-15a7 7 0 0 0-7-7zm0 10a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>':""}${esc(x.c.name)}</div><div class="s" data-d>&nbsp;</div></div><div><div class="tm" data-t>--°</div><div class="hl" data-h></div></div></button>${x.gps?"":`<button class="x" data-x="${i}" aria-label="حذف">✕</button>`}</div>`).join("");
+ $$("#clist .ccard").forEach(b=>b.onclick=()=>{S.cur=list[+b.dataset.i].c;save();go("home",true,true)});
+ $$("#clist .x").forEach(b=>b.onclick=e=>{e.stopPropagation();const c=list[+b.dataset.x].c;S.cities=S.cities.filter(y=>sk(y)!==sk(c));save();renderCities()});
+ list.forEach(async(x,i)=>{try{const r=await fetchWx(x.c),el=$$("#clist .ccard")[i];if(!el)return;
+  el.className="ccard "+(r.w.current.is_day?"d":"n");
+  el.querySelector("[data-d]").textContent=DESC[r.w.current.weather_code]||"";
+  el.querySelector("[data-t]").textContent=tt(r.w.current.temperature_2m);
+  el.querySelector("[data-h]").textContent=tt(r.w.daily.temperature_2m_min[r.d0])+" / "+tt(r.w.daily.temperature_2m_max[r.d0])}catch(e){}});
+}
+const POP=[["الرياض",24.71,46.68],["دبي",25.2,55.27],["القاهرة",30.04,31.24],["إسطنبول",41.01,28.98],["عمّان",31.95,35.93],["الكويت",29.38,47.99],["طهران",35.69,51.39],["لندن",51.51,-0.13]].map(a=>({name:a[0],lat:a[1],lon:a[2]}));
+const IRQ=[["بغداد","Baghdad",33.3152,44.3661],["البصرة","Basra",30.5085,47.7835],["نينوى (الموصل)","Nineveh Mosul",36.34,43.13],["أربيل","Erbil",36.1901,44.0092],["السليمانية","Sulaymaniyah",35.5558,45.4351],["دهوك","Duhok",36.8679,42.9884],["كركوك","Kirkuk",35.4681,44.3922],["الأنبار (الرمادي)","Anbar Ramadi",33.4258,43.2995],["ديالى (بعقوبة)","Diyala Baqubah",33.75,44.6333],["صلاح الدين (تكريت)","Salah al-Din Tikrit",34.6071,43.6782],["بابل (الحلة)","Babil Babylon Hillah",32.4833,44.4333],["كربلاء","Karbala",32.616,44.0249],["النجف","Najaf",32,44.3333],["القادسية (الديوانية)","Qadisiyah Diwaniyah",31.9889,44.9258],["واسط (الكوت)","Wasit Kut",32.5128,45.8182],["ميسان (العمارة)","Maysan Amarah",31.8333,47.15],["ذي قار (الناصرية)","Dhi Qar Nasiriyah",31.0439,46.2576],["المثنى (السماوة)","Muthanna Samawah",31.3092,45.28]].map(a=>({name:a[0],key:a[1],lat:a[2],lon:a[3],sub:"محافظة · العراق"}));
+const norm=t=>String(t).toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim();
+const FT={PCLI:"دولة",PCLD:"إقليم",PCLF:"دولة",TERR:"إقليم",ADM1:"محافظة / ولاية",ADM2:"قضاء / منطقة",ADM3:"ناحية",ADM4:"منطقة",PPLC:"عاصمة",PPLA:"مركز محافظة",PPLA2:"مركز قضاء",PPLA3:"مدينة",PPLA4:"بلدة",PPL:"منطقة / مدينة",PPLX:"حي",PPLL:"قرية",PPLF:"قرية"};
+function pick(c){
+ S.cur={name:c.name,lat:c.lat,lon:c.lon};
+ if(!S.gps||sk(c)!==sk(S.gps)){S.cities=S.cities.filter(y=>sk(y)!==sk(c));S.cities.unshift(S.cur)}
+ S.hist=[S.cur,...S.hist.filter(y=>sk(y)!==sk(c))].slice(0,10);
+ save();go("home",true,true);
+}
+function renderSearchHome(){
+ const chip=(c,i,t)=>`<button class="chip" data-${t}="${i}">${esc(c.name)}</button>`;
+ $("#sbody").innerHTML=(S.hist.length?`<div class="hrow"><div class="sec" style="margin:0">سجل البحث</div><button id="clrH" aria-label="مسح"><svg width="26" height="28" viewBox="0 0 26 28" fill="none" stroke="#9a9a9a" stroke-width="2" stroke-linecap="round"><path d="M4 7h18M10 7V4h6v3M6 7l1 17h12l1-17M11 12v8M15 12v8"/></svg></button></div><div class="chips" style="margin-top:14px">${S.hist.map((c,i)=>chip(c,i,"h")).join("")}</div>`:"")+
+ `<div class="sec">محافظات العراق</div><div class="chips">${IRQ.map((c,i)=>chip(c,i,"g")).join("")}</div><div class="sec">مدن مشهورة</div><div class="chips">${POP.map((c,i)=>chip(c,i,"p")).join("")}</div>`;
+ $$("#sbody [data-g]").forEach(b=>b.onclick=()=>pick(IRQ[+b.dataset.g]));
+ $$("#sbody [data-h]").forEach(b=>b.onclick=()=>pick(S.hist[+b.dataset.h]));
+ $$("#sbody [data-p]").forEach(b=>b.onclick=()=>pick(POP[+b.dataset.p]));
+ const cl=$("#clrH");if(cl)cl.onclick=()=>{S.hist=[];save();renderSearchHome()};
+}
+let sT=0,sQ=0;
+async function geo1(q,lang){try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=20&language=${lang}`);return (await r.json()).results||[]}catch(e){return null}}
+async function doSearch(q){
+ const my=++sQ,nq=norm(q);
+ const loc=IRQ.filter(x=>norm(x.name).includes(nq)||x.key.toLowerCase().includes(nq));
+ const [ar,en]=await Promise.all([geo1(q,"ar"),geo1(q,"en")]);
+ if(my!==sQ)return;
+ if(ar===null&&en===null&&!loc.length){$("#sbody").innerHTML='<div class="msg">تعذر البحث، تحقق من الاتصال</div>';return}
+ const A=ar||[],seen=new Set();
+ const raw=[...A,...(en||[]).filter(x=>!A.some(y=>y.id===x.id))].filter(x=>!seen.has(x.id)&&seen.add(x.id));
+ raw.sort((a,b)=>((b.country_code==="IQ")-(a.country_code==="IQ"))||((b.population||0)-(a.population||0)));
+ const rs=[...loc];
+ raw.forEach(x=>{
+  if(rs.some(y=>Math.abs(y.lat-x.latitude)<.25&&Math.abs(y.lon-x.longitude)<.25&&x.country_code==="IQ"&&y.sub==="محافظة · العراق"&&(x.feature_code==="ADM1"||x.feature_code==="PPLA")))return;
+  const t=FT[x.feature_code]||"موقع";
+  rs.push({name:x.name,lat:x.latitude,lon:x.longitude,sub:[t,x.admin2,x.admin1,x.country].filter((v,i,a)=>v&&v!==x.name&&a.indexOf(v)===i).join(" · ")});
+ });
+ $("#sbody").innerHTML=rs.length?rs.map((x,i)=>`<button class="res" data-r="${i}">${esc(x.name)}<small>${esc(x.sub||"")}</small></button>`).join(""):'<div class="msg">لا توجد نتائج لـ «'+esc(q)+'»</div>';
+ $$("#sbody .res").forEach(b=>b.onclick=()=>pick(rs[+b.dataset.r]));
+}
+$("#q").addEventListener("input",e=>{clearTimeout(sT);const q=e.target.value.trim();if(!q)return renderSearchHome();sT=setTimeout(()=>doSearch(q),300)});
+$("#q").addEventListener("keydown",e=>{if(e.key==="Enter"){const q=e.target.value.trim();if(q){clearTimeout(sT);doSearch(q)}}});
+
+/* ---------- الإعدادات ---------- */
+const updown='<svg width="16" height="22" viewBox="0 0 16 22" fill="none" stroke="#8b8b8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l5-5 5 5M3 14l5 5 5-5"/></svg>';
+function renderSettings(){
+ $$("#settings [data-u]").forEach(r=>{const u=r.dataset.u,l=u==="t"?UT[S.u.t][0]:u==="w"?UW[S.u.w][0]:UP[S.u.p][0];r.querySelector(".val").innerHTML=updown+`<span>${l}</span>`});
+ $("#autoSw").className="sw"+(S.auto?"":" off");
+}
+function openPop(html,row,w){
+ const d=$("#dim"),r=row.getBoundingClientRect(),app=$("#app").getBoundingClientRect();
+ d.innerHTML=`<div class="pop" style="top:${Math.min(r.bottom-8,innerHeight-360)}px;left:${app.left+30}px;width:${w}px">${html}</div>`;d.classList.add("on");
+ return d.firstChild;
+}
+$$("#settings [data-u]").forEach(r=>r.onclick=()=>{
+ const u=r.dataset.u,M=u==="t"?{c:["°م"],f:["°ف"]}:u==="w"?UW:UP;
+ const p=openPop(Object.keys(M).map(k=>`<button data-k="${k}" class="${S.u[u]===k?"sel":""}">${M[k][0]}</button>`).join(""),r,u==="t"?223:Math.min(352,innerWidth-60));
+ p.querySelectorAll("button").forEach(b=>b.onclick=e=>{e.stopPropagation();S.u[u]=b.dataset.k;save();$("#dim").classList.remove("on");renderSettings();if(D)renderHome()});
+});
+$("#autoRow").onclick=()=>{S.auto=!S.auto;save();renderSettings()};
+$$("[data-toast]").forEach(b=>b.onclick=()=>toast("غير متاح في هذا الإصدار"));
+$("#dim").onclick=()=>$("#dim").classList.remove("on");
+$("#menuB").onclick=()=>{const p=openPop('<button id="toSet">الإعدادات</button>',$("#menuB"),223);p.style.top="112px";p.style.left=$("#app").getBoundingClientRect().left+18+"px";p.style.padding="12px 0";$("#toSet").onclick=e=>{e.stopPropagation();$("#dim").classList.remove("on");go("settings")}};
+
+/* ---------- التنقل ---------- */
+let stack=["home"];
+function go(id,push=true,reset=false){
+ if(reset)stack=[];
+ if(push&&stack[stack.length-1]!==id)stack.push(id);
+ $$(".screen").forEach(s=>s.hidden=s.id!==id);
+ scrollTo(0,0);
+ if(id==="home"){document.body.className=D&&!D.w.current.is_day?"night":document.body.className;load()}
+ else document.body.className="night";
+ if(id==="days"&&D)renderDays();
+ if(id==="cities")renderCities();
+ if(id==="settings")renderSettings();
+ if(id==="search"){$("#q").value="";renderSearchHome();setTimeout(()=>$("#q").focus(),50)}
+}
+function back(){stack.pop();go(stack[stack.length-1]||"home",false)}
+$$(".back").forEach(b=>b.onclick=back);
+$("#cancelS").onclick=back;
+$("#addB").onclick=()=>go("cities");
+$("#fakeSearch").onclick=()=>go("search");
+addEventListener("scroll",()=>$("#bar").classList.toggle("sc",scrollY>140),{passive:true});
+
+/* ---------- التحميل والموقع ---------- */
+async function load(force){
+ if(!S.cur)return;
+ const hero=$("#hero");
+ try{
+  if(!D||D.key!==sk(S.cur)||force){hero.innerHTML='<div class="msg">جارٍ التحميل...</div>';$("#cards").innerHTML=""}
+  const r=await fetchWx(S.cur);r.key=sk(S.cur);D=r;
+  if($("#home").hidden)return;
+  renderHome();
+ }catch(e){hero.innerHTML='<div class="msg">تعذر جلب البيانات، تحقق من الاتصال.<br><button id="retry">إعادة المحاولة</button></div>';$("#retry").onclick=()=>load(true)}
+}
+function geo(){
+ return new Promise(res=>{
+  if(!navigator.geolocation)return res(null);
+  navigator.geolocation.getCurrentPosition(async p=>{
+   const lat=p.coords.latitude,lon=p.coords.longitude;let name="موقعي";
+   try{const j=await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ar`)).json();name=j.locality||j.city||j.principalSubdivision||name}catch(e){}
+   res({name,lat,lon});
+  },()=>res(null),{timeout:8000,maximumAge:600000});
+ });
+}
+(async function boot(){
+ if(!S.cur){
+  const g=await geo();
+  S.cur=g||POP[0];if(g)S.gps=g;save();
+ }
+ load();
+ setInterval(()=>{if(S.auto&&!document.hidden&&!$("#home").hidden)load(true)},30*60e3);
+})();
+</script>
+</body>
+</html>
