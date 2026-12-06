@@ -12,8 +12,8 @@ var list: VBoxContainer
 var scroll: ScrollContainer
 var tab_btns: Array[Button] = []
 
-const W := 1380.0
-const H := 820.0
+var W := 1672.0
+var H := 941.0
 
 func _tabs() -> Array:
 	return [
@@ -26,58 +26,73 @@ func _tabs() -> Array:
 	]
 
 func _ready() -> void:
+	# full separate screen (not a popup)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.7)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	panel = UI.glass(self, Color(0.04, 0.05, 0.065, 0.98), Color(1, 1, 1, 0.12), 10)
-	UI.at(panel, 0.5, 0.5, -W / 2, -H / 2, W, H)
-	UI.accent(panel, Rect2(0, 0, W, 3))
-	panel.add_child(UI.icon("res://assets/icons/gear.svg", Rect2(28, 22, 36, 36), UI.RED_HI))
-	UI.text_at(panel, Game.L("الإعدادات", "SETTINGS"), 30, Vector2(78, 14), 900)
-	var x := UI.btn(panel, "", Vector2(54, 54), "dark", "res://assets/icons/close.svg")
-	x.position = Vector2(W - 70, 14)
-	var ic := x.get_node("Icon") as TextureRect
-	ic.size = Vector2(24, 24)
-	ic.position = Vector2(15, 15)
+	W = get_parent_area_size().x
+	H = get_parent_area_size().y
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var back_art := TextureRect.new()
+	back_art.texture = load("res://assets/lobby/hangar.png")
+	back_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	back_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	back_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back_art.modulate = Color(0.16, 0.16, 0.19)
+	back_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(back_art)
+	panel = Panel.new()
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	panel.position = Vector2.ZERO
+	panel.size = Vector2(W, H)
+	add_child(panel)
+	var top := UI.glass(panel, Color(0, 0, 0, 0.6), Color.TRANSPARENT, 0)
+	top.position = Vector2.ZERO
+	top.size = Vector2(W, 84)
+	UI.grad_rect(panel, Rect2(0, 82, W, 2), [Color(1, 0.2, 0.1, 0), Color(1, 0.25, 0.1, 0.8), Color(1, 0.2, 0.1, 0)], [0.0, 0.5, 1.0])
+	var x := UI.btn(panel, Game.t("back"), Vector2(150, 54), "glass", "res://assets/icons/arrow_l.svg", 20)
+	x.position = Vector2(20, 15)
 	x.pressed.connect(close)
 	x.set_meta("demo", "settings_close")
+	var title_box := Control.new()
+	title_box.position = Vector2(W / 2 - 200, 12)
+	title_box.size = Vector2(400, 60)
+	panel.add_child(title_box)
+	title_box.add_child(UI.icon("res://assets/icons/gear.svg", Rect2(60, 12, 36, 36), UI.RED_HI))
+	title_box.add_child(UI.fill_label(UI.label(Game.L("الإعدادات", "SETTINGS"), 34, 900), Rect2(100, 0, 220, 60)))
 	# side tabs
 	var side := UI.glass(panel, Color(0, 0, 0, 0.35), Color.TRANSPARENT, 0)
 	side.position = Vector2(0, 84)
-	side.size = Vector2(270, H - 84)
+	side.size = Vector2(290, H - 84)
 	var tabs := _tabs()
 	for i in tabs.size():
 		var b := UI.btn(panel, tabs[i][1], Vector2(242, 74), "dark", "res://assets/icons/%s.svg" % tabs[i][0], 22)
-		b.position = Vector2(14, 100 + i * 84)
+		b.position = Vector2(24, 104 + i * 84)
 		b.pressed.connect(show_tab.bind(i))
 		b.set_meta("demo", "stab_%d" % i)
 		tab_btns.append(b)
 	scroll = ScrollContainer.new()
-	scroll.position = Vector2(300, 96)
-	scroll.size = Vector2(W - 330, H - 190)
+	scroll.position = Vector2(320, 96)
+	scroll.size = Vector2(W - 350, H - 186)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
 	list = VBoxContainer.new()
-	list.custom_minimum_size = Vector2(W - 350, 0)
+	list.custom_minimum_size = Vector2(W - 370, 0)
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 	var reset := UI.btn(panel, Game.L("استعادة الافتراضي", "Reset to default"), Vector2(300, 56), "glass", "res://assets/icons/reset.svg", 20)
-	reset.position = Vector2(W - 330, H - 76)
+	reset.position = Vector2(W - 330, H - 78)
 	reset.pressed.connect(_reset_tab)
 	reset.set_meta("demo", "settings_reset")
 	var hint := UI.label(Game.L("تُحفظ التغييرات تلقائياً", "Changes are saved automatically"), 17, 600, Color(1, 1, 1, 0.45))
-	hint.position = Vector2(300, H - 64)
+	hint.position = Vector2(330, H - 64)
 	panel.add_child(hint)
 	show_tab(start_tab)
 	if animate:
-		panel.pivot_offset = Vector2(W, H) / 2
-		panel.scale = Vector2(0.94, 0.94)
-		panel.modulate.a = 0
+		Game.play("whoosh", -8.0, 1.2)
+		modulate.a = 0
+		panel.position.x = 120
 		var tw := create_tween()
-		tw.tween_property(panel, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(panel, "modulate:a", 1.0, 0.15)
+		tw.tween_property(self, "modulate:a", 1.0, 0.2)
+		tw.parallel().tween_property(panel, "position:x", 0.0, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func close() -> void:
 	var tw := create_tween()

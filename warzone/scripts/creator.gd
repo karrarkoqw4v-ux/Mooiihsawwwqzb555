@@ -15,6 +15,7 @@ var tab_btns: Array[Button] = []
 var confirm_root: Control
 
 func _ready() -> void:
+	focus_y = 0.6
 	setup(load("res://assets/lobby/hangar.png"))
 	bg.modulate = Color(0.78, 0.78, 0.82)
 	ken_burns(1.03, 30.0)

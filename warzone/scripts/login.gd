@@ -36,6 +36,7 @@ class Spinner extends Control:
 		draw_arc(size / 2, size.x / 2 - 3, PI * 1.5, TAU, 20, Color(0.9, 0.15, 0.1, 0.9), 4.0, true)
 
 func _ready() -> void:
+	focus_y = 0.78
 	setup(load("res://assets/ui/login_bg.png"))
 	ken_burns(1.045, 28.0)
 	UI.fog(stage, Rect2(0, 560, 1672, 381), 0.28)

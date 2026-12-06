@@ -1,5 +1,5 @@
 extends ScreenBase
-## Guest registration — player name, country, birth year. Step 1 of 2.
+## Guest registration — player name and country. Step 1 of 2.
 
 const NAME_MIN := 3
 const NAME_MAX := 14
@@ -7,12 +7,9 @@ const NAME_MAX := 14
 var name_edit: LineEdit
 var name_hint: Label
 var country_btn: Button
-var year_lbl: Label
 var card_name: Label
 var card_country: Label
-var card_year: Label
 var country := "IQ"
-var year := 2004
 var panel: Panel
 var picker: Control
 
@@ -22,7 +19,6 @@ func _ready() -> void:
 	ken_burns(1.04, 30.0)
 	UI.embers(stage, Rect2(0, 700, 1672, 240), 40)
 	country = str(Game.profile.get("country", "IQ"))
-	year = int(Game.profile.get("birth_year", 2004))
 	_build()
 	version_label()
 	Game.start_music()
@@ -34,7 +30,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	var W := 1060.0
-	var H := 640.0
+	var H := 580.0
 	panel = UI.glass(hud, Color(0.04, 0.05, 0.07, 0.9), Color(1, 1, 1, 0.12), 10)
 	UI.at(panel, 0.5, 0.5, -W / 2, -H / 2 + 10, W, H)
 	panel.pivot_offset = Vector2(W, H) / 2
@@ -52,7 +48,7 @@ func _build() -> void:
 	# ---- soldier ID card (live preview) ----
 	var card := UI.glass(panel, Color(0.09, 0.1, 0.12, 1), Color(1, 0.5, 0.35, 0.35), 8)
 	card.position = Vector2(40, 140)
-	card.size = Vector2(380, 440)
+	card.size = Vector2(380, 400)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UI.grad_rect(card, Rect2(0, 0, 380, 70), [Color(0.6, 0.06, 0.04, 0.9), Color(0.25, 0.03, 0.02, 0.9)], [0.0, 1.0])
 	card.add_child(UI.fill_label(UI.label(Game.L("بطاقة الجندي", "SOLDIER ID"), 24, 900), Rect2(0, 10, 380, 50)))
@@ -65,9 +61,7 @@ func _build() -> void:
 	card.add_child(card_name)
 	card_country = UI.fill_label(UI.label("", 20, 700, Color(1, 0.75, 0.6)), Rect2(10, 290, 360, 30))
 	card.add_child(card_country)
-	card_year = UI.fill_label(UI.label("", 18, 600, Color(1, 1, 1, 0.6)), Rect2(10, 322, 360, 28))
-	card.add_child(card_year)
-	card.add_child(UI.fill_label(UI.label("ID  " + str(Game.profile.get("id", "Guest")), 18, 700, Color(1, 1, 1, 0.45)), Rect2(10, 380, 360, 30)))
+	card.add_child(UI.fill_label(UI.label("ID  " + str(Game.profile.get("id", "Guest")), 18, 700, Color(1, 1, 1, 0.45)), Rect2(10, 340, 360, 30)))
 
 	# ---- form ----
 	var fx := 470.0
@@ -114,22 +108,8 @@ func _build() -> void:
 	chev.pivot_offset = Vector2(12, 12)
 	country_btn.add_child(chev)
 
-	panel.add_child(_field_title(Game.L("سنة الميلاد", "Birth year"), Vector2(fx, 410)))
-	var minus := UI.btn(panel, "-", Vector2(62, 62), "glass", "", 30)
-	minus.position = Vector2(fx, 448)
-	minus.pressed.connect(func(): _set_year(year - 1))
-	var yb := UI.glass(panel, Color(0, 0, 0, 0.45), Color(1, 1, 1, 0.22), 6)
-	yb.position = Vector2(fx + 72, 448)
-	yb.size = Vector2(fw - 144, 62)
-	year_lbl = UI.fill_label(UI.label("", 28, 900), Rect2(0, -2, fw - 144, 62))
-	yb.add_child(year_lbl)
-	var plus := UI.btn(panel, "+", Vector2(62, 62), "glass", "", 30)
-	plus.position = Vector2(fx + fw - 62, 448)
-	plus.pressed.connect(func(): _set_year(year + 1))
-	minus.set_meta("demo", "year_minus")
-
 	var next := UI.btn(panel, Game.L("التالي: تصميم الشخصية", "Next: create character"), Vector2(fw, 64), "primary", "res://assets/icons/arrow_r.svg", 24)
-	next.position = Vector2(fx, 545)
+	next.position = Vector2(fx, 470)
 	next.pressed.connect(_on_next)
 	next.set_meta("demo", "next")
 	_refresh()
@@ -154,8 +134,6 @@ func _refresh() -> void:
 	card_name.text = n if n != "" else "—"
 	card_country.text = Game.country_name(country)
 	UI.btn_text(country_btn, Game.country_name(country))
-	year_lbl.text = str(year)
-	card_year.text = Game.L("مواليد ", "Born ") + str(year)
 	var err := _validate()
 	if n == "":
 		name_hint.text = "%d/%d" % [0, NAME_MAX]
@@ -166,11 +144,6 @@ func _refresh() -> void:
 	else:
 		name_hint.text = Game.L("الاسم متاح", "Name available") + "   %d/%d" % [n.length(), NAME_MAX]
 		name_hint.add_theme_color_override("font_color", Color(0.45, 0.95, 0.5))
-
-func _set_year(y: int) -> void:
-	var now := int(Time.get_datetime_dict_from_system().year)
-	year = clampi(y, now - 80, now - 7)
-	_refresh()
 
 func _random_name() -> void:
 	var ar := ["صقر", "ذيب", "نمر", "برق", "رعد", "شبح", "قناص", "سهم"]
@@ -238,6 +211,5 @@ func _on_next() -> void:
 		return
 	Game.profile["name"] = name_edit.text.strip_edges()
 	Game.profile["country"] = country
-	Game.profile["birth_year"] = year
 	Game.save()
 	Game.goto("res://scenes/Creator.tscn")

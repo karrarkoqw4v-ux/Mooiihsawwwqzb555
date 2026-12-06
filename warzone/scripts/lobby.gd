@@ -15,6 +15,7 @@ var overlay: Control
 static var reopen_settings := -1
 
 func _ready() -> void:
+	focus_y = 0.6
 	setup(load("res://assets/lobby/hangar.png"))
 	ken_burns(1.025, 30.0)
 	UI.fog(stage, Rect2(0, 560, 1672, 381), 0.18)

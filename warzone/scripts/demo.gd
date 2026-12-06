@@ -133,8 +133,6 @@ func _run() -> void:
 	await wait(0.8)
 	await tap("country", 1.2)
 	await tap("country_IQ", 1.0)
-	await tap("year_minus", 0.4)
-	await tap("year_minus", 0.8)
 	await tap("next", 2.4)
 	# 4 — character creator
 	await tap("tab_1", 1.0)
