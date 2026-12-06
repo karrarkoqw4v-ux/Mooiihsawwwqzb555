@@ -82,12 +82,25 @@ func _make_btn(r: Rect2, kind: String, icon_path: String, key: String, icon_size
 	stage.add_child(b)
 	UI.press_fx(b)
 	intro_items.append(b)
+	b.set_meta("demo", key)
 	return b
 
 func _build_social() -> void:
 	_make_btn(R_APPLE, "white", "res://assets/icons/apple.svg", "login_apple").pressed.connect(_on_social.bind("apple"))
 	_make_btn(R_FB, "blue", "res://assets/icons/facebook.svg", "login_facebook", 34).pressed.connect(_on_social.bind("facebook"))
 	_make_btn(R_GOOGLE, "white", "res://assets/icons/google.svg", "login_google", 34).pressed.connect(_on_social.bind("google"))
+	# "coming soon" ribbons on the social buttons
+	for r in [R_APPLE, R_FB, R_GOOGLE]:
+		var tag := Panel.new()
+		tag.add_theme_stylebox_override("panel", UI.sb(Color(0.85, 0.12, 0.07), Color(1, 0.6, 0.45), 1, 4, Color(0, 0, 0, 0.5), 4))
+		tag.position = Vector2(r.position.x + r.size.x - 70, r.position.y - 12)
+		tag.size = Vector2(76, 26)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tl := UI.fill_label(UI.label(Game.t("soon"), 15, 800), Rect2(0, -2, 76, 26))
+		tag.add_child(tl)
+		texts["soon_%d" % r.position.x] = tl
+		stage.add_child(tag)
+		intro_items.append(tag)
 	# Facebook button breathing glow (as in the design it is the highlighted one)
 	var tw := create_tween().set_loops()
 	tw.tween_property(fb_style, "shadow_size", 22, 1.1).set_trans(Tween.TRANS_SINE)
@@ -124,6 +137,7 @@ func _build_agree() -> void:
 	check_mark.pivot_offset = Vector2(11, 11)
 	check_box.add_child(check_mark)
 	check_box.pressed.connect(func(): set_agree(not agree))
+	check_box.set_meta("demo", "agree")
 	UI.press_fx(check_box)
 	agree_row.add_child(check_box)
 	agree_lbl = RichTextLabel.new()
@@ -242,7 +256,7 @@ func _need_agree() -> void:
 
 func _relabel() -> void:
 	for k in texts:
-		texts[k].text = Game.t(k)
+		texts[k].text = Game.t("soon" if k.begins_with("soon_") else k)
 	for k in side_labels:
 		side_labels[k].text = Game.t(k)
 	_set_agree_text()
@@ -294,7 +308,7 @@ func _on_guest() -> void:
 	ov.create_tween().tween_property(ov, "color:a", 0.6, 0.3)
 	await get_tree().create_timer(1.8).timeout
 	Game.login_guest()
-	Game.goto("res://scenes/Lobby.tscn", 0.6)
+	Game.goto(Game.next_after_login(), 0.6)
 
 # ---------------- popups ----------------
 func open_popup(kind: String) -> void:
@@ -421,6 +435,7 @@ func _popup_action() -> void:
 		"res://assets/icons/apple.svg", "res://assets/icons/facebook.svg", "res://assets/icons/google.svg", "res://assets/icons/user.svg",
 		"res://assets/icons/headset.svg", "res://assets/icons/globe.svg", "res://assets/icons/repair.svg", "res://assets/icons/doc.svg",
 		"res://scenes/Splash.tscn", "res://scenes/Login.tscn", "res://scenes/Lobby.tscn",
+		"res://scenes/Register.tscn", "res://scenes/Creator.tscn",
 	]
 	var missing := 0
 	for i in files.size():
