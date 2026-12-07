@@ -67,6 +67,18 @@ class Fetcher(QObject):
         threading.Thread(target=run, daemon=True).start()
 
 
+class HistFetcher(QObject):
+    done = Signal(str, object)
+
+    def start(self, city):
+        def run():
+            try:
+                self.done.emit(city.key, data.fetch_history(city))
+            except Exception:
+                self.done.emit(city.key, None)
+        threading.Thread(target=run, daemon=True).start()
+
+
 class Canvas(QWidget):
     def __init__(self, offline=False):
         super().__init__()
@@ -111,6 +123,10 @@ class Canvas(QWidget):
                         rnd.uniform(4, 12), rnd.uniform(18, 40)) for _ in range(7)]
         self.towers = [(rnd.uniform(890, 1180), rnd.uniform(26, 96), rnd.uniform(14, 32)) for _ in range(16)]
 
+        self.hist = {}        # key -> (hist, حالة: live/cache/demo, وقت)
+        self.hist_busy = set()
+        self.hfetcher = HistFetcher()
+        self.hfetcher.done.connect(self.on_hist)
         self.fetcher = Fetcher()
         self.fetcher.done.connect(self.on_data)
         if not offline:
@@ -147,8 +163,41 @@ class Canvas(QWidget):
             else:
                 self.say("لا يوجد اتصال — بيانات تجريبية")
 
+    def want_history(self):
+        key = self.sel
+        if key in self.hist or key in self.hist_busy:
+            return
+        city = next(c for c in data.CITIES if c.key == key)
+        if self.offline:
+            self.hist[key] = (data.demo_history(city), "demo", None)
+            return
+        fresh = data.load_history(key, max_age_h=12)
+        if fresh:
+            self.hist[key] = (fresh[0], "cache", fresh[1])
+            return
+        self.hist_busy.add(key)
+        self.hfetcher.start(city)
+
+    def on_hist(self, key, result):
+        self.hist_busy.discard(key)
+        if result:
+            try:
+                data.save_history(key, result)
+            except OSError:
+                pass
+            self.hist[key] = (result, "live", dt.datetime.now())
+            return
+        old = data.load_history(key)
+        if old:
+            self.hist[key] = (old[0], "cache", old[1])
+        else:
+            city = next(c for c in data.CITIES if c.key == key)
+            self.hist[key] = (data.demo_history(city), "demo", None)
+
     def tick(self):
         self.t = self.clock.elapsed() / 1000.0
+        if self.tab == "stats":
+            self.want_history()
         self.update()
 
     def say(self, msg):
@@ -243,6 +292,8 @@ class Canvas(QWidget):
         self.draw_header(p)
         if self.tab == "forecast":
             self.draw_forecast(p)
+        elif self.tab == "stats":
+            self.draw_stats(p)
         else:
             self.draw_map(p)
             self.draw_layer_bar(p)
@@ -890,6 +941,105 @@ class Canvas(QWidget):
             self.T(p, self.fmt_t(mn_), bx0 - 14, y, 22, theme.TEXT_DIM, False, "r")
             self.T(p, self.fmt_t(mx_), bx0 + bw + 14, y, 22, theme.TEXT, True, "l")
 
+    # ---------- تبويب الإحصائيات ----------
+    def draw_stats(self, p):
+        city = next(c for c in data.CITIES if c.key == self.sel)
+        self.T(p, "الإحصائيات — " + city.name, 1160, 215, 34, theme.TEXT, True)
+        self.button(p, QRectF(28, 190, 56, 56), "arrow_left", ("shift", 1))
+        self.button(p, QRectF(96, 190, 56, 56), "arrow_right", ("shift", -1))
+        entry = self.hist.get(self.sel)
+        if not entry:
+            self.glass(p, QRectF(20, 262, 1153, 400), 28)
+            self.T(p, "جاري تحميل البيانات التاريخية…", REF_W / 2, 460, 28, theme.TEXT_DIM, True, "c")
+            return
+        h, state, when = entry
+        S = data.history_summary(h)
+        label = {"live": "مباشر", "cache": "محفوظ " + (data.age_ar(when) if when else ""), "demo": "تجريبي"}[state]
+        col = {"live": theme.OK, "cache": theme.ACCENT, "demo": theme.GOLD}[state]
+        cw = self.tw(label, 17, True) + 44
+        chip = QRectF(560 - cw / 2 - 0, 196, cw, 30)
+        p.setPen(Qt.NoPen)
+        p.setBrush(C(6, 20, 40, 170))
+        p.drawRoundedRect(chip, 15, 15)
+        p.setBrush(col)
+        p.drawEllipse(QPointF(chip.right() - 16, chip.center().y()), 4.5, 4.5)
+        self.T(p, label, chip.right() - 28, chip.center().y(), 17, theme.TEXT, True)
+        if not S:
+            return
+        # ---- بطاقات الملخص ----
+        tiles = [("أعلى درجة خلال سنة", self.fmt_t(S["hot"][0]), S["hot"][1], C(255, 140, 50)),
+                 ("أدنى درجة خلال سنة", self.fmt_t(S["cold"][0]), S["cold"][1], C(90, 190, 255)),
+                 ("مجموع الأمطار (سنة)", "%d مم" % round(S["rain_total"]), "%d شهراً" % len(S["months"]), theme.RAIN)]
+        for r, (ttl, val, sub_, colr) in zip((QRectF(808, 262, 365, 120), QRectF(414, 262, 365, 120), QRectF(20, 262, 365, 120)), tiles):
+            self.glass(p, r, 24)
+            p.setPen(Qt.NoPen)
+            p.setBrush(colr)
+            p.drawRoundedRect(QRectF(r.right() - 8, r.y() + 22, 4, r.height() - 44), 2, 2)
+            self.T(p, ttl, r.right() - 24, r.y() + 30, 20, theme.TEXT_DIM, False)
+            self.T(p, val, r.right() - 24, r.y() + 72, 42, theme.TEXT, True)
+            self.T(p, sub_, r.x() + 24, r.y() + 96, 17, theme.TEXT_DIM, False, "l")
+        # ---- مخطط آخر 30 يوماً ----
+        card = QRectF(20, 400, 1153, 330)
+        self.glass(p, card, 28)
+        self.T(p, "العظمى والصغرى — آخر 30 يوماً", 1150, 430, 24, theme.TEXT, True)
+        mx, mn = h["tmax"][-30:], h["tmin"][-30:]
+        n = len(mx)
+        if n >= 2:
+            x1, x0, yt, yb = 1120.0, 80.0, 480.0, 670.0
+            lo, hi = min(mn) - 2, max(mx) + 2
+            X = lambda i: x1 - (n - 1 - i) / (n - 1) * (x1 - x0)
+            Y = lambda v: yb - (v - lo) / (hi - lo) * (yb - yt)
+            p.setPen(QPen(C(160, 210, 255, 26), 1))
+            for k in range(5):
+                y = yt + (yb - yt) * k / 4
+                p.drawLine(QPointF(x0, y), QPointF(x1, y))
+                v = hi - (hi - lo) * k / 4
+                self.T(p, "%d°" % round(v if self.unit == "C" else v * 9 / 5 + 32), x0 - 14, y, 17, theme.TEXT_DIM, False, "r")
+            band = QPainterPath()
+            band.moveTo(X(0), Y(mx[0]))
+            for i in range(1, n):
+                band.lineTo(X(i), Y(mx[i]))
+            for i in range(n - 1, -1, -1):
+                band.lineTo(X(i), Y(mn[i]))
+            band.closeSubpath()
+            bg = QLinearGradient(0, yt, 0, yb)
+            bg.setColorAt(0, C(255, 150, 70, 70))
+            bg.setColorAt(1, C(80, 180, 255, 70))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(bg))
+            p.drawPath(band)
+            for series, cc in ((mx, C(255, 160, 80)), (mn, C(100, 200, 255))):
+                path = QPainterPath()
+                path.moveTo(X(0), Y(series[0]))
+                for i in range(1, n):
+                    path.lineTo(X(i), Y(series[i]))
+                p.setBrush(Qt.NoBrush)
+                p.setPen(QPen(cc, 2.8, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+                p.drawPath(path)
+            for i, d in enumerate(h["dates"][-30:]):
+                if i % 5 == (n - 1) % 5:
+                    self.T(p, d[8:10] + "/" + d[5:7], X(i), yb + 20, 16, theme.TEXT_DIM, False, "c")
+        # ---- أمطار شهرية ----
+        card = QRectF(20, 750, 1153, 362)
+        self.glass(p, card, 28)
+        self.T(p, "الأمطار الشهرية (مم)", 1150, 780, 24, theme.TEXT, True)
+        ms = S["months"]
+        top = max(5.0, max(v for _, _, v in ms))
+        bw = 1060 / 12
+        for k, (y_, m_, v) in enumerate(reversed(ms)):   # الأحدث على اليمين
+            cx = 1140 - bw * (k + 0.5)
+            bh = v / top * 190
+            r = QRectF(cx - bw * 0.3, 1030 - bh, bw * 0.6, max(2, bh))
+            g = QLinearGradient(0, r.top(), 0, r.bottom())
+            g.setColorAt(0, C(150, 200, 255, 230))
+            g.setColorAt(1, C(60, 110, 230, 230))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(g))
+            p.drawRoundedRect(r, 5, 5)
+            self.T(p, "%d" % round(v), cx, r.top() - 14, 17, theme.TEXT, True, "c")
+            self.T(p, data.MONTHS_AR[m_ - 1], cx, 1058, 14, theme.TEXT_DIM, False, "c")
+            self.T(p, str(y_), cx, 1080, 13, theme.TEXT_DIM, False, "c")
+
     def draw_nav(self, p):
         self.glass(p, NAV, 44, C(18, 46, 84, 190))
         for key, label, icon, cx in TABS:
@@ -973,7 +1123,7 @@ class Canvas(QWidget):
                 else:
                     self.say("ما لقينا محافظة بهذا الاسم")
         elif kind == "tab":
-            if a[1] in ("map", "forecast"):
+            if a[1] in ("map", "forecast", "stats"):
                 self.tab = a[1]
             else:
                 self.say("قسم «%s» قيد التطوير" % next(t[1] for t in TABS if t[0] == a[1]))

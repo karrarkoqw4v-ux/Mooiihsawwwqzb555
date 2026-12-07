@@ -235,6 +235,87 @@ def age_ar(when, now=None):
     return "قبل %d يوم" % (m // 1440)
 
 
+# ---------- إحصائيات تاريخية (Open-Meteo Archive) ----------
+MONTHS_AR = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول",
+             "تشرين الأول", "تشرين الثاني", "كانون الأول"]
+
+
+def _hist_path(key):
+    return os.path.join(os.path.dirname(CACHE_PATH), "hist_%s.json" % key)
+
+
+def _clean_history(dates, tmax, tmin, rain):
+    rows = [(d, a, b, r or 0.0) for d, a, b, r in zip(dates, tmax, tmin, rain) if a is not None and b is not None]
+    return {"dates": [r[0] for r in rows], "tmax": [r[1] for r in rows], "tmin": [r[2] for r in rows],
+            "rain": [r[3] for r in rows]}
+
+
+def fetch_history(city, days=365, timeout=20):
+    """آخر سنة يومياً (الأرشيف متأخر ~5 أيام)."""
+    end = dt.date.today() - dt.timedelta(days=6)
+    start = end - dt.timedelta(days=days)
+    url = ("https://archive-api.open-meteo.com/v1/archive?latitude=%s&longitude=%s&start_date=%s&end_date=%s"
+           "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%%2FBaghdad"
+           % (city.lat, city.lon, start, end))
+    req = urllib.request.Request(url, headers={"User-Agent": "iraq-weather-app"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        d = json.load(r)["daily"]
+    return _clean_history(d["time"], d["temperature_2m_max"], d["temperature_2m_min"], d["precipitation_sum"])
+
+
+def load_history(key, max_age_h=None):
+    """(بيانات, وقت الحفظ) أو None. max_age_h يرفض الأقدم."""
+    try:
+        with open(_hist_path(key), encoding="utf-8") as f:
+            blob = json.load(f)
+        when = dt.datetime.fromisoformat(blob["when"])
+        if max_age_h is not None and (dt.datetime.now() - when).total_seconds() > max_age_h * 3600:
+            return None
+        return blob["data"], when
+    except Exception:
+        return None
+
+
+def save_history(key, hist):
+    p = _hist_path(key)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump({"when": dt.datetime.now().isoformat(), "data": hist}, f)
+    os.replace(p + ".tmp", p)
+
+
+def history_summary(h):
+    """أعلى/أدنى درجة، مجموع المطر، ومجاميع شهرية مرتبة زمنياً [(سنة, شهر, مم)]."""
+    if not h["dates"]:
+        return None
+    i_hot = max(range(len(h["tmax"])), key=lambda i: h["tmax"][i])
+    i_cold = min(range(len(h["tmin"])), key=lambda i: h["tmin"][i])
+    months = {}
+    for d, r in zip(h["dates"], h["rain"]):
+        y, m = int(d[:4]), int(d[5:7])
+        months[(y, m)] = months.get((y, m), 0.0) + r
+    ms = sorted(months.items())[-12:]
+    return {"hot": (h["tmax"][i_hot], h["dates"][i_hot]), "cold": (h["tmin"][i_cold], h["dates"][i_cold]),
+            "rain_total": sum(h["rain"]), "months": [(y, m, v) for (y, m), v in ms]}
+
+
+def demo_history(city):
+    """موسمية تقريبية — تُعرض فقط كبديل مع شارة «تجريبي»."""
+    import math
+    end = dt.date.today() - dt.timedelta(days=6)
+    base = 23 - (city.lat - 31) * 0.8
+    dates, tmax, tmin, rain = [], [], [], []
+    for i in range(365, -1, -1):
+        d = end - dt.timedelta(days=i)
+        s = math.sin((d.timetuple().tm_yday - 105) / 365 * 2 * math.pi)
+        dates.append(d.isoformat())
+        tmax.append(round(base + 15 * s + 3 * math.sin(i * 1.7), 1))
+        tmin.append(round(base - 9 + 13 * s + 2 * math.sin(i * 2.3), 1))
+        wet = d.month in (11, 12, 1, 2, 3, 4) and math.sin(i * 3.1) > 0.7
+        rain.append(round(6 * math.sin(i * 3.1), 1) if wet else 0.0)
+    return _clean_history(dates, tmax, tmin, rain)
+
+
 # ---------- بيانات تجريبية (من التصميم المرجعي) ----------
 _DEMO_NOW = {  # temp, kind, humidity, wind
     "duhok": (13, "cloud"), "erbil": (14, "partly"), "mosul": (15, "cloud"),
