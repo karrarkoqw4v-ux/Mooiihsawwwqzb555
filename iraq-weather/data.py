@@ -85,6 +85,9 @@ class Weather:
     pm10: float = None     # µg/m³
     pm25: float = None
     aqi: float = None      # US AQI
+    hourly48: list = field(default_factory=list)  # (ساعة, حرارة, code, نهار, احتمال مطر, اسم اليوم عند منتصف الليل)
+    rain7: list = field(default_factory=list)     # احتمال المطر لكل يوم %
+    mm7: list = field(default_factory=list)       # مجموع المطر لكل يوم مم
 
     @property
     def kind(self):
@@ -139,7 +142,7 @@ def fetch_live(timeout=12):
            "&hourly=temperature_2m,weather_code,is_day,precipitation_probability"
            "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,"
            "sunrise,sunset,uv_index_max,precipitation_sum"
-           "&forecast_days=5&timezone=Asia%%2FBaghdad" % (lat, lon))
+           "&forecast_days=7&timezone=Asia%%2FBaghdad" % (lat, lon))
     req = urllib.request.Request(url, headers={"User-Agent": "iraq-weather-app"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = json.load(r)
@@ -155,8 +158,14 @@ def fetch_live(timeout=12):
             i = min(i0 + step, len(times) - 1)
             hourly.append(("الآن" if n == 0 else "%02d:00" % times[i].hour,
                            hr["temperature_2m"][i], hr["weather_code"][i], bool(hr["is_day"][i])))
+        h48 = []
+        for i in range(i0, min(i0 + 48, len(times))):
+            tm = times[i]
+            h48.append((tm.hour, hr["temperature_2m"][i], hr["weather_code"][i], bool(hr["is_day"][i]),
+                        (hr.get("precipitation_probability") or [0] * len(times))[i] or 0,
+                        DAYS_AR[tm.weekday()] if tm.hour == 0 else ""))
         daily = []
-        for i, t in enumerate(dy["time"][:5]):
+        for i, t in enumerate(dy["time"][:7]):
             date = dt.date.fromisoformat(t)
             daily.append((_day_label(i, date), dy["temperature_2m_max"][i],
                           dy["temperature_2m_min"][i], dy["weather_code"][i]))
@@ -167,6 +176,10 @@ def fetch_live(timeout=12):
                                 hourly, daily, cur.get("apparent_temperature"),
                                 dy["uv_index_max"][0] or 0.0, dy["precipitation_sum"][0] or 0.0,
                                 dy["sunrise"][0][11:16], dy["sunset"][0][11:16])
+        w = out[city.key]
+        w.hourly48 = h48
+        w.rain7 = [x or 0 for x in dy["precipitation_probability_max"][:7]]
+        w.mm7 = [x or 0 for x in dy["precipitation_sum"][:7]]
     try:   # جودة الهواء اختيارية: فشلها لا يُسقط الطقس
         air = fetch_air(timeout)
         for k, (a, b, c) in air.items():
@@ -257,14 +270,24 @@ def demo_data():
             kk = kind if k == 0 else ("partly" if k in (1, 3) else ("clear" if day else "partly"))
             hourly.append(("الآن" if k == 0 else "%02d:00" % h, t + offs[k], KIND_CODE[kk], day))
         daily = []
-        for i, (mx, mn, kk) in enumerate(_DEMO_DAILY):
+        for i, (mx, mn, kk) in enumerate(_DEMO_DAILY + _DEMO_DAILY[:2][::-1]):
             d = today + dt.timedelta(days=i)
             if i == 0:
                 kk = kind
             daily.append((_day_label(i, d), mx + (t - 18), mn + (t - 18), KIND_CODE[kk]))
+        import math as _m
+        h48 = []
+        for k in range(48):
+            hh = (now.hour + k) % 24
+            tm = now + dt.timedelta(hours=k)
+            h48.append((hh, t + 4 * _m.sin((hh - 9) / 24 * 2 * _m.pi) - 1.5, KIND_CODE[kind if k < 6 else "partly"],
+                        6 <= hh < 18, max(0, min(100, _DEMO_RAIN.get(c.key, 8) + 12 * _m.sin(k / 5 + n))),
+                        DAYS_AR[tm.weekday()] if hh == 0 else ""))
+        rain7 = [_DEMO_RAIN.get(c.key, 8), 10, 5, 60, 80, 20, 5]
         out[c.key] = Weather(t, KIND_CODE[kind], is_day, 62 - n % 5 * 4, 16 + n % 4 * 3,
                              300 + n * 7, 1016, _DEMO_RAIN.get(c.key, 6 + n % 3 * 4),
                              hourly, daily, t - 1, 3.0 if is_day else 0.0,
                              round(_DEMO_RAIN.get(c.key, 6) * 0.05, 1), "06:48", "17:03",
-                             _DEMO_DUST.get(c.key, 40 + n * 6), 15 + n * 2, 60 + n * 4)
+                             _DEMO_DUST.get(c.key, 40 + n * 6), 15 + n * 2, 60 + n * 4,
+                             h48, rain7, [round(r * 0.06, 1) for r in rain7])
     return out

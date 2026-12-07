@@ -266,6 +266,10 @@ def line_icon(p, name, cx, cy, s, color, width=None):
         p.setPen(_pen(color, .11))
         for x, y in ((-.28, -.2), (-.05, -.28), (.2, -.16), (-.18, 0), (.08, .02), (.3, .08), (-.3, .22), (-.02, .26), (.22, .28)):
             p.drawPoint(QPointF(x, y))
+    elif name == "arrow_right":
+        L(-.3, 0, .3, 0)
+        L(.3, 0, .12, -.18)
+        L(.3, 0, .12, .18)
     elif name == "arrow_left":
         L(.3, 0, -.3, 0)
         L(-.3, 0, -.12, -.18)

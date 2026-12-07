@@ -241,11 +241,14 @@ class Canvas(QWidget):
         self.hits = []
         self.draw_background(p)
         self.draw_header(p)
-        self.draw_map(p)
-        self.draw_layer_bar(p)
-        self.draw_current(p)
-        self.draw_hourly(p)
-        self.draw_daily(p)
+        if self.tab == "forecast":
+            self.draw_forecast(p)
+        else:
+            self.draw_map(p)
+            self.draw_layer_bar(p)
+            self.draw_current(p)
+            self.draw_hourly(p)
+            self.draw_daily(p)
         self.draw_nav(p)
         self.draw_toast(p)
         p.end()
@@ -756,8 +759,8 @@ class Canvas(QWidget):
         self.T(p, "التنبؤ لخمسة أيام", 1162, 705, 26, theme.TEXT, True)
         icons.line_icon(p, "arrow_left", 793, 705, 26, theme.TEXT, 2.6)
         ys = [775, 836, 897, 958, 1019]
-        lo = min(d[2] for d in w.daily)
-        hi = max(d[1] for d in w.daily)
+        lo = min(d[2] for d in w.daily[:5])
+        hi = max(d[1] for d in w.daily[:5])
         for i, (y, (day, mx, mn, code)) in enumerate(zip(ys, w.daily)):
             if i:
                 p.setPen(QPen(C(160, 210, 255, 34), 1))
@@ -780,6 +783,113 @@ class Canvas(QWidget):
             self.T(p, "\u202d%s / %s\u202c" % (self.fmt_t(mx), self.fmt_t(mn)), 796, y - 6, 26, theme.TEXT, True, "l")
 
     # ---------- الشريط السفلي ----------
+    # ---------- تبويب التنبؤ ----------
+    def draw_forecast(self, p):
+        city = next(c for c in data.CITIES if c.key == self.sel)
+        w = self.weather[self.sel]
+        self.T(p, "التنبؤ التفصيلي — " + city.name, 1160, 215, 34, theme.TEXT, True)
+        self.button(p, QRectF(28, 190, 56, 56), "arrow_left", ("shift", 1))
+        self.button(p, QRectF(96, 190, 56, 56), "arrow_right", ("shift", -1))
+        # ---- مخطط 48 ساعة ----
+        card = QRectF(20, 262, 1153, 400)
+        self.glass(p, card, 28)
+        self.T(p, "درجة الحرارة خلال 48 ساعة", 1150, 292, 24, theme.TEXT, True)
+        h = w.hourly48
+        if len(h) >= 2:
+            x1, x0 = 1120.0, 70.0          # الآن على اليمين (اتجاه العربية)
+            yt, yb = 372.0, 560.0
+            temps = [e[1] for e in h]
+            lo, hi = min(temps) - 2, max(temps) + 2
+            X = lambda i: x1 - i / (len(h) - 1) * (x1 - x0)
+            Y = lambda v: yb - (v - lo) / (hi - lo) * (yb - yt)
+            step = (x1 - x0) / (len(h) - 1)
+            p.setPen(Qt.NoPen)
+            for i, e in enumerate(h):          # ظلال الليل
+                if not e[3]:
+                    p.setBrush(C(2, 10, 30, 70))
+                    p.drawRect(QRectF(X(i) - step / 2, yt - 24, step, yb - yt + 90))
+            p.setPen(QPen(C(160, 210, 255, 26), 1))
+            for k in range(5):                 # خطوط شبكة
+                y = yt + (yb - yt) * k / 4
+                p.drawLine(QPointF(x0, y), QPointF(x1, y))
+                self.T(p, "%d°" % round((hi - (hi - lo) * k / 4) if self.unit == "C" else (hi - (hi - lo) * k / 4) * 9 / 5 + 32),
+                       x0 - 14, y, 17, theme.TEXT_DIM, False, "r")
+            path = QPainterPath()
+            path.moveTo(X(0), Y(h[0][1]))
+            for i in range(1, len(h)):
+                mx = (X(i - 1) + X(i)) / 2
+                path.cubicTo(mx, Y(h[i - 1][1]), mx, Y(h[i][1]), X(i), Y(h[i][1]))
+            area = QPainterPath(path)
+            area.lineTo(X(len(h) - 1), yb)
+            area.lineTo(X(0), yb)
+            ag = QLinearGradient(0, yt, 0, yb)
+            ag.setColorAt(0, C(76, 201, 240, 110))
+            ag.setColorAt(1, C(76, 201, 240, 0))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(ag))
+            p.drawPath(area)
+            p.setBrush(Qt.NoBrush)
+            p.setPen(QPen(C(120, 215, 255, 60), 9, Qt.SolidLine, Qt.RoundCap))
+            p.drawPath(path)
+            lg = QLinearGradient(0, yt, 0, yb)
+            lg.setColorAt(0, theme.ramp(theme.TEMP_RAMP, hi))
+            lg.setColorAt(1, theme.ramp(theme.TEMP_RAMP, lo))
+            p.setPen(QPen(QBrush(lg), 3.4, Qt.SolidLine, Qt.RoundCap))
+            p.drawPath(path)
+            for i, e in enumerate(h):
+                if i % 6 == 0:                 # قيمة + أيقونة كل 6 ساعات
+                    p.setPen(QPen(C(255, 255, 255, 90), 1))
+                    p.setBrush(theme.TEXT)
+                    p.drawEllipse(QPointF(X(i), Y(e[1])), 4.5, 4.5)
+                    icons.draw_weather(p, data.code_to_kind(e[2]), X(i), Y(e[1]) - 46, 44, self.t, not e[3])
+                    self.T(p, self.fmt_t(e[1]), X(i), Y(e[1]) + 22, 20, theme.TEXT, True, "c", shadow=True)
+                if i % 3 == 0 or i == len(h) - 1:
+                    lab = "الآن" if i == 0 else "%02d" % e[0]
+                    self.T(p, lab, X(i), yb + 20, 17, theme.TEXT if i == 0 else theme.TEXT_DIM, i == 0, "c")
+                if e[5] and i > 0:             # فاصل اليوم
+                    p.setPen(QPen(C(160, 210, 255, 70), 1, Qt.DashLine))
+                    p.drawLine(QPointF(X(i), yt - 24), QPointF(X(i), yb + 80))
+                    self.T(p, e[5], X(i) - 6, yt - 14, 17, theme.ACCENT, True, "r")
+                # أعمدة احتمال المطر
+                bh = e[4] / 100 * 36
+                if bh > 1:
+                    p.setPen(Qt.NoPen)
+                    p.setBrush(C(110, 170, 255, 170))
+                    p.drawRoundedRect(QRectF(X(i) - step * 0.3, yb + 78 - bh, step * 0.6, bh), 2, 2)
+            self.T(p, "احتمال المطر", 1150, yb + 52, 17, theme.RAIN, False, "r")
+        # ---- 7 أيام ----
+        card = QRectF(20, 682, 1153, 430)
+        self.glass(p, card, 28)
+        self.T(p, "التنبؤ لسبعة أيام", 1150, 712, 24, theme.TEXT, True)
+        days = w.daily[:7]
+        lo = min(d[2] for d in days)
+        hi = max(d[1] for d in days)
+        for i, (day, mx_, mn_, code) in enumerate(days):
+            y = 760 + i * 49
+            if i:
+                p.setPen(QPen(C(160, 210, 255, 30), 1))
+                p.drawLine(QPointF(40, y - 25), QPointF(1153, y - 25))
+            self.T(p, day, 1150, y, 24, theme.TEXT, True)
+            icons.draw_weather(p, data.code_to_kind(code), 930, y, 44, self.t)
+            rn = w.rain7[i] if i < len(w.rain7) else 0
+            mm = w.mm7[i] if i < len(w.mm7) else 0
+            self.T(p, "%d%%" % round(rn), 830, y, 20, theme.RAIN if rn >= 30 else theme.TEXT_DIM, rn >= 30, "c")
+            self.T(p, "%.1f مم" % mm, 740, y, 18, theme.TEXT_DIM, False, "c")
+            bx0, bw = 140, 440
+            span = max(1, hi - lo)
+            a = bx0 + (mn_ - lo) / span * bw
+            b = bx0 + (mx_ - lo) / span * bw
+            p.setPen(Qt.NoPen)
+            p.setBrush(C(255, 255, 255, 22))
+            p.drawRoundedRect(QRectF(bx0, y - 3, bw, 6), 3, 3)
+            gr = QLinearGradient(a, 0, max(a + 8, b), 0)
+            gr.setColorAt(0, theme.ramp(theme.TEMP_RAMP, mn_))
+            gr.setColorAt(1, theme.ramp(theme.TEMP_RAMP, mx_))
+            p.setBrush(QBrush(gr))
+            p.drawRoundedRect(QRectF(a, y - 3, max(8, b - a), 6), 3, 3)
+            self.T(p, self.fmt_t(mn_), bx0 - 14, y, 22, theme.TEXT_DIM, False, "r")
+            self.T(p, self.fmt_t(mx_), bx0 + bw + 14, y, 22, theme.TEXT, True, "l")
+
     def draw_nav(self, p):
         self.glass(p, NAV, 44, C(18, 46, 84, 190))
         for key, label, icon, cx in TABS:
@@ -838,6 +948,9 @@ class Canvas(QWidget):
         kind = a[0]
         if kind == "city":
             self.sel = a[1]
+        elif kind == "shift":
+            keys = [c.key for c in data.CITIES]
+            self.sel = keys[(keys.index(self.sel) + a[1]) % len(keys)]
         elif kind == "layer":
             self.layer = a[1]
         elif kind == "locate":
@@ -860,8 +973,8 @@ class Canvas(QWidget):
                 else:
                     self.say("ما لقينا محافظة بهذا الاسم")
         elif kind == "tab":
-            if a[1] == "map":
-                self.tab = "map"
+            if a[1] in ("map", "forecast"):
+                self.tab = a[1]
             else:
                 self.say("قسم «%s» قيد التطوير" % next(t[1] for t in TABS if t[0] == a[1]))
 
