@@ -1,0 +1,715 @@
+"""تطبيق الأحوال الجوية — خريطة العراق.
+Python + PySide6 فقط (بدون HTML/CSS/JS). كل العناصر مرسومة بالكود.
+التصميم يطابق الصورة المرجعية بفضاء إحداثيات 1193×1318 ويتكبّر مع النافذة.
+"""
+import datetime as dt
+import math
+import os
+import random
+import sys
+import threading
+
+from PySide6.QtCore import QElapsedTimer, QObject, QPointF, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import (QBrush, QColor, QCursor, QFont, QFontDatabase, QFontMetricsF,
+                           QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient)
+from PySide6.QtWidgets import QApplication, QInputDialog, QWidget
+
+import data
+import geo_iraq
+import icons
+import terrain
+import theme
+from theme import C
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REF_W, REF_H = 1193, 1318
+
+# ---------- مواضع التصميم (فضاء الصورة المرجعية) ----------
+BTN_BELL = QRectF(28, 78, 60, 60)
+BTN_SEARCH = QRectF(104, 78, 60, 60)
+BTN_SETTINGS = QRectF(656, 78, 60, 60)
+BTN_LOCATE = QRectF(28, 198, 66, 66)
+CARD_CUR = QRectF(763, 67, 420, 372)
+CARD_HOUR = QRectF(763, 455, 420, 205)
+CARD_DAY = QRectF(763, 675, 420, 400)
+LAYER_BAR = QRectF(20, 1010, 704, 70)
+LAYERS = [("rain", "الأمطار", "rain", QRectF(20, 1010, 180, 70), 110),
+          ("humidity", "الرطوبة", "drop", QRectF(200, 1010, 162, 70), 280),
+          ("wind", "الرياح", "wind", QRectF(362, 1010, 176, 70), 450),
+          ("temp", "درجة الحرارة", "thermo", QRectF(538, 1010, 186, 70), 630)]
+NAV = QRectF(8, 1145, 1177, 130)
+TABS = [("stats", "الإحصائيات", "bars", 1060), ("alerts", "التنبيهات", "doc", 827),
+        ("map", "الخريطة", "house", 596), ("radar", "الرادار", "radar", 364),
+        ("forecast", "التنبؤ", "calendar", 135)]
+
+# ---------- إسقاط الخريطة ----------
+K = 88.0
+COSP = math.cos(math.radians(33.2))
+LON0, LAT1 = 38.77, 37.38
+MAP_RECT = QRectF(22, 212, (48.56 - LON0) * K * COSP, (LAT1 - 29.06) * K)
+PROJ = (MAP_RECT.x(), MAP_RECT.y(), K, COSP, LON0, LAT1)
+
+
+def project(lon, lat):
+    return QPointF(MAP_RECT.x() + (lon - LON0) * K * COSP, MAP_RECT.y() + (LAT1 - lat) * K)
+
+
+class Fetcher(QObject):
+    done = Signal(object)
+
+    def start(self):
+        def run():
+            try:
+                self.done.emit(data.fetch_live())
+            except Exception:
+                self.done.emit(None)
+        threading.Thread(target=run, daemon=True).start()
+
+
+class Canvas(QWidget):
+    def __init__(self, offline=False):
+        super().__init__()
+        self.setWindowTitle("الأحوال الجوية — العراق")
+        self.setMinimumSize(520, 574)
+        self.resize(900, 994)
+        self.setMouseTracking(True)
+        self.setLayoutDirection(Qt.RightToLeft)
+        self.t = 0.0
+        self.clock = QElapsedTimer()
+        self.clock.start()
+        self.layer = "temp"
+        self.tab = "map"
+        self.sel = "baghdad"
+        self.unit = "C"
+        self.weather = data.demo_data()
+        self.live = False
+        self.updated = None
+        self.toast = ("", 0.0)
+        self.hits = []
+        self.offline = offline
+
+        # الخريطة
+        self.border = QPainterPath()
+        pts = [project(x, y) for x, y in geo_iraq.BORDER]
+        self.border.moveTo(pts[0])
+        for q in pts[1:]:
+            self.border.lineTo(q)
+        self.border.closeSubpath()
+        rivers = [geo_iraq.TIGRIS, geo_iraq.EUPHRATES, geo_iraq.SHATT]
+        self.rivers = [[project(*pt) for pt in r] for r in rivers]
+        self.terrain = terrain.build(PROJ, MAP_RECT, self.border, rivers)
+        self.dots = {c.key: project(c.lon, c.lat) for c in data.CITIES}
+        rnd = random.Random(4)
+        self.clouds = [(rnd.uniform(0, REF_W), rnd.uniform(60, 1000), rnd.uniform(90, 200),
+                        rnd.uniform(4, 12), rnd.uniform(18, 40)) for _ in range(7)]
+        self.towers = [(rnd.uniform(890, 1180), rnd.uniform(26, 96), rnd.uniform(14, 32)) for _ in range(16)]
+
+        self.fetcher = Fetcher()
+        self.fetcher.done.connect(self.on_data)
+        if not offline:
+            self.refresh()
+            tm = QTimer(self)
+            tm.timeout.connect(self.refresh)
+            tm.start(15 * 60 * 1000)
+        anim = QTimer(self)
+        anim.timeout.connect(self.tick)
+        anim.start(33)
+
+    # ------------------------------ بيانات ------------------------------
+    def refresh(self):
+        self.fetcher.start()
+
+    def on_data(self, result):
+        if result:
+            self.weather, self.live = result, True
+            self.updated = dt.datetime.now()
+            self.say("تم تحديث الطقس")
+        else:
+            if self.live:
+                self.say("تعذّر التحديث — نعرض آخر بيانات")
+            else:
+                self.live = False
+                self.say("لا يوجد اتصال — بيانات تجريبية")
+
+    def tick(self):
+        self.t = self.clock.elapsed() / 1000.0
+        self.update()
+
+    def say(self, msg):
+        self.toast = (msg, self.t + 2.6)
+
+    def fmt_t(self, c, deg=True):
+        v = c if self.unit == "C" else c * 9 / 5 + 32
+        return "%d%s" % (round(v), "°" if deg else "")
+
+    def alerts(self):
+        out = []
+        for city in data.CITIES:
+            w = self.weather[city.key]
+            if w.kind == "storm" or any(d[3] >= 95 for d in w.daily[:2]):
+                out.append("عواصف رعدية متوقعة في " + city.name)
+            elif w.wind >= 50:
+                out.append("رياح قوية في " + city.name)
+            elif w.temp >= 45:
+                out.append("حرارة شديدة في " + city.name)
+        return out
+
+    # ------------------------------ أدوات رسم ------------------------------
+    def font(self, px, bold=False):
+        f = QFont("Tajawal")
+        f.setPixelSize(int(px))
+        f.setWeight(QFont.Bold if bold else QFont.Normal)
+        return f
+
+    def T(self, p, s, x, y, px, color=theme.TEXT, bold=False, al="r", shadow=False):
+        """نص: (x,y)= نقطة الاتجاه (يمين/يسار/وسط) ومركز الارتفاع."""
+        f = self.font(px, bold)
+        fm = QFontMetricsF(f)
+        w, h = fm.horizontalAdvance(s) + 4, fm.height()
+        left = x - w if al == "r" else (x if al == "l" else x - w / 2)
+        rect = QRectF(left, y - h / 2, w, h)
+        flags = Qt.AlignLeft | Qt.AlignAbsolute | Qt.AlignVCenter
+        p.setFont(f)
+        if shadow:
+            p.setPen(C(0, 8, 20, 190))
+            p.drawText(rect.translated(1.2, 1.6), flags, s)
+        p.setPen(color)
+        p.drawText(rect, flags, s)
+        return rect
+
+    def tw(self, s, px, bold=False):
+        return QFontMetricsF(self.font(px, bold)).horizontalAdvance(s)
+
+    def glass(self, p, r, radius=26, tint=None):
+        g = QLinearGradient(r.topLeft(), r.bottomLeft())
+        g.setColorAt(0, tint or theme.CARD_TOP)
+        g.setColorAt(1, theme.CARD_BOT)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(g))
+        p.drawRoundedRect(r, radius, radius)
+        bg = QLinearGradient(r.topLeft(), r.bottomRight())
+        bg.setColorAt(0, C(170, 225, 255, 120))
+        bg.setColorAt(0.5, C(120, 190, 255, 38))
+        bg.setColorAt(1, C(120, 190, 255, 70))
+        p.setPen(QPen(QBrush(bg), 1.6))
+        p.setBrush(Qt.NoBrush)
+        p.drawRoundedRect(r, radius, radius)
+
+    def button(self, p, rect, icon, action, active=False, badge=False):
+        self.hits.append((rect, action))
+        self.glass(p, rect, 20)
+        if active:
+            p.setPen(QPen(theme.ACCENT, 1.6))
+            p.drawRoundedRect(rect, 20, 20)
+        c = rect.center()
+        icons.line_icon(p, icon, c.x(), c.y(), rect.width() * 0.5, theme.TEXT if not active else theme.ACCENT)
+        if badge:
+            p.setPen(QPen(C(10, 24, 44), 2))
+            p.setBrush(theme.WARN)
+            p.drawEllipse(QPointF(rect.right() - 14, rect.top() + 14), 6, 6)
+
+    # ------------------------------ الرسم ------------------------------
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHints(QPainter.Antialiasing | QPainter.TextAntialiasing | QPainter.SmoothPixmapTransform)
+        p.fillRect(self.rect(), C(3, 9, 18))
+        s = min(self.width() / REF_W, self.height() / REF_H)
+        self.s = s
+        self.ox = (self.width() - REF_W * s) / 2
+        self.oy = (self.height() - REF_H * s) / 2
+        p.translate(self.ox, self.oy)
+        p.scale(s, s)
+        p.setClipRect(QRectF(0, 0, REF_W, REF_H))
+        self.hits = []
+        self.draw_background(p)
+        self.draw_header(p)
+        self.draw_map(p)
+        self.draw_layer_bar(p)
+        self.draw_current(p)
+        self.draw_hourly(p)
+        self.draw_daily(p)
+        self.draw_nav(p)
+        self.draw_toast(p)
+        p.end()
+
+    def draw_background(self, p):
+        g = QLinearGradient(0, 0, 0, REF_H)
+        g.setColorAt(0, theme.BG_TOP)
+        g.setColorAt(0.45, theme.BG_MID)
+        g.setColorAt(1, theme.BG_BOT)
+        p.fillRect(QRectF(0, 0, REF_W, REF_H), g)
+        glow = QRadialGradient(QPointF(390, 590), 520)
+        glow.setColorAt(0, C(40, 130, 200, 70))
+        glow.setColorAt(1, C(40, 130, 200, 0))
+        p.fillRect(QRectF(0, 0, REF_W, REF_H), glow)
+        # غيوم بعيدة تمرّ ببطء
+        for x0, y, r, sp, a in self.clouds:
+            x = (x0 + self.t * sp) % (REF_W + 400) - 200
+            for dx, dy, k in ((0, 0, 1), (-0.7, 0.1, 0.8), (0.75, 0.12, 0.85), (0.2, -0.3, 0.7)):
+                rg = QRadialGradient(QPointF(x + dx * r, y + dy * r), r * k)
+                rg.setColorAt(0, C(150, 180, 215, int(a)))
+                rg.setColorAt(1, C(150, 180, 215, 0))
+                p.setPen(Qt.NoPen)
+                p.setBrush(QBrush(rg))
+                p.drawEllipse(QPointF(x + dx * r, y + dy * r), r * k, r * k)
+
+    def draw_header(self, p):
+        self.button(p, BTN_BELL, "bell", ("bell",), badge=bool(self.alerts()))
+        self.button(p, BTN_SEARCH, "search", ("search",))
+        self.button(p, BTN_SETTINGS, "gear", ("settings",))
+        icons.draw_weather(p, "partly", 508, 96, 78, self.t)
+        self.T(p, "الأحوال الجوية", 462, 92, 42, theme.TEXT, True)
+        self.T(p, "جمهورية العراق", 472, 152, 28, theme.TEXT_DIM)
+        icons.line_icon(p, "pin", 496, 152, 26, theme.TEXT_DIM)
+
+    # ---------- الخريطة ----------
+    def draw_map(self, p):
+        # توهج الحدود (خلف الأرض)
+        for w, a in ((26, 16), (14, 30), (7, 60)):
+            p.setPen(QPen(C(76, 201, 240, a), w, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            p.setBrush(Qt.NoBrush)
+            p.drawPath(self.border)
+        p.drawPixmap(MAP_RECT, self.terrain, QRectF(self.terrain.rect()))
+        p.save()
+        p.setClipPath(self.border)
+        # طبقة البيانات الملوّنة
+        for c in data.CITIES:
+            w = self.weather[c.key]
+            col = self.layer_color(w)
+            rg = QRadialGradient(self.dots[c.key], 120)
+            col.setAlpha(78)
+            rg.setColorAt(0, col)
+            col.setAlpha(0)
+            rg.setColorAt(1, col)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(rg))
+            p.drawEllipse(self.dots[c.key], 120, 120)
+        # غيوم فوق الخريطة
+        for i in range(4):
+            x = (i * 260 + self.t * (6 + i * 2)) % 1000 - 120
+            y = 300 + i * 170
+            for dx, dy, r in ((0, 0, 70), (-60, 14, 52), (62, 16, 56)):
+                rg = QRadialGradient(QPointF(x + dx, y + dy), r)
+                rg.setColorAt(0, C(205, 222, 245, 46))
+                rg.setColorAt(1, C(205, 222, 245, 0))
+                p.setBrush(QBrush(rg))
+                p.drawEllipse(QPointF(x + dx, y + dy), r, r)
+        p.restore()
+        # الأنهار
+        for i, line in enumerate(self.rivers):
+            path = QPainterPath()
+            path.moveTo(line[0])
+            for q in line[1:]:
+                path.lineTo(q)
+            wd = 1.0 if i < 2 else 1.5
+            for w, a in ((8 * wd, 30), (3.8 * wd, 80), (1.8 * wd, 230)):
+                p.setPen(QPen(C(120, 205, 255, a), w, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+                p.setBrush(Qt.NoBrush)
+                p.drawPath(path)
+        # حد العراق المضيء
+        p.setPen(QPen(C(160, 228, 255, 255), 2.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(self.border)
+        # المحافظات
+        order = sorted(data.CITIES, key=lambda c: c.key == self.sel)
+        for c in order:
+            self.draw_city(p, c)
+        self.button(p, BTN_LOCATE, "locate", ("locate",))
+
+    def layer_color(self, w):
+        if self.layer == "temp":
+            return theme.ramp(theme.TEMP_RAMP, w.temp)
+        if self.layer == "wind":
+            return theme.ramp(theme.WIND_RAMP, w.wind)
+        if self.layer == "humidity":
+            return theme.ramp(theme.HUM_RAMP, w.hum)
+        return theme.ramp(theme.RAIN_RAMP, w.rain)
+
+    def draw_city(self, p, c):
+        w = self.weather[c.key]
+        dot = self.dots[c.key]
+        sel = c.key == self.sel
+        big = 1.18 if sel else 1.0
+        # القيمة حسب الطبقة
+        if self.layer == "temp":
+            val, unit = self.fmt_t(w.temp), ""
+        elif self.layer == "wind":
+            val, unit = "%d" % round(w.wind), " كم/س"
+        elif self.layer == "humidity":
+            val, unit = "%d%%" % round(w.hum), ""
+        else:
+            val, unit = "%d%%" % round(w.rain), ""
+        npx, vpx, ipx = 21 * big, 30 * big, 46 * big
+        vw = self.tw(val, vpx, True) + (self.tw(unit, 15) if unit else 0)
+        nw = self.tw(c.name, npx, True)
+        bx = dot.x() + c.dx
+        by = dot.y() + c.dy
+        if c.side == "R":
+            nx, vx, ax = bx, bx, "l"
+            icx = bx + vw + 8 + ipx * 0.5
+            rect = QRectF(bx, by - 30 * big, max(nw, vw + ipx + 8), 62 * big)
+        else:
+            nx, vx, ax = bx, bx, "r"
+            icx = bx - vw - 8 - ipx * 0.5
+            rect = QRectF(bx - max(nw, vw + ipx + 8), by - 30 * big, max(nw, vw + ipx + 8), 62 * big)
+        self.hits.append((rect.united(QRectF(dot.x() - 18, dot.y() - 18, 36, 36)), ("city", c.key)))
+        # نقطة الموقع
+        if sel:
+            pulse = (self.t * 0.9) % 1.0
+            p.setPen(QPen(C(76, 201, 240, int(200 * (1 - pulse))), 2))
+            p.setBrush(Qt.NoBrush)
+            p.drawEllipse(dot, 14 + pulse * 22, 14 + pulse * 22)
+            rg = QRadialGradient(dot, 26)
+            rg.setColorAt(0, C(76, 201, 240, 150))
+            rg.setColorAt(1, C(76, 201, 240, 0))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(rg))
+            p.drawEllipse(dot, 26, 26)
+            p.setPen(QPen(theme.ACCENT, 3.2))
+            p.setBrush(C(6, 22, 44))
+            p.drawEllipse(dot, 11, 11)
+            p.setPen(Qt.NoPen)
+            p.setBrush(C(255, 255, 255))
+            p.drawEllipse(dot, 4.6, 4.6)
+        else:
+            p.setPen(QPen(C(0, 10, 24, 150), 1.5))
+            p.setBrush(C(235, 247, 255, 230))
+            p.drawEllipse(dot, 3.6, 3.6)
+        # الاسم والقيمة
+        self.T(p, c.name, nx, by - 15 * big, npx, theme.TEXT, True, ax, shadow=True)
+        vr = self.T(p, val, vx, by + 14 * big, vpx, theme.TEXT, True, ax, shadow=True)
+        if unit:
+            ux = vr.right() if ax == "l" else vr.left()
+            self.T(p, unit, ux + 2 if ax == "l" else ux - 2, by + 20 * big, 15, theme.TEXT_DIM, False, ax, shadow=True)
+        # الأيقونة
+        if self.layer in ("temp", "rain"):
+            kind = w.kind if self.layer == "temp" else ("rain" if w.rain >= 40 else w.kind)
+            icons.draw_weather(p, kind, icx, by + 6 * big, ipx, self.t, not w.is_day)
+        elif self.layer == "wind":
+            p.save()
+            p.translate(icx, by + 8 * big)
+            p.rotate(w.wdir + 180 - 270)
+            icons.line_icon(p, "arrow_left", 0, 0, ipx * 0.7, theme.ramp(theme.WIND_RAMP, w.wind + 10), 3.4)
+            p.restore()
+        else:
+            icons.line_icon(p, "drop", icx, by + 6 * big, ipx * 0.62, C(120, 200, 255), 3.2)
+
+    def draw_layer_bar(self, p):
+        self.glass(p, LAYER_BAR, 35)
+        for key, label, icon, hit, cx in LAYERS:
+            self.hits.append((hit, ("layer", key)))
+            on = key == self.layer
+            if on:
+                pill = QRectF(hit.x() + 2, hit.y() + 5, hit.width() - 4, hit.height() - 10)
+                g = QLinearGradient(pill.topLeft(), pill.bottomRight())
+                g.setColorAt(0, C(38, 120, 190, 235))
+                g.setColorAt(1, C(24, 74, 140, 235))
+                p.setPen(QPen(C(120, 215, 255, 230), 1.8))
+                p.setBrush(QBrush(g))
+                p.drawRoundedRect(pill, 30, 30)
+            col = theme.TEXT if on else theme.TEXT_DIM
+            tw = self.tw(label, 25, on)
+            total = tw + 12 + 32
+            x0 = cx - total / 2
+            self.T(p, label, x0, hit.center().y(), 25, col, on, "l")
+            icons.line_icon(p, icon, x0 + tw + 12 + 16, hit.center().y(), 34, theme.ACCENT if on else col, 2.8)
+
+    # ---------- البطاقات ----------
+    def draw_current(self, p):
+        c = next(x for x in data.CITIES if x.key == self.sel)
+        w = self.weather[c.key]
+        r = CARD_CUR
+        p.save()
+        path = QPainterPath()
+        path.addRoundedRect(r, 28, 28)
+        p.setClipPath(path)
+        base = QLinearGradient(r.topLeft(), r.bottomLeft())
+        base.setColorAt(0, C(16, 44, 78))
+        base.setColorAt(1, C(10, 30, 58))
+        p.fillRect(r, base)
+        self.skyline(p, r, w)
+        fade = QLinearGradient(870, 0, 1060, 0)
+        fade.setColorAt(0, C(14, 40, 70, 255))
+        fade.setColorAt(1, C(14, 40, 70, 0))
+        p.fillRect(QRectF(r.x(), r.y(), 520 + 0, 280), QBrush(fade))
+        p.fillRect(QRectF(r.x(), r.y(), 107 + 0, 280), C(14, 40, 70, 255))
+        p.restore()
+        self.glass(p, r, 28, C(40, 90, 140, 40))
+
+        icons.line_icon(p, "pin", 889, 101, 28, theme.TEXT)
+        self.T(p, c.name, 868, 101, 32, theme.TEXT, True)
+        self.T(p, "الآن", 800, 146, 24, theme.TEXT_DIM, False, "l")
+        self.T(p, self.fmt_t(w.temp), 798, 222, 100, theme.TEXT, True, "l")
+        tw_ = self.tw(self.fmt_t(w.temp), 100, True)
+        icons.draw_weather(p, w.kind, 798 + tw_ + 62, 218, 118, self.t, not w.is_day)
+        self.T(p, data.KIND_AR[w.kind], 808, 292, 29, theme.TEXT, True, "l")
+        # شارة مباشر/تجريبي
+        chip = QRectF(1086, 84, 78, 28)
+        p.setPen(Qt.NoPen)
+        p.setBrush(C(6, 20, 40, 170))
+        p.drawRoundedRect(chip, 14, 14)
+        col = theme.OK if self.live else theme.GOLD
+        p.setBrush(col)
+        p.drawEllipse(QPointF(chip.right() - 15, chip.center().y()), 4.5, 4.5)
+        self.T(p, "مباشر" if self.live else "تجريبي", chip.right() - 26, chip.center().y(), 17, theme.TEXT, True)
+        # الإحصائيات
+        p.setPen(QPen(C(160, 210, 255, 45), 1))
+        p.drawLine(QPointF(790, 345), QPointF(1158, 345))
+        stats = [("drop", "الرطوبة", "%d%%" % round(w.hum), 846),
+                 ("wind", "الرياح", "%d" % round(w.wind), 985),
+                 ("gauge", "الضغط", "%d hPa" % round(w.pres), 1112)]
+        for icon, lab, val, cx in stats:
+            lw = self.tw(lab, 21)
+            x0 = cx - (lw + 12 + 24) / 2
+            self.T(p, lab, x0, 372, 21, theme.TEXT_DIM, False, "l")
+            icons.line_icon(p, icon, x0 + lw + 12 + 12, 372, 24, theme.TEXT_DIM, 2.2)
+            if icon == "wind":
+                nw_ = self.tw(val, 26, True)
+                uw_ = self.tw("كم/س", 20)
+                x0_ = cx - (nw_ + 8 + uw_) / 2
+                self.T(p, val, x0_, 408, 26, theme.TEXT, True, "l")
+                self.T(p, "كم/س", x0_ + nw_ + 8, 410, 20, theme.TEXT_DIM, False, "l")
+            else:
+                self.T(p, val, cx, 408, 26, theme.TEXT, True, "c")
+
+    def skyline(self, p, r, w):
+        sky = QRectF(880, r.y(), r.right() - 880, 270)
+        p.save()
+        p.setClipRect(sky)
+        g = QLinearGradient(sky.topLeft(), sky.bottomLeft())
+        if w.is_day:
+            g.setColorAt(0, C(52, 86, 130))
+            g.setColorAt(0.6, C(110, 150, 190))
+            g.setColorAt(1, C(180, 200, 214))
+        else:
+            g.setColorAt(0, C(14, 26, 50))
+            g.setColorAt(0.65, C(32, 56, 92))
+            g.setColorAt(1, C(84, 100, 128))
+        p.fillRect(sky, g)
+        cover = {"clear": 0.12, "partly": 0.5, "cloud": 0.9, "rain": 1.0, "storm": 1.0, "fog": 0.9, "snow": 0.9}[w.kind]
+        dark = 1.0 if w.kind in ("rain", "storm") else 0.55
+        for i in range(9):
+            x = (i * 90 + self.t * (5 + i % 3 * 2)) % 420 + 800
+            y = 100 + (i * 37) % 130
+            a = int(120 * cover * (0.5 + (i % 3) * 0.25))
+            for dx, dy, rr in ((0, 0, 60), (-45, 10, 42), (48, 14, 46)):
+                rg = QRadialGradient(QPointF(x + dx, y + dy), rr)
+                cc = C(int(200 - 90 * dark), int(210 - 85 * dark), int(228 - 70 * dark), a)
+                rg.setColorAt(0, cc)
+                cc.setAlpha(0)
+                rg.setColorAt(1, cc)
+                p.setPen(Qt.NoPen)
+                p.setBrush(QBrush(rg))
+                p.drawEllipse(QPointF(x + dx, y + dy), rr, rr)
+        ground = 335
+        # مباني
+        for i, (x, h, wd) in enumerate(self.towers):
+            p.setPen(Qt.NoPen)
+            p.setBrush(C(24, 38, 58) if w.is_day else C(14, 24, 42))
+            p.drawRect(QRectF(x, ground - h, wd, h))
+            if not w.is_day:
+                p.setBrush(C(255, 214, 130, 150))
+                for yy in range(int(ground - h + 6), int(ground - 4), 9):
+                    for xx in range(int(x + 3), int(x + wd - 3), 6):
+                        if (xx * 7 + yy * 13 + i) % 5 == 0:
+                            p.drawRect(QRectF(xx, yy, 2.4, 3))
+        # برج بغداد
+        tx = 1128
+        body = QPainterPath()
+        body.moveTo(tx - 9, ground)
+        body.lineTo(tx - 4, 215)
+        body.lineTo(tx - 2.2, 150)
+        body.lineTo(tx, 112)
+        body.lineTo(tx + 2.2, 150)
+        body.lineTo(tx + 4, 215)
+        body.lineTo(tx + 9, ground)
+        body.closeSubpath()
+        p.setBrush(C(22, 34, 52))
+        p.setPen(Qt.NoPen)
+        p.drawPath(body)
+        for cy_, rx, ry in ((228, 31, 10), (202, 17, 6.5)):
+            rg = QLinearGradient(tx - rx, 0, tx + rx, 0)
+            rg.setColorAt(0, C(18, 28, 44))
+            rg.setColorAt(0.7, C(40, 58, 84))
+            rg.setColorAt(1, C(120, 150, 185))
+            p.setBrush(QBrush(rg))
+            p.drawEllipse(QPointF(tx, cy_), rx, ry)
+            p.setBrush(C(255, 220, 150, 200 if not w.is_day else 90))
+            for k in range(-3, 4):
+                p.drawRect(QRectF(tx + k * rx / 4.2 - 1, cy_ - 2, 2.2, 2.6))
+        p.setBrush(C(255, 120, 90, 230))
+        p.drawEllipse(QPointF(tx, 112), 2.2, 2.2)
+        # ضباب الأفق
+        hg = QLinearGradient(0, ground - 60, 0, ground + 6)
+        hg.setColorAt(0, C(160, 190, 220, 0))
+        hg.setColorAt(1, C(160, 190, 220, 90))
+        p.fillRect(QRectF(sky.x(), ground - 60, sky.width(), 66), hg)
+        p.restore()
+
+    def draw_hourly(self, p):
+        r = CARD_HOUR
+        w = self.weather[self.sel]
+        self.glass(p, r, 28)
+        self.T(p, "التنبؤ خلال الساعات القادمة", 1162, 486, 26, theme.TEXT, True)
+        icons.line_icon(p, "arrow_left", 793, 486, 26, theme.TEXT, 2.6)
+        p.setPen(QPen(C(160, 210, 255, 40), 1))
+        p.drawLine(QPointF(786, 520), QPointF(1160, 520))
+        xs = [1138, 1058, 977, 896, 815]
+        for x, (lab, t_, code, day) in zip(xs, w.hourly):
+            on = lab == "الآن"
+            if on:
+                p.setPen(Qt.NoPen)
+                p.setBrush(C(76, 201, 240, 34))
+                p.drawRoundedRect(QRectF(x - 36, 530, 72, 124), 22, 22)
+            self.T(p, lab, x, 548, 19, theme.TEXT if on else theme.TEXT_DIM, on, "c")
+            icons.draw_weather(p, data.code_to_kind(code), x, 592, 52, self.t, not day)
+            self.T(p, self.fmt_t(t_), x, 632, 26, theme.TEXT, True, "c")
+
+    def draw_daily(self, p):
+        r = CARD_DAY
+        w = self.weather[self.sel]
+        self.glass(p, r, 28)
+        self.T(p, "التنبؤ لخمسة أيام", 1162, 705, 26, theme.TEXT, True)
+        icons.line_icon(p, "arrow_left", 793, 705, 26, theme.TEXT, 2.6)
+        ys = [775, 836, 897, 958, 1019]
+        lo = min(d[2] for d in w.daily)
+        hi = max(d[1] for d in w.daily)
+        for i, (y, (day, mx, mn, code)) in enumerate(zip(ys, w.daily)):
+            if i:
+                p.setPen(QPen(C(160, 210, 255, 34), 1))
+                p.drawLine(QPointF(790, y - 30), QPointF(1158, y - 30))
+            self.T(p, day, 1162, y, 27, theme.TEXT, True)
+            icons.draw_weather(p, data.code_to_kind(code), 985, y, 56, self.t)
+            # شريط المدى
+            span = max(1, hi - lo)
+            bx0, bw = 800, 120
+            a = bx0 + (mn - lo) / span * bw * 0.6
+            b = bx0 + bw * 0.4 + (mx - lo) / span * bw * 0.6
+            p.setPen(Qt.NoPen)
+            p.setBrush(C(255, 255, 255, 22))
+            p.drawRoundedRect(QRectF(bx0, y + 20, bw, 5), 2.5, 2.5)
+            gr = QLinearGradient(a, 0, b, 0)
+            gr.setColorAt(0, theme.ramp(theme.TEMP_RAMP, mn))
+            gr.setColorAt(1, theme.ramp(theme.TEMP_RAMP, mx))
+            p.setBrush(QBrush(gr))
+            p.drawRoundedRect(QRectF(a, y + 20, max(8, b - a), 5), 2.5, 2.5)
+            self.T(p, "\u202d%s / %s\u202c" % (self.fmt_t(mx), self.fmt_t(mn)), 796, y - 6, 26, theme.TEXT, True, "l")
+
+    # ---------- الشريط السفلي ----------
+    def draw_nav(self, p):
+        self.glass(p, NAV, 44, C(18, 46, 84, 190))
+        for key, label, icon, cx in TABS:
+            on = key == self.tab
+            self.hits.append((QRectF(cx - 100, NAV.y(), 200, NAV.height()), ("tab", key)))
+            if on:
+                bump = QPainterPath()
+                bump.addRoundedRect(QRectF(cx - 118, NAV.y() - 4, 236, NAV.height() - 6), 52, 52)
+                g = QLinearGradient(0, NAV.y(), 0, NAV.bottom())
+                g.setColorAt(0, C(40, 130, 200, 120))
+                g.setColorAt(1, C(14, 40, 78, 60))
+                p.setPen(QPen(C(130, 215, 255, 150), 1.6))
+                p.setBrush(QBrush(g))
+                p.drawPath(bump)
+                lg = QLinearGradient(cx - 90, 0, cx + 90, 0)
+                lg.setColorAt(0, C(76, 201, 240, 0))
+                lg.setColorAt(0.5, C(160, 230, 255, 255))
+                lg.setColorAt(1, C(76, 201, 240, 0))
+                p.setPen(QPen(QBrush(lg), 3))
+                p.drawLine(QPointF(cx - 90, NAV.y() - 3), QPointF(cx + 90, NAV.y() - 3))
+            col = theme.ACCENT if on else theme.TEXT_DIM
+            icons.line_icon(p, icon, cx, 1197, 52 if on else 48, col, 3.2)
+            self.T(p, label, cx, 1240, 26, theme.TEXT if on else theme.TEXT_DIM, on, "c")
+
+    def draw_toast(self, p):
+        msg, until = self.toast
+        left = until - self.t
+        if left <= 0 or not msg:
+            return
+        a = min(1.0, left / 0.4)
+        w = self.tw(msg, 24, True) + 56
+        r = QRectF(REF_W / 2 - w / 2, 1088, w, 46)
+        p.setPen(QPen(C(130, 215, 255, int(140 * a)), 1.4))
+        p.setBrush(C(8, 26, 50, int(235 * a)))
+        p.drawRoundedRect(r, 23, 23)
+        self.T(p, msg, REF_W / 2, r.center().y(), 24, C(240, 247, 255, int(255 * a)), True, "c")
+
+    # ------------------------------ تفاعل ------------------------------
+    def to_ref(self, pos):
+        return QPointF((pos.x() - self.ox) / self.s, (pos.y() - self.oy) / self.s)
+
+    def hit(self, pos):
+        q = self.to_ref(pos)
+        for rect, action in reversed(self.hits):
+            if rect.contains(q):
+                return action
+        return None
+
+    def mouseMoveEvent(self, e):
+        self.setCursor(Qt.PointingHandCursor if self.hit(e.position()) else Qt.ArrowCursor)
+
+    def mousePressEvent(self, e):
+        a = self.hit(e.position())
+        if not a:
+            return
+        kind = a[0]
+        if kind == "city":
+            self.sel = a[1]
+        elif kind == "layer":
+            self.layer = a[1]
+        elif kind == "locate":
+            self.sel = "baghdad"
+            self.say("تم تحديد بغداد وتحديث الطقس")
+            if not self.offline:
+                self.refresh()
+        elif kind == "settings":
+            self.unit = "F" if self.unit == "C" else "C"
+            self.say("الوحدة: " + ("فهرنهايت °F" if self.unit == "F" else "مئوية °C"))
+        elif kind == "bell":
+            al = self.alerts()
+            self.say(al[0] + (" (+%d)" % (len(al) - 1) if len(al) > 1 else "") if al else "لا توجد تنبيهات حالياً")
+        elif kind == "search":
+            text, ok = QInputDialog.getText(self, "بحث", "اكتب اسم المحافظة:")
+            if ok and text.strip():
+                m = [c for c in data.CITIES if text.strip() in c.name]
+                if m:
+                    self.sel = m[0].key
+                else:
+                    self.say("ما لقينا محافظة بهذا الاسم")
+        elif kind == "tab":
+            if a[1] == "map":
+                self.tab = "map"
+            else:
+                self.say("قسم «%s» قيد التطوير" % next(t[1] for t in TABS if t[0] == a[1]))
+
+
+def load_fonts():
+    d = os.path.join(HERE, "assets", "fonts")
+    for f in sorted(os.listdir(d)):
+        if f.endswith(".ttf"):
+            QFontDatabase.addApplicationFont(os.path.join(d, f))
+
+
+def main():
+    shot = None
+    if "--screenshot" in sys.argv:
+        shot = sys.argv[sys.argv.index("--screenshot") + 1]
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QApplication(sys.argv)
+    app.setLayoutDirection(Qt.RightToLeft)
+    load_fonts()
+    w = Canvas(offline=bool(shot))
+    if shot:
+        w.resize(1193, 1318)
+        w.show()
+        for arg, attr in (("--layer", "layer"), ("--city", "sel")):
+            if arg in sys.argv:
+                setattr(w, attr, sys.argv[sys.argv.index(arg) + 1])
+        w.t = 3.0
+        w.grab().save(shot)
+        return
+    w.show()
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()

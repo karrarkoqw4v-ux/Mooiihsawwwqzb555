@@ -1,0 +1,164 @@
+"""المحافظات + جلب الطقس (Open-Meteo) + بيانات تجريبية احتياطية."""
+import datetime as dt
+import json
+import urllib.request
+from dataclasses import dataclass, field
+
+DAYS_AR = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+KIND_AR = {"clear": "صافٍ", "partly": "غائم جزئياً", "cloud": "غائم", "rain": "أمطار",
+           "storm": "عواصف رعدية", "fog": "ضباب", "snow": "ثلوج"}
+
+
+@dataclass
+class City:
+    key: str
+    name: str
+    lat: float
+    lon: float
+    # موضع الكتلة (الاسم+الدرجة) بالنسبة للنقطة: (dx, dy, الجهة 'L' أو 'R')
+    dx: float = 16
+    dy: float = 0
+    side: str = "R"
+
+
+CITIES = [
+    City("duhok", "دهوك", 36.87, 42.99, -14, -14, "L"),
+    City("erbil", "أربيل", 36.19, 44.01, 14, -22, "R"),
+    City("mosul", "الموصل", 36.34, 43.13, -14, 24, "L"),
+    City("kirkuk", "كركوك", 35.47, 44.39, -14, 20, "L"),
+    City("sulaymaniyah", "السليمانية", 35.56, 45.43, 14, 0, "R"),
+    City("baghdad", "بغداد", 33.31, 44.37, 16, -10, "R"),
+    City("anbar", "الأنبار", 33.43, 40.70, 14, 0, "R"),
+    City("karbala", "كربلاء", 32.62, 43.80, -14, -12, "L"),
+    City("babil", "بابل", 32.48, 44.55, 14, -10, "R"),
+    City("najaf", "النجف", 31.95, 44.05, -14, 14, "L"),
+    City("diwaniyah", "الديوانية", 31.99, 44.93, 14, 20, "R"),
+    City("kut", "الكوت", 32.51, 45.82, 30, -6, "R"),
+    City("maysan", "ميسان", 31.84, 47.14, 14, -4, "R"),
+    City("dhiqar", "التاصرية", 31.05, 46.26, 14, -8, "R"),
+    City("muthanna", "المثنى", 30.60, 44.60, 14, 0, "R"),
+    City("basra", "البصرة", 30.51, 47.78, -14, 8, "L"),
+]
+
+
+def code_to_kind(code):
+    if code == 0 or code == 1:
+        return "clear"
+    if code == 2:
+        return "partly"
+    if code == 3:
+        return "cloud"
+    if code in (45, 48):
+        return "fog"
+    if code in (71, 73, 75, 77, 85, 86):
+        return "snow"
+    if code >= 95:
+        return "storm"
+    if code >= 51:
+        return "rain"
+    return "cloud"
+
+
+KIND_CODE = {"clear": 0, "partly": 2, "cloud": 3, "rain": 61, "storm": 95, "fog": 45, "snow": 71}
+
+
+@dataclass
+class Weather:
+    temp: float
+    code: int
+    is_day: bool
+    hum: float
+    wind: float          # كم/س
+    wdir: float          # درجة (من أين تهب)
+    pres: float
+    rain: float          # احتمال %
+    hourly: list = field(default_factory=list)   # (label, temp, code, is_day)
+    daily: list = field(default_factory=list)    # (يوم, max, min, code)
+
+    @property
+    def kind(self):
+        return code_to_kind(self.code)
+
+
+def _day_label(i, date):
+    if i == 0:
+        return "اليوم"
+    if i == 1:
+        return "غداً"
+    return DAYS_AR[date.weekday()]
+
+
+def fetch_live(timeout=12):
+    """يرجع {key: Weather} من Open-Meteo، أو يرمي استثناء إذا فشل."""
+    lat = ",".join(str(c.lat) for c in CITIES)
+    lon = ",".join(str(c.lon) for c in CITIES)
+    url = ("https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s"
+           "&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,"
+           "wind_direction_10m,weather_code,is_day"
+           "&hourly=temperature_2m,weather_code,is_day,precipitation_probability"
+           "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+           "&forecast_days=5&timezone=Asia%%2FBaghdad" % (lat, lon))
+    req = urllib.request.Request(url, headers={"User-Agent": "iraq-weather-app"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        raw = json.load(r)
+    items = raw if isinstance(raw, list) else [raw]
+    out = {}
+    for city, d in zip(CITIES, items):
+        cur, hr, dy = d["current"], d["hourly"], d["daily"]
+        now = dt.datetime.fromisoformat(cur["time"])
+        times = [dt.datetime.fromisoformat(t) for t in hr["time"]]
+        i0 = max(0, max((i for i, t in enumerate(times) if t <= now), default=0))
+        hourly = []
+        for n, step in enumerate((0, 3, 6, 9, 12)):
+            i = min(i0 + step, len(times) - 1)
+            hourly.append(("الآن" if n == 0 else "%02d:00" % times[i].hour,
+                           hr["temperature_2m"][i], hr["weather_code"][i], bool(hr["is_day"][i])))
+        daily = []
+        for i, t in enumerate(dy["time"][:5]):
+            date = dt.date.fromisoformat(t)
+            daily.append((_day_label(i, date), dy["temperature_2m_max"][i],
+                          dy["temperature_2m_min"][i], dy["weather_code"][i]))
+        rain = dy["precipitation_probability_max"][0] or 0
+        out[city.key] = Weather(cur["temperature_2m"], cur["weather_code"], bool(cur["is_day"]),
+                                cur["relative_humidity_2m"], cur["wind_speed_10m"],
+                                cur["wind_direction_10m"], cur["surface_pressure"], rain,
+                                hourly, daily)
+    return out
+
+
+# ---------- بيانات تجريبية (من التصميم المرجعي) ----------
+_DEMO_NOW = {  # temp, kind, humidity, wind
+    "duhok": (13, "cloud"), "erbil": (14, "partly"), "mosul": (15, "cloud"),
+    "kirkuk": (16, "partly"), "sulaymaniyah": (12, "cloud"), "baghdad": (18, "partly"),
+    "anbar": (17, "clear"), "karbala": (18, "partly"), "babil": (18, "partly"),
+    "najaf": (19, "partly"), "diwaniyah": (19, "cloud"), "kut": (20, "clear"),
+    "maysan": (22, "partly"), "dhiqar": (21, "clear"), "muthanna": (20, "rain"),
+    "basra": (23, "clear"),
+}
+_DEMO_DAILY = [(20, 13, "partly"), (21, 12, "clear"), (19, 11, "cloud"), (18, 10, "rain"), (17, 9, "storm")]
+
+
+def demo_data():
+    now = dt.datetime.now()
+    today = now.date()
+    out = {}
+    for n, c in enumerate(CITIES):
+        t, kind = _DEMO_NOW[c.key]
+        is_day = 6 <= now.hour < 18
+        hourly = []
+        offs = [0, 1, 2, 1, -2]
+        for k, step in enumerate((0, 3, 6, 9, 12)):
+            h = (now.hour + step) % 24
+            day = 6 <= h < 18
+            kk = kind if k == 0 else ("partly" if k in (1, 3) else ("clear" if day else "partly"))
+            hourly.append(("الآن" if k == 0 else "%02d:00" % h, t + offs[k], KIND_CODE[kk], day))
+        daily = []
+        for i, (mx, mn, kk) in enumerate(_DEMO_DAILY):
+            d = today + dt.timedelta(days=i)
+            if i == 0:
+                kk = kind
+            daily.append((_day_label(i, d), mx + (t - 18), mn + (t - 18), KIND_CODE[kk]))
+        out[c.key] = Weather(t, KIND_CODE[kind], is_day, 62 - n % 5 * 4, 16 + n % 4 * 3,
+                             300 + n * 7, 1016, 70 if kind in ("rain", "storm") else 10 + n % 3 * 8,
+                             hourly, daily)
+    return out
