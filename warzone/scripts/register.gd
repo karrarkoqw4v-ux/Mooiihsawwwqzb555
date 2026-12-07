@@ -46,11 +46,11 @@ func _build() -> void:
 		panel.add_child(d)
 
 	# ---- soldier ID card (live preview) ----
-	var card := UI.glass(panel, Color(0.09, 0.1, 0.12, 1), Color(1, 0.5, 0.35, 0.35), 8)
+	var card := UI.glass(panel, Color(0.09, 0.1, 0.12, 1), Color(0.79, 0.4, 1, 0.35), 8)
 	card.position = Vector2(40, 140)
 	card.size = Vector2(380, 400)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.grad_rect(card, Rect2(0, 0, 380, 70), [Color(0.6, 0.06, 0.04, 0.9), Color(0.25, 0.03, 0.02, 0.9)], [0.0, 1.0])
+	UI.grad_rect(card, Rect2(0, 0, 380, 70), [Color(0.38, 0.08, 0.6, 0.9), Color(0.25, 0.03, 0.02, 0.9)], [0.0, 1.0])
 	card.add_child(UI.fill_label(UI.label(Game.L("بطاقة الجندي", "SOLDIER ID"), 24, 900), Rect2(0, 10, 380, 50)))
 	var av := UI.glass(card, Color(0.03, 0.03, 0.04, 1), Color(1, 1, 1, 0.2), 70)
 	av.mouse_filter = Control.MOUSE_FILTER_IGNORE

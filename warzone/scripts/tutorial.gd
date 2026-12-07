@@ -20,15 +20,15 @@ func _ready() -> void:
 	var n := str(Game.profile.get("name", ""))
 	steps = [
 		["", Game.L("أهلاً بك يا %s!" % n, "Welcome, %s!" % n), Game.L("هذا اللوبي — مركز قيادتك. خلّينا نعرّفك على كل شيء خطوة بخطوة.", "This is the lobby — your command center. Let's walk through everything step by step.")],
-		["profile", Game.L("ملفك الشخصي", "Your profile"), Game.L("صورتك واسمك ومستواك. اضغط عليه لعرض معلوماتك وتعديل شكل شخصيتك.", "Your picture, name and level. Tap it to see your info and edit your character.")],
-		["currency", Game.L("العملات", "Currency"), Game.L("الذهب تكسبه من المباريات والمهمات، والجواهر تستخدمها بالمتجر.", "Earn gold from matches and missions; spend gems in the shop.")],
-		["settings", Game.L("الإعدادات", "Settings"), Game.L("من هنا تعدّل الرسومات، الصوت، التحكم، الحساسية، اللغة وحسابك.", "Graphics, audio, controls, sensitivity, language and account.")],
-		["help", Game.L("الشرح", "Help"), Game.L("ترجع لهذا الشرح بأي وقت من هذا الزر.", "Replay this guide anytime from here.")],
-		["left_menu", Game.L("القائمة", "Menu"), Game.L("المهمات اليومية، الموسم، الأصدقاء، المتصدرين، وملفك.", "Daily missions, season pass, friends, leaderboard and your profile.")],
-		["squad", Game.L("فريقك", "Your squad"), Game.L("ادعُ أصدقاءك للعب معك — حتى 4 لاعبين بطور الفريق.", "Invite friends to play with you — up to 4 in Squad mode.")],
-		["map", Game.L("الخريطة والطور", "Map & mode"), Game.L("اضغط هنا لاختيار الخريطة وطور اللعب: فردي، ثنائي، أو فريق.", "Tap to choose the map and mode: Solo, Duo or Squad.")],
-		["bottom", Game.L("الأقسام", "Sections"), Game.L("شخصيتك، المخزن، الأسلحة، السيارات، المتجر، الأحداث والعشيرة.", "Character, inventory, weapons, vehicles, shop, events and clan.")],
-		["start", Game.L("ابدأ المعركة!", "Start the battle!"), Game.L("عندما تكون جاهز اضغط «ابدأ» للبحث عن مباراة.", "When you're ready, tap START to find a match.")],
+		["profile", Game.L("ملفك الشخصي", "Your profile"), Game.L("صورتك واسمك ومستواك ورقم حسابك. اضغط عليه لعرض معلوماتك.", "Your picture, name, level and ID. Tap it to see your info.")],
+		["currency", Game.L("العملات", "Currency"), Game.L("CP والجواهر والتذاكر — تستخدمها بالمتجر.", "CP, gems and tickets — spend them in the shop.")],
+		["settings", Game.L("الإعدادات", "Settings"), Game.L("الرسومات، التحكم، الحساسية، الصوت، الحساب وربطه وغيرها.", "Graphics, controls, sensitivity, audio, account linking and more.")],
+		["left_menu", Game.L("الأحداث والمتجر", "Events & shop"), Game.L("الخط الملكي، طريق المعركة، الفعاليات، المتجر، وصناديق الحظ.", "Royal Line, Battle Road, events, the shop and lucky crates.")],
+		["map", Game.L("الطور والخريطة", "Mode & map"), Game.L("اضغط لاختيار الخريطة وطور اللعب: فردي، ثنائي، أو فريق.", "Tap to pick the map and mode: Solo, Duo or Squad.")],
+		["ranked", Game.L("الطور المصنف", "Ranked"), Game.L("رتبتك ونقاطك — اربح لترتقي للكونكر.", "Your tier and points — win to climb to Conqueror.")],
+		["hero_mode", Game.L("شخصيتك", "Your operator"), Game.L("بدّل بين الشكل الواقعي والشخصية ثلاثية الأبعاد التي تلبس أزياءك.", "Switch between the realistic look and the live 3D operator wearing your outfits.")],
+		["bottom", Game.L("الأقسام", "Sections"), Game.L("المخزون، التحالف، المهام، الرتب، والمزيد (الشخصية، الأسلحة، المركبات).", "Inventory, alliance, missions, ranks and more (character, weapons, vehicles).")],
+		["start", Game.L("ابدأ المعركة!", "Start the battle!"), Game.L("اختر المنظور واضغط «بدء» للبحث عن مباراة.", "Choose the perspective and tap START to find a match.")],
 	]
 	for i in 4:
 		var d := ColorRect.new()
@@ -37,7 +37,7 @@ func _ready() -> void:
 		add_child(d)
 		dims.append(d)
 	ring = Panel.new()
-	ring.add_theme_stylebox_override("panel", UI.sb(Color(1, 1, 1, 0.0), UI.RED_HI, 3, 8, Color(1, 0.3, 0.1, 0.6), 14))
+	ring.add_theme_stylebox_override("panel", UI.sb(Color(1, 1, 1, 0.0), UI.RED_HI, 3, 8, Color(0.71, 0.17, 1, 0.6), 14))
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ring)
 	var rt := ring.create_tween().set_loops()
@@ -46,7 +46,7 @@ func _ready() -> void:
 	arrow = UI.icon("res://assets/icons/arrow_r.svg", Rect2(0, 0, 54, 54), UI.RED_HI)
 	arrow.pivot_offset = Vector2(27, 27)
 	add_child(arrow)
-	bubble = UI.glass(self, Color(0.05, 0.06, 0.08, 0.97), Color(1, 0.5, 0.35, 0.6), 10)
+	bubble = UI.glass(self, Color(0.05, 0.06, 0.08, 0.97), Color(0.79, 0.4, 1, 0.6), 10)
 	bubble.size = Vector2(560, 250)
 	UI.accent(bubble, Rect2(0, 0, 560, 3))
 	b_title = UI.label("", 27, 900, UI.RED_HI)

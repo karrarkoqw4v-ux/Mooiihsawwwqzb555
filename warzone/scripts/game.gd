@@ -2,7 +2,7 @@ extends Node
 ## Global game services: fonts, sounds, language, profile, screen transitions.
 
 const BASE := Vector2(1672, 941)          # design resolution of the entry art
-const VERSION := "v0.3.0 (100000003)"
+const VERSION := "v0.4.0 (100000004)"
 
 signal language_changed
 
@@ -16,8 +16,8 @@ var _perf_t := 0.0
 
 const DEFAULTS := {
 	# graphics
-	"gfx_quality": 1, "fps": 2, "shadows": true, "aa": false, "gfx_style": 1, "brightness": 1.0,
-	"render_scale": 1, "view_dist": 1, "textures": 1, "effects_q": 1, "bloom": true, "motion_blur": false, "grass": true, "saturation": 1.0,
+	"gfx_quality": 2, "fps": 2, "shadows": true, "aa": true, "gfx_style": 0, "brightness": 1.0,
+	"render_scale": 1, "view_dist": 1, "textures": 2, "effects_q": 1, "bloom": true, "motion_blur": false, "grass": true, "saturation": 1.0,
 	# audio
 	"vol_master": 0.9, "vol_music": 0.7, "vol_sfx": 0.9, "vol_ui": 0.8, "vol_voice": 0.8, "vol_mic": 0.7,
 	"voice": false, "mic": false, "voice_mode": 0, "voice_channel": 0, "footsteps": true, "audio_q": 1, "mute_bg": true, "hit_sound": true,
@@ -38,8 +38,32 @@ const DEFAULTS := {
 	"friend_req": 0, "team_inv": 0, "online_status": 0, "show_country": true, "profile_vis": 0, "auto_voice": false, "chat_filter": true, "stranger_chat": true, "spectate": 1, "share_history": true, "nearby": true,
 	# advanced
 	"show_fps": false, "show_ping": true, "battery_saver": false, "region": 0, "net_mode": 0, "low_latency": true, "preload": true, "thermal": true, "crash_report": true, "fast_load": true, "frame_pacing": true,
+	# ---- v0.4 settings (design pages) ----
+	"shadow_q": 3, "light_q": 3, "water_q": 3, "fx_explosion": true, "fx_bullets": true, "fx_dust": true, "fx_weather": true,
+	"ao": true, "ssr": false, "dof": false, "vol_fog": true, "dyn_shadow": 2, "aniso": 2,
+	"sens_profile": 3, "cam5": [130, 125, 120, 110, 100], "ads5": [115, 120, 118, 105, 98], "scope6": [110, 115, 118, 122, 126, 128],
+	"gyro_mode": 2, "gyro5": [300, 285, 270, 240, 220], "veh3": [100, 95, 110], "move3": [105, 110, 108],
+	"sens_lock_zoom": true, "sens_smooth": true, "aim_correct": true, "sens_accel": false, "link_cam_ads": false,
+	"ctl_layout": 0, "fire_mode2": 2, "auto_spray": true, "quick_ads": true, "auto_scope": true, "nade_mode": 1, "auto_switch": true,
+	"ctl_persp": 1, "ctl_tpp": [120, 110, 115, 100, 80, 70], "ctl_fpp": [110, 100, 105, 95, 75, 65],
+	"auto_run": true, "repeat_jump": true, "auto_climb": true, "quick_crouch": true, "hud_layout": {},
+	"para_follow": true, "para_cam": 0, "para_auto_open": true, "para_sens": 100,
+	"quick_chat": true, "quick_mark": true, "wheel_mode": 0, "voice_shortcut": true, "emote_wheel": true,
+	"vib_strength": 0.7, "vib_fire": true, "vib_hit": true, "vib_explosion": true, "vib_vehicle": false, "vib_ui": false,
+	"notif_all": true, "notif_friends": true, "notif_team": true, "notif_events": true, "notif_shop": false, "notif_mail": true, "notif_sound": true, "quiet_hours": false,
+	"voice_lang": 0, "dl_wifi_only": true, "dl_auto": true, "dl_bg": false,
 }
 const FPS_VALUES := [30, 40, 60, 90, 120]
+## Visual styles (Graphics → colour filter): [saturation, contrast, tint, brightness]
+## realistic, cinematic, bright, classic, cold, warm — applied to every screen.
+const STYLE_GRADES := [
+	[1.0, 1.0, Vector3(1, 1, 1), 1.0],
+	[0.85, 1.12, Vector3(1.0, 0.96, 0.9), 0.97],
+	[1.22, 1.0, Vector3(1.03, 1.03, 1.03), 1.1],
+	[0.95, 0.94, Vector3(1.03, 1.0, 0.93), 1.0],
+	[0.95, 1.04, Vector3(0.88, 0.97, 1.14), 1.0],
+	[1.05, 1.02, Vector3(1.14, 1.0, 0.84), 1.0],
+]
 
 const FACES := {
 	"m": [["الرافدين", "Rafidain"], ["الذئب الأشقر", "Blond Wolf"], ["الإعصار", "Cyclone"], ["التنين", "Dragon"], ["الصقر", "Falcon"], ["الندبة", "Scar"], ["الثعلب", "Fox"], ["المخضرم", "Veteran"]],
@@ -55,7 +79,7 @@ const OUTFITS := [
 ## 3D outfits = material variants of the operator rig. price: [currency, amount] or [] = free starter.
 const OUTFITS3D := [
 	{"id": "desert", "ar": "صحراء العمليات", "en": "Desert Ops", "rarity": 0, "amount": 0.0, "price": []},
-	{"id": "blackops", "ar": "العمليات السوداء", "en": "Black Ops", "rarity": 1, "amount": 1.0, "c_dark": Color(0.015, 0.015, 0.018), "c_mid": Color(0.05, 0.05, 0.055), "c_light": Color(0.13, 0.13, 0.14), "c_accent": Color(0.75, 0.08, 0.05), "rough": 0.6, "price": []},
+	{"id": "blackops", "ar": "العمليات السوداء", "en": "Black Ops", "rarity": 1, "amount": 1.0, "c_dark": Color(0.015, 0.015, 0.018), "c_mid": Color(0.05, 0.05, 0.055), "c_light": Color(0.13, 0.13, 0.14), "c_accent": Color(0.55, 0.15, 0.95), "rough": 0.6, "price": []},
 	{"id": "woodland", "ar": "الغابة", "en": "Woodland", "rarity": 1, "amount": 1.0, "c_dark": Color(0.03, 0.04, 0.025), "c_mid": Color(0.12, 0.15, 0.07), "c_light": Color(0.3, 0.32, 0.18), "c_accent": Color(0.45, 0.35, 0.15), "camo": 1.0, "camo_a": Color(0.06, 0.09, 0.04), "camo_b": Color(0.22, 0.17, 0.09), "price": []},
 	{"id": "urban", "ar": "المدينة الرمادية", "en": "Urban Grey", "rarity": 1, "amount": 1.0, "c_dark": Color(0.04, 0.04, 0.045), "c_mid": Color(0.17, 0.17, 0.18), "c_light": Color(0.42, 0.42, 0.44), "c_accent": Color(0.9, 0.55, 0.1), "camo": 0.9, "camo_a": Color(0.1, 0.1, 0.11), "camo_b": Color(0.28, 0.28, 0.3), "price": []},
 	{"id": "arctic", "ar": "القطب الشمالي", "en": "Arctic", "rarity": 1, "amount": 1.0, "c_dark": Color(0.12, 0.13, 0.15), "c_mid": Color(0.34, 0.36, 0.39), "c_light": Color(0.62, 0.64, 0.67), "c_accent": Color(0.2, 0.45, 0.8), "camo": 0.7, "camo_a": Color(0.42, 0.45, 0.5), "camo_b": Color(0.24, 0.26, 0.3), "price": []},
@@ -185,7 +209,7 @@ func _ready() -> void:
 	_bright.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bm := ShaderMaterial.new()
 	bm.shader = Shader.new()
-	bm.shader.code = "shader_type canvas_item;\nuniform sampler2D s : hint_screen_texture, filter_nearest;\nuniform float b = 1.0;\nuniform float sat = 1.0;\nvoid fragment(){ vec3 c = texture(s, SCREEN_UV).rgb * b; float l = dot(c, vec3(0.3, 0.59, 0.11)); COLOR = vec4(mix(vec3(l), c, sat), 1.0); }"
+	bm.shader.code = "shader_type canvas_item;\nuniform sampler2D s : hint_screen_texture, filter_nearest;\nuniform float b = 1.0;\nuniform float sat = 1.0;\nuniform vec3 tint = vec3(1.0);\nuniform float con = 1.0;\nvoid fragment(){ vec3 c = texture(s, SCREEN_UV).rgb * b * tint; c = (c - 0.5) * con + 0.5; float l = dot(c, vec3(0.3, 0.59, 0.11)); COLOR = vec4(clamp(mix(vec3(l), c, sat), 0.0, 1.0), 1.0); }"
 	_bright.material = bm
 	bl.add_child(_bright)
 	_toast_layer = CanvasLayer.new()
@@ -336,10 +360,14 @@ func apply_settings() -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("SFX"), lin.call(settings.vol_sfx))
 	if _bright:
 		var b: float = settings.brightness
-		var sat: float = settings.saturation
-		_bright.visible = absf(b - 1.0) > 0.01 or absf(sat - 1.0) > 0.01
-		(_bright.material as ShaderMaterial).set_shader_parameter("b", b)
-		(_bright.material as ShaderMaterial).set_shader_parameter("sat", sat)
+		var g: Array = STYLE_GRADES[clampi(int(settings.gfx_style), 0, STYLE_GRADES.size() - 1)]
+		var sat: float = settings.saturation * g[0]
+		var m := _bright.material as ShaderMaterial
+		m.set_shader_parameter("b", b * g[3])
+		m.set_shader_parameter("sat", sat)
+		m.set_shader_parameter("con", g[1])
+		m.set_shader_parameter("tint", g[2])
+		_bright.visible = absf(b * g[3] - 1.0) > 0.01 or absf(sat - 1.0) > 0.01 or absf(g[1] - 1.0) > 0.01 or g[2] != Vector3.ONE
 
 # ---------- notifications ----------
 func toast(msg: String, error := false) -> void:
@@ -478,7 +506,7 @@ func logout() -> void:
 
 func login_guest() -> Dictionary:
 	if profile.get("type", "") != "guest":
-		profile = {"type": "guest", "id": "Guest_%05d" % (randi() % 100000), "created": Time.get_unix_time_from_system()}
+		profile = {"type": "guest", "id": "%d%09d" % [randi_range(1, 9), randi() % 1000000000], "created": Time.get_unix_time_from_system()}
 	_save_settings()
 	return profile
 

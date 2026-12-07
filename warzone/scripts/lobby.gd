@@ -1,5 +1,5 @@
 extends ScreenBase
-## Main lobby — operator on the hangar platform, menus, squad, map/mode, START,
+## Main lobby — realistic operator (or live 3D), mode cards, START, news, settings.
 ## first-time tutorial and full settings.
 
 const SettingsPanel := preload("res://scripts/settings_panel.gd")
@@ -18,42 +18,27 @@ var start_btn: Button
 var overlay: Control
 
 static var reopen_settings := -1
-const CHAR_RECT := Rect2(575, 35, 500, 760)
-
-## Called by the locker / shop / creator after the look changes.
-func refresh_look() -> void:
-	char3d.apply_look(Game.look())
-	refresh_currency()
-
-func refresh_currency() -> void:
-	if cur_lbls.has("coin"):
-		cur_lbls["coin"].text = _fmt(Game.balance("coins"))
-		cur_lbls["gem"].text = _fmt(Game.balance("gems"))
 
 func _ready() -> void:
-	focus_y = 0.6
-	setup(load("res://assets/lobby/hangar.png"))
-	ken_burns(1.025, 30.0)
-	UI.fog(stage, Rect2(0, 560, 1672, 381), 0.18)
-	UI.embers(stage, Rect2(0, 700, 1672, 240), 35)
-	var look: Dictionary = Game.profile.get("look", {"gender": "m"})
-	char3d = CharView.new()
-	char3d.position = CHAR_RECT.position
-	char3d.size = CHAR_RECT.size
-	stage.add_child(char3d)
-	char3d.apply_look.call_deferred(Game.look())
+	focus_y = 0.55
+	setup(load("res://assets/lobby2/bg.jpg"))
+	ken_burns(1.02, 40.0)
+	UI.fog(stage, Rect2(0, 520, 1672, 421), 0.12)
+	_rain()
 	Game.inv()
 	mode = int(Game.profile.get("mode", 2))
+	_build_hero()
 	_build_profile()
+	_build_top_icons()
 	_build_currency()
-	_build_left_menu()
-	_build_squad()
-	_build_map()
+	_build_left_cards()
+	_build_right_cards()
 	_build_start()
+	_build_ticker()
 	_build_bottom()
 	Game.start_music()
 	Game.language_changed.connect(func():
-		reopen_settings = 10
+		reopen_settings = 8
 		get_tree().reload_current_scene())
 	_intro()
 	if reopen_settings >= 0:
@@ -69,82 +54,297 @@ func _reg(key: String, c: Control) -> Control:
 	c.set_meta("demo", key)
 	return c
 
+const PURPLE := Color(0.55, 0.22, 0.98)
+const PURPLE_HI := Color(0.78, 0.55, 1.0)
+const CARD_BG := Color(0.05, 0.045, 0.09, 0.84)
+const CARD_EDGE := Color(0.62, 0.45, 1.0, 0.28)
+
+func _card(ax: float, ay: float, r: Rect2, glow := false) -> Button:
+	var b := Button.new()
+	var st := UI.sb(CARD_BG, Color(0.75, 0.5, 1.0, 0.9) if glow else CARD_EDGE, 2 if glow else 1, 8, Color(0.55, 0.2, 1.0, 0.45) if glow else Color(0, 0, 0, 0.35), 10 if glow else 4)
+	UI.style_button(b, st)
+	UI.at(b, ax, ay, r.position.x, r.position.y, r.size.x, r.size.y)
+	hud.add_child(b)
+	UI.press_fx(b)
+	b.pivot_offset = r.size / 2
+	return b
+
+## Text aligned toward the right edge (Arabic reading) or left in English.
+func _txt(parent: Control, t: String, sz: int, r: Rect2, weight := 800, col := Color.WHITE, align := -1) -> Label:
+	var l := UI.label(t, sz, weight, col)
+	l.position = r.position
+	l.size = r.size
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if align < 0:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Game.lang == "ar" else HORIZONTAL_ALIGNMENT_LEFT
+	else:
+		l.horizontal_alignment = align
+	l.clip_text = true
+	parent.add_child(l)
+	return l
+
+func _icon_btn(ax: float, ay: float, pos: Vector2, icon: String, sz := 58.0, isz := 34.0) -> Button:
+	var b := Button.new()
+	UI.style_button(b, UI.sb(Color(0, 0, 0, 0), Color.TRANSPARENT, 0, 8))
+	UI.at(b, ax, ay, pos.x - sz / 2, pos.y - sz / 2, sz, sz)
+	b.add_child(UI.icon("res://assets/icons/%s.svg" % icon, Rect2((sz - isz) / 2, (sz - isz) / 2, isz, isz)))
+	b.pivot_offset = Vector2(sz, sz) / 2
+	hud.add_child(b)
+	UI.press_fx(b)
+	return b
+
+func _dot(parent: Control, pos: Vector2) -> Panel:
+	var d := Panel.new()
+	d.add_theme_stylebox_override("panel", UI.sb(Color(0.95, 0.15, 0.2), Color(1, 1, 1, 0.8), 1, 7))
+	d.position = pos
+	d.size = Vector2(13, 13)
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(d)
+	return d
+
+# ---------------- light rain over the base ----------------
+func _rain() -> void:
+	var p := CPUParticles2D.new()
+	p.position = Vector2(836, -20)
+	p.amount = 220
+	p.lifetime = 1.1
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(900, 10)
+	p.direction = Vector2(-0.12, 1)
+	p.spread = 2
+	p.gravity = Vector2(0, 0)
+	p.initial_velocity_min = 900
+	p.initial_velocity_max = 1150
+	p.scale_amount_min = 1
+	p.scale_amount_max = 1
+	var img := Image.create(2, 26, false, Image.FORMAT_RGBA8)
+	for y in 26:
+		img.set_pixel(0, y, Color(0.8, 0.78, 1, y / 26.0 * 0.35))
+		img.set_pixel(1, y, Color(0.8, 0.78, 1, y / 26.0 * 0.2))
+	p.texture = ImageTexture.create_from_image(img)
+	stage.add_child(p)
+
+# ---------------- the operator (realistic render or live 3D) ----------------
+var hero: Control
+var hero_img: TextureRect
+var hero_refl: TextureRect
+const HERO_H := 830.0
+
+func _build_hero() -> void:
+	hero = Control.new()
+	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.at(hero, 0.5, 1, -400, -941, 800, 941)
+	hud.add_child(hero)
+	# contact shadow on the wet ground
+	var sh := TextureRect.new()
+	sh.texture = UI.soft_dot()
+	sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sh.modulate = Color(0, 0, 0, 0.75)
+	sh.position = Vector2(400 - 210, 880)
+	sh.size = Vector2(420, 60)
+	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero.add_child(sh)
+	_set_hero_mode(bool(Game.profile.get("lobby_3d", false)))
+	var sw := Button.new()
+	UI.style_button(sw, UI.sb(Color(0.05, 0.04, 0.09, 0.75), CARD_EDGE, 1, 22))
+	UI.at(sw, 0.5, 1, 200, -470, 104, 44)
+	sw.add_child(UI.icon("res://assets/icons/refresh.svg", Rect2(10, 10, 24, 24)))
+	var swl := UI.label("3D", 18, 900, PURPLE_HI)
+	swl.position = Vector2(40, 6)
+	swl.size = Vector2(50, 30)
+	sw.add_child(swl)
+	sw.pressed.connect(func():
+		var on := not bool(Game.profile.get("lobby_3d", false))
+		Game.profile["lobby_3d"] = on
+		Game.save()
+		swl.text = Game.L("واقعي", "Real") if on else "3D"
+		_set_hero_mode(on))
+	swl.text = Game.L("واقعي", "Real") if Game.profile.get("lobby_3d", false) else "3D"
+	hud.add_child(sw)
+	_reg("hero_mode", sw)
+
+func _set_hero_mode(three_d: bool) -> void:
+	for n in [hero_img, hero_refl, char3d]:
+		if n and is_instance_valid(n):
+			n.queue_free()
+	hero_img = null
+	hero_refl = null
+	char3d = null
+	if three_d:
+		char3d = CharView.new()
+		char3d.position = Vector2(50, -211 + 36)
+		char3d.size = Vector2(700, 1300)
+		hero.add_child(char3d)
+		char3d.apply_look.call_deferred(Game.look())
+		return
+	var tex: Texture2D = load("res://assets/lobby2/operator.png")
+	var w := HERO_H * tex.get_width() / tex.get_height()
+	# reflection on the wet asphalt
+	hero_refl = TextureRect.new()
+	hero_refl.texture = tex
+	hero_refl.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero_refl.flip_v = true
+	hero_refl.position = Vector2(400 - w / 2, 905)
+	hero_refl.size = Vector2(w, HERO_H)
+	var rm := ShaderMaterial.new()
+	rm.shader = Shader.new()
+	rm.shader.code = "shader_type canvas_item;\nvoid fragment(){ vec4 c = texture(TEXTURE, UV + vec2(sin(UV.y * 90.0 + TIME * 2.0) * 0.003, 0.0)); COLOR = vec4(c.rgb * vec3(0.8, 0.75, 1.0), c.a * 0.22 * smoothstep(0.75, 1.0, UV.y)); }"
+	hero_refl.material = rm
+	hero_refl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero.add_child(hero_refl)
+	hero_img = TextureRect.new()
+	hero_img.texture = tex
+	hero_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero_img.position = Vector2(400 - w / 2, 905 - HERO_H)
+	hero_img.size = Vector2(w, HERO_H)
+	hero_img.pivot_offset = Vector2(w / 2, HERO_H)
+	hero_img.mouse_filter = Control.MOUSE_FILTER_STOP
+	hero.add_child(hero_img)
+	# idle: breathing + a slow weight shift
+	var tw := hero_img.create_tween().set_loops()
+	tw.tween_property(hero_img, "scale", Vector2(1.004, 1.009), 1.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(hero_img, "scale", Vector2.ONE, 1.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var sway := hero_img.create_tween().set_loops()
+	sway.tween_property(hero_img, "rotation_degrees", 0.35, 3.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sway.tween_property(hero_img, "rotation_degrees", -0.25, 3.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	hero_img.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed:
+			open_locker("inv"))
+
+## Called by the locker / shop / creator after the look changes.
+func refresh_look() -> void:
+	if char3d and is_instance_valid(char3d):
+		char3d.apply_look(Game.look())
+	refresh_currency()
+
+func refresh_currency() -> void:
+	for k in cur_lbls:
+		cur_lbls[k].text = _fmt(Game.balance(k))
+
 # ---------------- top-left: profile ----------------
 func _build_profile() -> void:
 	var b := Button.new()
-	UI.style_button(b, UI.sb(Color(0.03, 0.04, 0.05, 0.78), Color(1, 1, 1, 0.12), 1, 6))
-	UI.at(b, 0, 0, 18, 14, 410, 92)
+	UI.style_button(b, UI.sb(Color(0, 0, 0, 0), Color.TRANSPARENT, 0, 6))
+	UI.at(b, 0, 0, 16, 8, 320, 108)
 	hud.add_child(b)
-	var frame := UI.glass(b, Color(0, 0, 0, 1), UI.RED_HI, 4)
+	var frame := UI.glass(b, Color(0, 0, 0, 1), PURPLE_HI, 8)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.position = Vector2(8, 8)
-	frame.size = Vector2(76, 76)
-	UI.picture(frame, Game.my_face(), Rect2(2, 2, 72, 72))
-	var nm := UI.label(str(Game.profile.get("name", "Player")), 26, 900)
-	nm.position = Vector2(100, 4)
-	nm.size = Vector2(290, 40)
+	frame.position = Vector2(4, 6)
+	frame.size = Vector2(90, 90)
+	UI.picture(frame, Game.my_face(), Rect2(3, 3, 84, 84))
+	var nm := UI.label(str(Game.profile.get("name", "Player")), 28, 900)
+	nm.position = Vector2(108, 2)
+	nm.size = Vector2(170, 40)
+	nm.clip_text = true
 	b.add_child(nm)
-	var lvl: int = Game.profile.get("level", 1)
-	var info := UI.label(Game.L("المستوى ", "Lv. ") + str(lvl) + "  ·  " + Game.country_name(str(Game.profile.get("country", ""))), 17, 700, Color(1, 1, 1, 0.65))
-	info.position = Vector2(100, 40)
-	info.size = Vector2(290, 26)
-	b.add_child(info)
-	var bar_bg := UI.glass(b, Color(1, 1, 1, 0.14), Color.TRANSPARENT, 2)
-	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar_bg.position = Vector2(100, 72)
-	bar_bg.size = Vector2(280, 6)
-	var xp: float = float(Game.profile.get("xp", 0)) / 1000.0
-	var fill := UI.grad_rect(b, Rect2(100, 72, maxf(280 * xp, 14), 6), [UI.RED, UI.RED_HI], [0.0, 1.0])
-	fill.name = "xp"
+	# country chip next to the name
+	var cc := UI.glass(b, Color(1, 1, 1, 0.12), Color(1, 1, 1, 0.3), 3)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cc.position = Vector2(282, 10)
+	cc.size = Vector2(40, 26)
+	cc.add_child(UI.fill_label(UI.label(str(Game.profile.get("country", "IQ")), 14, 900), Rect2(0, 0, 40, 26)))
+	var lv := UI.glass(b, Color(0.45, 0.18, 0.85, 1), Color(0.8, 0.6, 1, 0.8), 6)
+	lv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lv.position = Vector2(108, 44)
+	lv.size = Vector2(70, 28)
+	lv.add_child(UI.fill_label(UI.label("Lv.%d" % int(Game.profile.get("level", 1)), 17, 900), Rect2(0, -1, 70, 28)))
+	var idl := UI.label("ID: " + str(Game.profile.get("id", "")), 18, 700, Color(1, 1, 1, 0.85))
+	idl.position = Vector2(108, 76)
+	idl.size = Vector2(190, 28)
+	idl.clip_text = true
+	b.add_child(idl)
+	var cp := UI.icon("res://assets/icons/copy.svg", Rect2(290, 80, 22, 22), Color(1, 1, 1, 0.6))
+	b.add_child(cp)
 	b.pressed.connect(_open_profile)
-	UI.press_fx(b)
 	_reg("profile", b)
+	var hs := Button.new()
+	UI.style_button(hs, UI.sb(Color(0.05, 0.04, 0.09, 0.7), Color(1, 1, 1, 0.25), 1, 22))
+	UI.at(hs, 0, 0, 352, 14, 54, 44)
+	hs.add_child(UI.icon("res://assets/icons/headset.svg", Rect2(14, 9, 26, 26)))
+	hs.pressed.connect(_open_support)
+	hud.add_child(hs)
+	UI.press_fx(hs)
+	_reg("help", hs)
 
-# ---------------- top-right: currency + settings + mail ----------------
+func _open_support() -> void:
+	var p := _modal(Game.L("الدعم والمساعدة", "Help & support"), Vector2(720, 430))
+	var rows := [
+		["help", Game.L("شرح اللوبي خطوة بخطوة", "Lobby tutorial"), func(): start_tutorial()],
+		["headset", Game.L("خدمة العملاء", "Customer service"), func(): Game.toast(Game.L("خدمة العملاء تحتاج اتصال بالسيرفر — قريباً", "Customer service needs the online server — coming soon"))],
+		["doc", Game.L("الأسئلة الشائعة", "FAQ"), func(): Game.toast(Game.L("قريباً", "Coming soon"))],
+	]
+	for i in rows.size():
+		var r: Array = rows[i]
+		var b := UI.btn(p, r[1], Vector2(620, 74), "glass", "res://assets/icons/%s.svg" % r[0], 22)
+		b.position = Vector2(50, 100 + i * 90)
+		var cb: Callable = r[2]
+		b.pressed.connect(func():
+			p.get_parent().queue_free()
+			cb.call())
+
+# ---------------- top centre: gift / mail / friends / clan ----------------
+func _build_top_icons() -> void:
+	var gift := _icon_btn(0, 0, Vector2(500, 34), "gift")
+	var gd := _dot(gift, Vector2(40, 6))
+	gd.visible = not Game.profile.get("gift_claimed", false)
+	gift.pressed.connect(func():
+		if Game.profile.get("gift_claimed", false):
+			_message(Game.L("الهدايا", "Gifts"), Game.L("استلمت هدية اليوم. ارجع باچر لهدية جديدة!", "You already claimed today's gift. Come back tomorrow!"))
+			return
+		Game.profile["gift_claimed"] = true
+		Game.profile["coins"] = Game.balance("coins") + 300
+		Game.save()
+		gd.visible = false
+		refresh_currency()
+		Game.play("coin" if FileAccess.file_exists("res://assets/audio/coin.ogg") else "click")
+		_message(Game.L("هدية يومية", "Daily gift"), Game.L("حصلت على 300 CP كهدية دخول يومية!", "You got 300 CP as a daily login gift!")))
+	_reg("gift", gift)
+	var mail := _icon_btn(0, 0, Vector2(582, 34), "mail2")
+	var md := _dot(mail, Vector2(40, 6))
+	mail.pressed.connect(func():
+		md.visible = false
+		_message(Game.L("البريد", "Mail"), Game.L("مرحباً بك في WARZONE X!\n\nهديتك الترحيبية: 1500 CP و 60 جوهرة أُضيفت إلى حسابك.\n\nبالتوفيق في المعركة يا %s." % Game.profile.get("name", ""), "Welcome to WARZONE X!\n\nYour welcome gift: 1500 CP and 60 gems were added to your account.\n\nGood luck in battle, %s." % Game.profile.get("name", ""))))
+	_reg("mail", mail)
+	var fr := _icon_btn(0, 0, Vector2(670, 34), "friends")
+	fr.pressed.connect(func(): _soon(Game.L("الأصدقاء", "Friends")))
+	_reg("friends", fr)
+	var cl := _icon_btn(0, 0, Vector2(750, 34), "flag")
+	cl.pressed.connect(func(): _soon(Game.L("العشيرة", "Clan")))
+
+func _soon(what: String) -> void:
+	Game.toast(Game.L("%s — يحتاج اللعب أونلاين، قريباً" % what, "%s — needs online play, coming soon" % what))
+
+# ---------------- top-right: currency + crown / stats / settings ----------------
 func _build_currency() -> void:
 	var box := Control.new()
-	UI.at(box, 1, 0, -640, 18, 622, 60)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.at(box, 1, 0, -720, 8, 708, 56)
 	hud.add_child(box)
-	var items := [["coin", Game.profile.get("coins", 0)], ["gem", Game.profile.get("gems", 0)]]
-	for i in 2:
-		var p := UI.glass(box, Color(0.03, 0.04, 0.05, 0.78), Color(1, 1, 1, 0.12), 6)
-		p.position = Vector2(i * 212, 2)
-		p.size = Vector2(200, 56)
-		p.add_child(UI.icon("res://assets/icons/%s.svg" % items[i][0], Rect2(10, 10, 36, 36)))
-		var l := UI.label(_fmt(int(items[i][1])), 23, 800)
-		cur_lbls[items[i][0]] = l
-		l.position = Vector2(54, 7)
-		l.size = Vector2(100, 40)
-		p.add_child(l)
-		var plus := UI.btn(p, "", Vector2(40, 40), "dark", "res://assets/icons/plus.svg")
-		plus.position = Vector2(152, 8)
-		(plus.get_node("Icon") as TextureRect).position = Vector2(9, 9)
-		(plus.get_node("Icon") as TextureRect).size = Vector2(22, 22)
-		plus.pressed.connect(func(): Game.toast(Game.L("الشحن من المتجر — قريباً", "Top-up in the shop — coming soon")))
+	var items := [["coins", "coin", 0.0], ["gems", "gem", 170.0], ["tickets", "ticket", 340.0]]
+	for it in items:
+		var x: float = it[2]
+		box.add_child(UI.icon("res://assets/icons/%s.svg" % it[1], Rect2(x, 12, 34, 34)))
+		var l := UI.label(_fmt(Game.balance(it[0])), 24, 800)
+		l.position = Vector2(x + 40, 9)
+		l.size = Vector2(90, 40)
+		box.add_child(l)
+		cur_lbls[it[0]] = l
+		var plus := Button.new()
+		UI.style_button(plus, UI.sb(Color(0, 0, 0, 0), Color.TRANSPARENT, 0, 4))
+		plus.position = Vector2(x + 124, 12)
+		plus.size = Vector2(34, 34)
+		plus.add_child(UI.icon("res://assets/icons/plus.svg", Rect2(6, 6, 22, 22)))
+		plus.pressed.connect(func(): open_locker("shop"))
+		box.add_child(plus)
 	_reg("currency", box)
-	var gear := UI.btn(box, "", Vector2(60, 60), "glass", "res://assets/icons/gear.svg")
-	gear.position = Vector2(430, 0)
-	_center_icon(gear, 32)
+	var crown := _icon_btn(1, 0, Vector2(-182, 36), "crown", 56, 34)
+	crown.get_child(0).modulate = Color(1, 0.8, 0.25)
+	crown.pressed.connect(func(): _soon(Game.L("النخبة", "Elite pass")))
+	var st := _icon_btn(1, 0, Vector2(-112, 36), "stats", 56, 32)
+	st.pressed.connect(_open_ranks)
+	var gear := _icon_btn(1, 0, Vector2(-42, 36), "gear", 60, 38)
 	gear.pressed.connect(func(): open_settings(0))
 	_reg("settings", gear)
-	var mail := UI.btn(box, "", Vector2(60, 60), "glass", "res://assets/icons/mail.svg")
-	mail.position = Vector2(498, 0)
-	_center_icon(mail, 32)
-	var dot := Panel.new()
-	dot.add_theme_stylebox_override("panel", UI.sb(UI.RED, Color.WHITE, 1, 7))
-	dot.position = Vector2(42, 6)
-	dot.size = Vector2(14, 14)
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mail.add_child(dot)
-	mail.pressed.connect(func():
-		dot.visible = false
-		_message(Game.L("البريد", "Mail"), Game.L("مرحباً بك في WARZONE X!\n\nهديتك الترحيبية: 1500 ذهب و 60 جوهرة أُضيفت إلى حسابك.\n\nبالتوفيق في المعركة يا %s." % Game.profile.get("name", ""), "Welcome to WARZONE X!\n\nYour welcome gift: 1500 gold and 60 gems were added to your account.\n\nGood luck in battle, %s." % Game.profile.get("name", ""))))
-	var help := UI.btn(box, "", Vector2(60, 60), "glass", "res://assets/icons/help.svg")
-	help.position = Vector2(566, 0)
-	_center_icon(help, 32)
-	help.pressed.connect(start_tutorial)
-	_reg("help", help)
 
 func _center_icon(b: Button, s: float) -> void:
 	var ic := b.get_node("Icon") as TextureRect
@@ -159,87 +359,91 @@ func _fmt(n: int) -> String:
 		s = s.substr(0, s.length() - 3)
 	return s + out
 
-# ---------------- left menu ----------------
-func _build_left_menu() -> void:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	UI.at(box, 0, 0, 18, 128, 250, 470)
+# ---------------- left column cards ----------------
+func _build_left_cards() -> void:
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.at(box, 0, 0, 20, 150, 330, 425)
 	hud.add_child(box)
-	var items := [
-		["missions", Game.L("المهمات", "Missions")],
-		["pass", Game.L("الموسم", "Season pass")],
-		["friends", Game.L("الأصدقاء", "Friends")],
-		["trophy", Game.L("المتصدرون", "Leaderboard")],
-		["account", Game.L("ملفي", "My profile")],
-	]
-	for it in items:
-		var b := UI.btn(box, it[1], Vector2(250, 66), "glass", "res://assets/icons/%s.svg" % it[0], 22)
-		(b.get_node("Text") as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if Game.lang == "en" else HORIZONTAL_ALIGNMENT_CENTER
-		UI.grad_rect(b, Rect2(0, 4, 3, 58), [UI.RED, UI.RED_HI], [0.0, 1.0], true)
-		var key: String = it[0]
-		b.pressed.connect(func():
-			if key == "account":
-				_open_profile()
+	# royal line: new legendary weapon
+	var royal := _card(0, 0, Rect2(20, 150, 328, 94), true)
+	UI.picture(royal, load("res://assets/lobby2/royal.jpg"), Rect2(3, 3, 322, 88)).modulate = Color(1, 1, 1, 0.95)
+	UI.grad_rect(royal, Rect2(110, 3, 215, 88), [Color(0.05, 0.02, 0.1, 0), Color(0.05, 0.02, 0.1, 0.85)], [0.0, 1.0])
+	_txt(royal, Game.L("الخط الملكي", "Royal Line"), 28, Rect2(120, 8, 196, 42), 900)
+	_txt(royal, Game.L("سلاح أسطوري جديد", "New legendary weapon"), 17, Rect2(120, 48, 196, 30), 700, Color(1, 1, 1, 0.85))
+	royal.pressed.connect(func(): open_locker("shop"))
+	_reg("royal", royal)
+	# battle road (season)
+	var road := _card(0, 0, Rect2(20, 264, 314, 82))
+	_txt(road, Game.L("طريق المعركة", "Battle Road"), 23, Rect2(20, 8, 200, 36), 900)
+	_txt(road, Game.L("الموسم 12", "Season 12"), 16, Rect2(20, 42, 200, 28), 700, Color(1, 1, 1, 0.7))
+	var shield := UI.icon("res://assets/icons/pass.svg", Rect2(240, 10, 60, 62), PURPLE_HI)
+	road.add_child(shield)
+	road.add_child(UI.fill_label(UI.label("12", 22, 900), Rect2(240, 18, 60, 44)))
+	road.pressed.connect(func(): _soon(Game.L("طريق المعركة", "Battle Road")))
+	var rows := [["events", Game.L("الفعاليات", "Events"), 358.0, true], ["cart", Game.L("المتجر", "Shop"), 434.0, false], ["", Game.L("صناديق الحظ", "Lucky crates"), 510.0, false]]
+	for r in rows:
+		var c := _card(0, 0, Rect2(20, r[2], 314, 62))
+		_txt(c, r[1], 23, Rect2(20, 0, 200, 62), 900, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT if Game.lang == "en" else HORIZONTAL_ALIGNMENT_LEFT)
+		if r[0] != "":
+			c.add_child(UI.icon("res://assets/icons/%s.svg" % r[0], Rect2(254, 13, 36, 36), Color(0.88, 0.85, 1)))
+		else:
+			UI.picture(c, load("res://assets/lobby2/crate.png"), Rect2(240, 2, 66, 58)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		if r[3]:
+			_dot(c, Vector2(292, 6))
+		var key: String = r[1]
+		c.pressed.connect(func():
+			if r[0] == "cart":
+				open_locker("shop")
+			elif r[0] == "":
+				open_locker("inv", 2)
 			else:
-				Game.toast(Game.L("%s — قريباً" % it[1], "%s — coming soon" % it[1])))
+				_soon(key))
 	_reg("left_menu", box)
 
-# ---------------- right: squad ----------------
-func _build_squad() -> void:
-	var p := UI.glass(hud, Color(0.03, 0.04, 0.05, 0.78), Color(1, 1, 1, 0.12), 6)
-	UI.at(p, 1, 0, -330, 100, 312, 300)
-	UI.text_at(p, Game.L("الفريق", "SQUAD"), 21, Vector2(14, 8), 900)
-	var cnt := UI.label("1/%d" % [1, 2, 4][mode], 19, 700, Color(1, 1, 1, 0.6))
-	cnt.position = Vector2(250, 10)
-	cnt.name = "count"
-	p.add_child(cnt)
-	for i in 4:
-		var row := Button.new()
-		UI.style_button(row, UI.sb(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.06), 1, 4))
-		row.position = Vector2(10, 48 + i * 61)
-		row.size = Vector2(292, 54)
-		p.add_child(row)
-		if i == 0:
-			UI.grad_rect(row, Rect2(0, 0, 3, 54), [UI.RED, UI.RED_HI], [0.0, 1.0], true)
-			UI.picture(row, Game.my_face(), Rect2(8, 5, 44, 44))
-			var n := UI.label(str(Game.profile.get("name", "")), 20, 800)
-			n.position = Vector2(62, 9)
-			n.size = Vector2(180, 34)
-			row.add_child(n)
-			row.add_child(UI.icon("res://assets/icons/crown.svg", Rect2(254, 15, 26, 24)))
-		else:
-			row.add_child(UI.icon("res://assets/icons/plus.svg", Rect2(16, 13, 28, 28), Color(1, 1, 1, 0.6)))
-			var inv := UI.label(Game.L("دعوة", "Invite"), 19, 700, Color(1, 1, 1, 0.55))
-			inv.position = Vector2(62, 10)
-			row.add_child(inv)
-			row.pressed.connect(func(): Game.toast(Game.L("دعوة الأصدقاء تحتاج اللعب أونلاين — قريباً", "Inviting friends needs online play — coming soon")))
-			row.visible = i < [1, 2, 4][mode]
-			row.name = "slot%d" % i
-		UI.press_fx(row)
-	p.name = "squad"
-	_reg("squad", p)
-
-# ---------------- right: map / mode ----------------
-func _build_map() -> void:
-	var b := Button.new()
-	UI.style_button(b, UI.sb(Color(0.03, 0.04, 0.05, 0.85), Color(1, 1, 1, 0.16), 1, 6))
-	UI.at(b, 1, 1, -390, -330, 372, 196)
-	hud.add_child(b)
-	UI.picture(b, load("res://assets/lobby/map_ash.jpg"), Rect2(4, 48, 364, 144))
-	b.add_child(UI.icon("res://assets/icons/map.svg", Rect2(12, 10, 28, 28)))
-	var n := UI.label(Game.L("وادي الرماد", "Ash Valley"), 20, 800)
-	n.position = Vector2(48, 6)
-	n.size = Vector2(150, 36)
-	b.add_child(n)
-	mode_lbl = UI.label("", 19, 800, Color(1, 0.75, 0.6))
-	mode_lbl.position = Vector2(180, 7)
-	mode_lbl.size = Vector2(180, 34)
-	mode_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	b.add_child(mode_lbl)
+# ---------------- right column: modes ----------------
+func _build_right_cards() -> void:
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.at(box, 1, 0, -276, 196, 256, 310)
+	hud.add_child(box)
+	var cl := _card(1, 0, Rect2(-276, 196, 256, 96))
+	var pic := UI.picture(cl, load("res://assets/lobby2/classic.jpg"), Rect2(2, 2, 252, 92))
+	pic.modulate = Color(0.75, 0.75, 0.8)
+	UI.grad_rect(cl, Rect2(2, 2, 252, 92), [Color(0.04, 0.03, 0.08, 0.92), Color(0.04, 0.03, 0.08, 0.1)], [0.0, 1.0])
+	_txt(cl, Game.L("كلاسيكي", "Classic"), 26, Rect2(14, 8, 190, 40), 900)
+	mode_lbl = _txt(cl, "", 17, Rect2(14, 48, 190, 30), 700, Color(1, 1, 1, 0.8))
+	cl.add_child(UI.icon("res://assets/icons/refresh.svg", Rect2(214, 12, 28, 28)))
 	_set_mode(mode)
-	b.pressed.connect(_open_mode)
-	UI.press_fx(b)
-	_reg("map", b)
+	cl.pressed.connect(_open_mode)
+	_reg("map", cl)
+	var rk := _card(1, 0, Rect2(-276, 308, 256, 120))
+	_txt(rk, Game.L("الطور المصنف", "Ranked"), 21, Rect2(10, 8, 158, 34), 900)
+	_txt(rk, Game.L("الكونكر", "Conqueror"), 17, Rect2(10, 44, 158, 28), 700, Color(1, 1, 1, 0.75))
+	_txt(rk, str(int(Game.profile.get("rank_pts", 1200))), 26, Rect2(10, 72, 158, 38), 900)
+	UI.picture(rk, load("res://assets/lobby2/rank.png"), Rect2(168, 14, 84, 92)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rk.pressed.connect(_open_ranks)
+	_reg("ranked", rk)
+	var om := _card(1, 0, Rect2(-276, 442, 256, 64))
+	var p2 := UI.picture(om, load("res://assets/lobby2/modes.jpg"), Rect2(110, 2, 144, 60))
+	p2.modulate = Color(0.8, 0.8, 0.85)
+	UI.grad_rect(om, Rect2(110, 2, 144, 60), [Color(0.05, 0.045, 0.09, 1), Color(0.05, 0.045, 0.09, 0)], [0.0, 1.0])
+	_txt(om, Game.L("الأطوار الأخرى", "Other modes"), 21, Rect2(12, 0, 170, 64), 900)
+	om.pressed.connect(func(): _soon(Game.L("الأطوار الأخرى", "Other modes")))
+
+func _open_ranks() -> void:
+	var p := _modal(Game.L("الرتب", "Ranks"), Vector2(860, 520))
+	var tiers := [["برونز", "Bronze"], ["فضي", "Silver"], ["ذهبي", "Gold"], ["بلاتيني", "Platinum"], ["ماسي", "Diamond"], ["الكونكر", "Conqueror"]]
+	var pts := int(Game.profile.get("rank_pts", 1200))
+	UI.picture(p, load("res://assets/lobby2/rank.png"), Rect2(40, 90, 260, 260)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	UI.text_at(p, Game.L("نقاط الرتبة: ", "Rank points: ") + str(pts), 24, Vector2(60, 370))
+	for i in tiers.size():
+		var on := i == clampi(pts / 1000, 0, 5)
+		var r := UI.glass(p, Color(0.5, 0.2, 0.9, 0.5) if on else Color(1, 1, 1, 0.05), Color(0.8, 0.6, 1, 0.7) if on else Color(1, 1, 1, 0.08), 6)
+		r.position = Vector2(340, 86 + i * 64)
+		r.size = Vector2(470, 56)
+		UI.text_at(r, Game.L(tiers[i][0], tiers[i][1]), 22, Vector2(18, 10), 900)
+		UI.text_at(r, "%d+" % (i * 1000), 20, Vector2(380, 12), 700, Color(1, 1, 1, 0.6))
 
 func _mode_names() -> Array:
 	return [Game.L("فردي", "Solo"), Game.L("ثنائي", "Duo"), Game.L("فريق", "Squad")]
@@ -247,12 +451,8 @@ func _mode_names() -> Array:
 func _set_mode(m: int) -> void:
 	mode = m
 	Game.profile["mode"] = m
-	mode_lbl.text = Game.L("كلاسيكي · ", "Classic · ") + _mode_names()[m]
-	var sq: Control = targets.get("squad")
-	if sq:
-		(sq.get_node("count") as Label).text = "1/%d" % [1, 2, 4][m]
-		for i in range(1, 4):
-			sq.get_node("slot%d" % i).visible = i < [1, 2, 4][m]
+	if mode_lbl:
+		mode_lbl.text = Game.L("باتل رويال", "Battle Royale") + " · " + _mode_names()[m]
 
 func _open_mode() -> void:
 	var p := _modal(Game.L("اختيار الطور والخريطة", "Mode & map"), Vector2(900, 560))
@@ -261,12 +461,12 @@ func _open_mode() -> void:
 	seg.position = Vector2(40, 120)
 	seg.set_meta("demo", "mode_seg")
 	p.add_child(_small(Game.L("الخريطة", "Map"), Vector2(40, 210)))
-	var maps := [[Game.L("وادي الرماد", "Ash Valley"), "res://assets/lobby/map_ash.jpg", Game.L("8×8 كم · صحراء", "8×8 km · desert"), false],
-		[Game.L("جزيرة الصقر", "Falcon Island"), "res://assets/lobby/hangar.png", Game.L("قريباً", "Coming soon"), true]]
+	var maps := [[Game.L("وادي الرماد", "Ash Valley"), "res://assets/lobby2/classic.jpg", Game.L("8×8 كم · مدينة مدمرة", "8×8 km · ruined town"), false],
+		[Game.L("القلعة الثلجية", "Frost Fortress"), "res://assets/lobby2/gfx.jpg", Game.L("قريباً", "Coming soon"), true]]
 	for i in 2:
 		var m: Array = maps[i]
 		var c := Button.new()
-		UI.style_button(c, UI.sb(Color(0.08, 0.09, 0.11, 1), UI.RED_HI if i == 0 else Color(1, 1, 1, 0.12), 3 if i == 0 else 1, 6))
+		UI.style_button(c, UI.sb(Color(0.08, 0.07, 0.12, 1), UI.RED_HI if i == 0 else Color(1, 1, 1, 0.12), 3 if i == 0 else 1, 6))
 		c.position = Vector2(40 + i * 420, 250)
 		c.size = Vector2(400, 260)
 		p.add_child(c)
@@ -285,21 +485,100 @@ func _small(t: String, pos: Vector2) -> Label:
 	l.position = pos
 	return l
 
-# ---------------- START ----------------
+# ---------------- START + perspective + ping ----------------
 func _build_start() -> void:
+	var persp := Button.new()
+	UI.style_button(persp, UI.sb(Color(0.04, 0.035, 0.07, 0.85), Color(1, 1, 1, 0.3), 1, 6))
+	UI.at(persp, 0, 1, 20, -216, 356, 54)
+	hud.add_child(persp)
+	persp.add_child(UI.icon("res://assets/icons/user1.svg", Rect2(16, 12, 30, 30)))
+	var sep := ColorRect.new()
+	sep.color = Color(1, 1, 1, 0.25)
+	sep.position = Vector2(62, 10)
+	sep.size = Vector2(1, 34)
+	persp.add_child(sep)
+	var pl := UI.fill_label(UI.label("", 19, 800), Rect2(64, 0, 236, 54))
+	persp.add_child(pl)
+	var sep2 := sep.duplicate() as ColorRect
+	sep2.position = Vector2(300, 10)
+	persp.add_child(sep2)
+	persp.add_child(UI.icon("res://assets/icons/chevron_d.svg", Rect2(314, 15, 26, 26)))
+	var names := [Game.L("منظور الشخص الثالث", "Third-person (TPP)"), Game.L("منظور الشخص الأول", "First-person (FPP)")]
+	pl.text = names[int(Game.profile.get("persp", 0))]
+	persp.pressed.connect(func():
+		var v := 1 - int(Game.profile.get("persp", 0))
+		Game.profile["persp"] = v
+		pl.text = names[v]
+		Game.toast(names[v]))
+	UI.press_fx(persp)
+	_reg("persp", persp)
 	start_btn = Button.new()
-	var st := UI.sb(Color(0.78, 0.09, 0.05), Color(1, 0.6, 0.45), 2, 6, Color(1, 0.2, 0.05, 0.7), 18)
+	var st := UI.sb(Color(0.5, 0.18, 0.92), Color(0.85, 0.7, 1.0), 2, 10, Color(0.55, 0.2, 1.0, 0.7), 16)
+	st.skew = Vector2(-0.08, 0)
 	UI.style_button(start_btn, st)
-	UI.at(start_btn, 1, 1, -390, -122, 372, 104)
+	UI.at(start_btn, 0, 1, 24, -150, 364, 92)
 	hud.add_child(start_btn)
-	UI.grad_rect(start_btn, Rect2(2, 2, 368, 50), [Color(1, 0.75, 0.6, 0.35), Color(1, 1, 1, 0)], [0.0, 1.0], true)
-	start_btn.add_child(UI.fill_label(UI.label(Game.L("ابدأ", "START"), 50, 900), Rect2(0, -4, 372, 104)))
+	UI.grad_rect(start_btn, Rect2(4, 3, 356, 44), [Color(0.95, 0.85, 1, 0.35), Color(1, 1, 1, 0)], [0.0, 1.0], true)
+	start_btn.add_child(UI.fill_label(UI.label(Game.L("بدء", "START"), 50, 900), Rect2(20, -4, 220, 96)))
+	start_btn.add_child(UI.icon("res://assets/icons/chevrons.svg", Rect2(276, 24, 46, 46), Color(0.92, 0.85, 1)))
 	var tw := create_tween().set_loops()
-	tw.tween_property(st, "shadow_size", 30, 0.9).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(st, "shadow_size", 12, 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(st, "shadow_size", 28, 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(st, "shadow_size", 10, 0.9).set_trans(Tween.TRANS_SINE)
 	start_btn.pressed.connect(_matchmake)
 	UI.press_fx(start_btn)
 	_reg("start", start_btn)
+	var foot := Control.new()
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.at(foot, 0, 1, 24, -46, 364, 36)
+	hud.add_child(foot)
+	foot.add_child(UI.icon("res://assets/icons/wifi.svg", Rect2(0, 6, 24, 24), Color(0.35, 0.95, 0.45)))
+	var ping := UI.label("36 ms", 18, 700, Color(0.8, 0.8, 0.85))
+	ping.position = Vector2(32, 2)
+	foot.add_child(ping)
+	var regions := [Game.L("الشرق الأوسط", "Middle East"), Game.L("أوروبا", "Europe"), Game.L("آسيا", "Asia"), Game.L("أمريكا", "Americas")]
+	var reg := UI.label(regions[int(Game.settings.get("region", 0))], 18, 700, Color(0.85, 0.85, 0.9))
+	reg.position = Vector2(170, 2)
+	reg.size = Vector2(190, 30)
+	reg.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	foot.add_child(reg)
+	var pt := create_tween().set_loops()
+	pt.tween_interval(2.5)
+	pt.tween_callback(func(): ping.text = "%d ms" % randi_range(31, 48))
+
+# ---------------- news ticker ----------------
+func _build_ticker() -> void:
+	var t := UI.glass(hud, Color(0.04, 0.035, 0.07, 0.8), Color(1, 1, 1, 0.12), 8)
+	UI.at(t, 1, 1, -692, -164, 540, 50)
+	t.clip_contents = true
+	t.add_child(UI.icon("res://assets/icons/speaker.svg", Rect2(494, 12, 28, 26), Color(0.85, 0.85, 0.95)))
+	var bar := ColorRect.new()
+	bar.color = Color(1, 1, 1, 0.3)
+	bar.position = Vector2(480, 12)
+	bar.size = Vector2(2, 26)
+	t.add_child(bar)
+	var msgs := [
+		Game.L("مباراة جديدة: انضم إلى فريقي في الطور المصنف..", "New match: join my squad in Ranked.."),
+		Game.L("موسم 12 بدأ — مكافآت جديدة بطريق المعركة!", "Season 12 is live — new Battle Road rewards!"),
+		Game.L("أزياء مجانية بانتظارك في المخزون", "Free outfits are waiting in your inventory"),
+		Game.L("سلاح الخط الملكي الأسطوري متوفر الآن بالمتجر", "The legendary Royal Line rifle is now in the shop"),
+	]
+	var l := UI.label(msgs[0], 18, 700, Color(0.92, 0.92, 0.96))
+	l.position = Vector2(14, 10)
+	l.size = Vector2(460, 30)
+	l.clip_text = true
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Game.lang == "ar" else HORIZONTAL_ALIGNMENT_LEFT
+	t.add_child(l)
+	var chat := _icon_btn(1, 1, Vector2(-120, -139), "chat", 50, 30)
+	chat.pressed.connect(func(): _soon(Game.L("الدردشة", "Chat")))
+	var idx := [0]
+	var tw := create_tween().set_loops()
+	tw.tween_interval(4.0)
+	tw.tween_property(l, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(func():
+		idx[0] = (idx[0] + 1) % msgs.size()
+		l.text = msgs[idx[0]])
+	tw.tween_property(l, "modulate:a", 1.0, 0.25)
+	_reg("ticker", t)
 
 func _matchmake() -> void:
 	Game.play("start", -10.0, 1.3)
@@ -343,45 +622,96 @@ func _matchmake() -> void:
 
 # ---------------- bottom bar ----------------
 func _build_bottom() -> void:
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 8)
-	bar.anchor_top = 1.0
-	bar.anchor_bottom = 1.0
-	bar.anchor_right = 1.0
-	bar.offset_left = 18
-	bar.offset_right = -420
-	bar.offset_top = -86
-	bar.offset_bottom = -18
+	var bar := Control.new()
+	UI.at(bar, 1, 1, -1010, -96, 998, 70)
 	hud.add_child(bar)
+	UI.grad_rect(bar, Rect2(0, 0, 998, 1), [Color(1, 1, 1, 0), Color(1, 1, 1, 0.25), Color(1, 1, 1, 0.25)], [0.0, 0.2, 1.0])
 	var items := [
-		["edit", Game.L("الشخصية", "Character"), "char"],
-		["bag", Game.L("المخزن", "Inventory"), "inv"],
-		["rifle", Game.L("الأسلحة", "Weapons"), "weapons"],
-		["car", Game.L("السيارات", "Vehicles"), "vehicles"],
-		["cart", Game.L("المتجر", "Shop"), "shop"],
-		["events", Game.L("الأحداث", "Events"), "events"],
-		["clan", Game.L("العشيرة", "Clan"), "clan"],
+		["bag", Game.L("المخزون", "Inventory"), "inv"],
+		["clan", Game.L("التحالف", "Alliance"), "clan"],
+		["missions", Game.L("المهام", "Missions"), "missions"],
+		["stats", Game.L("الرتب", "Ranks"), "ranks"],
+		["grid", Game.L("المزيد", "More"), "more"],
 	]
-	for it in items:
-		var b := UI.btn(bar, it[1], Vector2(10, 68), "glass", "res://assets/icons/%s.svg" % it[0], 19)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(150, 68)
+	var w := 998.0 / items.size()
+	for i in items.size():
+		var it: Array = items[i]
+		var b := Button.new()
+		UI.style_button(b, UI.sb(Color(0, 0, 0, 0), Color.TRANSPARENT, 0, 6))
+		b.position = Vector2(i * w, 6)
+		b.size = Vector2(w, 60)
+		b.pivot_offset = b.size / 2
+		bar.add_child(b)
+		b.add_child(UI.icon("res://assets/icons/%s.svg" % it[0], Rect2(30, 14, 32, 32), Color(0.88, 0.86, 0.95)))
+		b.add_child(UI.fill_label(UI.label(it[1], 22, 800), Rect2(64, 0, w - 74, 60)))
+		if it[2] == "missions":
+			_dot(b, Vector2(54, 8))
+		if i > 0:
+			var sep := ColorRect.new()
+			sep.color = Color(1, 1, 1, 0.18)
+			sep.position = Vector2(i * w, 22)
+			sep.size = Vector2(1, 30)
+			bar.add_child(sep)
 		var key: String = it[2]
 		b.set_meta("demo", "bar_" + key)
-		b.resized.connect(func():
-			var l := b.get_node("Text") as Label
-			l.size.x = b.size.x - l.position.x - 6
-			b.pivot_offset = b.size / 2)
+		UI.press_fx(b)
 		b.pressed.connect(func():
-			if key == "char":
-				Game.goto("res://scenes/Creator.tscn")
-			elif key == "weapons" or key == "vehicles":
-				_open_gallery(key)
-			elif key == "inv" or key == "shop":
-				open_locker(key)
+			if key == "inv":
+				open_locker("inv")
+			elif key == "ranks":
+				_open_ranks()
+			elif key == "more":
+				_open_more()
+			elif key == "missions":
+				_open_missions()
 			else:
-				Game.toast(Game.L("%s — قريباً" % it[1], "%s — coming soon" % it[1])))
+				_soon(it[1]))
 	_reg("bottom", bar)
+
+func _open_more() -> void:
+	var p := _modal(Game.L("المزيد", "More"), Vector2(860, 440))
+	var items := [
+		["edit", Game.L("الشخصية", "Character"), func(): Game.goto("res://scenes/Creator.tscn")],
+		["rifle", Game.L("الأسلحة", "Weapons"), func(): _open_gallery("weapons")],
+		["car", Game.L("المركبات", "Vehicles"), func(): _open_gallery("vehicles")],
+		["cart", Game.L("المتجر", "Shop"), func(): open_locker("shop")],
+		["account", Game.L("ملفي", "My profile"), func(): _open_profile()],
+		["trophy", Game.L("المتصدرون", "Leaderboard"), func(): _soon(Game.L("المتصدرون", "Leaderboard"))],
+	]
+	for i in items.size():
+		var it: Array = items[i]
+		var b := UI.btn(p, it[1], Vector2(250, 120), "glass", "", 22)
+		b.position = Vector2(40 + (i % 3) * 266, 90 + (i / 3) * 140)
+		var tl := b.get_node("Text") as Label
+		tl.position = Vector2(0, 70)
+		tl.size = Vector2(250, 40)
+		b.add_child(UI.icon("res://assets/icons/%s.svg" % it[0], Rect2(103, 18, 44, 44), PURPLE_HI))
+		b.set_meta("demo", "more_%d" % i)
+		var cb: Callable = it[2]
+		b.pressed.connect(func():
+			p.get_parent().queue_free()
+			cb.call())
+
+func _open_missions() -> void:
+	var p := _modal(Game.L("المهام اليومية", "Daily missions"), Vector2(860, 500))
+	var ms := [
+		[Game.L("سجّل دخولك اليوم", "Log in today"), 1, 1, 100],
+		[Game.L("العب مباراة واحدة", "Play one match"), 0, 1, 200],
+		[Game.L("جهّز زي جديد من المخزون", "Equip a new outfit"), 1 if Game.look().outfit3d != "blackops" else 0, 1, 150],
+		[Game.L("افتح صندوق إمدادات", "Open a supply crate"), 1 if Game.profile.get("crates_opened", 0) > 0 else 0, 1, 150],
+	]
+	for i in ms.size():
+		var m: Array = ms[i]
+		var done: bool = m[1] >= m[2]
+		var r := UI.glass(p, Color(1, 1, 1, 0.05), Color(0.7, 0.5, 1, 0.5) if done else Color(1, 1, 1, 0.08), 6)
+		r.position = Vector2(40, 88 + i * 92)
+		r.size = Vector2(780, 78)
+		UI.text_at(r, m[0], 22, Vector2(20, 8), 800)
+		UI.text_at(r, "%d/%d" % [m[1], m[2]], 18, Vector2(20, 42), 700, Color(1, 1, 1, 0.6))
+		r.add_child(UI.icon("res://assets/icons/coin.svg", Rect2(520, 22, 30, 30)))
+		UI.text_at(r, "+%d" % m[3], 20, Vector2(556, 22), 800)
+		var b := UI.btn(r, Game.L("تم", "Done") if done else Game.L("قيد التقدم", "In progress"), Vector2(150, 50), "primary" if done else "dark", "", 18)
+		b.position = Vector2(614, 14)
 
 func open_locker(mode: String, tab := 0) -> void:
 	var l := Locker.new()
@@ -466,7 +796,7 @@ func start_tutorial() -> void:
 
 func _intro() -> void:
 	var i := 0
-	for key in ["profile", "left_menu", "currency", "squad", "map", "start", "bottom"]:
+	for key in ["profile", "left_menu", "currency", "map", "ranked", "start", "bottom", "ticker", "persp"]:
 		var c: Control = targets[key]
 		c.modulate.a = 0.0
 		var tw := c.create_tween()

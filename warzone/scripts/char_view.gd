@@ -88,7 +88,7 @@ func _ready() -> void:
 	key.rotation_degrees = Vector3(-32, -28, 0)
 	key.light_color = Color(0.85, 0.9, 1.0)
 	key.light_energy = 2.3
-	key.shadow_enabled = bool(Game.settings.get("shadows", true))
+	key.shadow_enabled = int(Game.settings.get("shadow_q", 3)) > 0
 	key.directional_shadow_max_distance = 12.0
 	vp.add_child(key)
 	# warm red rim lights from the platform strips

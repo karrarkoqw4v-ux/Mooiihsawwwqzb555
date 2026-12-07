@@ -112,7 +112,51 @@ func slide(id: String, values: Array) -> void:
 func scene() -> Node:
 	return get_tree().current_scene
 
+## DEMO_SCREEN=lobby | settings:<tab> | settings:<tab>:<sub> — jump straight to one screen and save a shot.
+func _screen(spec: String) -> void:
+	Game.profile = {"type": "guest", "id": "5419827630", "name": "صقر_العراق", "country": "IQ", "level": 72, "coins": 6320, "gems": 12450, "tickets": 0, "rank_pts": 5320, "tutorial_done": true, "look": {"gender": "m", "face": 0, "outfit3d": "blackops", "visor": "purple"}}
+	Game.goto("res://scenes/Lobby.tscn")
+	await wait(2.5)
+	var parts := spec.split(":")
+	if parts[0] == "settings":
+		scene().open_settings(int(parts[1]), false)
+		await wait(0.8)
+		if parts.size() > 2:
+			await tap("sub_" + parts[2], 0.8)
+		if parts.size() > 3:
+			for t in parts[3].split(","):
+				await _step(t)
+	elif parts[0] == "tap":
+		await tap(parts[1], 1.5)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg(OS.get_environment("DEMO_OUT"))
+	get_tree().quit()
+
+## Demo step: "id" taps, "field=text" types into a LineEdit, "code_field=CODE" types the live code.
+func _step(t: String) -> void:
+	if t.contains("="):
+		var kv := t.split("=")
+		var f := find(kv[0]) as LineEdit
+		if f:
+			var v: String = kv[1]
+			if v == "CODE":
+				var sp := find_settings()
+				v = sp.current_code() if sp else ""
+			f.text = v
+		await wait(0.4)
+	else:
+		await tap(t, 1.0)
+
+func find_settings() -> Node:
+	for n in get_tree().root.find_children("*", "Control", true, false):
+		if n.has_method("current_code"):
+			return n
+	return null
+
 func _run() -> void:
+	if OS.get_environment("DEMO_SCREEN") != "":
+		await _screen(OS.get_environment("DEMO_SCREEN"))
+		return
 	# 1 — splash
 	await wait(4.8)
 	await move_to(Vector2(get_viewport().get_visible_rect().size.x / 2, 760))
@@ -179,12 +223,14 @@ func _run() -> void:
 		await wait(1.3)
 	await tap("modal_close", 1.2)
 	# 7 — weapons & vehicles
-	await tap("bar_weapons", 1.6)
+	await tap("bar_more", 1.2)
+	await tap("more_1", 1.6)
 	await tap("item_2", 1.5)
 	await tap("item_5", 1.5)
 	await tap("item_3", 1.3)
 	await tap("gallery_close", 1.0)
-	await tap("bar_vehicles", 1.6)
+	await tap("bar_more", 1.2)
+	await tap("more_2", 1.6)
 	await tap("item_2", 1.5)
 	await tap("gallery_close", 1.0)
 	# 8 — inventory: free outfits, items, crate
@@ -196,22 +242,36 @@ func _run() -> void:
 	await tap("locker_action", 4.0)
 	await tap("crate_ok", 1.2)
 	await tap("locker_close", 1.2)
-	await tap("bar_shop", 2.0)
+	await tap("bar_more", 1.2)
+	await tap("more_3", 2.0)
 	await tap("card_gold", 1.6)
 	await tap("locker_close", 1.2)
 	# 9 — settings, every tab
 	await tap("settings", 1.6)
-	await slide("sl_brightness", [1.3, 0.8, 1.0])
-	await tap("stab_1", 1.2)
-	await slide("sl_vol_music", [0.3, 0.7])
-	await tap("stab_2", 1.6)
-	await tap("tg_sprint_lock", 1.0)
+	await tap("stab_2", 1.4)
+	await tap("seg_gfx_quality_4", 0.8)
+	await tap("style_1", 1.0)
+	await tap("compare", 1.4)
+	await tap("style_0", 0.6)
 	await tap("stab_3", 1.4)
-	await slide("sl_cam_sens0", [160, 100])
-	await tap("stab_4", 1.4)
-	await tap("seg_gyro", 1.2)
-	for i in range(5, 12):
-		await tap("stab_%d" % i, 1.8)
+	await slide("sl_cam50", [160, 130])
+	await tap("seg_gyro_mode_2", 1.0)
+	await tap("stab_1", 1.4)
+	await tap("layout_1", 1.0)
+	await tap("layout_0", 0.8)
+	await tap("hud_edit", 1.6)
+	await tap("hud_close", 0.8)
+	await tap("stab_9", 1.4)
+	await tap("link_add", 1.2)
+	await tap("link_email", 1.2)
+	await _step("verify_field=player@mail.com")
+	await tap("verify_send", 1.4)
+	await _step("code_field=CODE")
+	await tap("code_ok", 1.4)
+	await tap("success_ok", 1.4)
+	for i in [0, 4, 5, 6, 7, 8, 10, 11]:
+		await tap("stab_%d" % i, 1.2)
+	await tap("apply", 1.0)
 	await tap("settings_close", 1.0)
 	# 10 — start a match
 	await tap("start", 6.5)
