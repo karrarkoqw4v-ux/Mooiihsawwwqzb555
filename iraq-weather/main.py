@@ -231,7 +231,9 @@ class Canvas(QWidget):
         self.layer = "temp"
         self.tab = "map"
         self.sel = "baghdad"
-        self.unit = "C"
+        self.settings = dict(data.DEFAULT_SETTINGS) if offline else data.load_settings()
+        self.unit = self.settings["unit"]
+        self.show_settings = False
         self.weather = data.demo_data()
         self.extra = []       # أماكن أضافها المستخدم
         self.extra_w = {}
@@ -290,14 +292,24 @@ class Canvas(QWidget):
                 self.weather, self.updated = old
                 self.cached = True
             self.refresh()
-            tm = QTimer(self)
-            tm.timeout.connect(self.refresh)
-            tm.start(15 * 60 * 1000)
+            self.refresh_timer = QTimer(self)
+            self.refresh_timer.timeout.connect(self.refresh)
+            self.apply_refresh()
         anim = QTimer(self)
         anim.timeout.connect(self.tick)
         anim.start(33)
 
     # ------------------------------ بيانات ------------------------------
+    def apply_refresh(self):
+        m = self.settings["refresh_min"]
+        if m:
+            self.refresh_timer.start(m * 60 * 1000)
+        else:
+            self.refresh_timer.stop()
+
+    def wind_txt(self, kmh):
+        return "%s %s" % data.fmt_wind(kmh, self.settings["wind"])
+
     def refresh(self):
         self.fetcher.start()
         self.fetch_extras()
@@ -465,7 +477,7 @@ class Canvas(QWidget):
 
     def alerts(self):
         return [a["title"] + " — " + "، ".join(n for n, _ in a["cities"][:3])
-                for a in data.compute_alerts(self.weather)]
+                for a in data.compute_alerts(self.weather, self.settings["wind"])]
 
     # ------------------------------ أدوات رسم ------------------------------
     def font(self, px, bold=False):
@@ -551,6 +563,7 @@ class Canvas(QWidget):
             self.draw_hourly(p)
             self.draw_daily(p)
         self.draw_nav(p)
+        self.draw_settings(p)
         self.draw_toast(p)
         p.end()
 
@@ -739,7 +752,7 @@ class Canvas(QWidget):
                 p.drawEllipse(QPointF(x, y), 1.4 + ln * 0.08, 1.4 + ln * 0.08)
 
     def draw_legend_and_compass(self, p):
-        stops = {"temp": (theme.TEMP_RAMP, 0, 42, "°"), "wind": (theme.WIND_RAMP, 0, 50, " كم/س"),
+        stops = {"temp": (theme.TEMP_RAMP, 0, 42, "°"), "wind": (theme.WIND_RAMP, 0, 50, " " + data.WIND_UNITS[self.settings["wind"]][1]),
                  "humidity": (theme.HUM_RAMP, 0, 100, "%"), "rain": (theme.RAIN_RAMP, 0, 100, "%"),
                  "dust": (theme.DUST_RAMP, 0, 400, " µg")}[self.layer]
         ramp, lo, hi, u = stops
@@ -789,7 +802,7 @@ class Canvas(QWidget):
         if self.layer == "temp":
             val, unit = self.fmt_t(w.temp), ""
         elif self.layer == "wind":
-            val, unit = "%d" % round(w.wind), " كم/س"
+            val, unit = data.fmt_wind(w.wind, self.settings["wind"])[0], " " + data.WIND_UNITS[self.settings["wind"]][1]
         elif self.layer == "humidity":
             val, unit = "%d%%" % round(w.hum), ""
         elif self.layer == "dust":
@@ -921,7 +934,7 @@ class Canvas(QWidget):
         p.setPen(QPen(C(160, 210, 255, 45), 1))
         p.drawLine(QPointF(790, 345), QPointF(1158, 345))
         stats = [("drop", "الرطوبة", "%d%%" % round(w.hum), 830),
-                 ("wind", "الرياح", "%d" % round(w.wind), 920),
+                 ("wind", "الرياح", data.fmt_wind(w.wind, self.settings["wind"])[0], 920),
                  ("gauge", "الضغط", "%d" % round(w.pres), 1010),
                  ("sun", "UV", "%d %s" % (round(w.uv), data.uv_level(w.uv)), 1108)]
         for icon, lab, val, cx in stats:
@@ -931,10 +944,10 @@ class Canvas(QWidget):
             icons.line_icon(p, icon, x0 + lw + 8 + 11, 372, 22, theme.TEXT_DIM, 2.0)
             if icon == "wind":
                 nw_ = self.tw(val, 26, True)
-                uw_ = self.tw("كم/س", 20)
+                uw_ = self.tw(data.WIND_UNITS[self.settings["wind"]][1], 20)
                 x0_ = cx - (nw_ + 8 + uw_) / 2
                 self.T(p, val, x0_, 408, 26, theme.TEXT, True, "l")
-                self.T(p, "كم/س", x0_ + nw_ + 8, 410, 20, theme.TEXT_DIM, False, "l")
+                self.T(p, data.WIND_UNITS[self.settings["wind"]][1], x0_ + nw_ + 8, 410, 20, theme.TEXT_DIM, False, "l")
             else:
                 self.T(p, val, cx, 408, 24 if icon != "sun" else 20, theme.TEXT, True, "c")
 
@@ -1346,7 +1359,7 @@ class Canvas(QWidget):
                   "uv": ("l", "sun")}
 
     def draw_alerts(self, p):
-        al = data.compute_alerts(self.weather)
+        al = data.compute_alerts(self.weather, self.settings["wind"])
         self.T(p, "التنبيهات", 1160, 215, 34, theme.TEXT, True)
         label = "%d تنبيه نشط" % len(al) if al else "لا توجد تنبيهات"
         self.T(p, label, 1160 - self.tw("التنبيهات", 34, True) - 24, 218, 22,
@@ -1511,6 +1524,42 @@ class Canvas(QWidget):
             icons.line_icon(p, icon, cx, 1197, 52 if on else 48, col, 3.2)
             self.T(p, label, cx, 1240, 26, theme.TEXT if on else theme.TEXT_DIM, on, "c")
 
+    def draw_settings(self, p):
+        if not self.show_settings:
+            return
+        p.fillRect(QRectF(0, 0, REF_W, REF_H), C(2, 8, 20, 170))
+        self.hits.append((QRectF(0, 0, REF_W, REF_H), ("settings_close",)))
+        panel = QRectF(220, 330, 750, 470)
+        self.hits.append((panel, ("noop",)))
+        p.setPen(Qt.NoPen)
+        p.setBrush(C(9, 26, 50))
+        p.drawRoundedRect(panel, 32, 32)
+        self.glass(p, panel, 32, C(24, 62, 104, 235))
+        self.T(p, "الإعدادات", panel.right() - 36, panel.y() + 52, 36, theme.TEXT, True)
+        rows = [("درجة الحرارة", "unit", [("C", "°C مئوية"), ("F", "°F فهرنهايت")]),
+                ("سرعة الرياح", "wind", [(k, v[1]) for k, v in data.WIND_UNITS.items()]),
+                ("التحديث التلقائي", "refresh_min", [(15, "15 د"), (30, "30 د"), (60, "ساعة"), (0, "يدوي")])]
+        for i, (title, key, opts) in enumerate(rows):
+            y = panel.y() + 130 + i * 90
+            self.T(p, title, panel.right() - 36, y, 24, theme.TEXT_DIM, False)
+            area_w = 400.0
+            ow = area_w / len(opts)
+            for j, (val, lab) in enumerate(opts):
+                r = QRectF(panel.x() + 36 + j * ow, y - 24, ow - 8, 48)
+                on = self.settings[key] == val
+                self.hits.append((r, ("set", key, val)))
+                p.setPen(QPen(C(120, 215, 255, 230) if on else C(160, 210, 255, 50), 1.6))
+                p.setBrush(C(38, 120, 190, 220) if on else C(255, 255, 255, 14))
+                p.drawRoundedRect(r, 24, 24)
+                self.T(p, lab, r.center().x(), r.center().y(), 20, theme.TEXT if on else theme.TEXT_DIM, on, "c")
+        self.T(p, "تُحفظ الإعدادات تلقائياً وتُطبَّق فوراً", panel.center().x(), panel.bottom() - 70, 18, theme.TEXT_DIM, False, "c")
+        close = QRectF(panel.center().x() - 70, panel.bottom() - 52, 140, 40)
+        self.hits.append((close, ("settings_close",)))
+        p.setPen(QPen(theme.ACCENT, 1.4))
+        p.setBrush(C(255, 255, 255, 14))
+        p.drawRoundedRect(close, 20, 20)
+        self.T(p, "إغلاق", close.center().x(), close.center().y(), 20, theme.TEXT, True, "c")
+
     def draw_toast(self, p):
         msg, until = self.toast
         left = until - self.t
@@ -1564,8 +1613,19 @@ class Canvas(QWidget):
             if not self.offline:
                 self.refresh()
         elif kind == "settings":
-            self.unit = "F" if self.unit == "C" else "C"
-            self.say("الوحدة: " + ("فهرنهايت °F" if self.unit == "F" else "مئوية °C"))
+            self.show_settings = not self.show_settings
+        elif kind == "settings_close":
+            self.show_settings = False
+        elif kind == "set":
+            self.settings[a[1]] = a[2]
+            self.unit = self.settings["unit"]
+            if a[1] == "refresh_min" and not self.offline:
+                self.apply_refresh()
+            if not self.offline:
+                try:
+                    data.save_settings(self.settings)
+                except OSError:
+                    self.say("تعذّر حفظ الإعدادات")
         elif kind == "bell":
             al = self.alerts()
             self.say(al[0] + (" (+%d)" % (len(al) - 1) if len(al) > 1 else "") if al else "لا توجد تنبيهات حالياً")

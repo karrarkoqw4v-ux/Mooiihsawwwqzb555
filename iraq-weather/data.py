@@ -296,6 +296,43 @@ def age_ar(when, now=None):
     return "قبل %d يوم" % (m // 1440)
 
 
+# ---------- الإعدادات (تُحفظ على القرص) ----------
+WIND_UNITS = {"kmh": (1.0, "كم/س"), "ms": (1 / 3.6, "م/ث"), "mph": (0.621371, "ميل/س")}
+SETTING_CHOICES = {"unit": ("C", "F"), "wind": tuple(WIND_UNITS), "refresh_min": (15, 30, 60, 0)}
+DEFAULT_SETTINGS = {"unit": "C", "wind": "kmh", "refresh_min": 15}
+
+
+def _settings_path():
+    return os.path.join(os.path.dirname(CACHE_PATH), "settings.json")
+
+
+def load_settings():
+    s = dict(DEFAULT_SETTINGS)
+    try:
+        with open(_settings_path(), encoding="utf-8") as f:
+            raw = json.load(f)
+        for k, ok in SETTING_CHOICES.items():
+            if raw.get(k) in ok:
+                s[k] = raw[k]
+    except Exception:
+        pass
+    return s
+
+
+def save_settings(s):
+    p = _settings_path()
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(s, f)
+    os.replace(p + ".tmp", p)
+
+
+def fmt_wind(kmh, unit="kmh"):
+    f, label = WIND_UNITS[unit]
+    v = kmh * f
+    return ("%.1f" % v if unit == "ms" else "%d" % round(v)), label
+
+
 # ---------- التنبيهات (قواعد على بيانات حقيقية) ----------
 SEV_AR = {3: "خطر", 2: "تحذير", 1: "تنبيه"}
 ALERT_KINDS = {
@@ -311,7 +348,7 @@ ALERT_KINDS = {
 }
 
 
-def compute_alerts(weather):
+def compute_alerts(weather, wind_unit="kmh"):
     """قائمة تنبيهات مجمّعة حسب النوع، الأخطر أولاً.
     كل عنصر: {kind,title,window,sev,sev_ar,cities:[(اسم, تفصيل)]}."""
     groups = {}
@@ -347,9 +384,9 @@ def compute_alerts(weather):
             elif mn <= 3:
                 add("cold", 2, city, "%d°" % round(mn))
         if w.wind >= 60:
-            add("wind", 3, city, "%d كم/س" % round(w.wind))
+            add("wind", 3, city, "%s %s" % fmt_wind(w.wind, wind_unit))
         elif w.wind >= 40:
-            add("wind", 2, city, "%d كم/س" % round(w.wind))
+            add("wind", 2, city, "%s %s" % fmt_wind(w.wind, wind_unit))
         pm = w.pm10 or 0
         if pm >= 500:
             add("dust", 3, city, "PM10 %d" % round(pm))
