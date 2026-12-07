@@ -1,0 +1,27 @@
+name: Iraq Weather desktop build
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["iraq-weather/**", ".github/workflows/iraq-weather-desktop-build.yml"]
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: iraq-weather
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - run: pyinstaller --noconfirm iraq-weather.spec
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IraqWeather-${{ matrix.os }}
+          path: iraq-weather/dist/IraqWeather
