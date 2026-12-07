@@ -77,10 +77,22 @@ class Weather:
     rain: float          # احتمال %
     hourly: list = field(default_factory=list)   # (label, temp, code, is_day)
     daily: list = field(default_factory=list)    # (يوم, max, min, code)
+    feels: float = None    # الحرارة المحسوسة
+    uv: float = 0.0        # أعلى مؤشر UV اليوم
+    mm: float = 0.0        # مجموع أمطار اليوم (مم)
+    sunrise: str = ""
+    sunset: str = ""
 
     @property
     def kind(self):
         return code_to_kind(self.code)
+
+
+UV_AR = [(3, "منخفض"), (6, "متوسط"), (8, "عالٍ"), (11, "عالٍ جداً"), (99, "شديد")]
+
+
+def uv_level(v):
+    return next(n for lim, n in UV_AR if v < lim)
 
 
 def _day_label(i, date):
@@ -97,9 +109,10 @@ def fetch_live(timeout=12):
     lon = ",".join(str(c.lon) for c in CITIES)
     url = ("https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s"
            "&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,"
-           "wind_direction_10m,weather_code,is_day"
+           "wind_direction_10m,weather_code,is_day,apparent_temperature"
            "&hourly=temperature_2m,weather_code,is_day,precipitation_probability"
-           "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+           "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,"
+           "sunrise,sunset,uv_index_max,precipitation_sum"
            "&forecast_days=5&timezone=Asia%%2FBaghdad" % (lat, lon))
     req = urllib.request.Request(url, headers={"User-Agent": "iraq-weather-app"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -125,7 +138,9 @@ def fetch_live(timeout=12):
         out[city.key] = Weather(cur["temperature_2m"], cur["weather_code"], bool(cur["is_day"]),
                                 cur["relative_humidity_2m"], cur["wind_speed_10m"],
                                 cur["wind_direction_10m"], cur["surface_pressure"], rain,
-                                hourly, daily)
+                                hourly, daily, cur.get("apparent_temperature"),
+                                dy["uv_index_max"][0] or 0.0, dy["precipitation_sum"][0] or 0.0,
+                                dy["sunrise"][0][11:16], dy["sunset"][0][11:16])
     return out
 
 
@@ -214,5 +229,6 @@ def demo_data():
             daily.append((_day_label(i, d), mx + (t - 18), mn + (t - 18), KIND_CODE[kk]))
         out[c.key] = Weather(t, KIND_CODE[kind], is_day, 62 - n % 5 * 4, 16 + n % 4 * 3,
                              300 + n * 7, 1016, _DEMO_RAIN.get(c.key, 6 + n % 3 * 4),
-                             hourly, daily)
+                             hourly, daily, t - 1, 3.0 if is_day else 0.0,
+                             round(_DEMO_RAIN.get(c.key, 6) * 0.05, 1), "06:48", "17:03")
     return out

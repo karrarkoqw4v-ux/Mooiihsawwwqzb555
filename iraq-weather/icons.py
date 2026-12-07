@@ -257,6 +257,11 @@ def line_icon(p, name, cx, cy, s, color, width=None):
         p.drawRoundedRect(QRectF(-.32, 0, .16, .32), .04, .04)
         p.drawRoundedRect(QRectF(-.08, -.32, .16, .64), .04, .04)
         p.drawRoundedRect(QRectF(.16, -.14, .16, .46), .04, .04)
+    elif name == "sun":
+        p.drawEllipse(QPointF(0, 0), .14, .14)
+        for i in range(8):
+            a = i * math.pi / 4
+            L(math.cos(a) * .24, math.sin(a) * .24, math.cos(a) * .38, math.sin(a) * .38)
     elif name == "arrow_left":
         L(.3, 0, -.3, 0)
         L(-.3, 0, -.12, -.18)

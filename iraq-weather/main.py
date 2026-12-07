@@ -558,7 +558,8 @@ class Canvas(QWidget):
 
         icons.line_icon(p, "pin", 889, 101, 28, theme.TEXT)
         self.T(p, c.name, 868, 101, 32, theme.TEXT, True)
-        self.T(p, "الآن", 800, 146, 24, theme.TEXT_DIM, False, "l")
+        feels = w.temp if w.feels is None else w.feels
+        self.T(p, "الآن · تُحسّ كـ " + self.fmt_t(feels), 800, 146, 23, theme.TEXT_DIM, False, "l")
         self.T(p, self.fmt_t(w.temp), 798, 222, 100, theme.TEXT, True, "l")
         tw_ = self.tw(self.fmt_t(w.temp), 100, True)
         icons.draw_weather(p, w.kind, 798 + tw_ + 62, 218, 118, self.t, not w.is_day)
@@ -574,17 +575,21 @@ class Canvas(QWidget):
         p.setBrush(col)
         p.drawEllipse(QPointF(chip.right() - 15, chip.center().y()), 4.5, 4.5)
         self.T(p, label, chip.right() - 26, chip.center().y(), 17, theme.TEXT, True)
+        if w.sunrise:
+            self.T(p, "شروق %s  ·  غروب %s  ·  أمطار %.1f مم" % (w.sunrise, w.sunset, w.mm), 808, 326, 18,
+                   theme.TEXT_DIM, False, "l", shadow=True)
         # الإحصائيات
         p.setPen(QPen(C(160, 210, 255, 45), 1))
         p.drawLine(QPointF(790, 345), QPointF(1158, 345))
-        stats = [("drop", "الرطوبة", "%d%%" % round(w.hum), 846),
-                 ("wind", "الرياح", "%d" % round(w.wind), 985),
-                 ("gauge", "الضغط", "%d hPa" % round(w.pres), 1112)]
+        stats = [("drop", "الرطوبة", "%d%%" % round(w.hum), 830),
+                 ("wind", "الرياح", "%d" % round(w.wind), 920),
+                 ("gauge", "الضغط", "%d" % round(w.pres), 1010),
+                 ("sun", "UV", "%d %s" % (round(w.uv), data.uv_level(w.uv)), 1108)]
         for icon, lab, val, cx in stats:
-            lw = self.tw(lab, 21)
-            x0 = cx - (lw + 12 + 24) / 2
-            self.T(p, lab, x0, 372, 21, theme.TEXT_DIM, False, "l")
-            icons.line_icon(p, icon, x0 + lw + 12 + 12, 372, 24, theme.TEXT_DIM, 2.2)
+            lw = self.tw(lab, 19)
+            x0 = cx - (lw + 8 + 22) / 2
+            self.T(p, lab, x0, 372, 19, theme.TEXT_DIM, False, "l")
+            icons.line_icon(p, icon, x0 + lw + 8 + 11, 372, 22, theme.TEXT_DIM, 2.0)
             if icon == "wind":
                 nw_ = self.tw(val, 26, True)
                 uw_ = self.tw("كم/س", 20)
@@ -592,7 +597,7 @@ class Canvas(QWidget):
                 self.T(p, val, x0_, 408, 26, theme.TEXT, True, "l")
                 self.T(p, "كم/س", x0_ + nw_ + 8, 410, 20, theme.TEXT_DIM, False, "l")
             else:
-                self.T(p, val, cx, 408, 26, theme.TEXT, True, "c")
+                self.T(p, val, cx, 408, 24 if icon != "sun" else 20, theme.TEXT, True, "c")
 
     def skyline(self, p, r, w):
         sky = QRectF(880, r.y(), r.right() - 880, 270)
