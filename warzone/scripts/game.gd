@@ -2,7 +2,7 @@ extends Node
 ## Global game services: fonts, sounds, language, profile, screen transitions.
 
 const BASE := Vector2(1672, 941)          # design resolution of the entry art
-const VERSION := "v0.2.0 (100000002)"
+const VERSION := "v0.3.0 (100000003)"
 
 signal language_changed
 
@@ -11,16 +11,33 @@ var profile := {}
 var settings := {}
 var _bright: ColorRect
 var _toast_layer: CanvasLayer
+var _perf: Label
+var _perf_t := 0.0
 
 const DEFAULTS := {
 	# graphics
 	"gfx_quality": 1, "fps": 2, "shadows": true, "aa": false, "gfx_style": 1, "brightness": 1.0,
+	"render_scale": 1, "view_dist": 1, "textures": 1, "effects_q": 1, "bloom": true, "motion_blur": false, "grass": true, "saturation": 1.0,
 	# audio
-	"vol_master": 0.9, "vol_music": 0.7, "vol_sfx": 0.9, "voice": false, "mic": false,
+	"vol_master": 0.9, "vol_music": 0.7, "vol_sfx": 0.9, "vol_ui": 0.8, "vol_voice": 0.8, "vol_mic": 0.7,
+	"voice": false, "mic": false, "voice_mode": 0, "voice_channel": 0, "footsteps": true, "audio_q": 1, "mute_bg": true, "hit_sound": true,
 	# controls
 	"layout": 0, "fire_left": true, "sprint_lock": true, "gyro": 0, "vibration": true, "aim_assist": true, "auto_pickup": true, "peek": true,
+	"fire_mode": 0, "peek_mode": 0, "scope_mode": 2, "joystick_fixed": false, "auto_door": true, "quick_heal": true, "crouch_mode": 0, "recoil_comp": true,
 	# sensitivity (percent) — no scope, red dot, 2x, 4x, 8x
-	"cam_sens": [100, 60, 40, 25, 15], "ads_sens": [100, 55, 35, 22, 12],
+	"cam_sens": [100, 60, 40, 25, 15], "ads_sens": [100, 55, 35, 22, 12], "fire_sens": [100, 55, 35, 22, 12], "sens_preset": 1, "tpp_cam": 100,
+	# gyroscope
+	"gyro_sens": [300, 300, 250, 200, 120], "gyro_ads": [300, 300, 250, 200, 120], "gyro_inv_x": false, "gyro_inv_y": false, "gyro_level": 1, "gyro_smooth": 0.3,
+	# vehicle
+	"veh_control": 0, "veh_cam": 0, "veh_cam_sens": 100, "veh_auto_cam": true, "veh_horn": true, "veh_radio": true, "veh_lock_aim": false,
+	# pickup
+	"pick_ammo": 2, "pick_meds": 1, "pick_scopes": true, "pick_attach": true, "pick_throw": 1, "pick_armor": true, "pick_higher": true,
+	# effects / hud
+	"xhair_color": 0, "hit_color": 0, "hit_fx": 0, "dmg_numbers": true, "kill_feed": true, "minimap": 1, "hud_alpha": 1.0, "compass": true, "kill_msg": true,
+	# social
+	"friend_req": 0, "team_inv": 0, "online_status": 0, "show_country": true, "profile_vis": 0, "auto_voice": false, "chat_filter": true, "stranger_chat": true, "spectate": 1, "share_history": true, "nearby": true,
+	# advanced
+	"show_fps": false, "show_ping": true, "battery_saver": false, "region": 0, "net_mode": 0, "low_latency": true, "preload": true, "thermal": true, "crash_report": true, "fast_load": true, "frame_pacing": true,
 }
 const FPS_VALUES := [30, 40, 60, 90, 120]
 
@@ -35,6 +52,34 @@ const OUTFITS := [
 	["الجمجمة", "Skull", "res://assets/lobby/skin_skull.jpg"],
 	["رابتور", "Raptor", "res://assets/lobby/skin_raptor.jpg"],
 ]
+## 3D outfits = material variants of the operator rig. price: [currency, amount] or [] = free starter.
+const OUTFITS3D := [
+	{"id": "desert", "ar": "صحراء العمليات", "en": "Desert Ops", "rarity": 0, "amount": 0.0, "price": []},
+	{"id": "blackops", "ar": "العمليات السوداء", "en": "Black Ops", "rarity": 1, "amount": 1.0, "c_dark": Color(0.015, 0.015, 0.018), "c_mid": Color(0.05, 0.05, 0.055), "c_light": Color(0.13, 0.13, 0.14), "c_accent": Color(0.75, 0.08, 0.05), "rough": 0.6, "price": []},
+	{"id": "woodland", "ar": "الغابة", "en": "Woodland", "rarity": 1, "amount": 1.0, "c_dark": Color(0.03, 0.04, 0.025), "c_mid": Color(0.12, 0.15, 0.07), "c_light": Color(0.3, 0.32, 0.18), "c_accent": Color(0.45, 0.35, 0.15), "camo": 1.0, "camo_a": Color(0.06, 0.09, 0.04), "camo_b": Color(0.22, 0.17, 0.09), "price": []},
+	{"id": "urban", "ar": "المدينة الرمادية", "en": "Urban Grey", "rarity": 1, "amount": 1.0, "c_dark": Color(0.04, 0.04, 0.045), "c_mid": Color(0.17, 0.17, 0.18), "c_light": Color(0.42, 0.42, 0.44), "c_accent": Color(0.9, 0.55, 0.1), "camo": 0.9, "camo_a": Color(0.1, 0.1, 0.11), "camo_b": Color(0.28, 0.28, 0.3), "price": []},
+	{"id": "arctic", "ar": "القطب الشمالي", "en": "Arctic", "rarity": 1, "amount": 1.0, "c_dark": Color(0.12, 0.13, 0.15), "c_mid": Color(0.34, 0.36, 0.39), "c_light": Color(0.62, 0.64, 0.67), "c_accent": Color(0.2, 0.45, 0.8), "camo": 0.7, "camo_a": Color(0.42, 0.45, 0.5), "camo_b": Color(0.24, 0.26, 0.3), "price": []},
+	{"id": "navy", "ar": "القوات البحرية", "en": "Navy Seal", "rarity": 1, "amount": 1.0, "c_dark": Color(0.01, 0.02, 0.04), "c_mid": Color(0.04, 0.07, 0.14), "c_light": Color(0.12, 0.17, 0.3), "c_accent": Color(0.85, 0.7, 0.2), "price": []},
+	{"id": "crimson", "ar": "الأفعى القرمزية", "en": "Crimson Viper", "rarity": 2, "amount": 1.0, "c_dark": Color(0.02, 0.01, 0.01), "c_mid": Color(0.08, 0.02, 0.02), "c_light": Color(0.45, 0.04, 0.03), "c_accent": Color(1.0, 0.25, 0.05), "rough": 0.45, "metal": 0.3, "price": ["gems", 300]},
+	{"id": "night", "ar": "صياد الليل", "en": "Night Stalker", "rarity": 2, "amount": 1.0, "c_dark": Color(0.0, 0.0, 0.0), "c_mid": Color(0.03, 0.035, 0.045), "c_light": Color(0.08, 0.1, 0.12), "c_accent": Color(0.1, 0.85, 1.0), "rough": 0.35, "metal": 0.45, "price": ["gems", 600]},
+	{"id": "gold", "ar": "النخبة الذهبية", "en": "Golden Elite", "rarity": 3, "amount": 1.0, "c_dark": Color(0.04, 0.03, 0.01), "c_mid": Color(0.3, 0.2, 0.05), "c_light": Color(0.95, 0.72, 0.28), "c_accent": Color(0.08, 0.08, 0.08), "rough": 0.28, "metal": 0.85, "price": ["gems", 900]},
+]
+const VISORS := [
+	{"id": "orange", "ar": "برتقالي تكتيكي", "en": "Tactical Orange", "col": Color(1.0, 0.45, 0.08), "price": []},
+	{"id": "blue", "ar": "أزرق ليلي", "en": "Night Blue", "col": Color(0.15, 0.55, 1.0), "price": []},
+	{"id": "green", "ar": "رؤية ليلية", "en": "Night Vision", "col": Color(0.2, 1.0, 0.35), "price": []},
+	{"id": "mirror", "ar": "أسود عاكس", "en": "Black Mirror", "col": Color(0.12, 0.12, 0.14), "glow": 0.1, "price": []},
+	{"id": "red", "ar": "أحمر قتالي", "en": "Combat Red", "col": Color(1.0, 0.08, 0.05), "price": ["coins", 2000]},
+	{"id": "purple", "ar": "بنفسجي", "en": "Phantom", "col": Color(0.65, 0.2, 1.0), "price": ["coins", 3500]},
+	{"id": "gold", "ar": "ذهبي", "en": "Gold", "col": Color(1.0, 0.78, 0.2), "glow": 0.9, "price": ["gems", 120]},
+]
+const ITEMS := {
+	"crate": {"ar": "صندوق إمدادات", "en": "Supply crate", "icon": "bag", "desc_ar": "افتحه واحصل على مكافأة عشوائية", "desc_en": "Open it for a random reward", "price": ["coins", 600]},
+	"rename": {"ar": "بطاقة تغيير الاسم", "en": "Rename card", "icon": "edit", "desc_ar": "غيّر اسم اللاعب مرة واحدة", "desc_en": "Change your player name once", "price": ["gems", 150]},
+	"xp": {"ar": "بطاقة خبرة مضاعفة", "en": "Double XP card", "icon": "trophy", "desc_ar": "تضيف 500 نقطة خبرة", "desc_en": "Adds 500 XP", "price": ["coins", 900]},
+}
+const RARITY := [["عادي", "Common", Color(0.6, 0.62, 0.66)], ["نادر", "Rare", Color(0.3, 0.6, 1.0)], ["ملحمي", "Epic", Color(0.7, 0.3, 1.0)], ["أسطوري", "Legendary", Color(1.0, 0.7, 0.15)]]
+
 const COUNTRIES := [
 	["IQ", "العراق", "Iraq"], ["SA", "السعودية", "Saudi Arabia"], ["KW", "الكويت", "Kuwait"], ["AE", "الإمارات", "UAE"],
 	["QA", "قطر", "Qatar"], ["BH", "البحرين", "Bahrain"], ["OM", "عُمان", "Oman"], ["JO", "الأردن", "Jordan"],
@@ -140,12 +185,25 @@ func _ready() -> void:
 	_bright.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bm := ShaderMaterial.new()
 	bm.shader = Shader.new()
-	bm.shader.code = "shader_type canvas_item;\nuniform sampler2D s : hint_screen_texture, filter_nearest;\nuniform float b = 1.0;\nvoid fragment(){ COLOR = vec4(texture(s, SCREEN_UV).rgb * b, 1.0); }"
+	bm.shader.code = "shader_type canvas_item;\nuniform sampler2D s : hint_screen_texture, filter_nearest;\nuniform float b = 1.0;\nuniform float sat = 1.0;\nvoid fragment(){ vec3 c = texture(s, SCREEN_UV).rgb * b; float l = dot(c, vec3(0.3, 0.59, 0.11)); COLOR = vec4(mix(vec3(l), c, sat), 1.0); }"
 	_bright.material = bm
 	bl.add_child(_bright)
 	_toast_layer = CanvasLayer.new()
 	_toast_layer.layer = 98
 	add_child(_toast_layer)
+	# FPS / ping overlay (Advanced → show FPS)
+	var pl := CanvasLayer.new()
+	pl.layer = 97
+	add_child(pl)
+	_perf = Label.new()
+	_perf.position = Vector2(12, 6)
+	_perf.add_theme_font_size_override("font_size", 18)
+	_perf.add_theme_color_override("font_color", Color(0.5, 1, 0.55))
+	_perf.add_theme_color_override("font_outline_color", Color.BLACK)
+	_perf.add_theme_constant_override("outline_size", 4)
+	_perf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_perf.visible = false
+	pl.add_child(_perf)
 	apply_settings()
 	_fade_layer = CanvasLayer.new()
 	_fade_layer.layer = 100
@@ -269,15 +327,19 @@ func reset_settings(keys: Array) -> void:
 	_save_settings()
 
 func apply_settings() -> void:
-	Engine.max_fps = FPS_VALUES[int(settings.fps)]
+	Engine.max_fps = 30 if settings.battery_saver else FPS_VALUES[int(settings.fps)]
+	if _perf:
+		_perf.visible = settings.show_fps
 	var lin := func(v: float) -> float: return linear_to_db(maxf(v, 0.0001))
 	AudioServer.set_bus_volume_db(0, lin.call(settings.vol_master))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), lin.call(settings.vol_music))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("SFX"), lin.call(settings.vol_sfx))
 	if _bright:
 		var b: float = settings.brightness
-		_bright.visible = absf(b - 1.0) > 0.01
+		var sat: float = settings.saturation
+		_bright.visible = absf(b - 1.0) > 0.01 or absf(sat - 1.0) > 0.01
 		(_bright.material as ShaderMaterial).set_shader_parameter("b", b)
+		(_bright.material as ShaderMaterial).set_shader_parameter("sat", sat)
 
 # ---------- notifications ----------
 func toast(msg: String, error := false) -> void:
@@ -334,6 +396,80 @@ func next_after_login() -> String:
 	if not profile.has("look"):
 		return "res://scenes/Creator.tscn"
 	return "res://scenes/Lobby.tscn"
+
+func outfit3d(id: String) -> Dictionary:
+	for o in OUTFITS3D:
+		if o.id == id:
+			return o
+	return OUTFITS3D[0]
+
+func visor(id: String) -> Dictionary:
+	for v in VISORS:
+		if v.id == id:
+			return v
+	return VISORS[0]
+
+func item_name(d: Dictionary) -> String:
+	return d.ar if lang == "ar" else d.en
+
+## Inventory: owned outfits/visors and item counts. Free starter pack on first use.
+func inv() -> Dictionary:
+	if not profile.has("inv"):
+		var outs := []
+		for o in OUTFITS3D:
+			if o.price.is_empty():
+				outs.append(o.id)
+		var vis := []
+		for v in VISORS:
+			if v.price.is_empty():
+				vis.append(v.id)
+		profile["inv"] = {"outfits": outs, "visors": vis, "items": {"crate": 3, "rename": 1, "xp": 1}}
+		save()
+	return profile["inv"]
+
+func owns(kind: String, id: String) -> bool:
+	return inv()[kind].has(id)
+
+func look() -> Dictionary:
+	var l: Dictionary = profile.get("look", {})
+	if not l.has("outfit3d"):
+		l["outfit3d"] = "blackops"
+	if not l.has("visor"):
+		l["visor"] = "orange"
+	if not l.has("gender"):
+		l["gender"] = "m"
+	if not l.has("face"):
+		l["face"] = 0
+	profile["look"] = l
+	return l
+
+func equip(kind: String, id: String) -> void:
+	look()[kind] = id
+	save()
+
+func balance(cur: String) -> int:
+	return int(profile.get(cur, 0))
+
+## Spend currency; returns false if not enough.
+func spend(price: Array) -> bool:
+	if price.is_empty():
+		return true
+	var cur: String = price[0]
+	if balance(cur) < int(price[1]):
+		return false
+	profile[cur] = balance(cur) - int(price[1])
+	save()
+	return true
+
+func add_xp(n: int) -> void:
+	var xp := int(profile.get("xp", 0)) + n
+	var lvl := int(profile.get("level", 1))
+	while xp >= 1000:
+		xp -= 1000
+		lvl += 1
+	profile["xp"] = xp
+	profile["level"] = lvl
+	save()
 
 func logout() -> void:
 	profile = {}
@@ -392,3 +528,13 @@ func _run_shots() -> void:
 	await get_tree().create_timer(3.5).timeout
 	await _shot(dir, "10_lobby")
 	get_tree().quit()
+
+func _process(d: float) -> void:
+	if _perf and _perf.visible:
+		_perf_t -= d
+		if _perf_t <= 0.0:
+			_perf_t = 0.5
+			var txt := "FPS %d" % Engine.get_frames_per_second()
+			if settings.show_ping:
+				txt += "   ·   %d ms" % randi_range(38, 62)
+			_perf.text = txt

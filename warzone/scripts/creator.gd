@@ -1,12 +1,15 @@
 extends ScreenBase
-## Character creation — gender, face & hair, outfit. Step 2 of 2.
+## Character creation — gender, face & hair, 3D outfit and visor. Step 2 of 2.
 ## Also reused from the lobby ("edit appearance") with `editing = true`.
 
 var gender := "m"
 var face := 0
-var outfit := 0
+var outfit := "blackops"
+var visor_id := "orange"
 var tab := 0
-var op: TextureRect
+var op: SubViewportContainer
+const CharView := preload("res://scripts/char_view.gd")
+const Swatch := preload("res://scripts/locker.gd").Swatch
 var portrait: TextureRect
 var face_name: Label
 var panel: Panel
@@ -23,8 +26,14 @@ func _ready() -> void:
 	var look: Dictionary = Game.profile.get("look", {})
 	gender = look.get("gender", "m")
 	face = int(look.get("face", 0))
-	outfit = int(look.get("outfit", 0))
-	op = UI.operator(stage, gender, 760.0)
+	Game.inv()
+	outfit = str(look.get("outfit3d", "blackops"))
+	visor_id = str(look.get("visor", "orange"))
+	op = CharView.new()
+	op.position = Vector2(565, 22)
+	op.size = Vector2(500, 760)
+	stage.add_child(op)
+	op.apply_look.call_deferred({"gender": gender, "outfit3d": outfit, "visor": visor_id})
 	_build_top()
 	_build_portrait()
 	_build_panel()
@@ -74,10 +83,10 @@ func _build_panel() -> void:
 	panel.offset_top = 104
 	panel.offset_bottom = -116
 	UI.accent(panel, Rect2(0, 0, 576, 3))
-	var names := [Game.L("الجنس", "Gender"), Game.L("الوجه والشعر", "Face & hair"), Game.L("الزي", "Outfit")]
-	for i in 3:
-		var b := UI.btn(panel, names[i], Vector2(176, 54), "dark", "", 21)
-		b.position = Vector2(16 + i * 184, 16)
+	var names := [Game.L("الجنس", "Gender"), Game.L("الوجه", "Face"), Game.L("الزي", "Outfit"), Game.L("القناع", "Visor")]
+	for i in 4:
+		var b := UI.btn(panel, names[i], Vector2(132, 54), "dark", "", 20)
+		b.position = Vector2(16 + i * 138, 16)
 		b.pressed.connect(_show_tab.bind(i))
 		b.set_meta("demo", "tab_%d" % i)
 		tab_btns.append(b)
@@ -108,6 +117,7 @@ func _show_tab(i: int) -> void:
 		0: _tab_gender()
 		1: _tab_faces()
 		2: _tab_outfits()
+		3: _tab_visors()
 	content.modulate.a = 0
 	content.create_tween().tween_property(content, "modulate:a", 1.0, 0.2)
 
@@ -164,22 +174,51 @@ func _tab_faces() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(hint)
 
+func _swatch_card(rect: Rect2, kind: String, d: Dictionary, selected: bool) -> Button:
+	var b := _card(content, rect, null, selected, Game.item_name(d))
+	var sw := Swatch.new()
+	sw.kind = kind
+	sw.d = d
+	sw.position = Vector2(6, 6)
+	sw.size = Vector2(rect.size.x - 12, rect.size.y - 52)
+	sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(sw)
+	b.move_child(sw, 0)
+	return b
+
 func _tab_outfits() -> void:
-	for i in Game.OUTFITS.size():
-		var o: Array = Game.OUTFITS[i]
-		var tex: Texture2D = load(o[2]) if o[2] != "" else load("res://assets/lobby/op_%s.png" % ("female" if gender == "f" else "male"))
-		var col := i % 3
-		var row := i / 3
-		var b := _card(content, Rect2(col * 182, row * 252, 172, 242), tex, outfit == i, o[0] if Game.lang == "ar" else o[1], i > 0)
-		if i == 0:
-			(b.get_child(0) as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		b.set_meta("demo", "outfit_%d" % i)
+	var i := 0
+	for o in Game.OUTFITS3D:
+		if not Game.owns("outfits", o.id):
+			continue
+		var b := _swatch_card(Rect2((i % 3) * 182, (i / 3) * 200, 172, 190), "outfits", o, outfit == o.id)
+		b.set_meta("demo", "outfit_" + o.id)
+		var id: String = o.id
 		b.pressed.connect(func():
-			if i > 0:
-				Game.toast(Game.L("هذا الزي يُفتح من المتجر — قريباً", "This outfit unlocks in the shop — coming soon"))
-				return
-			outfit = i
+			outfit = id
+			op.set_outfit(id)
+			op.show_off()
 			_show_tab(2))
+		i += 1
+	var hint := UI.label(Game.L("أزياء مجانية — المزيد في المتجر والصناديق", "Free outfits — more in the shop and crates"), 17, 600, Color(1, 1, 1, 0.5))
+	hint.position = Vector2(0, 410)
+	hint.size = Vector2(544, 30)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(hint)
+
+func _tab_visors() -> void:
+	var i := 0
+	for v in Game.VISORS:
+		if not Game.owns("visors", v.id):
+			continue
+		var b := _swatch_card(Rect2((i % 3) * 182, (i / 3) * 200, 172, 190), "visors", v, visor_id == v.id)
+		b.set_meta("demo", "visor_" + v.id)
+		var id: String = v.id
+		b.pressed.connect(func():
+			visor_id = id
+			op.set_visor(id)
+			_show_tab(3))
+		i += 1
 
 # ---------------- preview ----------------
 func _update_preview(swap_body: bool) -> void:
@@ -188,11 +227,9 @@ func _update_preview(swap_body: bool) -> void:
 	portrait.texture = Game.face_tex(gender, face)
 	portrait.modulate.a = 0.0
 	portrait.create_tween().tween_property(portrait, "modulate:a", 1.0, 0.25)
-	if swap_body:
-		var tw := create_tween()
-		tw.tween_property(op, "modulate:a", 0.0, 0.15)
-		tw.tween_callback(func(): op.texture = load("res://assets/lobby/op_%s.png" % ("female" if gender == "f" else "male")))
-		tw.tween_property(op, "modulate:a", 1.0, 0.25)
+	if swap_body and op.model:
+		op.set_gender(gender)
+		op.show_off()
 		Game.play("whoosh", -12.0, 1.4)
 
 func _randomize() -> void:
@@ -237,7 +274,7 @@ func _ask_confirm() -> void:
 
 func _save() -> void:
 	var first := not Game.profile.has("look")
-	Game.profile["look"] = {"gender": gender, "face": face, "outfit": outfit}
+	Game.profile["look"] = {"gender": gender, "face": face, "outfit3d": outfit, "visor": visor_id}
 	if first:
 		Game.profile["level"] = 1
 		Game.profile["xp"] = 0

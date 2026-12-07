@@ -5,6 +5,11 @@ extends ScreenBase
 const SettingsPanel := preload("res://scripts/settings_panel.gd")
 const Tutorial := preload("res://scripts/tutorial.gd")
 const Gallery := preload("res://scripts/gallery.gd")
+const CharView := preload("res://scripts/char_view.gd")
+const Locker := preload("res://scripts/locker.gd")
+
+var char3d: SubViewportContainer
+var cur_lbls := {}
 
 var targets := {}          # name -> Control (used by the tutorial & demo)
 var mode := 2              # 0 solo, 1 duo, 2 squad
@@ -13,6 +18,17 @@ var start_btn: Button
 var overlay: Control
 
 static var reopen_settings := -1
+const CHAR_RECT := Rect2(575, 35, 500, 760)
+
+## Called by the locker / shop / creator after the look changes.
+func refresh_look() -> void:
+	char3d.apply_look(Game.look())
+	refresh_currency()
+
+func refresh_currency() -> void:
+	if cur_lbls.has("coin"):
+		cur_lbls["coin"].text = _fmt(Game.balance("coins"))
+		cur_lbls["gem"].text = _fmt(Game.balance("gems"))
 
 func _ready() -> void:
 	focus_y = 0.6
@@ -21,7 +37,12 @@ func _ready() -> void:
 	UI.fog(stage, Rect2(0, 560, 1672, 381), 0.18)
 	UI.embers(stage, Rect2(0, 700, 1672, 240), 35)
 	var look: Dictionary = Game.profile.get("look", {"gender": "m"})
-	UI.operator(stage, look.get("gender", "m"))
+	char3d = CharView.new()
+	char3d.position = CHAR_RECT.position
+	char3d.size = CHAR_RECT.size
+	stage.add_child(char3d)
+	char3d.apply_look.call_deferred(Game.look())
+	Game.inv()
 	mode = int(Game.profile.get("mode", 2))
 	_build_profile()
 	_build_currency()
@@ -32,7 +53,7 @@ func _ready() -> void:
 	_build_bottom()
 	Game.start_music()
 	Game.language_changed.connect(func():
-		reopen_settings = 4
+		reopen_settings = 10
 		get_tree().reload_current_scene())
 	_intro()
 	if reopen_settings >= 0:
@@ -92,6 +113,7 @@ func _build_currency() -> void:
 		p.size = Vector2(200, 56)
 		p.add_child(UI.icon("res://assets/icons/%s.svg" % items[i][0], Rect2(10, 10, 36, 36)))
 		var l := UI.label(_fmt(int(items[i][1])), 23, 800)
+		cur_lbls[items[i][0]] = l
 		l.position = Vector2(54, 7)
 		l.size = Vector2(100, 40)
 		p.add_child(l)
@@ -355,9 +377,18 @@ func _build_bottom() -> void:
 				Game.goto("res://scenes/Creator.tscn")
 			elif key == "weapons" or key == "vehicles":
 				_open_gallery(key)
+			elif key == "inv" or key == "shop":
+				open_locker(key)
 			else:
 				Game.toast(Game.L("%s — قريباً" % it[1], "%s — coming soon" % it[1])))
 	_reg("bottom", bar)
+
+func open_locker(mode: String, tab := 0) -> void:
+	var l := Locker.new()
+	l.mode = mode
+	l.start_tab = tab
+	l.lobby = self
+	hud.add_child(l)
 
 func _open_gallery(kind: String) -> void:
 	var g := Gallery.new()

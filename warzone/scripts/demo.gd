@@ -151,10 +151,19 @@ func _run() -> void:
 	await tap("tab_1", 0.8)
 	await tap("face_0", 1.0)
 	await tap("tab_2", 1.0)
-	await tap("outfit_2", 2.0)
-	await tap("outfit_0", 1.0)
+	await tap("outfit_woodland", 2.2)
+	await tap("outfit_arctic", 2.2)
+	await tap("outfit_blackops", 2.0)
+	await tap("tab_3", 1.0)
+	await tap("visor_blue", 1.6)
+	await tap("visor_green", 1.6)
 	await tap("create", 1.6)
 	await tap("confirm_yes", 4.0)
+	if OS.get_environment("DEMO_SHORT") != "":
+		await wait(3.0)
+		await tap("bar_inv", 2.0)
+		get_tree().quit()
+		return
 	# 5 — lobby tutorial
 	for i in 10:
 		await wait(1.9)
@@ -178,7 +187,19 @@ func _run() -> void:
 	await tap("bar_vehicles", 1.6)
 	await tap("item_2", 1.5)
 	await tap("gallery_close", 1.0)
-	# 8 — settings, every tab
+	# 8 — inventory: free outfits, items, crate
+	await tap("bar_inv", 2.0)
+	await tap("card_woodland", 1.4)
+	await tap("locker_action", 2.2)
+	await tap("ltab_2", 1.2)
+	await tap("card_crate", 1.0)
+	await tap("locker_action", 4.0)
+	await tap("crate_ok", 1.2)
+	await tap("locker_close", 1.2)
+	await tap("bar_shop", 2.0)
+	await tap("card_gold", 1.6)
+	await tap("locker_close", 1.2)
+	# 9 — settings, every tab
 	await tap("settings", 1.6)
 	await slide("sl_brightness", [1.3, 0.8, 1.0])
 	await tap("stab_1", 1.2)
@@ -188,9 +209,11 @@ func _run() -> void:
 	await tap("stab_3", 1.4)
 	await slide("sl_cam_sens0", [160, 100])
 	await tap("stab_4", 1.4)
-	await tap("stab_5", 2.4)
+	await tap("seg_gyro", 1.2)
+	for i in range(5, 12):
+		await tap("stab_%d" % i, 1.8)
 	await tap("settings_close", 1.0)
-	# 9 — start a match
+	# 10 — start a match
 	await tap("start", 6.5)
 	await wait(1.0)
 	get_tree().quit()
