@@ -299,8 +299,8 @@ def age_ar(when, now=None):
 
 # ---------- الإعدادات (تُحفظ على القرص) ----------
 WIND_UNITS = {"kmh": (1.0, "كم/س"), "ms": (1 / 3.6, "م/ث"), "mph": (0.621371, "ميل/س")}
-SETTING_CHOICES = {"unit": ("C", "F"), "wind": tuple(WIND_UNITS), "refresh_min": (15, 30, 60, 0)}
-DEFAULT_SETTINGS = {"unit": "C", "wind": "kmh", "refresh_min": 15}
+SETTING_CHOICES = {"unit": ("C", "F"), "wind": tuple(WIND_UNITS), "refresh_min": (15, 30, 60, 0), "lang": ("ar", "en")}
+DEFAULT_SETTINGS = {"unit": "C", "wind": "kmh", "refresh_min": 15, "lang": "ar"}
 
 
 def _settings_path():

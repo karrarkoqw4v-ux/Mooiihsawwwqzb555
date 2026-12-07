@@ -201,3 +201,14 @@ def test_demo_radar_and_history_shapes():
     assert len(r["precip"]) == 24 and len(r["precip"][0]) == data.GRID_N
     h = data.demo_history(data.CITIES[0])
     assert len(h["dates"]) >= 360 and data.history_summary(h)["rain_total"] > 0
+
+
+def test_english_translation():
+    import i18n
+    i18n.set_lang("en")
+    try:
+        assert i18n.tr("بغداد") == "Baghdad"
+        assert i18n.tr("%d مكان محفوظ من %d" % (3, 20)) == "3 saved of 20"
+        assert i18n.tr("shape 123") == "shape 123"
+    finally:
+        i18n.set_lang("ar")

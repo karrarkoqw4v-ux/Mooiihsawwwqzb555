@@ -17,6 +17,8 @@ from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QLine
                                QListWidgetItem, QPushButton, QVBoxLayout, QWidget)
 
 import data
+import i18n
+from i18n import tr
 import geo_iraq
 import icons
 import terrain
@@ -87,7 +89,7 @@ class SearchDialog(QDialog):
 
     def __init__(self, parent, saved, offline):
         super().__init__(parent)
-        self.setWindowTitle("بحث عن مدينة أو قضاء")
+        self.setWindowTitle(tr("بحث عن مدينة أو قضاء"))
         self.setLayoutDirection(Qt.RightToLeft)
         self.resize(540, 600)
         pal = QPalette()
@@ -103,7 +105,7 @@ class SearchDialog(QDialog):
         self.saved, self.offline, self.choice, self.seq = saved, offline, None, 0
         lay = QVBoxLayout(self)
         self.edit = QLineEdit()
-        self.edit.setPlaceholderText("اكتب اسم المدينة أو القضاء (مثال: سامراء، زاخو، الفاو)")
+        self.edit.setPlaceholderText(tr("اكتب اسم المدينة أو القضاء (مثال: سامراء، زاخو، الفاو)"))
         self.status = QLabel("")
         self.list = QListWidget()
         lay.addWidget(self.edit)
@@ -138,7 +140,7 @@ class SearchDialog(QDialog):
             self.add_item("★ %s  ·  محفوظ" % c.name, ("saved", c.key))
         for c in data.CITIES:
             self.add_item("%s  ·  محافظة" % c.name, ("gov", c.key))
-        self.status.setText("%d مكان محفوظ من %d" % (len(self.saved), data.MAX_PLACES))
+        self.status.setText(tr("%d مكان محفوظ من %d" % (len(self.saved), data.MAX_PLACES)))
 
     def search(self):
         q = self.edit.text().strip()
@@ -153,11 +155,11 @@ class SearchDialog(QDialog):
             if q in c.name:
                 self.add_item("%s  ·  محافظة" % c.name, ("gov", c.key))
         if self.offline:
-            self.status.setText("البحث على الإنترنت غير متاح الآن")
+            self.status.setText(tr("البحث على الإنترنت غير متاح الآن"))
             return
         self.seq += 1
         seq = self.seq
-        self.status.setText("جاري البحث…")
+        self.status.setText(tr("جاري البحث…"))
 
         def run():
             try:
@@ -170,13 +172,13 @@ class SearchDialog(QDialog):
         if seq != self.seq:
             return
         if res is None:
-            self.status.setText("تعذّر البحث على الإنترنت (نعرض المحفوظ والمحافظات فقط)")
+            self.status.setText(tr("تعذّر البحث على الإنترنت (نعرض المحفوظ والمحافظات فقط)"))
             return
         have = {self.list.item(i).data(Qt.UserRole)[1] for i in range(self.list.count())}
         for d in res:
             if d["key"] not in have:
                 self.add_item("%s%s" % (d["name"], "  ·  " + d["admin"] if d["admin"] else ""), ("place", d))
-        self.status.setText("%d نتيجة" % self.list.count())
+        self.status.setText(tr("%d نتيجة" % self.list.count()))
 
     def pick(self):
         it = self.list.currentItem()
@@ -190,7 +192,7 @@ class SearchDialog(QDialog):
             self.choice = ("delete", it.data(Qt.UserRole)[1])
             self.accept()
         else:
-            self.status.setText("اختر مكاناً محفوظاً (★) لحذفه")
+            self.status.setText(tr("اختر مكاناً محفوظاً (★) لحذفه"))
 
 
 class RadarFetcher(QObject):
@@ -233,6 +235,7 @@ class Canvas(QWidget):
         self.sel = "baghdad"
         self.settings = dict(data.DEFAULT_SETTINGS) if offline else data.load_settings()
         self.unit = self.settings["unit"]
+        i18n.set_lang(self.settings.get("lang", "ar"))
         self.show_settings = False
         self.weather = data.demo_data()
         self.extra = []       # أماكن أضافها المستخدم
@@ -488,6 +491,7 @@ class Canvas(QWidget):
 
     def T(self, p, s, x, y, px, color=theme.TEXT, bold=False, al="r", shadow=False):
         """نص: (x,y)= نقطة الاتجاه (يمين/يسار/وسط) ومركز الارتفاع."""
+        s = tr(s)
         f = self.font(px, bold)
         fm = QFontMetricsF(f)
         w, h = fm.horizontalAdvance(s) + 4, fm.height()
@@ -503,6 +507,7 @@ class Canvas(QWidget):
         return rect
 
     def tw(self, s, px, bold=False):
+        s = tr(s)
         return QFontMetricsF(self.font(px, bold)).horizontalAdvance(s)
 
     def glass(self, p, r, radius=26, tint=None):
@@ -1529,7 +1534,7 @@ class Canvas(QWidget):
             return
         p.fillRect(QRectF(0, 0, REF_W, REF_H), C(2, 8, 20, 170))
         self.hits.append((QRectF(0, 0, REF_W, REF_H), ("settings_close",)))
-        panel = QRectF(220, 330, 750, 470)
+        panel = QRectF(220, 300, 750, 570)
         self.hits.append((panel, ("noop",)))
         p.setPen(Qt.NoPen)
         p.setBrush(C(9, 26, 50))
@@ -1538,7 +1543,8 @@ class Canvas(QWidget):
         self.T(p, "الإعدادات", panel.right() - 36, panel.y() + 52, 36, theme.TEXT, True)
         rows = [("درجة الحرارة", "unit", [("C", "°C مئوية"), ("F", "°F فهرنهايت")]),
                 ("سرعة الرياح", "wind", [(k, v[1]) for k, v in data.WIND_UNITS.items()]),
-                ("التحديث التلقائي", "refresh_min", [(15, "15 د"), (30, "30 د"), (60, "ساعة"), (0, "يدوي")])]
+                ("التحديث التلقائي", "refresh_min", [(15, "15 د"), (30, "30 د"), (60, "ساعة"), (0, "يدوي")]),
+                ("اللغة", "lang", [("ar", "العربية"), ("en", "English")])]
         for i, (title, key, opts) in enumerate(rows):
             y = panel.y() + 130 + i * 90
             self.T(p, title, panel.right() - 36, y, 24, theme.TEXT_DIM, False)
@@ -1619,6 +1625,7 @@ class Canvas(QWidget):
         elif kind == "set":
             self.settings[a[1]] = a[2]
             self.unit = self.settings["unit"]
+            i18n.set_lang(self.settings.get("lang", "ar"))
             if a[1] == "refresh_min" and not self.offline:
                 self.apply_refresh()
             if not self.offline:
