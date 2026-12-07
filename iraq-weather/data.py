@@ -26,7 +26,10 @@ CITIES = [
     City("erbil", "أربيل", 36.19, 44.01, 14, -22, "R"),
     City("mosul", "الموصل", 36.34, 43.13, -14, 24, "L"),
     City("kirkuk", "كركوك", 35.47, 44.39, -14, 20, "L"),
-    City("sulaymaniyah", "السليمانية", 35.56, 45.43, 14, 0, "R"),
+    City("sulaymaniyah", "السليمانية", 35.56, 45.43, 14, -14, "R"),
+    City("halabja", "حلبجة", 35.18, 45.99, 14, 20, "R"),
+    City("diyala", "ديالى", 33.90, 45.10, 14, -30, "R"),
+    City("salahuddin", "صلاح الدين", 34.60, 43.68, -14, 10, "L"),
     City("baghdad", "بغداد", 33.31, 44.37, 16, -10, "R"),
     City("anbar", "الأنبار", 33.43, 40.70, 14, 0, "R"),
     City("karbala", "كربلاء", 32.62, 43.80, -14, -12, "L"),
@@ -134,6 +137,7 @@ _DEMO_NOW = {  # temp, kind, humidity, wind
     "najaf": (19, "partly"), "diwaniyah": (19, "cloud"), "kut": (20, "clear"),
     "maysan": (22, "partly"), "dhiqar": (21, "clear"), "muthanna": (20, "rain"),
     "basra": (23, "clear"),
+    "halabja": (12, "cloud"), "diyala": (18, "partly"), "salahuddin": (16, "partly"),
 }
 _DEMO_DAILY = [(20, 13, "partly"), (21, 12, "clear"), (19, 11, "cloud"), (18, 10, "rain"), (17, 9, "storm")]
 
