@@ -80,15 +80,17 @@ def draw_moon(p, cx, cy, r):
     p.drawPath(a.subtracted(b))
 
 
-def _drops(p, cx, y0, w, t, n=3, col=None):
+def _drops(p, cx, y0, w, t, n=5, col=None):
     pen = QPen(col or C(120, 190, 255), max(1.2, w * 0.035))
     pen.setCapStyle(Qt.RoundCap)
     p.setPen(pen)
     for i in range(n):
         ph = (t * 0.9 + i / n) % 1.0
-        x = cx + (i - (n - 1) / 2) * w * 0.2 - ph * w * 0.03
-        y = y0 + ph * w * 0.16
-        p.drawLine(QPointF(x, y), QPointF(x - w * 0.04, y + w * 0.11))
+        x = cx + (i - (n - 1) / 2) * w * 0.16 - ph * w * 0.03
+        y = y0 + ph * w * 0.2
+        pen.setColor(C(120, 190, 255, int(255 * min(1, (1 - ph) * 2.2))))
+        p.setPen(pen)
+        p.drawLine(QPointF(x, y), QPointF(x - w * 0.045, y + w * 0.13))
 
 
 def _bolt(p, cx, cy, s):

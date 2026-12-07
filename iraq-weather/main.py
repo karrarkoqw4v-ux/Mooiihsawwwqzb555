@@ -97,7 +97,12 @@ class Canvas(QWidget):
         self.border.closeSubpath()
         rivers = [geo_iraq.TIGRIS, geo_iraq.EUPHRATES, geo_iraq.SHATT]
         self.rivers = [[project(*pt) for pt in r] for r in rivers]
-        self.terrain = terrain.build(PROJ, MAP_RECT, self.border, rivers)
+        self.terrain, self.terrain_out = terrain.build(PROJ, MAP_RECT, self.border, rivers)
+        self.cloudtex = terrain.build_clouds(MAP_RECT.width() * 1.5, MAP_RECT.height() * 1.2)
+        self.cloudtex2 = terrain.build_clouds(MAP_RECT.width() * 1.5, MAP_RECT.height() * 1.2, seed=11)
+        r2 = random.Random(9)
+        self.drops = {c.key: [(r2.uniform(-1, 1), r2.uniform(-1, 1), r2.uniform(0.7, 1.3), r2.random(),
+                               r2.uniform(9, 17)) for _ in range(70)] for c in data.CITIES}
         self.dots = {c.key: project(c.lon, c.lat) for c in data.CITIES}
         rnd = random.Random(4)
         self.clouds = [(rnd.uniform(0, REF_W), rnd.uniform(60, 1000), rnd.uniform(90, 200),
@@ -269,6 +274,9 @@ class Canvas(QWidget):
             p.setPen(QPen(C(76, 201, 240, a), w, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
             p.setBrush(Qt.NoBrush)
             p.drawPath(self.border)
+        p.setOpacity(0.5)
+        p.drawPixmap(MAP_RECT, self.terrain_out, QRectF(self.terrain_out.rect()))
+        p.setOpacity(1.0)
         p.drawPixmap(MAP_RECT, self.terrain, QRectF(self.terrain.rect()))
         p.save()
         p.setClipPath(self.border)
@@ -284,17 +292,10 @@ class Canvas(QWidget):
             p.setPen(Qt.NoPen)
             p.setBrush(QBrush(rg))
             p.drawEllipse(self.dots[c.key], 120, 120)
-        # غيوم فوق الخريطة
-        for i in range(4):
-            x = (i * 260 + self.t * (6 + i * 2)) % 1000 - 120
-            y = 300 + i * 170
-            for dx, dy, r in ((0, 0, 70), (-60, 14, 52), (62, 16, 56)):
-                rg = QRadialGradient(QPointF(x + dx, y + dy), r)
-                rg.setColorAt(0, C(205, 222, 245, 46))
-                rg.setColorAt(1, C(205, 222, 245, 0))
-                p.setBrush(QBrush(rg))
-                p.drawEllipse(QPointF(x + dx, y + dy), r, r)
+        self.draw_night_and_clouds(p)
+        self.draw_rain(p)
         p.restore()
+        self.draw_legend_and_compass(p)
         # الأنهار
         for i, line in enumerate(self.rivers):
             path = QPainterPath()
@@ -315,6 +316,115 @@ class Canvas(QWidget):
         for c in order:
             self.draw_city(p, c)
         self.button(p, BTN_LOCATE, "locate", ("locate",))
+
+    # ---------- طقس واقعي فوق الخريطة ----------
+    def cover(self):
+        v = [{"clear": 0.05, "partly": 0.4, "cloud": 0.8, "rain": 1.0, "storm": 1.0, "fog": 0.9, "snow": 0.8}[w.kind]
+             for w in self.weather.values()]
+        return sum(v) / len(v)
+
+    def storm_flash(self):
+        if not any(w.kind == "storm" for w in self.weather.values()):
+            return 0.0
+        ph = (self.t * 0.31) % 1.0
+        if ph < 0.05:
+            return 1.0 - ph / 0.05
+        if 0.11 < ph < 0.15:
+            return 0.6 * (1 - (ph - 0.11) / 0.04)
+        return 0.0
+
+    def draw_night_and_clouds(self, p):
+        cov = self.cover()
+        r = MAP_RECT
+        p.setPen(Qt.NoPen)
+        for tex, sp, op in ((self.cloudtex, 7.0, 0.5), (self.cloudtex2, -4.0, 0.38)):
+            off = (self.t * sp) % (tex.width() - r.width())
+            p.setOpacity(min(0.8, (0.12 + cov * 0.9) * op))
+            p.drawPixmap(QPointF(r.x() - off, r.y() - (tex.height() - r.height()) / 2), tex)
+        p.setOpacity(1.0)
+        base = self.weather["baghdad"]
+        if not base.is_day:
+            p.fillRect(r, C(4, 12, 34, 120))
+            for c in data.CITIES:  # أضواء المدن
+                d = self.dots[c.key]
+                rg = QRadialGradient(d, 20)
+                rg.setColorAt(0, C(255, 210, 120, 150))
+                rg.setColorAt(1, C(255, 190, 90, 0))
+                p.setBrush(QBrush(rg))
+                p.drawEllipse(d, 20, 20)
+        fl = self.storm_flash()
+        if fl:
+            p.fillRect(r, C(210, 225, 255, int(70 * fl)))
+
+    def rain_level(self, w):
+        if self.layer == "rain":
+            return w.rain / 100.0 if w.rain >= 22 else 0.0
+        return {"storm": 0.95, "rain": 0.7}.get(w.kind, 0.0)
+
+    def draw_rain(self, p):
+        R = 108
+        for c in data.CITIES:
+            lv = self.rain_level(self.weather[c.key])
+            if lv <= 0:
+                continue
+            d = self.dots[c.key]
+            sh = QRadialGradient(d, R * 1.5)
+            sh.setColorAt(0, C(10, 25, 60, int(120 * lv)))
+            sh.setColorAt(1, C(10, 25, 60, 0))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(sh))
+            p.drawEllipse(d, R * 1.5, R * 1.5)
+            n = int(14 + 56 * lv)
+            pen = QPen(C(190, 225, 255, 200), 1.9, Qt.SolidLine, Qt.RoundCap)
+            for i, (ox, oy, sp, ph, ln) in enumerate(self.drops[c.key][:n]):
+                f = (ph + self.t * 0.9 * sp) % 1.0
+                x = d.x() + ox * R - f * 14
+                y = d.y() - R + f * R * 2.3 + oy * 0
+                dist = math.hypot(x - d.x(), y - d.y())
+                if dist > R:
+                    continue
+                a = int(255 * (1 - dist / R) ** 0.5 * min(1, f * 6))
+                pen.setColor(C(190, 225, 255, a))
+                p.setPen(pen)
+                p.drawLine(QPointF(x, y), QPointF(x - ln * 0.4, y + ln * 1.5))
+                if i % 2 == 0:   # تموّج عند السقوط
+                    g = (ph * 3 + self.t * 0.7 * sp) % 1.0
+                    rx = d.x() + ox * R * 0.9
+                    ry = d.y() + oy * R * 0.9
+                    if math.hypot(rx - d.x(), ry - d.y()) < R * 0.9:
+                        p.setPen(QPen(C(190, 225, 255, int(150 * (1 - g))), 1.1))
+                        p.setBrush(Qt.NoBrush)
+                        p.drawEllipse(QPointF(rx, ry), 2 + g * 9, (2 + g * 9) * 0.45)
+
+    def draw_legend_and_compass(self, p):
+        stops = {"temp": (theme.TEMP_RAMP, 0, 42, "°"), "wind": (theme.WIND_RAMP, 0, 50, " كم/س"),
+                 "humidity": (theme.HUM_RAMP, 0, 100, "%"), "rain": (theme.RAIN_RAMP, 0, 100, "%")}[self.layer]
+        ramp, lo, hi, u = stops
+        x0, y0, w, h = 44, 962, 210, 9
+        g = QLinearGradient(x0, 0, x0 + w, 0)
+        for i in range(9):
+            g.setColorAt(i / 8, theme.ramp(ramp, lo + (hi - lo) * i / 8))
+        p.setPen(QPen(C(255, 255, 255, 60), 1))
+        p.setBrush(QBrush(g))
+        p.drawRoundedRect(QRectF(x0, y0, w, h), 4.5, 4.5)
+        lv = (lambda v: self.fmt_t(v) if self.layer == "temp" else "%d%s" % (v, u))
+        self.T(p, lv(lo), x0, y0 + 24, 16, theme.TEXT_DIM, False, "l")
+        self.T(p, lv(hi), x0 + w, y0 + 24, 16, theme.TEXT_DIM, False, "r")
+        # بوصلة
+        cx, cy = 700, 262
+        p.setPen(QPen(C(160, 215, 255, 120), 1.2))
+        p.setBrush(C(6, 20, 40, 150))
+        p.drawEllipse(QPointF(cx, cy), 24, 24)
+        a = QPainterPath()
+        a.moveTo(cx, cy - 19)
+        a.lineTo(cx + 6, cy + 4)
+        a.lineTo(cx, cy)
+        a.lineTo(cx - 6, cy + 4)
+        a.closeSubpath()
+        p.setPen(Qt.NoPen)
+        p.setBrush(theme.ACCENT)
+        p.drawPath(a)
+        self.T(p, "N", cx, cy - 36, 15, theme.TEXT_DIM, True, "c")
 
     def layer_color(self, w):
         if self.layer == "temp":
@@ -539,6 +649,31 @@ class Canvas(QWidget):
                 p.drawRect(QRectF(tx + k * rx / 4.2 - 1, cy_ - 2, 2.2, 2.6))
         p.setBrush(C(255, 120, 90, 230))
         p.drawEllipse(QPointF(tx, 112), 2.2, 2.2)
+        # مطر وصواعق فوق بغداد
+        if w.kind in ("rain", "storm"):
+            pen = QPen(C(200, 225, 255, 150), 1.2, Qt.SolidLine, Qt.RoundCap)
+            p.setPen(pen)
+            nn = 70 if w.kind == "rain" else 110
+            for i in range(nn):
+                f = (i * 0.6180339 + self.t * (0.9 + (i % 5) * 0.12)) % 1.0
+                x = sky.x() + ((i * 37) % 100) / 100 * (sky.width() + 40) - f * 26
+                y = sky.y() - 20 + f * (ground - sky.y() + 30)
+                p.drawLine(QPointF(x, y), QPointF(x - 5, y + 16))
+        if w.kind == "storm":
+            ph = (self.t * 0.31) % 1.0
+            if ph < 0.05 or 0.11 < ph < 0.15:
+                k = 1.0 if ph < 0.05 else 0.6
+                p.fillRect(sky, C(220, 232, 255, int(110 * k)))
+                bolt = QPainterPath()
+                bx, by = 1010, sky.y()
+                bolt.moveTo(bx, by)
+                for j, (ddx, ddy) in enumerate(((-14, 40), (12, 30), (-18, 42), (10, 34), (-8, 40), (14, 30))):
+                    bx += ddx
+                    by += ddy
+                    bolt.lineTo(bx, by)
+                p.setPen(QPen(C(255, 255, 240, int(255 * k)), 2.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+                p.setBrush(Qt.NoBrush)
+                p.drawPath(bolt)
         # ضباب الأفق
         hg = QLinearGradient(0, ground - 60, 0, ground + 6)
         hg.setColorAt(0, C(160, 190, 220, 0))

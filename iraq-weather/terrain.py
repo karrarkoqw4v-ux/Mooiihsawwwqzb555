@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QImage, QPainter, QPixmap
+from PySide6.QtGui import QColor, QImage, QPainter, QPixmap, QRadialGradient
 
 
 def _noise(h, w, cells, rng):
@@ -102,4 +102,31 @@ def build(proj, rect, border_path, rivers, scale=1.5, step=2):
     p.setClipPath(border_path)
     p.drawImage(QRectF(rect), qimg)
     p.end()
-    return pm
+
+    # الأرض خارج الحدود (دول الجوار) خافتة وتتلاشى عند الأطراف
+    out = QPixmap(pm.size())
+    out.fill(Qt.transparent)
+    q = QPainter(out)
+    q.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+    q.drawImage(QRectF(0, 0, out.width(), out.height()), qimg)
+    q.setCompositionMode(QPainter.CompositionMode_DestinationIn)
+    rg = QRadialGradient(out.width() / 2, out.height() / 2, out.width() * 0.62)
+    rg.setColorAt(0, QColor(0, 0, 0, 255))
+    rg.setColorAt(0.7, QColor(0, 0, 0, 150))
+    rg.setColorAt(1, QColor(0, 0, 0, 0))
+    q.fillRect(out.rect(), rg)
+    q.end()
+    return pm, out
+
+
+def build_clouds(w, h, seed=3, step=3):
+    """نسيج غيوم ناعمة (ألفا) للمرور فوق الخريطة."""
+    rng = np.random.default_rng(seed)
+    W, H = int(w / step), int(h / step)
+    n = _fbm(H, W, rng, 3, 6)
+    a = _smooth(0.5, 0.78, n)
+    img = np.zeros((H, W, 4), np.uint8)
+    img[..., 0], img[..., 1], img[..., 2] = 228, 238, 250
+    img[..., 3] = (a * 215).astype(np.uint8)
+    qimg = QImage(img.data, W, H, W * 4, QImage.Format_RGBA8888).copy()
+    return QPixmap.fromImage(qimg.scaled(int(w), int(h), Qt.IgnoreAspectRatio, Qt.SmoothTransformation))

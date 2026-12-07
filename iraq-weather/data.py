@@ -138,6 +138,10 @@ _DEMO_NOW = {  # temp, kind, humidity, wind
 _DEMO_DAILY = [(20, 13, "partly"), (21, 12, "clear"), (19, 11, "cloud"), (18, 10, "rain"), (17, 9, "storm")]
 
 
+_DEMO_RAIN = {"muthanna": 85, "dhiqar": 55, "najaf": 45, "basra": 38, "maysan": 30, "diwaniyah": 28,
+              "duhok": 35, "mosul": 26}
+
+
 def demo_data():
     now = dt.datetime.now()
     today = now.date()
@@ -159,6 +163,6 @@ def demo_data():
                 kk = kind
             daily.append((_day_label(i, d), mx + (t - 18), mn + (t - 18), KIND_CODE[kk]))
         out[c.key] = Weather(t, KIND_CODE[kind], is_day, 62 - n % 5 * 4, 16 + n % 4 * 3,
-                             300 + n * 7, 1016, 70 if kind in ("rain", "storm") else 10 + n % 3 * 8,
+                             300 + n * 7, 1016, _DEMO_RAIN.get(c.key, 6 + n % 3 * 4),
                              hourly, daily)
     return out
