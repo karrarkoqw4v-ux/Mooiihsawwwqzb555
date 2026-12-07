@@ -33,10 +33,11 @@ CARD_CUR = QRectF(763, 67, 420, 372)
 CARD_HOUR = QRectF(763, 455, 420, 205)
 CARD_DAY = QRectF(763, 675, 420, 400)
 LAYER_BAR = QRectF(20, 1010, 704, 70)
-LAYERS = [("rain", "الأمطار", "rain", QRectF(20, 1010, 180, 70), 110),
-          ("humidity", "الرطوبة", "drop", QRectF(200, 1010, 162, 70), 280),
-          ("wind", "الرياح", "wind", QRectF(362, 1010, 176, 70), 450),
-          ("temp", "درجة الحرارة", "thermo", QRectF(538, 1010, 186, 70), 630)]
+LAYERS = [("dust", "الغبار", "dust", QRectF(20, 1010, 130, 70), 85),
+          ("rain", "الأمطار", "rain", QRectF(150, 1010, 128, 70), 214),
+          ("humidity", "الرطوبة", "drop", QRectF(278, 1010, 128, 70), 342),
+          ("wind", "الرياح", "wind", QRectF(406, 1010, 128, 70), 470),
+          ("temp", "درجة الحرارة", "thermo", QRectF(534, 1010, 190, 70), 629)]
 NAV = QRectF(8, 1145, 1177, 130)
 TABS = [("stats", "الإحصائيات", "bars", 1060), ("alerts", "التنبيهات", "doc", 827),
         ("map", "الخريطة", "house", 596), ("radar", "الرادار", "radar", 364),
@@ -161,7 +162,9 @@ class Canvas(QWidget):
         out = []
         for city in data.CITIES:
             w = self.weather[city.key]
-            if w.kind == "storm" or any(d[3] >= 95 for d in w.daily[:2]):
+            if (w.pm10 or 0) >= 300:
+                out.append("غبار كثيف في " + city.name)
+            elif w.kind == "storm" or any(d[3] >= 95 for d in w.daily[:2]):
                 out.append("عواصف رعدية متوقعة في " + city.name)
             elif w.wind >= 50:
                 out.append("رياح قوية في " + city.name)
@@ -304,6 +307,7 @@ class Canvas(QWidget):
             p.drawEllipse(self.dots[c.key], 120, 120)
         self.draw_night_and_clouds(p)
         self.draw_rain(p)
+        self.draw_dust(p)
         p.restore()
         self.draw_legend_and_compass(p)
         # الأنهار
@@ -406,9 +410,31 @@ class Canvas(QWidget):
                         p.setBrush(Qt.NoBrush)
                         p.drawEllipse(QPointF(rx, ry), 2 + g * 9, (2 + g * 9) * 0.45)
 
+    def draw_dust(self, p):
+        if self.layer != "dust":
+            return
+        for c in data.CITIES:
+            pm = self.weather[c.key].pm10 or 0
+            if pm < 80:
+                continue
+            lv = min(1.0, pm / 350)
+            d = self.dots[c.key]
+            col = theme.ramp(theme.DUST_RAMP, pm)
+            n = int(12 + 50 * lv)
+            p.setPen(Qt.NoPen)
+            for i, (ox, oy, sp, ph, ln) in enumerate(self.drops[c.key][:n]):
+                f = (ph + self.t * 0.08 * sp) % 1.0
+                x = d.x() - 110 + f * 220
+                y = d.y() + oy * 80 + math.sin(self.t * sp + ph * 6.28) * 6
+                a = int(190 * math.sin(f * math.pi) * (1 - abs(oy) * 0.5))
+                col.setAlpha(max(0, a))
+                p.setBrush(col)
+                p.drawEllipse(QPointF(x, y), 1.4 + ln * 0.08, 1.4 + ln * 0.08)
+
     def draw_legend_and_compass(self, p):
         stops = {"temp": (theme.TEMP_RAMP, 0, 42, "°"), "wind": (theme.WIND_RAMP, 0, 50, " كم/س"),
-                 "humidity": (theme.HUM_RAMP, 0, 100, "%"), "rain": (theme.RAIN_RAMP, 0, 100, "%")}[self.layer]
+                 "humidity": (theme.HUM_RAMP, 0, 100, "%"), "rain": (theme.RAIN_RAMP, 0, 100, "%"),
+                 "dust": (theme.DUST_RAMP, 0, 400, " µg")}[self.layer]
         ramp, lo, hi, u = stops
         x0, y0, w, h = 44, 962, 210, 9
         g = QLinearGradient(x0, 0, x0 + w, 0)
@@ -443,6 +469,8 @@ class Canvas(QWidget):
             return theme.ramp(theme.WIND_RAMP, w.wind)
         if self.layer == "humidity":
             return theme.ramp(theme.HUM_RAMP, w.hum)
+        if self.layer == "dust":
+            return theme.ramp(theme.DUST_RAMP, w.pm10 or 0)
         return theme.ramp(theme.RAIN_RAMP, w.rain)
 
     def draw_city(self, p, c):
@@ -457,6 +485,8 @@ class Canvas(QWidget):
             val, unit = "%d" % round(w.wind), " كم/س"
         elif self.layer == "humidity":
             val, unit = "%d%%" % round(w.hum), ""
+        elif self.layer == "dust":
+            val, unit = ("%d" % round(w.pm10) if w.pm10 is not None else "—"), " µg"
         else:
             val, unit = "%d%%" % round(w.rain), ""
         npx, vpx, ipx = 21 * big, 30 * big, 46 * big
@@ -511,6 +541,8 @@ class Canvas(QWidget):
             p.rotate(w.wdir + 180 - 270)
             icons.line_icon(p, "arrow_left", 0, 0, ipx * 0.7, theme.ramp(theme.WIND_RAMP, w.wind + 10), 3.4)
             p.restore()
+        elif self.layer == "dust":
+            icons.line_icon(p, "dust", icx, by + 8 * big, ipx * 0.7, theme.ramp(theme.DUST_RAMP, (w.pm10 or 0) + 20), 3.4)
         else:
             icons.line_icon(p, "drop", icx, by + 6 * big, ipx * 0.62, C(120, 200, 255), 3.2)
 
@@ -528,11 +560,11 @@ class Canvas(QWidget):
                 p.setBrush(QBrush(g))
                 p.drawRoundedRect(pill, 30, 30)
             col = theme.TEXT if on else theme.TEXT_DIM
-            tw = self.tw(label, 25, on)
-            total = tw + 12 + 32
+            tw = self.tw(label, 22, on)
+            total = tw + 8 + 28
             x0 = cx - total / 2
-            self.T(p, label, x0, hit.center().y(), 25, col, on, "l")
-            icons.line_icon(p, icon, x0 + tw + 12 + 16, hit.center().y(), 34, theme.ACCENT if on else col, 2.8)
+            self.T(p, label, x0, hit.center().y(), 22, col, on, "l")
+            icons.line_icon(p, icon, x0 + tw + 8 + 14, hit.center().y(), 30, theme.ACCENT if on else col, 2.6)
 
     # ---------- البطاقات ----------
     def draw_current(self, p):

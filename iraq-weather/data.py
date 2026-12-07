@@ -82,6 +82,9 @@ class Weather:
     mm: float = 0.0        # مجموع أمطار اليوم (مم)
     sunrise: str = ""
     sunset: str = ""
+    pm10: float = None     # µg/m³
+    pm25: float = None
+    aqi: float = None      # US AQI
 
     @property
     def kind(self):
@@ -101,6 +104,29 @@ def _day_label(i, date):
     if i == 1:
         return "غداً"
     return DAYS_AR[date.weekday()]
+
+
+def fetch_air(timeout=12):
+    """{key: (pm10, pm2_5, us_aqi)} من Open-Meteo Air Quality (يشمل غبار الصحراء ضمن PM10)."""
+    lat = ",".join(str(c.lat) for c in CITIES)
+    lon = ",".join(str(c.lon) for c in CITIES)
+    url = ("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%s&longitude=%s"
+           "&current=pm10,pm2_5,us_aqi&timezone=Asia%%2FBaghdad" % (lat, lon))
+    req = urllib.request.Request(url, headers={"User-Agent": "iraq-weather-app"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        raw = json.load(r)
+    items = raw if isinstance(raw, list) else [raw]
+    return {c.key: (d["current"].get("pm10"), d["current"].get("pm2_5"), d["current"].get("us_aqi"))
+            for c, d in zip(CITIES, items)}
+
+
+def aqi_ar(v):
+    if v is None:
+        return "—"
+    for lim, n in ((50, "جيد"), (100, "متوسط"), (150, "غير صحي للحساسين"), (200, "غير صحي"), (300, "سيئ جداً")):
+        if v <= lim:
+            return n
+    return "خطر"
 
 
 def fetch_live(timeout=12):
@@ -141,6 +167,12 @@ def fetch_live(timeout=12):
                                 hourly, daily, cur.get("apparent_temperature"),
                                 dy["uv_index_max"][0] or 0.0, dy["precipitation_sum"][0] or 0.0,
                                 dy["sunrise"][0][11:16], dy["sunset"][0][11:16])
+    try:   # جودة الهواء اختيارية: فشلها لا يُسقط الطقس
+        air = fetch_air(timeout)
+        for k, (a, b, c) in air.items():
+            out[k].pm10, out[k].pm25, out[k].aqi = a, b, c
+    except Exception:
+        pass
     return out
 
 
@@ -207,6 +239,9 @@ _DEMO_RAIN = {"muthanna": 85, "dhiqar": 55, "najaf": 45, "basra": 38, "maysan": 
               "duhok": 35, "mosul": 26}
 
 
+_DEMO_DUST = {"anbar": 210, "najaf": 150, "karbala": 130, "muthanna": 170, "dhiqar": 120}
+
+
 def demo_data():
     now = dt.datetime.now()
     today = now.date()
@@ -230,5 +265,6 @@ def demo_data():
         out[c.key] = Weather(t, KIND_CODE[kind], is_day, 62 - n % 5 * 4, 16 + n % 4 * 3,
                              300 + n * 7, 1016, _DEMO_RAIN.get(c.key, 6 + n % 3 * 4),
                              hourly, daily, t - 1, 3.0 if is_day else 0.0,
-                             round(_DEMO_RAIN.get(c.key, 6) * 0.05, 1), "06:48", "17:03")
+                             round(_DEMO_RAIN.get(c.key, 6) * 0.05, 1), "06:48", "17:03",
+                             _DEMO_DUST.get(c.key, 40 + n * 6), 15 + n * 2, 60 + n * 4)
     return out

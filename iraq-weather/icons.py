@@ -262,6 +262,10 @@ def line_icon(p, name, cx, cy, s, color, width=None):
         for i in range(8):
             a = i * math.pi / 4
             L(math.cos(a) * .24, math.sin(a) * .24, math.cos(a) * .38, math.sin(a) * .38)
+    elif name == "dust":
+        p.setPen(_pen(color, .11))
+        for x, y in ((-.28, -.2), (-.05, -.28), (.2, -.16), (-.18, 0), (.08, .02), (.3, .08), (-.3, .22), (-.02, .26), (.22, .28)):
+            p.drawPoint(QPointF(x, y))
     elif name == "arrow_left":
         L(.3, 0, -.3, 0)
         L(-.3, 0, -.12, -.18)
