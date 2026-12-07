@@ -10,8 +10,8 @@ import sys
 import threading
 
 from PySide6.QtCore import QElapsedTimer, QObject, QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import (QBrush, QColor, QCursor, QFont, QFontDatabase, QFontMetricsF,
-                           QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient)
+from PySide6.QtGui import (QBrush, QColor, QCursor, QFont, QFontDatabase, QFontMetricsF, QImage,
+                           QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient)
 from PySide6.QtWidgets import QApplication, QInputDialog, QWidget
 
 import data
@@ -62,6 +62,18 @@ class Fetcher(QObject):
         def run():
             try:
                 self.done.emit(data.fetch_live())
+            except Exception:
+                self.done.emit(None)
+        threading.Thread(target=run, daemon=True).start()
+
+
+class RadarFetcher(QObject):
+    done = Signal(object)
+
+    def start(self):
+        def run():
+            try:
+                self.done.emit(data.fetch_radar())
             except Exception:
                 self.done.emit(None)
         threading.Thread(target=run, daemon=True).start()
@@ -123,6 +135,14 @@ class Canvas(QWidget):
                         rnd.uniform(4, 12), rnd.uniform(18, 40)) for _ in range(7)]
         self.towers = [(rnd.uniform(890, 1180), rnd.uniform(26, 96), rnd.uniform(14, 32)) for _ in range(16)]
 
+        self.radar = None     # (radar, حالة, وقت)
+        self.radar_busy = False
+        self.radar_idx = 0
+        self.radar_playing = True
+        self.radar_last = 0.0
+        self.radar_cache = {}
+        self.rfetcher = RadarFetcher()
+        self.rfetcher.done.connect(self.on_radar)
         self.hist = {}        # key -> (hist, حالة: live/cache/demo, وقت)
         self.hist_busy = set()
         self.hfetcher = HistFetcher()
@@ -194,8 +214,46 @@ class Canvas(QWidget):
             city = next(c for c in data.CITIES if c.key == key)
             self.hist[key] = (data.demo_history(city), "demo", None)
 
+    def set_radar(self, radar, state, when):
+        self.radar = (radar, state, when)
+        self.radar_cache = {}
+        self.radar_idx = radar["now"]
+
+    def want_radar(self):
+        if self.radar or self.radar_busy:
+            return
+        if self.offline:
+            self.set_radar(data.demo_radar(), "demo", None)
+            return
+        fresh = data.load_radar(max_age_h=0.5)
+        if fresh:
+            self.set_radar(fresh[0], "cache", fresh[1])
+            return
+        self.radar_busy = True
+        self.rfetcher.start()
+
+    def on_radar(self, result):
+        self.radar_busy = False
+        if result:
+            try:
+                data.save_radar(result)
+            except OSError:
+                pass
+            self.set_radar(result, "live", dt.datetime.now())
+            return
+        old = data.load_radar()
+        if old:
+            self.set_radar(old[0], "cache", old[1])
+        else:
+            self.set_radar(data.demo_radar(), "demo", None)
+
     def tick(self):
         self.t = self.clock.elapsed() / 1000.0
+        if self.tab == "radar":
+            self.want_radar()
+            if self.radar and self.radar_playing and self.t - self.radar_last > 0.7:
+                self.radar_last = self.t
+                self.radar_idx = (self.radar_idx + 1) % len(self.radar[0]["times"])
         if self.tab == "stats":
             self.want_history()
         self.update()
@@ -286,6 +344,8 @@ class Canvas(QWidget):
             self.draw_stats(p)
         elif self.tab == "alerts":
             self.draw_alerts(p)
+        elif self.tab == "radar":
+            self.draw_radar(p)
         else:
             self.draw_map(p)
             self.draw_layer_bar(p)
@@ -933,6 +993,152 @@ class Canvas(QWidget):
             self.T(p, self.fmt_t(mn_), bx0 - 14, y, 22, theme.TEXT_DIM, False, "r")
             self.T(p, self.fmt_t(mx_), bx0 + bw + 14, y, 22, theme.TEXT, True, "l")
 
+    # ---------- تبويب الرادار ----------
+    def radar_pixmap(self, idx):
+        if idx in self.radar_cache:
+            return self.radar_cache[idx]
+        radar = self.radar[0]
+        n = data.GRID_N
+        img = QImage(n, n, QImage.Format_ARGB32)
+        for r_ in range(n):
+            for c_ in range(n):
+                pr = radar["precip"][idx][r_][c_]
+                cl = radar["cloud"][idx][r_][c_]
+                if pr >= 0.1:
+                    col = theme.ramp(theme.RADAR_RAMP, pr)
+                    col.setAlpha(int(min(235, 110 + pr * 28)))
+                else:
+                    col = QColor(232, 240, 250, int(max(0, cl - 15) / 85 * 150))
+                img.setPixelColor(c_, r_, col)
+        pm = QPixmap.fromImage(img.scaled(380, 386, Qt.IgnoreAspectRatio, Qt.SmoothTransformation))
+        self.radar_cache[idx] = pm
+        return pm
+
+    def draw_radar(self, p):
+        self.want_radar()
+        # الخريطة (أساس)
+        for w_, a in ((26, 16), (14, 30), (7, 60)):
+            p.setPen(QPen(C(76, 201, 240, a), w_, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            p.setBrush(Qt.NoBrush)
+            p.drawPath(self.border)
+        p.setOpacity(0.5)
+        p.drawPixmap(MAP_RECT, self.terrain_out, QRectF(self.terrain_out.rect()))
+        p.setOpacity(1.0)
+        p.drawPixmap(MAP_RECT, self.terrain, QRectF(self.terrain.rect()))
+        p.fillRect(MAP_RECT, C(2, 8, 24, 70))
+        if not self.radar:
+            self.T(p, "جاري تحميل بيانات الرادار…", 380, 560, 28, theme.TEXT_DIM, True, "c")
+            return
+        radar, state, when = self.radar
+        n = len(radar["times"])
+        idx = min(self.radar_idx, n - 1)
+        # صورة الإطار فوق العراق (نقاط الشبكة = مراكز الخلايا)
+        dlon = (data.RADAR_LONS[-1] - data.RADAR_LONS[0]) / (data.GRID_N - 1)
+        dlat = (data.RADAR_LATS[0] - data.RADAR_LATS[-1]) / (data.GRID_N - 1)
+        tl = project(data.RADAR_LONS[0] - dlon / 2, data.RADAR_LATS[0] + dlat / 2)
+        br = project(data.RADAR_LONS[-1] + dlon / 2, data.RADAR_LATS[-1] - dlat / 2)
+        p.save()
+        p.setClipPath(self.border)
+        p.drawPixmap(QRectF(tl, br), self.radar_pixmap(idx), QRectF(self.radar_pixmap(idx).rect()))
+        p.restore()
+        for line in self.rivers[:2]:
+            path = QPainterPath()
+            path.moveTo(line[0])
+            for q in line[1:]:
+                path.lineTo(q)
+            p.setPen(QPen(C(120, 205, 255, 70), 1.4))
+            p.setBrush(Qt.NoBrush)
+            p.drawPath(path)
+        p.setPen(QPen(C(160, 228, 255, 255), 2.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.drawPath(self.border)
+        for c in data.CITIES:
+            d = self.dots[c.key]
+            p.setPen(QPen(C(0, 10, 24, 150), 1.2))
+            p.setBrush(C(235, 247, 255, 230))
+            p.drawEllipse(d, 3.2, 3.2)
+            self.T(p, c.name, d.x(), d.y() - 14, 16, theme.TEXT, False, "c", shadow=True)
+        # ---- بطاقة المعلومات ----
+        card = QRectF(763, 190, 420, 360)
+        self.glass(p, card, 28)
+        self.T(p, "الرادار الجوي", 1160, 228, 32, theme.TEXT, True)
+        label = {"live": "مباشر", "cache": "محفوظ " + (data.age_ar(when) if when else ""), "demo": "تجريبي"}[state]
+        col = {"live": theme.OK, "cache": theme.ACCENT, "demo": theme.GOLD}[state]
+        cw = self.tw(label, 17, True) + 44
+        chip = QRectF(790, 212, cw, 30)
+        p.setPen(Qt.NoPen)
+        p.setBrush(C(6, 20, 40, 170))
+        p.drawRoundedRect(chip, 15, 15)
+        p.setBrush(col)
+        p.drawEllipse(QPointF(chip.right() - 16, chip.center().y()), 4.5, 4.5)
+        self.T(p, label, chip.right() - 28, chip.center().y(), 17, theme.TEXT, True)
+        tm = radar["times"][idx][11:16]
+        delta = idx - radar["now"]
+        rel = "الآن" if delta == 0 else ("بعد %d س" % delta if delta > 0 else "قبل %d س" % -delta)
+        self.T(p, tm, 1160, 310, 70, theme.TEXT, True)
+        self.T(p, rel, 1160, 372, 26, theme.ACCENT if delta == 0 else theme.TEXT_DIM, True)
+        st = data.radar_stats(radar, idx)
+        rows = [("أعلى هطول", "%.1f مم/س" % st["max"]), ("مساحة الأمطار", "%d%%" % round(st["wet"])),
+                ("معدل الغيوم", "%d%%" % round(st["cloud"]))]
+        for i, (k, v) in enumerate(rows):
+            y = 428 + i * 38
+            self.T(p, k, 1160, y, 21, theme.TEXT_DIM)
+            self.T(p, v, 790, y, 22, theme.TEXT, True, "l")
+        # ---- التحكم والخط الزمني ----
+        card2 = QRectF(763, 570, 420, 250)
+        self.glass(p, card2, 28)
+        pb = QRectF(1090, 590, 70, 70)
+        self.hits.append((pb, ("radar_play",)))
+        p.setPen(QPen(C(120, 215, 255, 230), 1.8))
+        p.setBrush(C(30, 100, 170, 220))
+        p.drawEllipse(pb)
+        if self.radar_playing:
+            p.setPen(Qt.NoPen)
+            p.setBrush(theme.TEXT)
+            p.drawRoundedRect(QRectF(pb.center().x() - 13, pb.center().y() - 15, 9, 30), 3, 3)
+            p.drawRoundedRect(QRectF(pb.center().x() + 4, pb.center().y() - 15, 9, 30), 3, 3)
+        else:
+            tri = QPainterPath()
+            cx_, cy_ = pb.center().x(), pb.center().y()
+            tri.moveTo(cx_ - 9, cy_ - 16)
+            tri.lineTo(cx_ + 17, cy_)
+            tri.lineTo(cx_ - 9, cy_ + 16)
+            tri.closeSubpath()
+            p.setPen(Qt.NoPen)
+            p.setBrush(theme.TEXT)
+            p.drawPath(tri)
+        self.button(p, QRectF(1012, 597, 56, 56), "arrow_right", ("radar_step", -1))
+        self.button(p, QRectF(940, 597, 56, 56), "arrow_left", ("radar_step", 1))
+        self.T(p, "الأقدم يميناً — الأحدث يساراً", 1160, 676, 15, theme.TEXT_DIM, False, "r")
+        bx1, bx0, by = 1150.0, 790.0, 712.0
+        step = (bx1 - bx0) / (n - 1)
+        p.setPen(Qt.NoPen)
+        p.setBrush(C(255, 255, 255, 26))
+        p.drawRoundedRect(QRectF(bx0, by - 3, bx1 - bx0, 6), 3, 3)
+        for i in range(n):
+            x = bx1 - i * step
+            self.hits.append((QRectF(x - step / 2, by - 26, step, 52), ("radar_seek", i)))
+            wet = max(max(row) for row in radar["precip"][i])
+            p.setBrush(theme.ramp(theme.RADAR_RAMP, wet) if wet >= 0.1 else C(160, 190, 220, 90))
+            p.drawRoundedRect(QRectF(x - 2.5, by - (6 + min(wet, 6) * 3), 5, 6 + min(wet, 6) * 3 + 6), 2, 2)
+            if i == radar["now"]:
+                self.T(p, "الآن", x, by + 32, 15, theme.ACCENT, True, "c")
+        mx = bx1 - idx * step
+        p.setPen(QPen(theme.TEXT, 2))
+        p.setBrush(theme.ACCENT)
+        p.drawEllipse(QPointF(mx, by), 8, 8)
+        # مفتاح الألوان
+        g = QLinearGradient(1150, 0, 790, 0)
+        for i in range(5):
+            g.setColorAt(i / 4, theme.ramp(theme.RADAR_RAMP, 0.1 + 8 * i / 4))
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(g))
+        p.drawRoundedRect(QRectF(790, 770, 360, 9), 4.5, 4.5)
+        self.T(p, "خفيف", 1150, 796, 15, theme.TEXT_DIM, False, "r")
+        self.T(p, "غزير 8+ مم/س", 790, 796, 15, theme.TEXT_DIM, False, "l")
+        # ملاحظة المصدر
+        self.T(p, "المصدر: نموذج جوي من Open-Meteo", 1160, 850, 17, theme.TEXT_DIM)
+        self.T(p, "شبكة تقريبية وليس رادار أمطار فعلياً", 1160, 876, 17, theme.TEXT_DIM)
+
     # ---------- تبويب التنبيهات ----------
     ALERT_ICON = {"storm": ("w", "storm"), "flood": ("w", "rain"), "heat": ("w", "clear"), "cold": ("w", "snow"),
                   "fog": ("w", "fog"), "wind": ("l", "wind"), "dust": ("l", "dust"), "air": ("l", "dust"),
@@ -1138,6 +1344,14 @@ class Canvas(QWidget):
         kind = a[0]
         if kind == "city":
             self.sel = a[1]
+        elif kind == "radar_play":
+            self.radar_playing = not self.radar_playing
+        elif kind == "radar_step" and self.radar:
+            self.radar_playing = False
+            self.radar_idx = (self.radar_idx + a[1]) % len(self.radar[0]["times"])
+        elif kind == "radar_seek":
+            self.radar_playing = False
+            self.radar_idx = a[1]
         elif kind == "shift":
             keys = [c.key for c in data.CITIES]
             self.sel = keys[(keys.index(self.sel) + a[1]) % len(keys)]
@@ -1163,7 +1377,7 @@ class Canvas(QWidget):
                 else:
                     self.say("ما لقينا محافظة بهذا الاسم")
         elif kind == "tab":
-            if a[1] in ("map", "forecast", "stats", "alerts"):
+            if a[1] in ("map", "forecast", "stats", "alerts", "radar"):
                 self.tab = a[1]
             else:
                 self.say("قسم «%s» قيد التطوير" % next(t[1] for t in TABS if t[0] == a[1]))

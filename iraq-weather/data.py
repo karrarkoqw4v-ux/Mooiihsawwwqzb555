@@ -315,6 +315,91 @@ def compute_alerts(weather):
     return sorted(out, key=lambda a: (-a["sev"], -len(a["cities"])))
 
 
+# ---------- الرادار (شبكة نموذج Open-Meteo: هطول وغيوم) ----------
+GRID_N = 13
+RADAR_LONS = [38.8 + i * (48.6 - 38.8) / (GRID_N - 1) for i in range(GRID_N)]
+RADAR_LATS = [37.4 - j * (37.4 - 29.1) / (GRID_N - 1) for j in range(GRID_N)]   # الصف 0 = الشمال
+
+
+def _radar_path():
+    return os.path.join(os.path.dirname(CACHE_PATH), "radar.json")
+
+
+def fetch_radar(timeout=25):
+    """إطارات ساعية: 12 ساعة ماضية + 12 قادمة على شبكة 13×13 فوق العراق.
+    هذا ناتج نموذج جوي (ليس رادار فعلياً) ولذلك يُعرض بتسمية صريحة."""
+    pts = [(la, lo) for la in RADAR_LATS for lo in RADAR_LONS]
+    url = ("https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&hourly=precipitation,cloud_cover"
+           "&past_hours=12&forecast_hours=12&timezone=Asia%%2FBaghdad"
+           % (",".join("%.3f" % a for a, _ in pts), ",".join("%.3f" % b for _, b in pts)))
+    req = urllib.request.Request(url, headers={"User-Agent": "iraq-weather-app"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        raw = json.load(r)
+    items = raw if isinstance(raw, list) else [raw]
+    if len(items) != GRID_N * GRID_N:
+        raise ValueError("unexpected grid size")
+    times = items[0]["hourly"]["time"]
+    nt = len(times)
+    precip = [[[0.0] * GRID_N for _ in range(GRID_N)] for _ in range(nt)]
+    cloud = [[[0.0] * GRID_N for _ in range(GRID_N)] for _ in range(nt)]
+    for k, it in enumerate(items):
+        r_, c_ = divmod(k, GRID_N)
+        pr, cl = it["hourly"]["precipitation"], it["hourly"]["cloud_cover"]
+        for t in range(nt):
+            precip[t][r_][c_] = pr[t] or 0.0
+            cloud[t][r_][c_] = cl[t] or 0.0
+    now = dt.datetime.now().replace(minute=0, second=0, microsecond=0)
+    ts = [dt.datetime.fromisoformat(x) for x in times]
+    idx = max([i for i, x in enumerate(ts) if x <= now] or [0])
+    return {"times": times, "precip": precip, "cloud": cloud, "now": idx}
+
+
+def save_radar(radar):
+    p = _radar_path()
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump({"when": dt.datetime.now().isoformat(), "data": radar}, f)
+    os.replace(p + ".tmp", p)
+
+
+def load_radar(max_age_h=None):
+    try:
+        with open(_radar_path(), encoding="utf-8") as f:
+            blob = json.load(f)
+        when = dt.datetime.fromisoformat(blob["when"])
+        if max_age_h is not None and (dt.datetime.now() - when).total_seconds() > max_age_h * 3600:
+            return None
+        return blob["data"], when
+    except Exception:
+        return None
+
+
+def radar_stats(radar, idx):
+    pr = [v for row in radar["precip"][idx] for v in row]
+    cl = [v for row in radar["cloud"][idx] for v in row]
+    return {"max": max(pr), "wet": 100.0 * sum(1 for v in pr if v >= 0.1) / len(pr), "cloud": sum(cl) / len(cl)}
+
+
+def demo_radar():
+    """حزام أمطار يتحرك شرقاً — بديل تجريبي فقط."""
+    import math
+    now = dt.datetime.now().replace(minute=0, second=0, microsecond=0)
+    times, precip, cloud = [], [], []
+    for k in range(24):
+        times.append((now + dt.timedelta(hours=k - 12)).strftime("%Y-%m-%dT%H:%M"))
+        cx = 39.0 + 0.4 * k
+        pr = [[0.0] * GRID_N for _ in range(GRID_N)]
+        cl = [[0.0] * GRID_N for _ in range(GRID_N)]
+        for r_, la in enumerate(RADAR_LATS):
+            for c_, lo in enumerate(RADAR_LONS):
+                band = math.exp(-(((lo - cx - (la - 33) * 0.3) / 1.1) ** 2 + ((la - 32.5) / 2.2) ** 2))
+                pr[r_][c_] = round(max(0.0, 5.5 * band - 0.4), 2)
+                cl[r_][c_] = round(min(100.0, 15 + 85 * band + 12 * math.sin(r_ + c_ * 0.7 + k * 0.3)), 1)
+        precip.append(pr)
+        cloud.append(cl)
+    return {"times": times, "precip": precip, "cloud": cloud, "now": 12}
+
+
 # ---------- إحصائيات تاريخية (Open-Meteo Archive) ----------
 MONTHS_AR = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول",
              "تشرين الأول", "تشرين الثاني", "كانون الأول"]
