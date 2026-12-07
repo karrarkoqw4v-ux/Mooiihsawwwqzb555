@@ -11,8 +11,10 @@ import threading
 
 from PySide6.QtCore import QElapsedTimer, QObject, QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (QBrush, QColor, QCursor, QFont, QFontDatabase, QFontMetricsF, QImage,
-                           QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient)
-from PySide6.QtWidgets import QApplication, QInputDialog, QWidget
+                           QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap,
+                           QRadialGradient)
+from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+                               QListWidgetItem, QPushButton, QVBoxLayout, QWidget)
 
 import data
 import geo_iraq
@@ -67,6 +69,130 @@ class Fetcher(QObject):
         threading.Thread(target=run, daemon=True).start()
 
 
+class PlacesFetcher(QObject):
+    done = Signal(object, object)      # (القائمة المطلوبة, النتيجة أو None)
+
+    def start(self, cities):
+        def run():
+            try:
+                self.done.emit(cities, data.fetch_for(cities))
+            except Exception:
+                self.done.emit(cities, None)
+        threading.Thread(target=run, daemon=True).start()
+
+
+class SearchDialog(QDialog):
+    """بحث عن مدينة/قضاء (محلياً بالمحافظات المحفوظة + عبر الإنترنت بكل العراق)."""
+    found = Signal(int, object)
+
+    def __init__(self, parent, saved, offline):
+        super().__init__(parent)
+        self.setWindowTitle("بحث عن مدينة أو قضاء")
+        self.setLayoutDirection(Qt.RightToLeft)
+        self.resize(540, 600)
+        pal = QPalette()
+        for role, col in ((QPalette.Window, C(8, 26, 50)), (QPalette.Base, C(12, 36, 66)),
+                          (QPalette.AlternateBase, C(16, 44, 78)), (QPalette.Text, theme.TEXT),
+                          (QPalette.WindowText, theme.TEXT), (QPalette.Button, C(24, 70, 120)),
+                          (QPalette.ButtonText, theme.TEXT), (QPalette.Highlight, C(38, 120, 190)),
+                          (QPalette.HighlightedText, C(255, 255, 255)),
+                          (QPalette.PlaceholderText, theme.TEXT_DIM)):
+            pal.setColor(role, col)
+        self.setPalette(pal)
+        self.setFont(QFont("Tajawal", 14))
+        self.saved, self.offline, self.choice, self.seq = saved, offline, None, 0
+        lay = QVBoxLayout(self)
+        self.edit = QLineEdit()
+        self.edit.setPlaceholderText("اكتب اسم المدينة أو القضاء (مثال: سامراء، زاخو، الفاو)")
+        self.status = QLabel("")
+        self.list = QListWidget()
+        lay.addWidget(self.edit)
+        lay.addWidget(self.status)
+        lay.addWidget(self.list, 1)
+        row = QHBoxLayout()
+        self.btn_show = QPushButton("عرض")
+        self.btn_del = QPushButton("حذف من المحفوظات")
+        btn_close = QPushButton("إغلاق")
+        for b in (self.btn_show, self.btn_del, btn_close):
+            row.addWidget(b)
+        lay.addLayout(row)
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.search)
+        self.edit.textChanged.connect(lambda _: self.timer.start(350))
+        self.list.itemDoubleClicked.connect(lambda _: self.pick())
+        self.btn_show.clicked.connect(self.pick)
+        self.btn_del.clicked.connect(self.delete)
+        btn_close.clicked.connect(self.reject)
+        self.found.connect(self.on_found)
+        self.fill_default()
+
+    def add_item(self, text, payload):
+        it = QListWidgetItem(text)
+        it.setData(Qt.UserRole, payload)
+        self.list.addItem(it)
+
+    def fill_default(self):
+        self.list.clear()
+        for c in self.saved:
+            self.add_item("★ %s  ·  محفوظ" % c.name, ("saved", c.key))
+        for c in data.CITIES:
+            self.add_item("%s  ·  محافظة" % c.name, ("gov", c.key))
+        self.status.setText("%d مكان محفوظ من %d" % (len(self.saved), data.MAX_PLACES))
+
+    def search(self):
+        q = self.edit.text().strip()
+        if not q:
+            self.fill_default()
+            return
+        self.list.clear()
+        for c in self.saved:
+            if q in c.name:
+                self.add_item("★ %s  ·  محفوظ" % c.name, ("saved", c.key))
+        for c in data.CITIES:
+            if q in c.name:
+                self.add_item("%s  ·  محافظة" % c.name, ("gov", c.key))
+        if self.offline:
+            self.status.setText("البحث على الإنترنت غير متاح الآن")
+            return
+        self.seq += 1
+        seq = self.seq
+        self.status.setText("جاري البحث…")
+
+        def run():
+            try:
+                self.found.emit(seq, data.geocode(q))
+            except Exception:
+                self.found.emit(seq, None)
+        threading.Thread(target=run, daemon=True).start()
+
+    def on_found(self, seq, res):
+        if seq != self.seq:
+            return
+        if res is None:
+            self.status.setText("تعذّر البحث على الإنترنت (نعرض المحفوظ والمحافظات فقط)")
+            return
+        have = {self.list.item(i).data(Qt.UserRole)[1] for i in range(self.list.count())}
+        for d in res:
+            if d["key"] not in have:
+                self.add_item("%s%s" % (d["name"], "  ·  " + d["admin"] if d["admin"] else ""), ("place", d))
+        self.status.setText("%d نتيجة" % self.list.count())
+
+    def pick(self):
+        it = self.list.currentItem()
+        if it:
+            self.choice = it.data(Qt.UserRole)
+            self.accept()
+
+    def delete(self):
+        it = self.list.currentItem()
+        if it and it.data(Qt.UserRole)[0] == "saved":
+            self.choice = ("delete", it.data(Qt.UserRole)[1])
+            self.accept()
+        else:
+            self.status.setText("اختر مكاناً محفوظاً (★) لحذفه")
+
+
 class RadarFetcher(QObject):
     done = Signal(object)
 
@@ -107,6 +233,9 @@ class Canvas(QWidget):
         self.sel = "baghdad"
         self.unit = "C"
         self.weather = data.demo_data()
+        self.extra = []       # أماكن أضافها المستخدم
+        self.extra_w = {}
+        self.pending_sel = None
         self.live = False
         self.updated = None
         self.cached = False
@@ -130,6 +259,10 @@ class Canvas(QWidget):
         self.drops = {c.key: [(r2.uniform(-1, 1), r2.uniform(-1, 1), r2.uniform(0.7, 1.3), r2.random(),
                                r2.uniform(9, 17)) for _ in range(70)] for c in data.CITIES}
         self.dots = {c.key: project(c.lon, c.lat) for c in data.CITIES}
+        if not offline:
+            for d in data.load_places():
+                self.extra.append(data.place_to_city(d))
+                self.dots[d["key"]] = project(d["lon"], d["lat"])
         rnd = random.Random(4)
         self.clouds = [(rnd.uniform(0, REF_W), rnd.uniform(60, 1000), rnd.uniform(90, 200),
                         rnd.uniform(4, 12), rnd.uniform(18, 40)) for _ in range(7)]
@@ -147,6 +280,8 @@ class Canvas(QWidget):
         self.hist_busy = set()
         self.hfetcher = HistFetcher()
         self.hfetcher.done.connect(self.on_hist)
+        self.pfetcher = PlacesFetcher()
+        self.pfetcher.done.connect(self.on_places)
         self.fetcher = Fetcher()
         self.fetcher.done.connect(self.on_data)
         if not offline:
@@ -165,10 +300,73 @@ class Canvas(QWidget):
     # ------------------------------ بيانات ------------------------------
     def refresh(self):
         self.fetcher.start()
+        self.fetch_extras()
+
+    # ---------- الأماكن المضافة ----------
+    def city(self, key):
+        return next(c for c in data.CITIES + self.extra if c.key == key)
+
+    def all_keys(self):
+        return [c.key for c in data.CITIES + self.extra if c.key in self.weather]
+
+    def merge_extras(self):
+        self.weather = dict(self.weather)
+        self.weather.update(self.extra_w)
+
+    def fetch_extras(self, only=None):
+        cities = only or list(self.extra)
+        if cities and not self.offline:
+            self.pfetcher.start(cities)
+
+    def on_places(self, cities, result):
+        if result:
+            self.extra_w.update(result)
+            self.merge_extras()
+            if self.pending_sel in result:
+                self.sel = self.pending_sel
+                self.say("تمت إضافة " + self.city(self.sel).name)
+        elif self.pending_sel and any(c.key == self.pending_sel for c in cities):
+            self.say("تعذّر جلب طقس المكان — جرّب لاحقاً")
+        self.pending_sel = None
+
+    def add_place(self, d):
+        for c in data.CITIES:      # قريب جداً من محافظة؟ نعرض المحافظة
+            if abs(c.lat - d["lat"]) < 0.12 and abs(c.lon - d["lon"]) < 0.12:
+                self.sel = c.key
+                return
+        if any(c.key == d["key"] for c in self.extra):
+            self.sel = d["key"] if d["key"] in self.weather else self.sel
+            return
+        if len(self.extra) >= data.MAX_PLACES:
+            self.say("الحد الأقصى %d أماكن — احذف مكاناً أولاً" % data.MAX_PLACES)
+            return
+        city = data.place_to_city(d)
+        self.extra.append(city)
+        self.dots[city.key] = project(city.lon, city.lat)
+        self.persist_places()
+        self.pending_sel = city.key
+        self.say("جاري جلب طقس " + city.name + "…")
+        self.fetch_extras([city])
+
+    def remove_place(self, key):
+        self.extra = [c for c in self.extra if c.key != key]
+        self.extra_w.pop(key, None)
+        self.weather = {k: v for k, v in self.weather.items() if k != key}
+        if self.sel == key:
+            self.sel = "baghdad"
+        self.persist_places()
+        self.say("تم الحذف من المحفوظات")
+
+    def persist_places(self):
+        try:
+            data.save_places([{"key": c.key, "name": c.name, "lat": c.lat, "lon": c.lon} for c in self.extra])
+        except OSError:
+            pass
 
     def on_data(self, result):
         if result:
             self.weather, self.live, self.cached = result, True, False
+            self.merge_extras()
             self.updated = dt.datetime.now()
             try:
                 data.save_cache(result, self.updated)
@@ -187,7 +385,7 @@ class Canvas(QWidget):
         key = self.sel
         if key in self.hist or key in self.hist_busy:
             return
-        city = next(c for c in data.CITIES if c.key == key)
+        city = self.city(key)
         if self.offline:
             self.hist[key] = (data.demo_history(city), "demo", None)
             return
@@ -211,7 +409,7 @@ class Canvas(QWidget):
         if old:
             self.hist[key] = (old[0], "cache", old[1])
         else:
-            city = next(c for c in data.CITIES if c.key == key)
+            city = self.city(key)
             self.hist[key] = (data.demo_history(city), "demo", None)
 
     def set_radar(self, radar, state, when):
@@ -435,6 +633,9 @@ class Canvas(QWidget):
         order = sorted(data.CITIES, key=lambda c: c.key == self.sel)
         for c in order:
             self.draw_city(p, c)
+        for c in self.extra:
+            if c.key in self.weather:
+                self.draw_city(p, c)
         self.button(p, BTN_LOCATE, "locate", ("locate",))
 
     # ---------- طقس واقعي فوق الخريطة ----------
@@ -674,7 +875,7 @@ class Canvas(QWidget):
 
     # ---------- البطاقات ----------
     def draw_current(self, p):
-        c = next(x for x in data.CITIES if x.key == self.sel)
+        c = self.city(self.sel)
         w = self.weather[c.key]
         r = CARD_CUR
         p.save()
@@ -888,7 +1089,7 @@ class Canvas(QWidget):
     # ---------- الشريط السفلي ----------
     # ---------- تبويب التنبؤ ----------
     def draw_forecast(self, p):
-        city = next(c for c in data.CITIES if c.key == self.sel)
+        city = self.city(self.sel)
         w = self.weather[self.sel]
         self.T(p, "التنبؤ التفصيلي — " + city.name, 1160, 215, 34, theme.TEXT, True)
         self.button(p, QRectF(28, 190, 56, 56), "arrow_left", ("shift", 1))
@@ -1189,7 +1390,7 @@ class Canvas(QWidget):
 
     # ---------- تبويب الإحصائيات ----------
     def draw_stats(self, p):
-        city = next(c for c in data.CITIES if c.key == self.sel)
+        city = self.city(self.sel)
         self.T(p, "الإحصائيات — " + city.name, 1160, 215, 34, theme.TEXT, True)
         self.button(p, QRectF(28, 190, 56, 56), "arrow_left", ("shift", 1))
         self.button(p, QRectF(96, 190, 56, 56), "arrow_right", ("shift", -1))
@@ -1353,7 +1554,7 @@ class Canvas(QWidget):
             self.radar_playing = False
             self.radar_idx = a[1]
         elif kind == "shift":
-            keys = [c.key for c in data.CITIES]
+            keys = self.all_keys()
             self.sel = keys[(keys.index(self.sel) + a[1]) % len(keys)]
         elif kind == "layer":
             self.layer = a[1]
@@ -1369,13 +1570,18 @@ class Canvas(QWidget):
             al = self.alerts()
             self.say(al[0] + (" (+%d)" % (len(al) - 1) if len(al) > 1 else "") if al else "لا توجد تنبيهات حالياً")
         elif kind == "search":
-            text, ok = QInputDialog.getText(self, "بحث", "اكتب اسم المحافظة:")
-            if ok and text.strip():
-                m = [c for c in data.CITIES if text.strip() in c.name]
-                if m:
-                    self.sel = m[0].key
-                else:
-                    self.say("ما لقينا محافظة بهذا الاسم")
+            dlg = SearchDialog(self, self.extra, self.offline)
+            if dlg.exec() and dlg.choice:
+                kind2, val = dlg.choice
+                if kind2 in ("gov", "saved"):
+                    if val in self.weather:
+                        self.sel = val
+                    else:
+                        self.say("لا توجد بيانات لهذا المكان بعد")
+                elif kind2 == "place":
+                    self.add_place(val)
+                elif kind2 == "delete":
+                    self.remove_place(val)
         elif kind == "tab":
             if a[1] in ("map", "forecast", "stats", "alerts", "radar"):
                 self.tab = a[1]

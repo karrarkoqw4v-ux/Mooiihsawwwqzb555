@@ -109,10 +109,11 @@ def _day_label(i, date):
     return DAYS_AR[date.weekday()]
 
 
-def fetch_air(timeout=12):
+def fetch_air(timeout=12, cities=None):
     """{key: (pm10, pm2_5, us_aqi)} من Open-Meteo Air Quality (يشمل غبار الصحراء ضمن PM10)."""
-    lat = ",".join(str(c.lat) for c in CITIES)
-    lon = ",".join(str(c.lon) for c in CITIES)
+    cities = cities or CITIES
+    lat = ",".join(str(c.lat) for c in cities)
+    lon = ",".join(str(c.lon) for c in cities)
     url = ("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%s&longitude=%s"
            "&current=pm10,pm2_5,us_aqi&timezone=Asia%%2FBaghdad" % (lat, lon))
     req = urllib.request.Request(url, headers={"User-Agent": "iraq-weather-app"})
@@ -120,7 +121,7 @@ def fetch_air(timeout=12):
         raw = json.load(r)
     items = raw if isinstance(raw, list) else [raw]
     return {c.key: (d["current"].get("pm10"), d["current"].get("pm2_5"), d["current"].get("us_aqi"))
-            for c, d in zip(CITIES, items)}
+            for c, d in zip(cities, items)}
 
 
 def aqi_ar(v):
@@ -133,9 +134,14 @@ def aqi_ar(v):
 
 
 def fetch_live(timeout=12):
-    """يرجع {key: Weather} من Open-Meteo، أو يرمي استثناء إذا فشل."""
-    lat = ",".join(str(c.lat) for c in CITIES)
-    lon = ",".join(str(c.lon) for c in CITIES)
+    """طقس المحافظات الـ19."""
+    return fetch_for(CITIES, timeout)
+
+
+def fetch_for(cities, timeout=12):
+    """يرجع {key: Weather} من Open-Meteo لأي قائمة مدن، أو يرمي استثناء إذا فشل."""
+    lat = ",".join(str(c.lat) for c in cities)
+    lon = ",".join(str(c.lon) for c in cities)
     url = ("https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s"
            "&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,"
            "wind_direction_10m,weather_code,is_day,apparent_temperature"
@@ -148,7 +154,9 @@ def fetch_live(timeout=12):
         raw = json.load(r)
     items = raw if isinstance(raw, list) else [raw]
     out = {}
-    for city, d in zip(CITIES, items):
+    if len(items) != len(cities):
+        raise ValueError("unexpected response size")
+    for city, d in zip(cities, items):
         cur, hr, dy = d["current"], d["hourly"], d["daily"]
         now = dt.datetime.fromisoformat(cur["time"])
         times = [dt.datetime.fromisoformat(t) for t in hr["time"]]
@@ -181,12 +189,65 @@ def fetch_live(timeout=12):
         w.rain7 = [x or 0 for x in dy["precipitation_probability_max"][:7]]
         w.mm7 = [x or 0 for x in dy["precipitation_sum"][:7]]
     try:   # جودة الهواء اختيارية: فشلها لا يُسقط الطقس
-        air = fetch_air(timeout)
+        air = fetch_air(timeout, cities)
         for k, (a, b, c) in air.items():
             out[k].pm10, out[k].pm25, out[k].aqi = a, b, c
     except Exception:
         pass
     return out
+
+
+# ---------- بحث المدن والأقضية (Open-Meteo Geocoding) + الأماكن المحفوظة ----------
+MAX_PLACES = 8
+
+
+def place_key(lat, lon):
+    return "x_%d_%d" % (round(lat * 100), round(lon * 100))
+
+
+def geocode(query, timeout=10):
+    """مدن وأقضية العراق بالاسم (عربي أو إنكليزي). يرجع [{key,name,admin,lat,lon}]."""
+    import urllib.parse
+    url = ("https://geocoding-api.open-meteo.com/v1/search?name=%s&count=10&language=ar&format=json&countryCode=IQ"
+           % urllib.parse.quote(query.strip()))
+    req = urllib.request.Request(url, headers={"User-Agent": "iraq-weather-app"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        raw = json.load(r)
+    out, seen = [], set()
+    for x in raw.get("results") or []:
+        if x.get("country_code", "IQ") != "IQ":
+            continue
+        k = place_key(x["latitude"], x["longitude"])
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append({"key": k, "name": x.get("name", ""), "admin": x.get("admin1", "") or "",
+                    "lat": x["latitude"], "lon": x["longitude"]})
+    return out
+
+
+def _places_path():
+    return os.path.join(os.path.dirname(CACHE_PATH), "places.json")
+
+
+def load_places():
+    try:
+        with open(_places_path(), encoding="utf-8") as f:
+            return [p for p in json.load(f) if {"key", "name", "lat", "lon"} <= set(p)][:MAX_PLACES]
+    except Exception:
+        return []
+
+
+def save_places(places):
+    p = _places_path()
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(places, f, ensure_ascii=False)
+    os.replace(p + ".tmp", p)
+
+
+def place_to_city(d):
+    return City(d["key"], d["name"], d["lat"], d["lon"], 14, -10, "R")
 
 
 # ---------- تخزين آخر بيانات حقيقية ----------
