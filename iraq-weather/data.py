@@ -277,6 +277,7 @@ def load_cache(path=None):
         for k, d in blob["data"].items():
             d["hourly"] = [tuple(x) for x in d["hourly"]]
             d["daily"] = [tuple(x) for x in d["daily"]]
+            d["hourly48"] = [tuple(x) for x in d.get("hourly48", [])]
             out[k] = Weather(**d)
         if not all(c.key in out for c in CITIES):
             return None
