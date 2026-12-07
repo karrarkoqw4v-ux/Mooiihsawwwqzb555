@@ -129,6 +129,52 @@ def fetch_live(timeout=12):
     return out
 
 
+# ---------- تخزين آخر بيانات حقيقية ----------
+import dataclasses
+import os
+
+CACHE_PATH = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")),
+                          "iraq-weather", "last.json")
+
+
+def save_cache(weather, when, path=None):
+    path = path or CACHE_PATH
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    blob = {"when": when.isoformat(), "data": {k: dataclasses.asdict(w) for k, w in weather.items()}}
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(blob, f, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+def load_cache(path=None):
+    """(weather, when) أو None إذا ماكو ملف سليم يغطي كل المحافظات."""
+    try:
+        with open(path or CACHE_PATH, encoding="utf-8") as f:
+            blob = json.load(f)
+        out = {}
+        for k, d in blob["data"].items():
+            d["hourly"] = [tuple(x) for x in d["hourly"]]
+            d["daily"] = [tuple(x) for x in d["daily"]]
+            out[k] = Weather(**d)
+        if not all(c.key in out for c in CITIES):
+            return None
+        return out, dt.datetime.fromisoformat(blob["when"])
+    except Exception:
+        return None
+
+
+def age_ar(when, now=None):
+    m = int(((now or dt.datetime.now()) - when).total_seconds() // 60)
+    if m < 1:
+        return "الآن"
+    if m < 60:
+        return "قبل %d د" % m
+    if m < 1440:
+        return "قبل %d س" % (m // 60)
+    return "قبل %d يوم" % (m // 1440)
+
+
 # ---------- بيانات تجريبية (من التصميم المرجعي) ----------
 _DEMO_NOW = {  # temp, kind, humidity, wind
     "duhok": (13, "cloud"), "erbil": (14, "partly"), "mosul": (15, "cloud"),

@@ -84,6 +84,7 @@ class Canvas(QWidget):
         self.weather = data.demo_data()
         self.live = False
         self.updated = None
+        self.cached = False
         self.toast = ("", 0.0)
         self.hits = []
         self.offline = offline
@@ -112,6 +113,10 @@ class Canvas(QWidget):
         self.fetcher = Fetcher()
         self.fetcher.done.connect(self.on_data)
         if not offline:
+            old = data.load_cache()
+            if old:
+                self.weather, self.updated = old
+                self.cached = True
             self.refresh()
             tm = QTimer(self)
             tm.timeout.connect(self.refresh)
@@ -126,14 +131,19 @@ class Canvas(QWidget):
 
     def on_data(self, result):
         if result:
-            self.weather, self.live = result, True
+            self.weather, self.live, self.cached = result, True, False
             self.updated = dt.datetime.now()
+            try:
+                data.save_cache(result, self.updated)
+            except OSError:
+                pass
             self.say("تم تحديث الطقس")
         else:
-            if self.live:
-                self.say("تعذّر التحديث — نعرض آخر بيانات")
+            self.live = False
+            if self.cached or self.updated:
+                self.cached = True
+                self.say("لا يوجد اتصال — آخر بيانات حقيقية (%s)" % data.age_ar(self.updated))
             else:
-                self.live = False
                 self.say("لا يوجد اتصال — بيانات تجريبية")
 
     def tick(self):
@@ -554,14 +564,16 @@ class Canvas(QWidget):
         icons.draw_weather(p, w.kind, 798 + tw_ + 62, 218, 118, self.t, not w.is_day)
         self.T(p, data.KIND_AR[w.kind], 808, 292, 29, theme.TEXT, True, "l")
         # شارة مباشر/تجريبي
-        chip = QRectF(1086, 84, 78, 28)
+        label = "مباشر" if self.live else ("محفوظ " + data.age_ar(self.updated) if self.cached else "تجريبي")
+        cw = self.tw(label, 17, True) + 44
+        chip = QRectF(1164 - cw, 84, cw, 28)
         p.setPen(Qt.NoPen)
         p.setBrush(C(6, 20, 40, 170))
         p.drawRoundedRect(chip, 14, 14)
-        col = theme.OK if self.live else theme.GOLD
+        col = theme.OK if self.live else (theme.ACCENT if self.cached else theme.GOLD)
         p.setBrush(col)
         p.drawEllipse(QPointF(chip.right() - 15, chip.center().y()), 4.5, 4.5)
-        self.T(p, "مباشر" if self.live else "تجريبي", chip.right() - 26, chip.center().y(), 17, theme.TEXT, True)
+        self.T(p, label, chip.right() - 26, chip.center().y(), 17, theme.TEXT, True)
         # الإحصائيات
         p.setPen(QPen(C(160, 210, 255, 45), 1))
         p.drawLine(QPointF(790, 345), QPointF(1158, 345))
