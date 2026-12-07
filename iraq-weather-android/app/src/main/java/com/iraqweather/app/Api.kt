@@ -105,3 +105,21 @@ object Api {
         return (cal.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7   // SUNDAY=1 → 6
     }
 }
+
+/** آخر سنة يومياً من Open-Meteo Archive (متأخر ~5 أيام). يرجع JSON خام. */
+fun historyUrl(city: City): String {
+    val end = java.time.LocalDate.now().minusDays(6); val start = end.minusDays(365)
+    return "https://archive-api.open-meteo.com/v1/archive?latitude=${city.lat}&longitude=${city.lon}&start_date=$start&end_date=$end" +
+        "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FBaghdad"
+}
+
+class History(val max: List<Double>, val min: List<Double>, val rain: List<Double>)
+
+fun parseHistory(raw: String): History {
+    val d = org.json.JSONObject(raw).getJSONObject("daily")
+    fun arr(k: String) = d.getJSONArray(k).let { a -> List(a.length()) { if (a.isNull(it)) Double.NaN else a.getDouble(it) } }
+    val mx = arr("temperature_2m_max"); val mn = arr("temperature_2m_min"); val pr = arr("precipitation_sum")
+    val keep = mx.indices.filter { !mx[it].isNaN() && !mn[it].isNaN() }
+    require(keep.size >= 30) { "history too short" }
+    return History(keep.map { mx[it] }, keep.map { mn[it] }, keep.map { if (pr[it].isNaN()) 0.0 else pr[it] })
+}

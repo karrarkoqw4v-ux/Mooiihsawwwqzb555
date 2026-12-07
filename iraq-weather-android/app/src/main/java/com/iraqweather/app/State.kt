@@ -20,6 +20,9 @@ class AppState(private val ctx: Context) {
     var t by mutableFloatStateOf(0f)
     var terrain by mutableStateOf<TerrainMaps?>(null)
     var showSettings by mutableStateOf(false)
+    var history by mutableStateOf<History?>(null)
+    var historyKey by mutableStateOf("")
+    var historyState by mutableStateOf("idle")   // idle | loading | ok | fail
 
     private val prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
     var unit by mutableStateOf(prefs.getString("unit", "C")!!.takeIf { it in listOf("C", "F") } ?: "C")
@@ -79,5 +82,23 @@ class AppState(private val ctx: Context) {
         if (res != null) { weather = res; source = "live"; updatedMs = System.currentTimeMillis(); say("تم تحديث الطقس") }
         else if (source == "cache") say("لا يوجد اتصال — آخر بيانات حقيقية (${ageAr()})")
         else say("لا يوجد اتصال — بيانات تجريبية")
+    }
+
+    /** يحمّل إحصائيات السنة للمحافظة المختارة (كاش يومي بالقرص). */
+    suspend fun loadHistory() {
+        val key = sel; if (key == historyKey && historyState == "ok") return
+        historyState = "loading"
+        val f = file("hist_$key.json")
+        val h = withContext(Dispatchers.IO) {
+            try {
+                if (f.exists() && System.currentTimeMillis() - f.lastModified() < 24 * 3600_000L) return@withContext parseHistory(f.readText())
+                val raw = Api.get(historyUrl(CITIES.first { it.key == key }))
+                val p = parseHistory(raw); f.writeText(raw); p
+            } catch (_: Exception) {
+                try { if (f.exists()) parseHistory(f.readText()) else null } catch (_: Exception) { null }
+            }
+        }
+        if (key != sel) return
+        history = h; historyKey = key; historyState = if (h != null) "ok" else "fail"
     }
 }

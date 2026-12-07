@@ -59,6 +59,7 @@ fun App(st: AppState) {
         while (true) withFrameNanos { n -> if (t0 == 0L) t0 = n; st.t = (n - t0) / 1e9f }
     }
     LaunchedEffect(Unit) { st.terrain = withContext(Dispatchers.Default) { Terrain.build() } }
+    LaunchedEffect(st.tab, st.sel) { if (st.tab == "stats") st.loadHistory() }
     LaunchedEffect(st.refreshMin) {                // جلب أولي ثم تحديث دوري
         st.refresh()
         while (st.refreshMin > 0) { delay(st.refreshMin * 60_000L); st.refresh() }
@@ -79,7 +80,7 @@ fun App(st: AppState) {
                     }
                     "forecast" -> Section(FORECAST_H, st) { _ -> drawForecast(st) }
                     "alerts" -> Section(alertsHeight(st), st) { _ -> drawAlerts(st) }
-                    "stats" -> Section(320f, st) { _ -> drawSoon("إحصائيات", "الرسوم التاريخية متوفرة في نسخة سطح المكتب") }
+                    "stats" -> Section(STATS_H, st) { _ -> drawStats(st) }
                     else -> Section(320f, st) { _ -> drawSoon("الرادار", "طبقة الهطول متوفرة في نسخة سطح المكتب") }
                 }
             }

@@ -84,3 +84,46 @@ fun Canvas.drawSoon(title: String, note: String) {
     txt("قيد التطوير في نسخة الأندرويد", 380f, 160f, 28f, Th.TEXT, true, 'c')
     txt(note, 380f, 215f, 21f, Th.TEXT_DIM, false, 'c')
 }
+
+const val STATS_H = 930f
+
+fun Canvas.drawStats(st: AppState) {
+    val city = CITIES.first { it.key == st.sel }
+    txt("الإحصائيات — " + city.name, 740f, 40f, 34f, Th.TEXT, true)
+    val h = st.history
+    if (h == null || st.historyKey != st.sel) {
+        val r = R(20f, 90f, 720f, 160f); glass(r)
+        txt(if (st.historyState == "fail") "تعذّر تحميل البيانات التاريخية" else "جاري تحميل البيانات التاريخية…", 380f, 170f, 26f, Th.TEXT_DIM, false, 'c')
+        return
+    }
+    val cards = listOf(Triple("أعلى درجة خلال سنة", st.temp(h.max.max()), Th.ramp(Th.TEMP, h.max.max().toFloat())),
+        Triple("أدنى درجة خلال سنة", st.temp(h.min.min()), Th.ramp(Th.TEMP, h.min.min().toFloat())),
+        Triple("مجموع الأمطار (سنة)", "${Math.round(h.rain.sum())} مم", Th.RAIN))
+    cards.forEachIndexed { i, (lb, v, col) ->
+        val r = R(20f + (720f - 20f) / 3 * (2 - i) + (if (i == 1) 0f else if (i == 0) 10f else -10f) * 0f, 90f, 226f, 130f); glass(r)
+        txt(lb, r.centerX(), 122f, 18f, Th.TEXT_DIM, false, 'c')
+        txt("\u202d$v\u202c", r.centerX(), 175f, 42f, col, true, 'c')
+    }
+    val box = R(20f, 250f, 720f, 330f); glass(box)
+    txt("العظمى والصغرى — آخر 30 يوماً", 724f, 282f, 22f, Th.TEXT_DIM, true)
+    val mx = h.max.takeLast(30); val mn = h.min.takeLast(30)
+    val lo = mn.min() - 2; val hi = mx.max() + 2
+    val gx0 = 50f; val gx1 = 710f; val gy0 = 320f; val gy1 = 550f
+    fun px(i: Int) = gx0 + (gx1 - gx0) * i / 29f
+    fun py(v: Double) = (gy1 - (v - lo) / (hi - lo) * (gy1 - gy0)).toFloat()
+    for (k in 0..3) { val y = gy0 + (gy1 - gy0) * k / 3; drawLine(gx0, y, gx1, y, P.stroke(c(140, 205, 255, 35), 1f)) }
+    val pMax = Path(); val pMin = Path()
+    mx.indices.forEach { i -> if (i == 0) { pMax.moveTo(px(i), py(mx[i])); pMin.moveTo(px(i), py(mn[i])) } else { pMax.lineTo(px(i), py(mx[i])); pMin.lineTo(px(i), py(mn[i])) } }
+    drawPath(pMax, P.stroke(c(255, 140, 50), 3.2f)); drawPath(pMin, P.stroke(Th.ACCENT, 3.2f))
+    txt("\u202d${st.temp(hi)}\u202c", 40f, gy0, 17f, Th.TEXT_DIM, false, 'r'); txt("\u202d${st.temp(lo)}\u202c", 40f, gy1, 17f, Th.TEXT_DIM, false, 'r')
+    val box2 = R(20f, 600f, 720f, 310f); glass(box2)
+    txt("الأمطار الشهرية (مم)", 724f, 632f, 22f, Th.TEXT_DIM, true)
+    val months = h.rain.chunked(30).filter { it.size >= 25 }.takeLast(12).map { it.sum() }
+    val peak = max(10.0, months.maxOrNull() ?: 10.0)
+    val bw = 660f / max(1, months.size)
+    months.forEachIndexed { i, v ->
+        val bh = (v / peak * 190).toFloat(); val x = 50f + i * bw
+        rrect(R(x + 4, 880f - bh, bw - 8, bh), 6f, P.fill(withA(Th.RAIN, 200)))
+        if (v >= 1) txt(Math.round(v).toString(), x + bw / 2, 866f - bh, 16f, Th.TEXT, false, 'c')
+    }
+}
