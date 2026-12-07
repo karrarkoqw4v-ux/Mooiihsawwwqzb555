@@ -122,7 +122,7 @@ fun Canvas.drawSettings(st: AppState, h: Hits) {
             txt(lb, b.centerX(), b.centerY(), 24f, Th.TEXT, on, 'c')
         }
     }
-    row(170f, "وحدة الحرارة", listOf("C" to "مئوية °C", "F" to "فهرنهايت °F"), st.unit) { st.setUnit(it) }
+    row(170f, "وحدة الحرارة", listOf("C" to "مئوية °C", "F" to "فهرنهايت °F"), st.unit) { st.chooseUnit(it) }
     row(310f, "وحدة الرياح", listOf("kmh" to "كم/س", "ms" to "م/ث", "mph" to "ميل/س"), st.windUnit) { st.setWind(it) }
     row(450f, "التحديث التلقائي", listOf("0" to "يدوي", "15" to "15 د", "30" to "30 د", "60" to "ساعة"), st.refreshMin.toString()) { st.setRefresh(it.toInt()) }
     val cl = R(250f, 610f, 260f, 70f); h.add(cl) { st.showSettings = false }

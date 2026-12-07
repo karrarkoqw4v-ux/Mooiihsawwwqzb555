@@ -32,7 +32,7 @@ class AppState(private val ctx: Context) {
         loadCache()
     }
 
-    fun setUnit(v: String) { unit = v; prefs.edit().putString("unit", v).apply() }
+    fun chooseUnit(v: String) { unit = v; prefs.edit().putString("unit", v).apply() }
     fun setWind(v: String) { windUnit = v; prefs.edit().putString("wind", v).apply() }
     fun setRefresh(v: Int) { refreshMin = v; prefs.edit().putInt("refresh", v).apply() }
 
