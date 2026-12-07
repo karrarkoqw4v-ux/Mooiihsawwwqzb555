@@ -1,0 +1,618 @@
+class_name Soldier
+extends CharacterBody3D
+## One fighter (player or bot): movement states, animation + procedural pose,
+## weapons, health/armour, damage and death. Input is written by the owner
+## (PlayerCtl for the player, BotAI for bots) into the `in_*` fields.
+
+signal died(victim: Soldier, killer: Soldier, weapon: String, headshot: bool)
+signal damaged(amount: float, from: Soldier)
+signal fired(s: Soldier)
+
+enum S { PLANE, FALL, CHUTE, GROUND, VEHICLE, DEAD }
+
+const WALK := 4.4
+const RUN := 6.4
+const CROUCH := 2.3
+const PRONE := 1.1
+const AIM := 2.8
+const GRAVITY := 22.0
+const JUMP := 7.0
+const FALL_SPEED := 52.0
+const CHUTE_SPEED := 6.5
+
+var is_player := false
+var team := 0
+var display_name := ""
+var state := S.GROUND
+var hp := 100.0
+var armor := 0.0
+var kills := 0
+var damage_done := 0.0
+var battle: Node
+
+# input (written by controller)
+var in_move := Vector2.ZERO      # x right, y forward  (-1..1)
+var in_sprint := false
+var in_fire := false
+var in_aim := false
+var in_jump := false
+var in_stance := 0               # 0 stand, 1 crouch, 2 prone
+var yaw := 0.0
+var pitch := 0.0
+
+# weapons: two slots
+var slots: Array = ["", ""]
+var ammo: Array = [0, 0]         # in magazine
+var reserve := {"ar": 0, "smg": 0, "sg": 0, "dmr": 0}
+var cur := 0
+var heals := 0
+var reloading := 0.0
+var _cool := 0.0
+var _spread_bloom := 0.0
+var recoil_kick := 0.0
+
+var vehicle: Node = null
+var visual: Node3D
+var model: Node3D
+var skel: Skeleton3D
+var anim: AnimationPlayer
+var pose: SoldierPose
+var aim_pivot: Node3D
+var gun: Node3D
+var chute: Node3D
+var flash: OmniLight3D
+var col: CollisionShape3D
+var body_mat: ShaderMaterial
+var _anim_name := ""
+var _land_t := 0.0
+var _foot_t := 0.0
+var lod_far := false
+var hide_head := false   # first-person camera: the head bone is collapsed
+
+func _init() -> void:
+	floor_max_angle = deg_to_rad(48)
+	floor_snap_length = 0.5
+	collision_layer = 2
+	collision_mask = 1 | 2 | 4
+
+func setup(look: Dictionary) -> void:
+	col = CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.34
+	cap.height = 1.8
+	col.shape = cap
+	col.position.y = 0.9
+	add_child(col)
+	visual = Node3D.new()
+	visual.name = "Visual"
+	add_child(visual)
+	model = load("res://assets/models/Soldier.glb").instantiate()
+	visual.add_child(model)
+	skel = model.find_child("*", true, false) as Skeleton3D
+	for n in model.find_children("*", "Skeleton3D", true, false):
+		skel = n
+	anim = model.find_child("AnimationPlayer", true, false)
+	for n in ["Idle", "Walk", "Run"]:
+		anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	_play("Idle")
+	_apply_look(look)
+	aim_pivot = Node3D.new()
+	aim_pivot.position = Vector3(0.05, 1.38, 0)
+	visual.add_child(aim_pivot)
+	flash = OmniLight3D.new()
+	flash.light_color = Color(0.75, 0.5, 1.0)
+	flash.light_energy = 0.0
+	flash.omni_range = 6
+	aim_pivot.add_child(flash)
+	pose = SoldierPose.new()
+	pose.soldier = self
+	skel.add_child(pose)
+	chute = _build_chute()
+	chute.visible = false
+	visual.add_child(chute)
+
+func _apply_look(look: Dictionary) -> void:
+	var o: Dictionary = Game.outfit3d(str(look.get("outfit3d", "desert")))
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if m.name.contains("visor"):
+			var vm := StandardMaterial3D.new()
+			var v: Dictionary = Game.visor(str(look.get("visor", "purple")))
+			vm.albedo_color = v.col.darkened(0.6)
+			vm.metallic = 0.9
+			vm.roughness = 0.15
+			vm.emission_enabled = true
+			vm.emission = v.col
+			vm.emission_energy_multiplier = 0.8
+			m.material_override = vm
+			continue
+		var src := m.mesh.surface_get_material(0) as BaseMaterial3D
+		body_mat = ShaderMaterial.new()
+		body_mat.shader = _body_shader()
+		if src:
+			body_mat.set_shader_parameter("albedo_tex", src.albedo_texture)
+			if src.normal_enabled and src.normal_texture:
+				body_mat.set_shader_parameter("normal_tex", src.normal_texture)
+				body_mat.set_shader_parameter("has_normal", true)
+		body_mat.set_shader_parameter("amount", o.get("amount", 1.0))
+		for k in ["c_dark", "c_mid", "c_light", "c_accent", "camo_a", "camo_b"]:
+			if o.has(k):
+				body_mat.set_shader_parameter(k, o[k])
+		body_mat.set_shader_parameter("camo", o.get("camo", 0.0))
+		body_mat.set_shader_parameter("rough", o.get("rough", 0.75))
+		m.material_override = body_mat
+	if str(look.get("gender", "m")) == "f":
+		model.scale = Vector3(0.92, 0.96, 0.92)
+
+static var _shader: Shader
+static func _body_shader() -> Shader:
+	if _shader == null:
+		_shader = Shader.new()
+		var cv := load("res://scripts/char_view.gd")
+		_shader.code = cv.BODY_SHADER
+	return _shader
+
+func _build_chute() -> Node3D:
+	var n := Node3D.new()
+	var canopy := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 3.6
+	sm.height = 2.4
+	sm.is_hemisphere = true
+	sm.radial_segments = 16
+	sm.rings = 6
+	canopy.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.32, 0.12, 0.62)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.7
+	canopy.material_override = m
+	canopy.position.y = 5.6
+	canopy.scale = Vector3(1, 0.7, 0.75)
+	n.add_child(canopy)
+	var stripe := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.25, 0.05, 5.2)
+	stripe.mesh = bm
+	stripe.position.y = 7.05
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.8, 0.6, 1)
+	gm.emission_enabled = true
+	gm.emission = Color(0.6, 0.3, 1)
+	stripe.material_override = gm
+	n.add_child(stripe)
+	for p in [Vector3(-2.4, 5.5, -1.2), Vector3(2.4, 5.5, -1.2), Vector3(-2.4, 5.5, 1.2), Vector3(2.4, 5.5, 1.2)]:
+		var line := MeshInstance3D.new()
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.01
+		lm.bottom_radius = 0.01
+		lm.height = 1.0
+		line.mesh = lm
+		var from := Vector3(0, 1.6, 0)
+		var dir: Vector3 = p - from
+		line.position = from + dir / 2
+		line.scale.y = dir.length()
+		line.basis = Basis(Quaternion(Vector3.UP, dir.normalized())).scaled(Vector3(1, dir.length(), 1))
+		n.add_child(line)
+	return n
+
+# ---------------------------------------------------------------- weapons
+func weapon_id() -> String:
+	return slots[cur]
+
+func wdef() -> Dictionary:
+	return Weapons.DEFS.get(slots[cur], {})
+
+func give_weapon(id: String) -> void:
+	var slot := 0 if slots[0] == "" else (1 if slots[1] == "" else cur)
+	slots[slot] = id
+	ammo[slot] = Weapons.DEFS[id].mag
+	reserve[Weapons.DEFS[id].kind] = maxi(reserve[Weapons.DEFS[id].kind], Weapons.DEFS[id].mag * 2)
+	if slots[cur] == "" or slot == cur:
+		equip(slot)
+
+func equip(slot: int) -> void:
+	if slots[slot] == "":
+		return
+	cur = slot
+	reloading = 0.0
+	if gun:
+		gun.queue_free()
+	gun = Weapons.build(slots[slot])
+	gun.position = Vector3(0.16, -0.12, -0.32)
+	aim_pivot.add_child(gun)
+	if lod_far:
+		gun.visible = visual.visible
+
+func reload() -> void:
+	var d := wdef()
+	if d.is_empty() or reloading > 0 or ammo[cur] >= d.mag or reserve[d.kind] <= 0:
+		return
+	reloading = d.reload
+	if battle:
+		battle.sound3d("reload", global_position, -4.0)
+
+func heal() -> bool:
+	if heals <= 0 or hp >= 100:
+		return false
+	heals -= 1
+	hp = minf(100.0, hp + 60.0)
+	return true
+
+## Aim origin and direction. The player uses the camera; bots use their head.
+func aim_ray() -> Array:
+	var cam: Camera3D = battle.camera if is_player and battle else null
+	if cam and state == S.GROUND:
+		var c := cam.global_position
+		var f := -cam.global_basis.z
+		# start the ray in front of the character so it does not hit cover behind us
+		var t := maxf(0.0, (global_position + Vector3.UP * 1.4 - c).dot(f))
+		return [c + f * t, f]
+	var o := global_position + Vector3(0, 1.5, 0)
+	var dir := Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
+	return [o, dir]
+
+func _try_fire(delta: float) -> void:
+	_cool -= delta
+	_spread_bloom = maxf(0.0, _spread_bloom - delta * 4.0)
+	recoil_kick = move_toward(recoil_kick, 0.0, delta * 6.0)
+	if reloading > 0:
+		reloading -= delta
+		if reloading <= 0:
+			var d := wdef()
+			var need: int = d.mag - ammo[cur]
+			var take: int = mini(need, reserve[d.kind])
+			reserve[d.kind] -= take
+			ammo[cur] += take
+		return
+	if not in_fire or _cool > 0 or slots[cur] == "" or state != S.GROUND:
+		return
+	var d := wdef()
+	if ammo[cur] <= 0:
+		if Game.settings.get("auto_switch", true) and slots[1 - cur] != "" and ammo[1 - cur] > 0:
+			equip(1 - cur)
+		else:
+			reload()
+		return
+	ammo[cur] -= 1
+	_cool = 60.0 / d.rpm
+	var ray := aim_ray()
+	var spread: float = d.spread * (0.45 if in_aim else 1.0) * (1.6 if velocity.length() > 3 else 1.0) * (0.75 if in_stance > 0 else 1.0) + _spread_bloom
+	_spread_bloom = minf(_spread_bloom + d.recoil * 0.25, 3.0)
+	recoil_kick += d.recoil
+	for p in d.pellets:
+		var dir: Vector3 = ray[1]
+		var r := deg_to_rad(spread) * sqrt(randf())
+		var a := randf() * TAU
+		var side := dir.cross(Vector3.UP).normalized()
+		var up := side.cross(dir).normalized()
+		dir = (dir + (side * cos(a) + up * sin(a)) * tan(r)).normalized()
+		battle.hitscan(self, ray[0], dir, d)
+	flash.light_energy = 3.0
+	get_tree().create_timer(0.05).timeout.connect(func(): if is_instance_valid(flash): flash.light_energy = 0.0)
+	fired.emit(self)
+
+func muzzle_pos() -> Vector3:
+	if gun and gun.has_node("Muzzle"):
+		return (gun.get_node("Muzzle") as Node3D).global_position
+	return global_position + Vector3(0, 1.4, 0)
+
+# ---------------------------------------------------------------- damage
+func take_damage(amount: float, from: Soldier, weapon := "", headshot := false) -> void:
+	if state == S.DEAD:
+		return
+	var a := amount
+	if armor > 0:
+		var absorbed := minf(armor, a * 0.45)
+		armor -= absorbed
+		a -= absorbed
+	hp -= a
+	damaged.emit(a, from)
+	if from and from != self:
+		from.damage_done += a
+	if hp <= 0:
+		hp = 0
+		die(from, weapon, headshot)
+
+func die(killer: Soldier, weapon := "", headshot := false) -> void:
+	if state == S.DEAD:
+		return
+	if vehicle and vehicle.has_method("eject"):
+		vehicle.eject(self)
+	state = S.DEAD
+	if killer and killer != self:
+		killer.kills += 1
+	in_fire = false
+	col.set_deferred("disabled", true)
+	anim.pause()
+	var tw := create_tween()
+	tw.tween_property(visual, "rotation:x", -PI / 2 * 0.98, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(visual, "position:y", 0.25, 0.55)
+	died.emit(self, killer, weapon, headshot)
+
+# ---------------------------------------------------------------- physics
+func _physics_process(delta: float) -> void:
+	if state == S.DEAD or state == S.VEHICLE or state == S.PLANE:
+		return
+	if lod_far and not is_player:
+		_far_move(delta)
+		return
+	match state:
+		S.FALL:
+			_fall(delta)
+		S.CHUTE:
+			_chute(delta)
+		S.GROUND:
+			_ground(delta)
+	_try_fire(delta)
+
+func _basis_yaw() -> Basis:
+	return Basis(Vector3.UP, yaw)
+
+func _ground(delta: float) -> void:
+	var speed := WALK
+	if in_sprint and in_move.y > 0.5 and not in_aim and in_stance == 0:
+		speed = RUN
+	if in_stance == 1:
+		speed = CROUCH
+	elif in_stance == 2:
+		speed = PRONE
+	if in_aim:
+		speed = minf(speed, AIM)
+	var mv := _basis_yaw() * Vector3(in_move.x, 0, -in_move.y)
+	if mv.length() > 1:
+		mv = mv.normalized()
+	var target := mv * speed
+	var accel := 14.0 if is_on_floor() else 3.0
+	velocity.x = move_toward(velocity.x, target.x, accel * delta * speed)
+	velocity.z = move_toward(velocity.z, target.z, accel * delta * speed)
+	if is_on_floor():
+		if in_jump and in_stance == 0:
+			velocity.y = JUMP
+			in_jump = false
+		elif in_jump:
+			in_stance = 0
+			in_jump = false
+	else:
+		velocity.y -= GRAVITY * delta
+	var before := global_position
+	move_and_slide()
+	_step_up(mv, before)
+	# water: soldiers wade, they can't go under the sea
+	if global_position.y < -0.9:
+		global_position.y = -0.9
+		velocity.y = maxf(velocity.y, 0)
+	visual.rotation.y = lerp_angle(visual.rotation.y, yaw, minf(1.0, delta * 14.0))
+	# prone: the whole body lies forward around the capsule centre
+	var prone := in_stance == 2
+	visual.rotation.x = lerpf(visual.rotation.x, -1.42 if prone else 0.0, minf(1.0, delta * 7.0))
+	var lie := clampf(-visual.rotation.x / 1.42, 0.0, 1.0)
+	var cap := col.shape as CapsuleShape3D
+	var ch: float = [1.8, 1.3, 0.8][in_stance]
+	if absf(cap.height - ch) > 0.01:
+		cap.height = ch
+		col.position.y = ch / 2.0
+	visual.position = Basis(Vector3.UP, visual.rotation.y) * Vector3(0, 0.13 * lie, 0.9 * lie)
+	aim_pivot.rotation.x = pitch + recoil_kick * 0.02 - visual.rotation.x
+	aim_pivot.position.y = lerpf(1.38 - (0.42 if in_stance == 1 else 0.0), 1.3, lie)
+	if gun:
+		gun.position = gun.position.lerp(Vector3(-0.05, 0.12, -0.34) if in_aim else Vector3(0.16, -0.12, -0.32), minf(1.0, delta * 12.0))
+	_animate(Vector2(velocity.x, velocity.z).length(), delta)
+
+## Climb small ledges (kerbs, steps, building foundations) that a capsule would stop at.
+func _step_up(mv: Vector3, before: Vector3) -> void:
+	if mv.length() < 0.1 or not is_on_wall():
+		return
+	var space := get_world_3d().direct_space_state
+	var ahead := global_position + mv.normalized() * 0.5
+	var q := PhysicsRayQueryParameters3D.create(ahead + Vector3.UP * 0.75, ahead + Vector3.DOWN * 0.1, 1)
+	var hit := space.intersect_ray(q)
+	if hit and hit.position.y - global_position.y > 0.05 and hit.position.y - global_position.y < 0.7 and hit.normal.y > 0.7:
+		global_position.y = hit.position.y + 0.02
+		global_position += mv.normalized() * 0.12
+
+func _fall(delta: float) -> void:
+	# skydive: forward input glides, pitch controls dive angle
+	var fwd := _basis_yaw() * Vector3.FORWARD
+	var right := _basis_yaw() * Vector3.RIGHT
+	var glide := clampf(in_move.y, -0.3, 1.0)
+	var down := lerpf(FALL_SPEED * 0.75, FALL_SPEED * 1.15, maxf(0.0, -pitch) / 1.2)
+	var target := fwd * glide * 34.0 + right * in_move.x * 14.0 + Vector3.DOWN * down
+	velocity = velocity.lerp(target, minf(1.0, delta * 1.5))
+	move_and_slide()
+	visual.rotation.y = lerp_angle(visual.rotation.y, yaw, delta * 4)
+	visual.rotation.x = lerpf(visual.rotation.x, -1.25 - glide * 0.25, delta * 3)
+	var agl := global_position.y - World.height(global_position.x, global_position.z)
+	var auto: bool = Game.settings.get("para_auto_open", true)
+	if (auto and agl < 160.0) or agl < 70.0:
+		open_chute()
+	if is_on_floor():
+		_landed()
+	_animate(0.0, delta)
+
+func open_chute() -> void:
+	if state != S.FALL:
+		return
+	state = S.CHUTE
+	chute.visible = true
+	chute.scale = Vector3(0.1, 0.1, 0.1)
+	create_tween().tween_property(chute, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	velocity.y = -12.0
+	if battle:
+		battle.sound3d("chute", global_position, 0.0)
+
+func _chute(delta: float) -> void:
+	var fwd := _basis_yaw() * Vector3.FORWARD
+	var right := _basis_yaw() * Vector3.RIGHT
+	var target := fwd * (6.0 + in_move.y * 9.0) + right * in_move.x * 6.0 + Vector3.DOWN * (CHUTE_SPEED + maxf(0.0, in_move.y) * 2.0)
+	velocity = velocity.lerp(target, minf(1.0, delta * 2.0))
+	move_and_slide()
+	visual.rotation.y = lerp_angle(visual.rotation.y, yaw, delta * 3)
+	visual.rotation.x = lerpf(visual.rotation.x, 0.0, delta * 4)
+	visual.rotation.z = lerpf(visual.rotation.z, -in_move.x * 0.25, delta * 3)
+	if is_on_floor() or global_position.y < 0.5:
+		_landed()
+	_animate(0.0, delta)
+
+func _landed() -> void:
+	state = S.GROUND
+	chute.visible = false
+	visual.rotation = Vector3(0, visual.rotation.y, 0)
+	velocity = Vector3(velocity.x * 0.3, 0, velocity.z * 0.3)
+	_land_t = 0.45
+	if battle:
+		battle.on_landed(self)
+
+## Cheap movement for bots far from the player: no physics, glued to terrain.
+func _far_move(delta: float) -> void:
+	if state == S.FALL or state == S.CHUTE:
+		var vy := -FALL_SPEED if state == S.FALL else -CHUTE_SPEED
+		var fwd := _basis_yaw() * Vector3.FORWARD
+		global_position += (fwd * in_move.y * (30.0 if state == S.FALL else 12.0) + Vector3(0, vy, 0)) * delta
+		var agl := global_position.y - maxf(World.height(global_position.x, global_position.z), -0.9)
+		if state == S.FALL and agl < 150:
+			state = S.CHUTE
+		if agl < 0.5:
+			global_position.y = maxf(World.height(global_position.x, global_position.z), -0.9)
+			_landed()
+		return
+	var mv := _basis_yaw() * Vector3(in_move.x, 0, -in_move.y)
+	global_position += mv * (RUN if in_sprint else WALK) * delta
+	global_position.y = maxf(World.height(global_position.x, global_position.z), -0.9)
+	velocity = mv * WALK
+
+# ---------------------------------------------------------------- animation
+func _play(n: String, speed := 1.0) -> void:
+	if _anim_name != n:
+		anim.play(n, 0.2)
+		_anim_name = n
+	anim.speed_scale = speed
+
+func _animate(spd: float, delta: float) -> void:
+	_land_t = maxf(0.0, _land_t - delta)
+	if state == S.FALL or state == S.CHUTE:
+		_play("Idle", 0.6)
+	elif spd < 0.4:
+		_play("Idle")
+	elif spd > WALK + 0.6:
+		_play("Run", spd / RUN * 1.05)
+	else:
+		_play("Walk", clampf(spd / 2.6, 0.5, 1.7))
+	if state == S.GROUND and spd > 1.0 and is_on_floor():
+		_foot_t -= delta * spd
+		if _foot_t <= 0:
+			_foot_t = 1.6
+			if battle and (is_player or global_position.distance_to(battle.listener_pos()) < 40):
+				battle.footstep(self)
+
+func set_far(far: bool) -> void:
+	if far == lod_far:
+		return
+	lod_far = far
+	anim.active = not far
+	pose.active = not far
+	visual.visible = not far or state == S.CHUTE
+
+# =====================================================================
+## Procedural layer on top of the clips: rifle hold (two-bone IK to the gun),
+## aim pitch through the spine, crouch/prone legs, parachute and skydive arms.
+class SoldierPose extends SkeletonModifier3D:
+	var soldier: Soldier
+	var _b := {}
+	var _crouch := 0.0
+	var _pitch := 0.0
+
+	func _bone(n: String) -> int:
+		if not _b.has(n):
+			_b[n] = get_skeleton().find_bone("mixamorig_" + n)
+		return _b[n]
+
+	func _process_modification() -> void:
+		var sk := get_skeleton()
+		if sk == null or soldier == null or soldier.state == Soldier.S.DEAD:
+			return
+		var dt := get_process_delta_time()
+		var st := soldier.state
+		var to_skel := sk.global_transform.affine_inverse()
+		var unit := 1.0 / sk.global_transform.basis.get_scale().x
+		var target_c := 0.0
+		if st == Soldier.S.GROUND:
+			target_c = [0.0, 0.42, 0.0][soldier.in_stance]
+		_crouch = lerpf(_crouch, target_c, minf(1.0, dt * 10.0))
+		_pitch = lerpf(_pitch, soldier.pitch, minf(1.0, dt * 16.0))
+		# crouch / prone: lower hips, legs keep feet planted
+		if _crouch > 0.01:
+			var hips := _bone("Hips")
+			var lf := [_bone("LeftUpLeg"), _bone("LeftLeg"), _bone("LeftFoot")]
+			var rf := [_bone("RightUpLeg"), _bone("RightLeg"), _bone("RightFoot")]
+			var foot_l := sk.get_bone_global_pose(lf[2]).origin
+			var foot_r := sk.get_bone_global_pose(rf[2]).origin
+			var hp := sk.get_bone_global_pose(hips)
+			var fwd_s := to_skel.basis * (soldier.visual.global_basis * Vector3.FORWARD)
+			var drop := _crouch * unit * (0.48 if _crouch < 0.6 else 0.62)
+			hp.origin += (to_skel.basis * Vector3.DOWN).normalized() * drop
+			if _crouch > 0.6:
+				hp.basis = Basis((to_skel.basis * soldier.visual.global_basis * Vector3.RIGHT).normalized(), -0.35 * (_crouch - 0.42) / 0.43) * hp.basis
+			sk.set_bone_global_pose(hips, hp)
+			var knee := fwd_s.normalized() * unit
+			_ik(sk, lf[0], lf[1], lf[2], foot_l + fwd_s.normalized() * unit * 0.12 * _crouch, sk.get_bone_global_pose(lf[1]).origin + knee)
+			_ik(sk, rf[0], rf[1], rf[2], foot_r - fwd_s.normalized() * unit * 0.05 * _crouch, sk.get_bone_global_pose(rf[1]).origin + knee)
+		var right_s := (to_skel.basis * (soldier.visual.global_basis * Vector3.RIGHT)).normalized()
+		var up_s := (to_skel.basis * Vector3.UP).normalized()
+		if st == Soldier.S.CHUTE or st == Soldier.S.FALL:
+			# arms: up to the risers (chute) or spread (skydive)
+			var sh_l := sk.get_bone_global_pose(_bone("LeftArm")).origin
+			var sh_r := sk.get_bone_global_pose(_bone("RightArm")).origin
+			var lift := 0.55 if st == Soldier.S.CHUTE else 0.05
+			var out := 0.25 if st == Soldier.S.CHUTE else 0.55
+			_ik(sk, _bone("LeftArm"), _bone("LeftForeArm"), _bone("LeftHand"), sh_l + (up_s * lift - right_s * out) * unit, sh_l - right_s * unit * 0.3 - up_s * unit * 0.2)
+			_ik(sk, _bone("RightArm"), _bone("RightForeArm"), _bone("RightHand"), sh_r + (up_s * lift + right_s * out) * unit, sh_r + right_s * unit * 0.3 - up_s * unit * 0.2)
+			return
+		if soldier.hide_head:
+			var hb := _bone("Head")
+			var hg := sk.get_bone_global_pose(hb)
+			hg.basis = hg.basis * Basis.from_scale(Vector3.ONE * 0.001)
+			sk.set_bone_global_pose(hb, hg)
+		if soldier.gun == null or st != Soldier.S.GROUND:
+			return
+		# aim pitch through the spine (up to ~60%)
+		for n in ["Spine1", "Spine2"]:
+			var bi := _bone(n)
+			var g := sk.get_bone_global_pose(bi)
+			g.basis = Basis(right_s, -_pitch * 0.25) * g.basis
+			sk.set_bone_global_pose(bi, g)
+		# hands to the gun
+		var grip := to_skel * (soldier.gun.get_node("Grip") as Node3D).global_position
+		var fore := to_skel * (soldier.gun.get_node("Fore") as Node3D).global_position
+		var down := -up_s * unit
+		_ik(sk, _bone("RightArm"), _bone("RightForeArm"), _bone("RightHand"), grip, sk.get_bone_global_pose(_bone("RightForeArm")).origin + down * 0.5 + right_s * unit * 0.4)
+		_ik(sk, _bone("LeftArm"), _bone("LeftForeArm"), _bone("LeftHand"), fore, sk.get_bone_global_pose(_bone("LeftForeArm")).origin + down * 0.6 - right_s * unit * 0.3)
+
+	## Two-bone IK in skeleton space; rotates upper and lower bones only.
+	func _ik(sk: Skeleton3D, upper: int, lower: int, end: int, target: Vector3, pole: Vector3) -> void:
+		if upper < 0 or lower < 0 or end < 0:
+			return
+		var u := sk.get_bone_global_pose(upper)
+		var l := sk.get_bone_global_pose(lower)
+		var e := sk.get_bone_global_pose(end)
+		var a := u.origin.distance_to(l.origin)
+		var b := l.origin.distance_to(e.origin)
+		var to_t := target - u.origin
+		var d := clampf(to_t.length(), absf(a - b) + 0.001, a + b - 0.001)
+		var dir := to_t.normalized()
+		var cos_a := clampf((a * a + d * d - b * b) / (2 * a * d), -1.0, 1.0)
+		var pv := pole - u.origin
+		pv = (pv - dir * pv.dot(dir))
+		if pv.length() < 0.0001:
+			pv = dir.cross(Vector3.RIGHT)
+		pv = pv.normalized()
+		var elbow := u.origin + dir * a * cos_a + pv * a * sqrt(1.0 - cos_a * cos_a)
+		var r1 := Quaternion((l.origin - u.origin).normalized(), (elbow - u.origin).normalized())
+		u.basis = Basis(r1) * u.basis
+		sk.set_bone_global_pose(upper, u)
+		l = sk.get_bone_global_pose(lower)
+		e = sk.get_bone_global_pose(end)
+		var r2 := Quaternion((e.origin - l.origin).normalized(), (u.origin + dir * d - l.origin).normalized())
+		l.basis = Basis(r2) * l.basis
+		sk.set_bone_global_pose(lower, l)

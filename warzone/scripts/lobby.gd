@@ -429,7 +429,8 @@ func _build_right_cards() -> void:
 	p2.modulate = Color(0.8, 0.8, 0.85)
 	UI.grad_rect(om, Rect2(110, 2, 144, 60), [Color(0.05, 0.045, 0.09, 1), Color(0.05, 0.045, 0.09, 0)], [0.0, 1.0])
 	_txt(om, Game.L("الأطوار الأخرى", "Other modes"), 21, Rect2(12, 0, 170, 64), 900)
-	om.pressed.connect(func(): _soon(Game.L("الأطوار الأخرى", "Other modes")))
+	om.pressed.connect(_open_other_modes)
+	_reg("other_modes", om)
 
 func _open_ranks() -> void:
 	var p := _modal(Game.L("الرتب", "Ranks"), Vector2(860, 520))
@@ -461,7 +462,7 @@ func _open_mode() -> void:
 	seg.position = Vector2(40, 120)
 	seg.set_meta("demo", "mode_seg")
 	p.add_child(_small(Game.L("الخريطة", "Map"), Vector2(40, 210)))
-	var maps := [[Game.L("وادي الرماد", "Ash Valley"), "res://assets/lobby2/classic.jpg", Game.L("8×8 كم · مدينة مدمرة", "8×8 km · ruined town"), false],
+	var maps := [[Game.L("جزيرة الرماد", "Ash Island"), "res://assets/lobby2/classic.jpg", Game.L("2×2 كم · مطار، مدينة، ميناء، جبال", "2×2 km · airport, city, port, mountains"), false],
 		[Game.L("القلعة الثلجية", "Frost Fortress"), "res://assets/lobby2/gfx.jpg", Game.L("قريباً", "Coming soon"), true]]
 	for i in 2:
 		var m: Array = maps[i]
@@ -610,15 +611,63 @@ func _matchmake() -> void:
 			return
 		var secs := (Time.get_ticks_msec() - t0) / 1000
 		var found := mini(int(i * 2.6), 100)
-		sub.text = "%s · %s   0:%02d   (%d/100)" % [Game.L("وادي الرماد", "Ash Valley"), _mode_names()[mode], secs, found]
+		sub.text = "%s · %s   0:%02d   (%d/100)" % [Game.L("جزيرة الرماد", "Ash Island"), _mode_names()[mode], secs, found]
 		await get_tree().create_timer(0.1).timeout
 	if not alive[0]:
 		return
 	title.text = Game.L("تم تجهيز المباراة", "Match ready")
-	sub.text = Game.L("ساحة المعركة قيد البناء — المرحلة القادمة من التطوير", "The battleground is under construction — next development stage")
-	await get_tree().create_timer(2.2).timeout
+	sub.text = Game.L("جزيرة الرماد · ", "Ash Island · ") + _mode_names()[mode]
+	await get_tree().create_timer(0.8).timeout
 	if alive[0]:
-		root.queue_free()
+		_launch({"mode": "br", "team_size": [1, 2, 4][mode], "bots": 39, "difficulty": int(Game.profile.get("bot_diff", 1))})
+
+func _launch_other(id: String, diff: int, bots: int) -> void:
+	match id:
+		"tdm":
+			_launch({"mode": "tdm", "team_size": 5, "bots": 9, "difficulty": diff})
+		"training":
+			_launch({"mode": "training", "team_size": 1, "bots": 12, "difficulty": 0})
+		_:
+			_launch({"mode": "br", "team_size": [1, 2, 4][mode], "bots": bots, "difficulty": diff})
+
+func _launch(cfg: Dictionary) -> void:
+	Game.match_cfg = cfg
+	Game.goto("res://scenes/Battle.tscn")
+
+func _open_other_modes() -> void:
+	var p := _modal(Game.L("الأطوار الأخرى", "Other modes"), Vector2(980, 560))
+	var modes := [
+		["tdm", Game.L("مواجهة الفرق", "Team Deathmatch"), Game.L("5 ضد 5 في المدينة · أول فريق يصل 30 قتلة", "5v5 in the city · first to 30 kills"), "res://assets/lobby2/modes.jpg"],
+		["training", Game.L("ساحة التدريب", "Training ground"), Game.L("كل الأسلحة والمركبات · أهداف ثابتة", "All weapons & vehicles · static targets"), "res://assets/lobby2/classic.jpg"],
+		["custom", Game.L("مباراة مخصصة", "Custom match"), Game.L("باتل رويال بعدد وصعوبة البوتات التي تختارها", "Battle royale with your own bot count & difficulty"), "res://assets/lobby2/gfx.jpg"],
+	]
+	var diff := [int(Game.profile.get("bot_diff", 1))]
+	var bots := [39]
+	for i in modes.size():
+		var m: Array = modes[i]
+		var c := Button.new()
+		UI.style_button(c, UI.sb(Color(0.08, 0.07, 0.12, 1), Color(0.7, 0.5, 1, 0.5), 1, 8))
+		c.position = Vector2(30 + i * 312, 90)
+		c.size = Vector2(296, 300)
+		c.set_meta("demo", "om_" + m[0])
+		p.add_child(c)
+		UI.picture(c, load(m[3]), Rect2(4, 4, 288, 160))
+		UI.text_at(c, m[1], 24, Vector2(16, 172), 900)
+		var d := UI.label(m[2], 17, 600, Color(1, 1, 1, 0.65), false)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.position = Vector2(16, 212)
+		d.size = Vector2(266, 80)
+		c.add_child(d)
+		var id: String = m[0]
+		c.pressed.connect(func(): _launch_other(id, diff[0], bots[0]))
+	p.add_child(_small(Game.L("صعوبة البوتات", "Bot difficulty"), Vector2(30, 408)))
+	var seg := UI.segments(p, [Game.L("سهل", "Easy"), Game.L("عادي", "Normal"), Game.L("صعب", "Hard"), Game.L("نخبة", "Elite")], diff[0], func(i):
+		diff[0] = i
+		Game.profile["bot_diff"] = i, 130, 54)
+	seg.position = Vector2(30, 440)
+	p.add_child(_small(Game.L("عدد اللاعبين (مخصصة)", "Players (custom)"), Vector2(580, 408)))
+	var seg2 := UI.segments(p, ["10", "20", "40", "60"], 2, func(i): bots[0] = [9, 19, 39, 59][i], 90, 54)
+	seg2.position = Vector2(580, 440)
 
 # ---------------- bottom bar ----------------
 func _build_bottom() -> void:

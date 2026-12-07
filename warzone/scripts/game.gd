@@ -2,13 +2,14 @@ extends Node
 ## Global game services: fonts, sounds, language, profile, screen transitions.
 
 const BASE := Vector2(1672, 941)          # design resolution of the entry art
-const VERSION := "v0.4.0 (100000004)"
+const VERSION := "v0.5.0 (100000005)"
 
 signal language_changed
 
 var lang := "ar"
 var profile := {}
 var settings := {}
+var match_cfg := {}   # set by the lobby before loading Battle.tscn
 var _bright: ColorRect
 var _toast_layer: CanvasLayer
 var _perf: Label
@@ -51,7 +52,7 @@ const DEFAULTS := {
 	"quick_chat": true, "quick_mark": true, "wheel_mode": 0, "voice_shortcut": true, "emote_wheel": true,
 	"vib_strength": 0.7, "vib_fire": true, "vib_hit": true, "vib_explosion": true, "vib_vehicle": false, "vib_ui": false,
 	"notif_all": true, "notif_friends": true, "notif_team": true, "notif_events": true, "notif_shop": false, "notif_mail": true, "notif_sound": true, "quiet_hours": false,
-	"voice_lang": 0, "dl_wifi_only": true, "dl_auto": true, "dl_bg": false,
+	"voice_lang": 0, "auto_q_done": false, "device_tier": -1, "dl_wifi_only": true, "dl_auto": true, "dl_bg": false,
 }
 const FPS_VALUES := [30, 40, 60, 90, 120]
 ## Visual styles (Graphics → colour filter): [saturation, contrast, tint, brightness]
@@ -190,6 +191,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_settings()
 	_setup_buses()
+	if not settings.get("auto_q_done", false):
+		_auto_quality.call_deferred()
 	for n in ["click", "whoosh", "start"]:
 		_sfx[n] = load("res://assets/sfx/%s.wav" % n)
 	music = AudioStreamPlayer.new()
@@ -241,6 +244,8 @@ func _ready() -> void:
 	tw.tween_property(_fade, "color:a", 0.0, 1.2).set_delay(0.2)
 	if OS.get_cmdline_user_args().has("--shots"):
 		_run_shots.call_deferred()
+	if OS.get_cmdline_user_args().has("--battletest"):
+		add_child(load("res://scripts/battle/battle_test.gd").new())
 	if OS.get_cmdline_user_args().has("--demo"):
 		var d: Node = load("res://scripts/demo.gd").new()
 		add_child(d)
@@ -329,6 +334,45 @@ func _save_settings() -> void:
 
 func save() -> void:
 	_save_settings()
+
+## Device tier 0 (low) .. 4 (ultra) from CPU cores, RAM and the GPU name.
+func detect_device_tier() -> int:
+	var cores := OS.get_processor_count()
+	var gb := float(OS.get_memory_info().get("physical", 4e9)) / 1e9
+	var gpu := RenderingServer.get_video_adapter_name().to_lower()
+	var t := 1
+	if cores >= 8 and gb >= 7.0:
+		t = 3
+	elif cores >= 8 and gb >= 5.0:
+		t = 2
+	elif gb < 3.0:
+		t = 0
+	for hi in ["adreno (tm) 7", "adreno (tm) 66", "adreno (tm) 69", "adreno (tm) 8", "immortalis", "mali-g71", "mali-g72", "xclipse", "apple"]:
+		if gpu.contains(hi):
+			t += 1
+			break
+	for lo in ["mali-g5", "mali-t", "mali-4", "powervr", "adreno (tm) 5", "adreno (tm) 4", "adreno (tm) 3", "llvmpipe"]:
+		if gpu.contains(lo):
+			t -= 1
+			break
+	if t >= 4 and gb < 10.0:
+		t = 3
+	return clampi(t, 0, 4)
+
+func _auto_quality() -> void:
+	var t := detect_device_tier()
+	settings["device_tier"] = t
+	settings["gfx_quality"] = t
+	settings["fps"] = [1, 2, 2, 3, 3][t]
+	settings["shadows"] = t >= 1
+	settings["shadow_q"] = [0, 1, 2, 3, 3][t]
+	settings["auto_q_done"] = true
+	apply_settings()
+	_save_settings()
+	var names := [L("منخفض", "Low"), L("متوسط", "Medium"), L("عالي", "High"), L("عالي جداً", "Very high"), L("فائق", "Ultra")]
+	print("[device] tier ", t, " gpu=", RenderingServer.get_video_adapter_name(), " cores=", OS.get_processor_count())
+	await get_tree().create_timer(2.5).timeout
+	toast(L("تم ضبط الرسومات تلقائياً حسب جهازك: ", "Graphics auto-set for your device: ") + names[t])
 
 # ---------- settings ----------
 func _setup_buses() -> void:
