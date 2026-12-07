@@ -235,6 +235,86 @@ def age_ar(when, now=None):
     return "قبل %d يوم" % (m // 1440)
 
 
+# ---------- التنبيهات (قواعد على بيانات حقيقية) ----------
+SEV_AR = {3: "خطر", 2: "تحذير", 1: "تنبيه"}
+ALERT_KINDS = {
+    "storm": ("عواصف رعدية", "خلال 48 ساعة"),
+    "flood": ("أمطار غزيرة واحتمال سيول", "خلال 3 أيام"),
+    "heat": ("موجة حر", "خلال 3 أيام"),
+    "cold": ("برد وصقيع", "خلال 3 أيام"),
+    "wind": ("رياح قوية", "الآن"),
+    "dust": ("غبار وعواصف ترابية", "الآن"),
+    "air": ("جودة هواء سيئة", "الآن"),
+    "uv": ("أشعة فوق بنفسجية شديدة", "اليوم"),
+    "fog": ("ضباب", "الآن"),
+}
+
+
+def compute_alerts(weather):
+    """قائمة تنبيهات مجمّعة حسب النوع، الأخطر أولاً.
+    كل عنصر: {kind,title,window,sev,sev_ar,cities:[(اسم, تفصيل)]}."""
+    groups = {}
+
+    def add(kind, sev, city, note):
+        g = groups.setdefault(kind, {"kind": kind, "sev": sev, "cities": []})
+        g["sev"] = max(g["sev"], sev)
+        g["cities"].append((city.name, note, sev))
+
+    for city in CITIES:
+        w = weather.get(city.key)
+        if not w:
+            continue
+        days = w.daily[:3]
+        if any(h[2] >= 95 for h in w.hourly48[:48]) or w.kind == "storm":
+            add("storm", 3, city, "")
+        elif any(d[3] >= 95 for d in w.daily[:2]):
+            add("storm", 2, city, "")
+        mm = max(w.mm7[:3] or [0])
+        if mm >= 30:
+            add("flood", 3, city, "%d مم" % round(mm))
+        elif mm >= 15:
+            add("flood", 2, city, "%d مم" % round(mm))
+        if days:
+            mx = max(d[1] for d in days)
+            mn = min(d[2] for d in days)
+            if mx >= 46:
+                add("heat", 3, city, "%d°" % round(mx))
+            elif mx >= 43:
+                add("heat", 2, city, "%d°" % round(mx))
+            if mn <= 0:
+                add("cold", 3, city, "%d°" % round(mn))
+            elif mn <= 3:
+                add("cold", 2, city, "%d°" % round(mn))
+        if w.wind >= 60:
+            add("wind", 3, city, "%d كم/س" % round(w.wind))
+        elif w.wind >= 40:
+            add("wind", 2, city, "%d كم/س" % round(w.wind))
+        pm = w.pm10 or 0
+        if pm >= 500:
+            add("dust", 3, city, "PM10 %d" % round(pm))
+        elif pm >= 300:
+            add("dust", 2, city, "PM10 %d" % round(pm))
+        elif pm >= 150:
+            add("dust", 1, city, "PM10 %d" % round(pm))
+        if (w.aqi or 0) >= 200:
+            add("air", 3, city, "AQI %d" % round(w.aqi))
+        elif (w.aqi or 0) >= 150:
+            add("air", 2, city, "AQI %d" % round(w.aqi))
+        if w.uv >= 11:
+            add("uv", 2, city, "UV %d" % round(w.uv))
+        elif w.uv >= 8:
+            add("uv", 1, city, "UV %d" % round(w.uv))
+        if w.code in (45, 48):
+            add("fog", 1, city, "")
+    out = []
+    for kind, g in groups.items():
+        title, window = ALERT_KINDS[kind]
+        cities = sorted(g["cities"], key=lambda c: -c[2])
+        out.append({"kind": kind, "title": title, "window": window, "sev": g["sev"],
+                    "sev_ar": SEV_AR[g["sev"]], "cities": [(n, d) for n, d, _ in cities]})
+    return sorted(out, key=lambda a: (-a["sev"], -len(a["cities"])))
+
+
 # ---------- إحصائيات تاريخية (Open-Meteo Archive) ----------
 MONTHS_AR = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول",
              "تشرين الأول", "تشرين الثاني", "كانون الأول"]

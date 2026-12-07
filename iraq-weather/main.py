@@ -208,18 +208,8 @@ class Canvas(QWidget):
         return "%d%s" % (round(v), "°" if deg else "")
 
     def alerts(self):
-        out = []
-        for city in data.CITIES:
-            w = self.weather[city.key]
-            if (w.pm10 or 0) >= 300:
-                out.append("غبار كثيف في " + city.name)
-            elif w.kind == "storm" or any(d[3] >= 95 for d in w.daily[:2]):
-                out.append("عواصف رعدية متوقعة في " + city.name)
-            elif w.wind >= 50:
-                out.append("رياح قوية في " + city.name)
-            elif w.temp >= 45:
-                out.append("حرارة شديدة في " + city.name)
-        return out
+        return [a["title"] + " — " + "، ".join(n for n, _ in a["cities"][:3])
+                for a in data.compute_alerts(self.weather)]
 
     # ------------------------------ أدوات رسم ------------------------------
     def font(self, px, bold=False):
@@ -294,6 +284,8 @@ class Canvas(QWidget):
             self.draw_forecast(p)
         elif self.tab == "stats":
             self.draw_stats(p)
+        elif self.tab == "alerts":
+            self.draw_alerts(p)
         else:
             self.draw_map(p)
             self.draw_layer_bar(p)
@@ -941,6 +933,54 @@ class Canvas(QWidget):
             self.T(p, self.fmt_t(mn_), bx0 - 14, y, 22, theme.TEXT_DIM, False, "r")
             self.T(p, self.fmt_t(mx_), bx0 + bw + 14, y, 22, theme.TEXT, True, "l")
 
+    # ---------- تبويب التنبيهات ----------
+    ALERT_ICON = {"storm": ("w", "storm"), "flood": ("w", "rain"), "heat": ("w", "clear"), "cold": ("w", "snow"),
+                  "fog": ("w", "fog"), "wind": ("l", "wind"), "dust": ("l", "dust"), "air": ("l", "dust"),
+                  "uv": ("l", "sun")}
+
+    def draw_alerts(self, p):
+        al = data.compute_alerts(self.weather)
+        self.T(p, "التنبيهات", 1160, 215, 34, theme.TEXT, True)
+        label = "%d تنبيه نشط" % len(al) if al else "لا توجد تنبيهات"
+        self.T(p, label, 1160 - self.tw("التنبيهات", 34, True) - 24, 218, 22,
+               theme.WARN if al else theme.OK, True)
+        src = "مباشر" if self.live else ("محفوظ " + data.age_ar(self.updated) if self.cached else "تجريبي")
+        self.T(p, "المصدر: " + src, 40, 218, 19, theme.TEXT_DIM, False, "l")
+        if not al:
+            self.glass(p, QRectF(20, 262, 1153, 300), 28)
+            icons.draw_weather(p, "clear", 596, 380, 120, self.t, not self.weather["baghdad"].is_day)
+            self.T(p, "الأجواء مستقرة بكل المحافظات", 596, 480, 32, theme.TEXT, True, "c")
+            self.T(p, "نراقب العواصف والأمطار الغزيرة والحرّ والغبار والرياح", 596, 524, 20, theme.TEXT_DIM, False, "c")
+            return
+        sev_col = {3: theme.WARN, 2: C(255, 160, 60), 1: theme.GOLD}
+        y = 262
+        for a in al[:6]:
+            r = QRectF(20, y, 1153, 120)
+            self.glass(p, r, 24)
+            col = sev_col[a["sev"]]
+            p.setPen(Qt.NoPen)
+            p.setBrush(col)
+            p.drawRoundedRect(QRectF(r.right() - 9, r.y() + 18, 5, r.height() - 36), 2.5, 2.5)
+            kind, name = self.ALERT_ICON[a["kind"]]
+            if kind == "w":
+                icons.draw_weather(p, name, 1062, y + 60, 84, self.t)
+            else:
+                icons.line_icon(p, name, 1062, y + 60, 62, col, 4)
+            self.T(p, a["title"], 1000, y + 34, 30, theme.TEXT, True)
+            bw = self.tw(a["sev_ar"], 18, True) + 26
+            br = QRectF(1000 - self.tw(a["title"], 30, True) - bw - 16, y + 18, bw, 32)
+            p.setBrush(QColor(col.red(), col.green(), col.blue(), 60))
+            p.setPen(QPen(col, 1.4))
+            p.drawRoundedRect(br, 16, 16)
+            self.T(p, a["sev_ar"], br.center().x(), br.center().y(), 18, col, True, "c")
+            names = [n if not d else "%s (%s)" % (n, d) for n, d in a["cities"]]
+            txt = "، ".join(names[:5]) + (" و%d أخرى" % (len(names) - 5) if len(names) > 5 else "")
+            self.T(p, txt, 1000, y + 76, 21, theme.TEXT_DIM, False)
+            self.T(p, a["window"], r.x() + 30, y + 34, 20, theme.ACCENT, True, "l")
+            y += 134
+        if len(al) > 6:
+            self.T(p, "و%d تنبيهات أخرى" % (len(al) - 6), REF_W / 2, y + 12, 20, theme.TEXT_DIM, False, "c")
+
     # ---------- تبويب الإحصائيات ----------
     def draw_stats(self, p):
         city = next(c for c in data.CITIES if c.key == self.sel)
@@ -1123,7 +1163,7 @@ class Canvas(QWidget):
                 else:
                     self.say("ما لقينا محافظة بهذا الاسم")
         elif kind == "tab":
-            if a[1] in ("map", "forecast", "stats"):
+            if a[1] in ("map", "forecast", "stats", "alerts"):
                 self.tab = a[1]
             else:
                 self.say("قسم «%s» قيد التطوير" % next(t[1] for t in TABS if t[0] == a[1]))
