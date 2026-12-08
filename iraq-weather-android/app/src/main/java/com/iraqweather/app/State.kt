@@ -29,6 +29,9 @@ class AppState(private val ctx: Context) {
     var windUnit by mutableStateOf(prefs.getString("wind", "kmh")!!.takeIf { it in listOf("kmh", "ms", "mph") } ?: "kmh")
     var refreshMin by mutableIntStateOf(prefs.getInt("refresh", 15).takeIf { it in listOf(0, 15, 30, 60) } ?: 15)
 
+    var lang by mutableStateOf(prefs.getString("lang", "ar")!!.also { I18n.en = it == "en" })
+    fun chooseLang(v: String) { lang = v; I18n.en = v == "en"; prefs.edit().putString("lang", v).apply() }
+
     init {
         val cal = Calendar.getInstance()
         weather = demoData(cal.get(Calendar.HOUR_OF_DAY), (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7)

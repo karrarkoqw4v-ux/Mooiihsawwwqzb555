@@ -57,14 +57,16 @@ fun Canvas.circle(cx: Float, cy: Float, r: Float, p: Paint) = drawCircle(cx, cy,
 fun Canvas.rrect(r: RectF, rx: Float, p: Paint) = drawRoundRect(r, rx, rx, p)
 fun Canvas.line(x0: Float, y0: Float, x1: Float, y1: Float, p: Paint) = drawLine(x0, y0, x1, y1, p)
 
-fun textWidth(s: String, px: Float, bold: Boolean = false): Float {
+fun textWidth(s0: String, px: Float, bold: Boolean = false): Float {
+    val s = I18n.tr(s0)
     TP.textSize = px; TP.typeface = if (bold) Fonts.bold else Fonts.regular
     return TP.measureText(s)
 }
 
 /** نص: (x,y)= نقطة الاتجاه (r/l/c) ومركز الارتفاع. يرجع المستطيل المشغول. */
-fun Canvas.txt(s: String, x: Float, y: Float, px: Float, color: Int = Th.TEXT, bold: Boolean = false,
+fun Canvas.txt(s0: String, x: Float, y: Float, px: Float, color: Int = Th.TEXT, bold: Boolean = false,
                al: Char = 'r', shadow: Boolean = false): RectF {
+    val s = I18n.tr(s0)
     TP.textSize = px; TP.typeface = if (bold) Fonts.bold else Fonts.regular; TP.style = Paint.Style.FILL
     val w = TP.measureText(s)
     val left = when (al) { 'r' -> x - w; 'l' -> x; else -> x - w / 2 }

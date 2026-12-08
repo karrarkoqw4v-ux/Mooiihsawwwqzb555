@@ -108,7 +108,7 @@ fun Canvas.drawToast(st: AppState) {
 fun Canvas.drawSettings(st: AppState, h: Hits) {
     h.add(R(0f, 0f, 760f, 2000f)) { st.showSettings = false }
     drawRect(R(0f, 0f, 760f, 2000f), P.fill(c(0, 6, 16, 190)))
-    val r = R(40f, 60f, 680f, 640f); h.add(r) { }
+    val r = R(40f, 40f, 680f, 740f); h.add(r) { }
     rrect(r, 30f, P.fill(c(10, 28, 52))); rrect(r, 30f, P.stroke(c(140, 205, 255, 110), 2f))
     txt("الإعدادات", 700f, 110f, 36f, Th.TEXT, true)
     fun row(y: Float, title: String, opts: List<Pair<String, String>>, cur: String, set: (String) -> Unit) {
@@ -125,6 +125,7 @@ fun Canvas.drawSettings(st: AppState, h: Hits) {
     row(170f, "وحدة الحرارة", listOf("C" to "مئوية °C", "F" to "فهرنهايت °F"), st.unit) { st.chooseUnit(it) }
     row(310f, "وحدة الرياح", listOf("kmh" to "كم/س", "ms" to "م/ث", "mph" to "ميل/س"), st.windUnit) { st.setWind(it) }
     row(450f, "التحديث التلقائي", listOf("0" to "يدوي", "15" to "15 د", "30" to "30 د", "60" to "ساعة"), st.refreshMin.toString()) { st.setRefresh(it.toInt()) }
-    val cl = R(250f, 610f, 260f, 70f); h.add(cl) { st.showSettings = false }
+    row(590f, "اللغة", listOf("ar" to "العربية", "en" to "English"), st.lang) { st.chooseLang(it) }
+    val cl = R(250f, 700f, 260f, 70f); h.add(cl) { st.showSettings = false }
     rrect(cl, 22f, P.fill(Th.ACCENT)); txt("تم", cl.centerX(), cl.centerY(), 28f, c(4, 20, 40), true, 'c')
 }
