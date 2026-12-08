@@ -4,6 +4,7 @@ package com.iraqweather.app
 object I18n {
     @Volatile var en = false
     private val exact = mapOf(
+        "تعذّر تحميل بيانات الرادار" to "Could not load radar data",
         "الغبار" to "Dust",
         "الأمطار" to "Rain",
         "الرطوبة" to "Humidity",

@@ -21,6 +21,13 @@ class AppState(private val ctx: Context) {
     var terrain by mutableStateOf<TerrainMaps?>(null)
     var showSettings by mutableStateOf(false)
     var history by mutableStateOf<History?>(null)
+    var showSearch by mutableStateOf(false)
+    var places by mutableStateOf<List<Place>>(emptyList())
+    var placeWeather by mutableStateOf<Map<String, Weather>>(emptyMap())
+    var radar by mutableStateOf<RadarData?>(null)
+    var radarState by mutableStateOf("idle")        // idle | loading | live | cache | fail
+    var radarIdx by mutableIntStateOf(0)
+    var radarPlaying by mutableStateOf(false)
     var historyKey by mutableStateOf("")
     var historyState by mutableStateOf("idle")   // idle | loading | ok | fail
 
@@ -36,6 +43,48 @@ class AppState(private val ctx: Context) {
         val cal = Calendar.getInstance()
         weather = demoData(cal.get(Calendar.HOUR_OF_DAY), (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7)
         loadCache()
+        places = placesFromJson(prefs.getString("places", "[]")!!)
+    }
+
+    private fun savePlaces() { prefs.edit().putString("places", placesToJson(places)).apply() }
+
+    /** يجلب طقس المكان ويحفظه؛ يرجع نجاح/فشل. */
+    suspend fun addPlace(p: Place): Boolean {
+        if (places.none { it.key == p.key }) {
+            if (places.size >= MAX_PLACES) { say("الحد الأقصى $MAX_PLACES أماكن — احذف مكاناً أولاً"); return false }
+            val w = withContext(Dispatchers.IO) { try { Api.parseWeather(Api.get(Api.weatherUrl(listOf(p.toCity()))), listOf(p.toCity())) } catch (_: Exception) { null } }
+            if (w == null) { say("تعذّر جلب طقس المكان — جرّب لاحقاً"); return false }
+            placeWeather = placeWeather + w; places = places + p; savePlaces()
+        }
+        sel = p.key; tab = "map"; say("تمت إضافة " + p.name); return true
+    }
+
+    fun removePlace(key: String) {
+        places = places.filter { it.key != key }; placeWeather = placeWeather - key; savePlaces()
+        if (sel == key) sel = "baghdad"
+        say("تم الحذف من المحفوظات")
+    }
+
+    /** يحدّث طقس الأماكن المحفوظة (طلب واحد). */
+    private suspend fun refreshPlaces() {
+        if (places.isEmpty()) return
+        val cs = places.map { it.toCity() }
+        val w = withContext(Dispatchers.IO) { try { Api.parseWeather(Api.get(Api.weatherUrl(cs)), cs) } catch (_: Exception) { null } }
+        if (w != null) placeWeather = w
+    }
+
+    suspend fun loadRadar() {
+        if (radarState == "loading") return
+        val f = file("radar.json")
+        radarState = "loading"
+        val nowIso = java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Baghdad")).truncatedTo(java.time.temporal.ChronoUnit.HOURS)
+            .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"))
+        val res = withContext(Dispatchers.IO) {
+            try { val raw = Api.get(radarUrl()); val d = parseRadar(raw, nowIso); f.writeText(raw); d to "live" }
+            catch (_: Exception) { try { if (f.exists()) parseRadar(f.readText(), nowIso) to "cache" else null } catch (_: Exception) { null } }
+        }
+        if (res != null) { radar = res.first; radarState = res.second; if (radarIdx == 0) radarIdx = res.first.now }
+        else radarState = if (radar != null) radarState else "fail"
     }
 
     fun chooseUnit(v: String) { unit = v; prefs.edit().putString("unit", v).apply() }
@@ -49,7 +98,8 @@ class AppState(private val ctx: Context) {
         return Math.round(v).toString() + if (deg) "°" else ""
     }
 
-    fun w(key: String = sel): Weather = weather[key] ?: weather.getValue("baghdad")
+    fun w(key: String = sel): Weather = weather[key] ?: placeWeather[key] ?: weather.getValue("baghdad")
+    fun cityOf(key: String): City = CITIES.firstOrNull { it.key == key } ?: places.firstOrNull { it.key == key }?.toCity() ?: CITIES.first { it.key == "baghdad" }
 
     fun ageAr(): String {
         val m = ((System.currentTimeMillis() - updatedMs) / 60000).toInt()
@@ -82,6 +132,7 @@ class AppState(private val ctx: Context) {
                 w
             } catch (_: Exception) { null }
         }
+        refreshPlaces()
         if (res != null) { weather = res; source = "live"; updatedMs = System.currentTimeMillis(); say("تم تحديث الطقس") }
         else if (source == "cache") say("لا يوجد اتصال — آخر بيانات حقيقية (${ageAr()})")
         else say("لا يوجد اتصال — بيانات تجريبية")
@@ -95,7 +146,7 @@ class AppState(private val ctx: Context) {
         val h = withContext(Dispatchers.IO) {
             try {
                 if (f.exists() && System.currentTimeMillis() - f.lastModified() < 24 * 3600_000L) return@withContext parseHistory(f.readText())
-                val raw = Api.get(historyUrl(CITIES.first { it.key == key }))
+                val raw = Api.get(historyUrl(cityOf(key)))
                 val p = parseHistory(raw); f.writeText(raw); p
             } catch (_: Exception) {
                 try { if (f.exists()) parseHistory(f.readText()) else null } catch (_: Exception) { null }

@@ -60,6 +60,10 @@ fun App(st: AppState) {
     }
     LaunchedEffect(Unit) { st.terrain = withContext(Dispatchers.Default) { Terrain.build() } }
     LaunchedEffect(st.tab, st.sel) { if (st.tab == "stats") st.loadHistory() }
+    LaunchedEffect(st.tab) { if (st.tab == "radar" && st.radarState != "live") st.loadRadar() }
+    LaunchedEffect(st.radarPlaying) {
+        while (st.radarPlaying) { delay(650); st.radar?.let { st.radarIdx = (st.radarIdx + 1) % it.times.size } }
+    }
     LaunchedEffect(st.refreshMin) {                // جلب أولي ثم تحديث دوري
         st.refresh()
         while (st.refreshMin > 0) { delay(st.refreshMin * 60_000L); st.refresh() }
@@ -81,12 +85,16 @@ fun App(st: AppState) {
                     "forecast" -> Section(FORECAST_H, st) { _ -> drawForecast(st) }
                     "alerts" -> Section(alertsHeight(st), st) { _ -> drawAlerts(st) }
                     "stats" -> Section(STATS_H, st) { _ -> drawStats(st) }
-                    else -> Section(320f, st) { _ -> drawSoon("الرادار", "طبقة الهطول متوفرة في نسخة سطح المكتب") }
+                    else -> {
+                        Section(RADAR_MAP_H, st) { _ -> drawRadarMap(st) }
+                        Section(RADAR_CARD_H, st) { h -> drawRadarCard(st, h) }
+                    }
                 }
             }
             Section(116f, st) { h -> drawNav(st, h) }
         }
         Section(70f, st, Modifier.systemBarsPadding().padding(top = 120.dp)) { _ -> drawToast(st) }
+        if (st.showSearch) SearchOverlay(st)
         if (st.showSettings) Section(1400f, st, Modifier.systemBarsPadding()) { h -> drawSettings(st, h) }
     }
 }

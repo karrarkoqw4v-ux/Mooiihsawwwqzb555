@@ -9,7 +9,7 @@ private fun lrm(s: String) = "‭$s‬"
 const val FORECAST_H = 1180f
 
 fun Canvas.drawForecast(st: AppState) {
-    val w = st.w(); val city = CITIES.first { it.key == st.sel }
+    val w = st.w(); val city = st.cityOf(st.sel)
     txt("التنبؤ — " + city.name, 740f, 40f, 34f, Th.TEXT, true)
     // رسم 48 ساعة
     val box = R(20f, 80f, 720f, 330f); glass(box)
@@ -88,7 +88,7 @@ fun Canvas.drawSoon(title: String, note: String) {
 const val STATS_H = 930f
 
 fun Canvas.drawStats(st: AppState) {
-    val city = CITIES.first { it.key == st.sel }
+    val city = st.cityOf(st.sel)
     txt("الإحصائيات — " + city.name, 740f, 40f, 34f, Th.TEXT, true)
     val h = st.history
     if (h == null || st.historyKey != st.sel) {

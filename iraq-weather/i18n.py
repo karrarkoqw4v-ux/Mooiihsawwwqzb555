@@ -27,7 +27,7 @@ _T = {
     "التنبؤ التفصيلي — ": "Detailed forecast — ", "درجة الحرارة خلال 48 ساعة": "Temperature over 48 hours",
     "احتمال المطر": "Rain chance", "التنبؤ لسبعة أيام": "7-day forecast", "%.1f مم": "%.1f mm",
     # رادار
-    "جاري تحميل بيانات الرادار…": "Loading radar data…", "الرادار الجوي": "Weather radar", "بعد %d س": "in %d h", "قبل %d س": "%d h ago",
+    "جاري تحميل بيانات الرادار…": "Loading radar data…", "تعذّر تحميل بيانات الرادار": "Could not load radar data", "الرادار الجوي": "Weather radar", "بعد %d س": "in %d h", "قبل %d س": "%d h ago",
     "أعلى هطول": "Peak rain", "%.1f مم/س": "%.1f mm/h", "مساحة الأمطار": "Rain area", "معدل الغيوم": "Cloud cover",
     "الأقدم يميناً — الأحدث يساراً": "Oldest right — newest left", "خفيف": "Light", "غزير 8+ مم/س": "Heavy 8+ mm/h",
     "المصدر: نموذج جوي من Open-Meteo": "Source: Open-Meteo weather model",

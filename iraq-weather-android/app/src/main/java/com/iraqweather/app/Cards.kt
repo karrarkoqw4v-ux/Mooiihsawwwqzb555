@@ -24,7 +24,7 @@ fun Canvas.drawLayerBar(st: AppState, h: Hits) {
 private fun lrm(s: String) = "‭$s‬"
 
 fun Canvas.drawCurrent(st: AppState, h: Hits) {
-    val w = st.w(); val city = CITIES.first { it.key == st.sel }
+    val w = st.w(); val city = st.cityOf(st.sel)
     val r = R(20f, 0f, 720f, 330f)
     glass(r)
     save(); clipRect(r); weather(w.kind, 150f, 150f, 190f, st.t, !w.isDay); restore()

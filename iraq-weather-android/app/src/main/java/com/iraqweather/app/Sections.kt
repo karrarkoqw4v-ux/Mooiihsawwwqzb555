@@ -29,7 +29,7 @@ fun Canvas.drawHeader(st: AppState, h: Hits) {
     button(h, R(28f, 30f, 60f, 60f), "bell", alerts.isNotEmpty()) {
         st.say(if (alerts.isEmpty()) "لا توجد تنبيهات حالياً" else alerts[0].title + " — " + alerts[0].cities.take(3).joinToString("، ") { it.first })
     }
-    button(h, R(104f, 30f, 60f, 60f), "search") { st.say("البحث عن المدن: قيد التطوير") }
+    button(h, R(104f, 30f, 60f, 60f), "search") { st.showSearch = true }
     button(h, R(656f, 30f, 60f, 60f), "gear") { st.showSettings = true }
     weather("partly", 508f, 48f, 78f, st.t)
     txt("الأحوال الجوية", 462f, 44f, 42f, Th.TEXT, true)

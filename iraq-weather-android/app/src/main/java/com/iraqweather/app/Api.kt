@@ -20,16 +20,16 @@ object Api {
         }
     }
 
-    private fun lats() = CITIES.joinToString(",") { it.lat.toString() }
-    private fun lons() = CITIES.joinToString(",") { it.lon.toString() }
+    private fun lats(cs: List<City>) = cs.joinToString(",") { it.lat.toString() }
+    private fun lons(cs: List<City>) = cs.joinToString(",") { it.lon.toString() }
 
-    fun weatherUrl() = "https://api.open-meteo.com/v1/forecast?latitude=${lats()}&longitude=${lons()}" +
+    fun weatherUrl(cs: List<City> = CITIES) = "https://api.open-meteo.com/v1/forecast?latitude=${lats(cs)}&longitude=${lons(cs)}" +
         "&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,weather_code,is_day,apparent_temperature" +
         "&hourly=temperature_2m,weather_code,is_day,precipitation_probability" +
         "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,precipitation_sum" +
         "&forecast_days=7&timezone=Asia%2FBaghdad"
 
-    fun airUrl() = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lats()}&longitude=${lons()}" +
+    fun airUrl() = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lats(CITIES)}&longitude=${lons(CITIES)}" +
         "&current=pm10,pm2_5,us_aqi&timezone=Asia%2FBaghdad"
 
     private fun items(raw: String): List<JSONObject> {
@@ -41,11 +41,11 @@ object Api {
     private fun dbl(a: JSONArray, i: Int): Double? = if (i < a.length() && !a.isNull(i)) a.getDouble(i) else null
 
     /** يحلل رد الطقس. يرمي استثناء إذا عدد العناصر لا يطابق المحافظات. */
-    fun parseWeather(raw: String): Map<String, Weather> {
+    fun parseWeather(raw: String, cs: List<City> = CITIES): Map<String, Weather> {
         val its = items(raw)
-        require(its.size == CITIES.size) { "unexpected response size" }
+        require(its.size == cs.size) { "unexpected response size" }
         val out = HashMap<String, Weather>()
-        CITIES.zip(its).forEach { (city, d) ->
+        cs.zip(its).forEach { (city, d) ->
             val cur = d.getJSONObject("current"); val hr = d.getJSONObject("hourly"); val dy = d.getJSONObject("daily")
             val times = hr.getJSONArray("time"); val nT = times.length()
             val nowStr = cur.getString("time")
