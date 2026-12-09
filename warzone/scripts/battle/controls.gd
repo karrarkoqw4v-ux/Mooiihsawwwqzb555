@@ -7,7 +7,7 @@ extends Control
 ## ≥ 48 dp touch targets). Also accepts mouse/keyboard (desktop) and a gamepad.
 
 const M := preload("res://scripts/core/mobile_ui_metrics.gd")
-const P := Color(0.55, 0.22, 1.0)
+const P := Color(0.98, 0.76, 0.12)
 
 var battle: Node
 var player: Soldier
@@ -170,7 +170,7 @@ func _build_buttons() -> void:
 			add_child(stick_base)
 			var kr := r * 0.36
 			stick_knob = Panel.new()
-			stick_knob.add_theme_stylebox_override("panel", UI.sb(Color(0.6, 0.35, 1, 0.55), Color(1, 1, 1, 0.8), 2, int(kr)))
+			stick_knob.add_theme_stylebox_override("panel", UI.sb(Color(1, 1, 1, 0.38), Color(1, 1, 1, 0.85), 2, int(kr)))
 			stick_knob.size = Vector2(kr * 2, kr * 2)
 			stick_knob.position = c - Vector2(kr, kr)
 			stick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -249,7 +249,7 @@ func _build_speedo() -> void:
 	speedo.kmh = _lbl(bg, Vector2(12, 2), _tf("speedo", 40), Color.WHITE, 140)
 	speedo.unit = _lbl(bg, Vector2(150, 18), _tf("speedo", 15), Color(1, 1, 1, 0.65), 60)
 	speedo.unit.text = Game.L("كم/س", "km/h")
-	speedo.gear = _lbl(bg, Vector2(214, 4), _tf("speedo", 34), Color(0.85, 0.75, 1), 76)
+	speedo.gear = _lbl(bg, Vector2(214, 4), _tf("speedo", 34), Color(1, 0.85, 0.35), 76)
 	speedo.gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for row in [["rpm", 62, Color(1, 0.55, 0.2)], ["nos", 74, Color(0.35, 0.65, 1)], ["car", 86, Color(0.5, 1, 0.6)]]:
 		var back := ColorRect.new()
@@ -269,7 +269,7 @@ func _build_speedo() -> void:
 
 func _pill(r: Rect2, text: String, primary := false, font_size := 0) -> Button:
 	var b := Button.new()
-	UI.style_button(b, UI.sb(P if primary else Color(0.04, 0.03, 0.08, 0.8), Color(0.85, 0.7, 1), 2, int(r.size.y / 2), Color(0.55, 0.2, 1, 0.5) if primary else Color.TRANSPARENT, 12 if primary else 0))
+	UI.style_button(b, UI.sb(P if primary else Color(0.03, 0.03, 0.03, 0.7), Color(1, 0.92, 0.6) if primary else Color(1, 1, 1, 0.55), 2, int(r.size.y / 2), Color(0, 0, 0, 0.4) if primary else Color.TRANSPARENT, 8 if primary else 0))
 	b.position = r.position - r.size / 2
 	b.size = r.size
 	b.focus_mode = Control.FOCUS_NONE
@@ -331,7 +331,7 @@ func _build_hud() -> void:
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	alive_lbl = _lbl(tl, Vector2(14, 6), _tf("status", 22), Color.WHITE, 150)
 	kills_lbl = _lbl(tl, Vector2(166, 6), _tf("status", 22), Color.WHITE, 126)
-	zone_lbl = _lbl(tl, Vector2(14, 48), _tf("status", 18), Color(0.85, 0.75, 1), 276)
+	zone_lbl = _lbl(tl, Vector2(14, 48), _tf("status", 18), Color(1, 0.85, 0.35), 276)
 	# compass
 	compass = Control.new()
 	compass.position = Vector2.ZERO
@@ -464,7 +464,7 @@ func message(t: String, col := Color.WHITE, secs := 2.5) -> void:
 	tw.tween_property(center_msg, "modulate:a", 0.0, 0.5)
 
 func add_feed(killer: String, victim: String, weapon: String, mine: bool) -> void:
-	var row := UI.glass(feed, Color(0.25, 0.08, 0.5, 0.6) if mine else Color(0.02, 0.02, 0.05, 0.5), Color.TRANSPARENT, 4)
+	var row := UI.glass(feed, Color(0.55, 0.4, 0.02, 0.65) if mine else Color(0.02, 0.02, 0.05, 0.5), Color.TRANSPARENT, 4)
 	row.custom_minimum_size = Vector2(440, 34)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := UI.label("%s  [%s]  %s" % [killer, weapon, victim], _tf("feed", 17), 800)
@@ -521,7 +521,7 @@ func refresh(delta: float) -> void:
 		var on := i == player.cur
 		var sl := slot_cards[i].get_node("L") as Label
 		M.fit_text(sl, (Weapons.name_of(id) if id != "" else Game.L("فارغ", "Empty")), int(sl.get_meta("fs", 18)))
-		UI.style_button(slot_cards[i], UI.sb(Color(0.3, 0.1, 0.6, 0.7) if on else Color(0.03, 0.03, 0.06, 0.55), Color(0.85, 0.7, 1) if on else Color(1, 1, 1, 0.25), 2 if on else 1, 8))
+		UI.style_button(slot_cards[i], UI.sb(Color(0.0, 0.0, 0.0, 0.55) if on else Color(0.0, 0.0, 0.0, 0.3), Color(0.98, 0.76, 0.12) if on else Color(1, 1, 1, 0.3), 2 if on else 1, 4))
 	M.fit_text(alive_lbl, Game.L("الأحياء %d", "Alive %d") % battle.alive_count(), int(alive_lbl.get_meta("fs")))
 	M.fit_text(kills_lbl, Game.L("قتلى %d", "Kills %d") % player.kills, int(kills_lbl.get_meta("fs")))
 	M.fit_text(zone_lbl, battle.zone_text(), int(zone_lbl.get_meta("fs")))
@@ -693,7 +693,7 @@ class MiniMap extends Control:
 		var tl: Vector2 = to.call(Vector2(-ws / 2, -ws / 2))
 		draw_texture_rect(battle.map_tex, Rect2(tl, Vector2(ws, ws) * s), false, Color(1, 1, 1, 0.92))
 		if battle.zone_r > 0:
-			draw_arc(to.call(battle.zone_c), battle.zone_r * s, 0, TAU, 64, Color(0.75, 0.5, 1), 2.0)
+			draw_arc(to.call(battle.zone_c), battle.zone_r * s, 0, TAU, 64, Color(0.3, 0.55, 1), 2.0)
 			draw_arc(to.call(battle.zone_next_c), battle.zone_next_r * s, 0, TAU, 64, Color(1, 1, 1, 0.9), 1.5)
 		if battle.plane_path.size() == 2 and p and p.state == Soldier.S.PLANE:
 			draw_line(to.call(battle.plane_path[0]), to.call(battle.plane_path[1]), Color(1, 0.85, 0.3, 0.8), 2.0)

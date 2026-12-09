@@ -24,10 +24,16 @@ static func make_environment(parent: Node, quality: int, weather: int) -> Direct
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	var sky := Sky.new()
-	var pm := ShaderMaterial.new()
-	pm.shader = Shader.new()
-	pm.shader.code = SKY_SHADER
-	pm.set_shader_parameter("pano", load("res://assets/battle/sky.jpg"))
+	# natural daylight sky (clear midday blue, overcast grey for rain/fog)
+	var pm := ProceduralSkyMaterial.new()
+	pm.sky_top_color = [Color(0.2, 0.42, 0.78), Color(0.36, 0.4, 0.46), Color(0.55, 0.58, 0.62)][weather]
+	pm.sky_horizon_color = [Color(0.7, 0.8, 0.9), Color(0.55, 0.58, 0.62), Color(0.72, 0.74, 0.76)][weather]
+	pm.sky_curve = 0.12
+	pm.ground_bottom_color = Color(0.22, 0.24, 0.2)
+	pm.ground_horizon_color = pm.sky_horizon_color
+	pm.sun_angle_max = 18.0
+	pm.sun_curve = 0.08
+	pm.sky_energy_multiplier = 1.0
 	sky.sky_material = pm
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	e.background_mode = Environment.BG_SKY
@@ -35,11 +41,11 @@ static func make_environment(parent: Node, quality: int, weather: int) -> Direct
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_energy = 0.9
 	e.ambient_light_sky_contribution = 0.35
-	e.ambient_light_color = Color(0.62, 0.6, 0.66)
+	e.ambient_light_color = Color(0.62, 0.64, 0.66)
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 1.1
 	e.fog_enabled = true
-	e.fog_light_color = Color(0.42, 0.4, 0.52) if weather != 2 else Color(0.5, 0.48, 0.58)
+	e.fog_light_color = [Color(0.68, 0.76, 0.86), Color(0.5, 0.53, 0.57), Color(0.7, 0.72, 0.74)][weather]
 	e.fog_density = [0.0011, 0.0022, 0.0045][weather]
 	e.fog_sky_affect = 0.35
 	e.fog_aerial_perspective = 0.4
@@ -52,8 +58,8 @@ static func make_environment(parent: Node, quality: int, weather: int) -> Direct
 	we.environment = e
 	parent.add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-24, -130, 0)
-	sun.light_color = Color(1.0, 0.84, 0.72)
+	sun.rotation_degrees = Vector3(-52, -130, 0)
+	sun.light_color = Color(1.0, 0.96, 0.9)
 	sun.light_energy = 2.1 if weather == 0 else 1.2
 	sun.shadow_enabled = quality >= 1
 	sun.directional_shadow_max_distance = [60.0, 90.0, 140.0, 200.0, 260.0][quality]
@@ -62,7 +68,7 @@ static func make_environment(parent: Node, quality: int, weather: int) -> Direct
 	parent.add_child(sun)
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-50, 60, 0)
-	fill.light_color = Color(0.55, 0.5, 0.95)
+	fill.light_color = Color(0.6, 0.7, 0.9)
 	fill.light_energy = 0.35
 	parent.add_child(fill)
 	return sun
@@ -658,7 +664,7 @@ void fragment() {
 	float stripes = 0.5 + 0.5 * sin(wp.y * 0.6 - TIME * 2.0 + (wp.x + wp.z) * 0.02);
 	float d = length(wp - CAMERA_POSITION_WORLD);
 	float fade = 1.0 - smoothstep(60.0, 520.0, d);
-	ALBEDO = vec3(0.45, 0.18, 0.9) * (0.25 + stripes * 0.35) * fade;
+	ALBEDO = vec3(0.12, 0.35, 0.95) * (0.25 + stripes * 0.35) * fade;
 }
 """
 	zone_wall.material_override = sm

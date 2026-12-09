@@ -77,7 +77,7 @@ func _ready() -> void:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.42, 0.45, 0.55)
+	e.ambient_light_color = Color(0.62, 0.64, 0.68)
 	e.ambient_light_energy = 0.9
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 1.05
@@ -87,7 +87,7 @@ func _ready() -> void:
 	var key := DirectionalLight3D.new()
 	key_light = key
 	key.rotation_degrees = Vector3(-32, -28, 0)
-	key.light_color = Color(0.85, 0.9, 1.0)
+	key.light_color = Color(1.0, 0.95, 0.86)
 	key.light_energy = 2.3
 	key.shadow_enabled = int(Game.settings.get("shadow_q", 3)) > 0
 	key.directional_shadow_max_distance = 12.0
@@ -96,7 +96,7 @@ func _ready() -> void:
 	for side in [-1.0, 1.0]:
 		var rim := OmniLight3D.new()
 		rim.position = Vector3(1.6 * side, 0.6, -1.2)
-		rim.light_color = Color(1.0, 0.28, 0.12)
+		rim.light_color = Color(1.0, 0.92, 0.8)
 		rim.light_energy = 1.1
 		rim.omni_range = 4.5
 		vp.add_child(rim)
@@ -108,7 +108,7 @@ func _ready() -> void:
 	vp.add_child(fill)
 	var under := OmniLight3D.new()
 	under.position = Vector3(0, 0.15, 1.0)
-	under.light_color = Color(1.0, 0.45, 0.25)
+	under.light_color = Color(0.9, 0.85, 0.7)
 	under.light_energy = 0.35
 	under.omni_range = 2.5
 	vp.add_child(under)
@@ -124,7 +124,7 @@ func _ready() -> void:
 	vp.add_child(ground)
 	cam = Camera3D.new()
 	cam.fov = 30
-	cam.position = Vector3(0, 1.0, 5.2)
+	cam.position = Vector3(0, 0.95 if cam_dist > 6.0 else 1.0, cam_dist)
 	vp.add_child(cam)
 	pivot = Node3D.new()
 	vp.add_child(pivot)
@@ -132,6 +132,7 @@ func _ready() -> void:
 	gui_input.connect(_on_input)
 
 var char_id := ""
+var cam_dist := 5.2
 var key_light: DirectionalLight3D
 
 func _load_model(id := "soldier") -> void:
@@ -187,6 +188,30 @@ func _load_model(id := "soldier") -> void:
 					body_mat.set_shader_parameter("normal_tex", src.normal_texture)
 					body_mat.set_shader_parameter("has_normal", true)
 			m.material_override = body_mat
+
+## Squad mates standing beside the operator (PUBG-style lobby).
+var mates := {}
+
+func set_mate(slot: int, id: String, pos: Vector3) -> void:
+	if mates.has(slot) and is_instance_valid(mates[slot]):
+		mates[slot].queue_free()
+	mates.erase(slot)
+	if id == "":
+		return
+	var m := Registry.instantiate_character(id)
+	m.scale = Vector3.ONE * (0.84 if m.has_meta("human") else 0.92)
+	m.position = pos
+	# face the camera, turned slightly toward the leader
+	m.rotation_degrees.y = 180 - signf(pos.x) * 12.0
+	vp.add_child(m)
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
+	if ap and ap.has_animation("Idle"):
+		ap.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
+		ap.play("Idle")
+		ap.seek(randf() * 1.5, true)
+	mates[slot] = m
 
 ## Apply look: outfit id, visor id, gender.
 func apply_look(look: Dictionary) -> void:

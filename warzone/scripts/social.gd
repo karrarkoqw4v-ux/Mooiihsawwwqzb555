@@ -6,8 +6,8 @@ extends RefCounted
 ## (one round trip). Chat and squad invites run against simulated players
 ## until the game server is online; the panels say so honestly.
 
-const PURPLE := Color(0.55, 0.22, 0.98)
-const PURPLE_HI := Color(0.78, 0.55, 1.0)
+const PURPLE := Color(0.85, 0.62, 0.05)
+const PURPLE_HI := Color(1.0, 0.85, 0.35)
 
 const REGIONS := [
 	{"id": "me", "ar": "الشرق الأوسط", "en": "Middle East", "city_ar": "البحرين", "city_en": "Bahrain", "host": "ec2.me-south-1.amazonaws.com", "base": 38},
@@ -158,7 +158,7 @@ func open_servers() -> void:
 		var r: Dictionary = REGIONS[i]
 		var c := Button.new()
 		var sel := i == region()
-		UI.style_button(c, UI.sb(Color(0.25, 0.1, 0.45, 0.55) if sel else Color(0.07, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
+		UI.style_button(c, UI.sb(Color(0.45, 0.33, 0.02, 0.55) if sel else Color(0.07, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
 		c.position = Vector2(40 + i * 340, 96)
 		c.size = Vector2(320, 340)
 		p.add_child(c)
@@ -216,12 +216,12 @@ func open_servers() -> void:
 func build_chat_button(parent: Control) -> void:
 	var b := Button.new()
 	UI.style_button(b, UI.sb(Color(0.04, 0.035, 0.07, 0.8), Color(1, 1, 1, 0.12), 1, 8))
-	UI.at(b, 0, 1, 20, -278, 356, 50)
+	UI.at(b, 0, 1, 20, -112, 420, 50)
 	parent.add_child(b)
 	b.add_child(UI.icon("res://assets/icons/chat.svg", Rect2(10, 9, 26, 26), PURPLE_HI))
 	chat_preview = UI.label("", 16, 600, Color(1, 1, 1, 0.85))
 	chat_preview.position = Vector2(44, 8)
-	chat_preview.size = Vector2(304, 34)
+	chat_preview.size = Vector2(366, 34)
 	chat_preview.clip_text = true
 	chat_preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.add_child(chat_preview)
@@ -392,7 +392,7 @@ func _msg_row(m: Dictionary) -> Control:
 	nm.position = Vector2(76, 0)
 	nm.size = Vector2(500, 24)
 	row.add_child(nm)
-	var bub := UI.glass(row, Color(0.3, 0.12, 0.55, 0.75) if mine else Color(1, 1, 1, 0.07), Color(1, 1, 1, 0.08), 10)
+	var bub := UI.glass(row, Color(0.5, 0.37, 0.03, 0.8) if mine else Color(1, 1, 1, 0.07), Color(1, 1, 1, 0.08), 10)
 	bub.position = Vector2(74, 26)
 	bub.size = Vector2(510, 44)
 	bub.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -451,46 +451,72 @@ func _player_action(k: String, pl: Dictionary, p: Control) -> void:
 		open_chat()
 
 # ================================================================= squad
-## Three "+" slots beside the operator (squad of 4 like the mode cards).
+## Three squad spots beside the operator, in the lobby 3D stage (metres:
+## x right, z toward the back). The "+" buttons sit where the mates stand.
+const SPOTS := [Vector2(-0.85, -0.8), Vector2(0.85, -0.8), Vector2(-1.45, -1.8)]
+const CAM_Z := 6.8
+const STAGE_CY := 475.0
+
+func _px(spot: Vector2, height: float) -> Vector2:
+	var d: float = CAM_Z - spot.y
+	var ppm := 1300.0 / (2.0 * d * tan(deg_to_rad(15.0)))
+	return Vector2(836.0 + spot.x * ppm, STAGE_CY + (0.95 - height) * ppm)
+
 func build_squad(parent: Control) -> void:
-	var xs := [-500, -330, 330]
 	for i in 3:
 		var s := Control.new()
-		UI.at(s, 0.5, 1, xs[i], -560, 170, 230)
+		var head := _px(SPOTS[i], 1.62)
+		s.position = head - Vector2(85, 30)
+		s.size = Vector2(170, 260)
 		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		parent.add_child(s)
 		slot_nodes.append(s)
 		_draw_slot(i)
+
+func refresh_mates() -> void:
+	for i in 3:
+		_sync_mate(i)
+
+func _sync_mate(i: int) -> void:
+	var cv = lobby.char3d
+	if cv == null or not is_instance_valid(cv):
+		return
+	var pl = squad[i]
+	var id := ""
+	if pl is Dictionary and not (pl as Dictionary).is_empty():
+		id = str(pl.get("character", "wajih"))
+	cv.set_mate(i, id, Vector3(SPOTS[i].x, 0, SPOTS[i].y))
 
 func _draw_slot(i: int) -> void:
 	var s: Control = slot_nodes[i]
 	for c in s.get_children():
 		c.queue_free()
 	var pl = squad[i]
-	if pl == null:
+	if pl == null or (pl is Dictionary and (pl as Dictionary).is_empty()):
 		var b := Button.new()
-		UI.style_button(b, UI.sb(Color(0.05, 0.04, 0.09, 0.55), Color(0.75, 0.6, 1, 0.45), 2, 40))
-		b.position = Vector2(45, 60)
-		b.size = Vector2(80, 80)
-		b.add_child(UI.icon("res://assets/icons/plus.svg", Rect2(22, 22, 36, 36), PURPLE_HI))
+		UI.style_button(b, UI.sb(Color(0, 0, 0, 0.35), Color(1, 1, 1, 0.75), 2, 34))
+		b.position = Vector2(51, 90)
+		b.size = Vector2(68, 68)
+		b.add_child(UI.icon("res://assets/icons/plus.svg", Rect2(18, 18, 32, 32), Color.WHITE))
 		s.add_child(b)
-		s.add_child(UI.fill_label(UI.label(Game.L("دعوة", "Invite"), 17, 800, Color(1, 1, 1, 0.75)), Rect2(0, 146, 170, 28)))
+		s.add_child(UI.fill_label(UI.label(Game.L("دعوة", "Invite"), 17, 800, Color(1, 1, 1, 0.9)), Rect2(0, 162, 170, 28)))
 		b.pressed.connect(open_invite)
 		b.set_meta("demo", "squad_%d" % i)
 		var tw := b.create_tween().set_loops()
 		tw.tween_property(b, "modulate:a", 0.6, 1.1).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(b, "modulate:a", 1.0, 1.1).set_trans(Tween.TRANS_SINE)
+		_sync_mate(i)
 		return
-	var card := Button.new()
-	UI.style_button(card, UI.sb(Color(0.05, 0.04, 0.09, 0.82), PURPLE_HI, 2, 10, Color(0.55, 0.2, 1, 0.45), 10))
-	card.size = Vector2(170, 222)
-	s.add_child(card)
-	UI.picture(card, Game.face_tex(pl.gender, pl.face), Rect2(25, 12, 120, 120))
-	card.add_child(UI.fill_label(UI.label(str(pl.name), 17, 900), Rect2(4, 136, 162, 28)))
-	card.add_child(UI.fill_label(UI.label("Lv.%d" % pl.level, 15, 700, PURPLE_HI), Rect2(4, 162, 162, 24)))
-	var rd := UI.fill_label(UI.label(Game.L("✔ جاهز", "✔ Ready"), 16, 800, Color(0.35, 0.95, 0.45)), Rect2(4, 188, 162, 26))
-	card.add_child(rd)
-	card.pressed.connect(func(): open_player(pl))
+	# name plate over the mate's head (PUBG style)
+	var plate := Button.new()
+	UI.style_button(plate, UI.sb(Color(0, 0, 0, 0.55), Color(1, 1, 1, 0.2), 1, 4))
+	plate.position = Vector2(0, 0)
+	plate.size = Vector2(170, 52)
+	s.add_child(plate)
+	plate.add_child(UI.fill_label(UI.label(str(pl.name), 17, 900), Rect2(4, 2, 162, 26)))
+	plate.add_child(UI.fill_label(UI.label("Lv.%d  ·  " % pl.level + Game.L("✔ جاهز", "✔ Ready"), 14, 800, Color(0.4, 1, 0.5)), Rect2(4, 26, 162, 22)))
+	plate.pressed.connect(func(): open_player(pl))
+	_sync_mate(i)
 
 func open_invite() -> void:
 	var p: Panel = lobby._modal(Game.L("دعوة لاعبين", "Invite players"), Vector2(900, 600))
@@ -567,7 +593,7 @@ func open_characters() -> void:
 		var c: Dictionary = Registry.characters[id]
 		var sel := id == cur
 		var b := Button.new()
-		UI.style_button(b, UI.sb(Color(0.25, 0.1, 0.45, 0.5) if sel else Color(0.07, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
+		UI.style_button(b, UI.sb(Color(0.45, 0.33, 0.02, 0.5) if sel else Color(0.07, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
 		b.position = Vector2(40 + i * 345, 90)
 		b.size = Vector2(325, 470)
 		p.add_child(b)
