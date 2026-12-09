@@ -2,7 +2,7 @@ extends Node
 ## Global game services: fonts, sounds, language, profile, screen transitions.
 
 const BASE := Vector2(1672, 941)          # design resolution of the entry art
-const VERSION := "v0.5.0 (100000005)"
+const VERSION := "v0.6.0 (100000006)"
 
 signal language_changed
 
@@ -191,6 +191,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_settings()
 	_setup_buses()
+	Registry.ensure()
 	if not settings.get("auto_q_done", false):
 		_auto_quality.call_deferred()
 	for n in ["click", "whoosh", "start"]:

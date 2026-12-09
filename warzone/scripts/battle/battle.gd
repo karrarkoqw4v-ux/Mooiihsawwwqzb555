@@ -1020,6 +1020,12 @@ func on_button(id: String, down: bool) -> void:
 		"pause":
 			if down:
 				_pause_menu()
+		"view":
+			# third-person <-> first-person, remembered for the next match
+			if down:
+				fpp = not fpp
+				Game.profile["persp"] = 1 if fpp else 0
+				controls.message(Game.L("منظور الشخص الأول", "First-person view") if fpp else Game.L("منظور الشخص الثالث", "Third-person view"), Color(0.9, 0.85, 1), 1.0)
 
 func _interact() -> void:
 	if player.state == Soldier.S.VEHICLE:

@@ -33,6 +33,14 @@ func _run() -> void:
 		await wait(0.2)
 	await wait(1.5)
 	var only := OS.get_environment("BT_ONLY")
+	if only == "moves":
+		await _moves_test()
+		get_tree().quit()
+		return
+	if only == "house":
+		await _house_test()
+		get_tree().quit()
+		return
 	if only == "veh":
 		await _veh_test()
 		get_tree().quit()
@@ -310,3 +318,235 @@ func _combat_test() -> void:
 	print("[bt] enemy hp ", enemy.hp, " state ", enemy.state, " player hp ", b.player.hp, " kills ", b.player.kills, " dmg ", b.player.damage_done)
 	await wait(1.0)
 	await shot("cb_2_after")
+
+# ------------------------------------------------------------------ houses
+var _results := []
+
+func _house(id: String) -> Dictionary:
+	for h in b.world.houses:
+		if h.id == id:
+			return h
+	return {}
+
+func _yaw_of(v: Vector3) -> float:
+	return atan2(-v.x, -v.z)
+
+## Walk the player from `start` in direction `dir` for `secs` seconds.
+func _walk(start: Vector3, dir: Vector3, secs: float, sprint := false) -> void:
+	_place(start, _yaw_of(dir))
+	b.cam_pitch = -0.15
+	await wait(0.4)
+	b.controls.move_vector_override = Vector2(0, 1.0 if sprint else 0.7)
+	var t0 := Time.get_ticks_msec()
+	# physics may run slower than real time on the software renderer: count physics time
+	var steps := int(secs * Engine.physics_ticks_per_second)
+	for i in steps:
+		await get_tree().physics_frame
+		b.cam_yaw = _yaw_of(dir)
+	b.controls.move_vector_override = Vector2.ZERO
+	await wait(0.3)
+
+func _check(name: String, ok: bool, detail: String) -> void:
+	_results.append([name, ok, detail])
+	print("[bt] %s %s  %s" % ["PASS" if ok else "FAIL", name, detail])
+
+func _local(h: Dictionary, p: Vector3) -> Vector3:
+	return (h.xf as Transform3D).affine_inverse() * p
+
+func _house_test() -> void:
+	var villa := _house("villa")
+	var cot := _house("cottage")
+	print("[bt] houses in world: ", b.world.houses.size(), " ids ", b.world.houses.map(func(h): return h.id))
+	# kill other soldiers' influence
+	for s in b.soldiers:
+		if s != b.player:
+			s.global_position = Vector3(900, 400, 900)
+	var xf: Transform3D = villa.xf
+	var vs: Vector2 = villa.size
+	# 1) exterior overview shots
+	b.cam_lock = true
+	b.controls.visible = false
+	_place(xf * Vector3(0, 0.2, vs.y / 2 + 6), _yaw_of(xf.basis * Vector3.FORWARD))
+	await wait(1.5)
+	b.camera.global_position = xf * Vector3(-11, 6, 16)
+	b.camera.look_at(xf * Vector3(0, 2.6, 0), Vector3.UP)
+	await shot("h01_villa_ext")
+	var cx: Transform3D = cot.xf
+	b.camera.global_position = cx * Vector3(9, 4.5, 12)
+	b.camera.look_at(cx * Vector3(0, 2.0, 0), Vector3.UP)
+	await shot("h02_cottage_ext")
+	# interior: cottage living room from a corner, villa ground floor + stairs, villa upper floor
+	b.camera.global_position = cx * Vector3(1.2, 1.7, 3.4)
+	b.camera.look_at(cx * Vector3(-3.0, 0.8, -2.5), Vector3.UP)
+	await shot("h03_cottage_living")
+	b.camera.global_position = cx * Vector3(1.9, 1.7, -0.5)
+	b.camera.look_at(cx * Vector3(4.0, 0.6, -3.0), Vector3.UP)
+	await shot("h04_cottage_bedroom")
+	b.camera.global_position = xf * Vector3(-2.0, 1.7, 3.6)
+	b.camera.look_at(xf * Vector3(-5.2, 1.6, 0.5), Vector3.UP)
+	await shot("h05_villa_stairs")
+	b.camera.global_position = xf * Vector3(-4.0, 3.2 + 1.7, -3.6)
+	b.camera.look_at(xf * Vector3(0.5, 3.2 + 0.8, 2.0), Vector3.UP)
+	await shot("h06_villa_upstairs")
+	b.cam_lock = false
+	b.controls.visible = true
+
+	# 2) collision tests ------------------------------------------------
+	var STORY := HouseKit.STORY
+	# T1: walk into a solid wall (villa east wall, between windows)
+	await _walk(xf * Vector3(vs.x / 2 + 1.2, 0.3, 4.0 - 0.3), xf.basis * Vector3.LEFT, 2.5, true)
+	var lp := _local(villa, b.player.global_position)
+	_check("wall_blocks", lp.x > vs.x / 2 + 0.25, "local x=%.2f (wall face %.2f)" % [lp.x, vs.x / 2])
+	# T2: walk in through the cottage front door
+	var door: Vector3 = cot.doors[0]
+	var inward: Vector3 = (cx.origin - door)
+	inward.y = 0
+	inward = (cx.basis * Vector3.FORWARD)
+	await _walk(door + Vector3(0, 0.3, 0), inward, 2.0)
+	lp = _local(cot, b.player.global_position)
+	var cs: Vector2 = cot.size
+	_check("door_enter", absf(lp.x) < cs.x / 2 - 0.2 and absf(lp.z) < cs.y / 2 - 0.2 and lp.y > -0.2, "local=(%.2f, %.2f, %.2f)" % [lp.x, lp.y, lp.z])
+	b.cam_lock = false
+	await shot("h07_tpp_doorway")
+	# T3: walk through the interior door into the bedroom
+	await _walk(cx * Vector3(0.3, 0.3, 2.4), cx.basis * Vector3.RIGHT, 1.6)
+	lp = _local(cot, b.player.global_position)
+	_check("interior_door", lp.x > 1.8 and absf(lp.z) < cs.y / 2, "local=(%.2f, %.2f, %.2f)" % [lp.x, lp.y, lp.z])
+	# T4: the glass stops you (cottage east window, from outside)
+	await _walk(cx * Vector3(cs.x / 2 + 1.2, 0.3, 0.0), cx.basis * Vector3.LEFT, 2.0, true)
+	lp = _local(cot, b.player.global_position)
+	_check("window_blocks", lp.x > cs.x / 2 + 0.2, "local x=%.2f" % lp.x)
+	# T5: climb the villa stairs to the first floor
+	var st: Dictionary = villa.stairs[0]
+	await _walk(st.bottom + Vector3(0, 0.3, 0), st.up, 3.0)
+	lp = _local(villa, b.player.global_position)
+	_check("stairs_up", lp.y > STORY - 0.25, "local y=%.2f (upper floor %.2f)" % [lp.y, STORY])
+	await shot("h08_tpp_upstairs")
+	# T6: standing on the upper floor, the player does not sink or fall
+	await wait(1.5)
+	var lp2 := _local(villa, b.player.global_position)
+	_check("upper_floor_holds", absf(lp2.y - lp.y) < 0.15 and lp2.y > STORY - 0.25, "y %.2f -> %.2f" % [lp.y, lp2.y])
+	# T7: walk back down the stairs
+	await _walk(st.top + Vector3(0, 0.3, 0), -st.up, 3.2)
+	lp = _local(villa, b.player.global_position)
+	_check("stairs_down", lp.y < 0.4 and lp.y > -0.3, "local y=%.2f" % lp.y)
+	# T8: the railing around the stair hole stops you falling through
+	await _walk(xf * Vector3(-2.5, STORY + 0.3, 1.5), xf.basis * Vector3.LEFT, 2.0, true)
+	lp = _local(villa, b.player.global_position)
+	_check("railing_blocks", lp.y > STORY - 0.25, "local=(%.2f, %.2f, %.2f)" % [lp.x, lp.y, lp.z])
+	# T9: the roof of the cottage holds when you land on it
+	_place(cx * Vector3(0, 7.5, 0), 0)
+	await wait(1.5)
+	lp = _local(cot, b.player.global_position)
+	_check("roof_holds", lp.y > STORY + 0.3, "local y=%.2f" % lp.y)
+	var passed := _results.filter(func(r): return r[1]).size()
+	print("[bt] HOUSE TESTS %d/%d passed" % [passed, _results.size()])
+
+# ------------------------------------------------------------------ move states
+func _phys(secs: float) -> void:
+	for i in int(secs * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+
+func _moves_test() -> void:
+	for s in b.soldiers:
+		if s != b.player:
+			s.global_position = Vector3(900, 400, 900)
+	var seen := []
+	b.player.move_state_changed.connect(func(_o, n): seen.append(Soldier.MOVE_NAMES[n]))
+	var c := World.ground_point(-200, 250) + Vector3(0, 0.3, 0)
+	_place(c, 0)
+	b.player.give_weapon("volt")
+	await _phys(0.5)
+	var p := b.player
+	# acceleration: time to reach 90% of walk speed
+	# half stick = walking (with "sprint lock" on, past 0.6 the game sprints)
+	b.controls.move_vector_override = Vector2(0, 0.5)
+	var t := 0.0
+	while Vector2(p.velocity.x, p.velocity.z).length() < Soldier.WALK * 0.5 * 0.9 and t < 2.0:
+		await get_tree().physics_frame
+		t += 1.0 / Engine.physics_ticks_per_second
+	_check("accelerates", t > 0.08 and t < 0.6, "0→90%% walk in %.2f s" % t)
+	await _phys(0.6)
+	print("[bt] state while walking: ", Soldier.MOVE_NAMES[p.move_state])
+	_check("walk_state", p.move_state == Soldier.Move.WALK, Soldier.MOVE_NAMES[p.move_state])
+	# run (sprint)
+	b.controls.move_vector_override = Vector2(0, 1.0)
+	p.in_sprint = true
+	await _phys(0.8)
+	_check("run_state", p.move_state == Soldier.Move.RUN, "%s at %.1f m/s" % [Soldier.MOVE_NAMES[p.move_state], Vector2(p.velocity.x, p.velocity.z).length()])
+	await shot("m01_run")
+	# stop: braking distance from a sprint
+	var p0 := p.global_position
+	b.controls.move_vector_override = Vector2.ZERO
+	var tt := 0.0
+	while Vector2(p.velocity.x, p.velocity.z).length() > 0.05 and tt < 2.0:
+		await get_tree().physics_frame
+		tt += 1.0 / Engine.physics_ticks_per_second
+	var dist := Vector2(p.global_position.x - p0.x, p.global_position.z - p0.z).length()
+	_check("brakes", dist > 0.2 and dist < 1.6, "stopped in %.2f m / %.2f s" % [dist, tt])
+	await _phys(0.3)
+	_check("idle_state", p.move_state == Soldier.Move.IDLE, Soldier.MOVE_NAMES[p.move_state])
+	# jump
+	b.on_button("jump", true)
+	await _phys(0.25)
+	var jy := p.global_position.y
+	_check("jump_state", p.move_state == Soldier.Move.JUMP and jy > c.y + 0.4, "%s, height %.2f m" % [Soldier.MOVE_NAMES[p.move_state], jy - c.y])
+	await shot("m02_jump")
+	await _phys(1.0)
+	_check("lands", p.is_on_floor() and p.move_state == Soldier.Move.IDLE, Soldier.MOVE_NAMES[p.move_state])
+	# jump buffer: press jump just before landing
+	b.on_button("jump", true)
+	await _phys(0.55)
+	b.on_button("jump", true)
+	await _phys(0.05)
+	var buffered := false
+	var was_falling := false
+	for i in 30:
+		await get_tree().physics_frame
+		if p.velocity.y < -1.0:
+			was_falling = true
+		elif was_falling and p.velocity.y > 3.0:
+			buffered = true
+	_check("jump_buffer", buffered, "second jump fired from the buffer")
+	await _phys(1.0)
+	# aim
+	b.on_button("aim", true)
+	await _phys(0.4)
+	_check("aim_state", p.move_state == Soldier.Move.AIM, Soldier.MOVE_NAMES[p.move_state])
+	# shoot
+	b.on_button("fire", true)
+	await _phys(0.2)
+	_check("shoot_state", p.move_state == Soldier.Move.SHOOT, Soldier.MOVE_NAMES[p.move_state])
+	b.on_button("fire", false)
+	b.on_button("aim", true)
+	await _phys(0.5)
+	# reload
+	b.on_button("reload", true)
+	await _phys(0.5)
+	_check("reload_state", p.move_state == Soldier.Move.RELOAD, Soldier.MOVE_NAMES[p.move_state])
+	b.cam_lock = true
+	b.camera.global_position = p.global_position + p.visual.global_basis * Vector3(1.6, 1.5, -1.4)
+	b.camera.look_at(p.global_position + Vector3(0, 1.1, 0), Vector3.UP)
+	await shot("m03_reload")
+	b.cam_lock = false
+	await _phys(2.2)
+	_check("reload_done", p.move_state != Soldier.Move.RELOAD and p.ammo[p.cur] == Weapons.DEFS.volt.mag, "ammo %d" % p.ammo[p.cur])
+	# perspective toggle button
+	b.on_button("view", true)
+	await wait(0.5)
+	await shot("m04_fpp")
+	_check("view_toggle", b.fpp, "fpp=%s" % b.fpp)
+	b.on_button("view", true)
+	# no firing while sprinting: the weapon is lowered, firing slows you down first
+	b.controls.move_vector_override = Vector2(0, 1.0)
+	p.in_sprint = true
+	await _phys(1.0)
+	var ammo0: int = p.ammo[p.cur]
+	b.on_button("fire", true)
+	await _phys(0.5)
+	b.on_button("fire", false)
+	b.controls.move_vector_override = Vector2.ZERO
+	_check("sprint_then_fire", p.ammo[p.cur] < ammo0, "fired %d rounds after leaving the sprint" % (ammo0 - p.ammo[p.cur]))
+	print("[bt] states seen: ", seen)
+	var passed := _results.filter(func(r): return r[1]).size()
+	print("[bt] MOVE TESTS %d/%d passed" % [passed, _results.size()])

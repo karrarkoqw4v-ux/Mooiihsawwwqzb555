@@ -116,6 +116,7 @@ func _build_buttons() -> void:
 	heal_lbl = UI.fill_label(UI.label("0", 16, 900), Rect2(46, -6, 30, 24))
 	btns.heal.add_child(heal_lbl)
 	_circle("pause", Vector2(W - 44, 270), 28, "gear", 0.8)
+	_circle("view", Vector2(W - 44, 340), 28, "view", 0.8)
 	# contextual action (pick up / enter vehicle / exit)
 	interact_btn = _pill(Rect2(_pos(Vector2(1180, 560)), Vector2(240, 58)), "")
 	interact_btn.set_meta("demo", "b_interact")

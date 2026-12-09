@@ -1,14 +1,18 @@
 class_name Weapons
 extends RefCounted
 ## Original WARZONE X weapons (fictional energy-assisted arms) and their 3D models.
+## DEFS / ORDER are filled with the built-in arms below; mods add more through
+## Registry (scripts/mods/registry.gd) — nothing else needs to change.
 
-const DEFS := {
+const AMMO_KINDS := ["ar", "smg", "sg", "dmr"]
+
+static var DEFS := {
 	"volt": {"ar": "فولت AR-7", "en": "Volt AR-7", "kind": "ar", "dmg": 21.0, "rpm": 620.0, "mag": 30, "spread": 1.1, "range": 320.0, "recoil": 0.9, "reload": 2.2, "pellets": 1, "zoom": 1.6, "color": Color(0.6, 0.3, 1.0), "sound": "shot_ar"},
 	"wasp": {"ar": "واسب SMG", "en": "Wasp SMG", "kind": "smg", "dmg": 15.0, "rpm": 900.0, "mag": 35, "spread": 2.0, "range": 140.0, "recoil": 0.6, "reload": 1.8, "pellets": 1, "zoom": 1.4, "color": Color(0.2, 0.8, 1.0), "sound": "shot_smg"},
 	"thunder": {"ar": "ثندر S12", "en": "Thunder S12", "kind": "sg", "dmg": 11.0, "rpm": 90.0, "mag": 6, "spread": 5.5, "range": 45.0, "recoil": 3.0, "reload": 2.8, "pellets": 8, "zoom": 1.3, "color": Color(1.0, 0.55, 0.15), "sound": "shot_sg"},
 	"lancer": {"ar": "لانسر DMR", "en": "Lancer DMR", "kind": "dmr", "dmg": 52.0, "rpm": 160.0, "mag": 10, "spread": 0.35, "range": 650.0, "recoil": 2.4, "reload": 2.6, "pellets": 1, "zoom": 4.0, "color": Color(1.0, 0.25, 0.45), "sound": "shot_dmr"},
 }
-const ORDER := ["volt", "wasp", "thunder", "lancer"]
+static var ORDER: Array = ["volt", "wasp", "thunder", "lancer"]
 
 static func name_of(id: String) -> String:
 	var d: Dictionary = DEFS.get(id, {})

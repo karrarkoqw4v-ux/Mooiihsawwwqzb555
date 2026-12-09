@@ -37,6 +37,8 @@ var vehicle_points: Array[Transform3D] = []
 var roads: Array = []             # Array[PackedVector2Array]
 var building_rects: Array = []    # [Rect2 (xz), yaw] for minimap
 var mats := {}
+var houses: Array = []            # HouseKit info dicts (doors, stairs, lamps, loot)
+var house_kit := HouseKit.new()
 var rng := RandomNumberGenerator.new()
 
 # ---------------------------------------------------------------- height
@@ -672,26 +674,70 @@ func _city() -> void:
 
 # ---------------------------------------------------------------- village & farms
 func _village() -> void:
+	Registry.ensure()
 	var b := MeshBuilder.new()
 	var c := Vector2(-600, -150)
+	# every house blueprint in the registry (built-in + mods) appears in the village
+	var ids: Array = Registry.houses.keys()
+	ids.sort()
 	for i in 11:
-		var a := TAU * i / 11.0 + rng.randf_range(-0.15, 0.15)
-		var r := rng.randf_range(45, 120)
+		var a := TAU * i / 11.0 + rng.randf_range(-0.12, 0.12)
+		var r := rng.randf_range(55, 120)
 		var p := c + Vector2(cos(a), sin(a)) * r
-		building(b, ground_point(p.x, p.y) + Vector3(0, 0.15, 0), a + PI / 2, rng.randf_range(8, 12), rng.randf_range(7, 10), 1 if rng.randf() < 0.7 else 2, ["beige", "terracotta", "beige"][i % 3])
+		# the front (+z) faces the village centre
+		var yaw := atan2(c.x - p.x, c.y - p.y)
+		place_house(b, str(ids[i % ids.size()]), p, yaw)
 	# low stone walls
 	for i in 10:
 		var a := rng.randf() * TAU
-		var p := c + Vector2(cos(a), sin(a)) * rng.randf_range(30, 140)
-		b.box_at(ground_point(p.x, p.y) + Vector3(0, 0.5, 0), Vector3(rng.randf_range(6, 14), 1.0, 0.5), "rock", mats.rock, true, a)
+		# garden walls stay inside the ring of houses
+		var p := c + Vector2(cos(a), sin(a)) * rng.randf_range(18, 40)
+		b.box_at(ground_point(p.x, p.y) + Vector3(0, 0.5, 0), Vector3(rng.randf_range(5, 9), 1.0, 0.5), "rock", mats.rock, true, a + PI / 2)
 	vehicle_points.append(Transform3D(Basis(), ground_point(c.x + 20, c.y + 30) + Vector3(0, 1, 0)))
 	b.commit(self, "Village", 1400.0)
+
+## Places a registry house with its floor just above the highest ground under
+## the footprint (the deep plinth hides the slope), and records it for gameplay.
+func place_house(b: MeshBuilder, id: String, p: Vector2, yaw: float) -> Dictionary:
+	var bp: Dictionary = Registry.houses.get(id, Registry.houses.cottage)
+	var w: float = float(bp.size[0])
+	var d: float = float(bp.size[1])
+	var bas := Basis(Vector3.UP, yaw)
+	var top := -INF
+	for k in [Vector3(-w, 0, -d), Vector3(w, 0, -d), Vector3(-w, 0, d), Vector3(w, 0, d), Vector3.ZERO, Vector3(0, 0, d + 2.0)]:
+		var q: Vector3 = Vector3(p.x, 0, p.y) + bas * (k / 2)
+		top = maxf(top, height(q.x, q.z))
+	var xf := Transform3D(bas, Vector3(p.x, top + 0.2, p.y))
+	var info := house_kit.build(b, xf, bp)
+	info["id"] = id
+	houses.append(info)
+	for lp in info.loot:
+		loot_points.append(lp)
+	building_rects.append([p, Vector2(w, d), yaw])
+	# warm interior lights (one per house on mid settings, all on high)
+	var n := 0
+	for lp in info.lamps:
+		if quality < 2 or (quality < 3 and n >= 1):
+			break
+		var l := OmniLight3D.new()
+		l.light_color = Color(1, 0.82, 0.6)
+		l.light_energy = 1.3
+		l.omni_range = 6.5
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 50.0
+		l.distance_fade_length = 15.0
+		add_child(l)
+		l.position = lp
+		n += 1
+	return info
 
 func _farms() -> void:
 	var b := MeshBuilder.new()
 	var c := Vector2(-820, -320)
-	# barns (big, enterable through the door)
+	# barn (big, enterable through the door) + farmhouses
 	building(b, ground_point(c.x + 40, c.y - 30) + Vector3(0, 0.15, 0), 0.3, 18, 12, 1, "terracotta", 0)
+	place_house(b, "farmhouse", c + Vector2(-20, -60), 0.4)
+	place_house(b, "farmhouse", c + Vector2(25, 55), PI + 0.2)
 	building(b, ground_point(c.x - 40, c.y + 40) + Vector3(0, 0.15, 0), -0.5, 16, 11, 1, "wood", 0)
 	# silos
 	for k in 2:

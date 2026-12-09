@@ -52,6 +52,33 @@ func box(xf: Transform3D, size: Vector3, key: String, mat: Material, collide := 
 		s.size = size
 		shapes.append([xf, s])
 
+## One triangle facing `n` (winding is fixed automatically). UVs are a planar
+## projection in metres / tile on the two axes the face is most aligned with.
+func tri(a: Vector3, b: Vector3, c: Vector3, n: Vector3, key: String, mat: Material) -> void:
+	var st := _st(key, mat)
+	n = n.normalized()
+	# Godot front faces: (b - a) x (c - a) must point away from n
+	if (b - a).cross(c - a).dot(n) > 0.0:
+		var tmp := b
+		b = c
+		c = tmp
+	var ax := n.abs()
+	var pu := Vector3.RIGHT
+	var pv := Vector3.DOWN
+	if ax.x >= ax.y and ax.x >= ax.z:
+		pu = Vector3.FORWARD
+	elif ax.y >= ax.x and ax.y >= ax.z:
+		pv = Vector3.BACK
+	for p in [a, b, c]:
+		st.set_normal(n)
+		st.set_uv(Vector2(p.dot(pu), p.dot(pv)) / tile)
+		st.add_vertex(p)
+
+## Flat convex polygon (points in order), split into a triangle fan.
+func poly(pts: Array, n: Vector3, key: String, mat: Material) -> void:
+	for i in range(1, pts.size() - 1):
+		tri(pts[0], pts[i], pts[i + 1], n, key, mat)
+
 func box_at(center: Vector3, size: Vector3, key: String, mat: Material, collide := true, yaw := 0.0) -> void:
 	box(Transform3D(Basis(Vector3.UP, yaw), center), size, key, mat, collide)
 

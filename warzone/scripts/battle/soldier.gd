@@ -9,6 +9,11 @@ signal damaged(amount: float, from: Soldier)
 signal fired(s: Soldier)
 
 enum S { PLANE, FALL, CHUTE, GROUND, VEHICLE, DEAD }
+## On-foot movement / action state (only meaningful while state == S.GROUND).
+## Exactly one is active; animation, pose and speed are chosen from it.
+enum Move { IDLE, WALK, RUN, JUMP, AIM, SHOOT, RELOAD }
+const MOVE_NAMES := ["Idle", "Walk", "Run", "Jump", "Aim", "Shoot", "Reload"]
+signal move_state_changed(old_state: int, new_state: int)
 
 const WALK := 4.4
 const RUN := 6.4
@@ -16,6 +21,11 @@ const CROUCH := 2.3
 const PRONE := 1.1
 const AIM := 2.8
 const GRAVITY := 22.0
+const ACCEL := 22.0          # m/s² when speeding up on the ground
+const DECEL := 30.0          # m/s² braking (damping) when input stops or reverses
+const AIR_ACCEL := 5.0       # limited steering in the air
+const COYOTE := 0.12         # can still jump this long after walking off a ledge
+const JUMP_BUFFER := 0.15    # a jump pressed this early before landing still fires
 const JUMP := 7.0
 const FALL_SPEED := 52.0
 const CHUTE_SPEED := 6.5
@@ -67,7 +77,13 @@ var _anim_name := ""
 var _land_t := 0.0
 var _foot_t := 0.0
 var lod_far := false
-var hide_head := false   # first-person camera: the head bone is collapsed
+var hide_head := false
+var move_state := Move.IDLE
+var move_time := 0.0          # seconds in the current move state
+var _air_t := 0.0
+var _jump_buf := 0.0
+var _shot_t := 9.0            # time since the last shot (SHOOT lasts a moment)
+var _kick := 0.0              # visual gun kick-back   # first-person camera: the head bone is collapsed
 
 func _init() -> void:
 	floor_max_angle = deg_to_rad(48)
@@ -86,14 +102,17 @@ func setup(look: Dictionary) -> void:
 	visual = Node3D.new()
 	visual.name = "Visual"
 	add_child(visual)
-	model = load("res://assets/models/Soldier.glb").instantiate()
+	# the model comes from the registry, so mods can add characters
+	model = Registry.instantiate_character(str(look.get("character", "soldier")))
 	visual.add_child(model)
 	skel = model.find_child("*", true, false) as Skeleton3D
 	for n in model.find_children("*", "Skeleton3D", true, false):
 		skel = n
 	anim = model.find_child("AnimationPlayer", true, false)
-	for n in ["Idle", "Walk", "Run"]:
-		anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	if anim:
+		for n in ["Idle", "Walk", "Run"]:
+			if anim.has_animation(n):
+				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	_play("Idle")
 	_apply_look(look)
 	aim_pivot = Node3D.new()
@@ -254,6 +273,7 @@ func aim_ray() -> Array:
 	return [o, dir]
 
 func _try_fire(delta: float) -> void:
+	_shot_t += delta
 	_cool -= delta
 	_spread_bloom = maxf(0.0, _spread_bloom - delta * 4.0)
 	recoil_kick = move_toward(recoil_kick, 0.0, delta * 6.0)
@@ -268,6 +288,8 @@ func _try_fire(delta: float) -> void:
 		return
 	if not in_fire or _cool > 0 or slots[cur] == "" or state != S.GROUND:
 		return
+	if move_state == Move.RUN and Vector2(velocity.x, velocity.z).length() > WALK + 0.5:
+		return  # weapon is lowered while sprinting; firing first slows you to a walk
 	var d := wdef()
 	if ammo[cur] <= 0:
 		if Game.settings.get("auto_switch", true) and slots[1 - cur] != "" and ammo[1 - cur] > 0:
@@ -281,6 +303,8 @@ func _try_fire(delta: float) -> void:
 	var spread: float = d.spread * (0.45 if in_aim else 1.0) * (1.6 if velocity.length() > 3 else 1.0) * (0.75 if in_stance > 0 else 1.0) + _spread_bloom
 	_spread_bloom = minf(_spread_bloom + d.recoil * 0.25, 3.0)
 	recoil_kick += d.recoil
+	_shot_t = 0.0
+	_kick = minf(0.08, _kick + 0.025 * d.recoil)
 	for p in d.pellets:
 		var dir: Vector3 = ray[1]
 		var r := deg_to_rad(spread) * sqrt(randf())
@@ -352,7 +376,7 @@ func _basis_yaw() -> Basis:
 
 func _ground(delta: float) -> void:
 	var speed := WALK
-	if in_sprint and in_move.y > 0.5 and not in_aim and in_stance == 0:
+	if in_sprint and in_move.y > 0.5 and not in_aim and not in_fire and reloading <= 0.0 and in_stance == 0:
 		speed = RUN
 	if in_stance == 1:
 		speed = CROUCH
@@ -364,17 +388,28 @@ func _ground(delta: float) -> void:
 	if mv.length() > 1:
 		mv = mv.normalized()
 	var target := mv * speed
-	var accel := 14.0 if is_on_floor() else 3.0
-	velocity.x = move_toward(velocity.x, target.x, accel * delta * speed)
-	velocity.z = move_toward(velocity.z, target.z, accel * delta * speed)
-	if is_on_floor():
-		if in_jump and in_stance == 0:
+	var hv := Vector3(velocity.x, 0, velocity.z)
+	var on_floor := is_on_floor()
+	_air_t = 0.0 if on_floor else _air_t + delta
+	# accelerate toward the input; brake harder when stopping or reversing
+	var rate := AIR_ACCEL
+	if on_floor or _air_t < COYOTE:
+		rate = ACCEL if target.length() > 0.1 and hv.dot(target) >= 0.0 else DECEL
+	hv = hv.move_toward(target, rate * delta)
+	velocity.x = hv.x
+	velocity.z = hv.z
+	if in_jump:
+		_jump_buf = JUMP_BUFFER
+		in_jump = false
+	_jump_buf = maxf(0.0, _jump_buf - delta)
+	if _jump_buf > 0.0 and (on_floor or _air_t < COYOTE) and velocity.y <= 0.5:
+		if in_stance == 0:
 			velocity.y = JUMP
-			in_jump = false
-		elif in_jump:
-			in_stance = 0
-			in_jump = false
-	else:
+			_air_t = COYOTE   # no double jump from coyote time
+		else:
+			in_stance = 0      # jump from crouch / prone stands up first
+		_jump_buf = 0.0
+	if not on_floor:
 		velocity.y -= GRAVITY * delta
 	var before := global_position
 	move_and_slide()
@@ -396,8 +431,23 @@ func _ground(delta: float) -> void:
 	visual.position = Basis(Vector3.UP, visual.rotation.y) * Vector3(0, 0.13 * lie, 0.9 * lie)
 	aim_pivot.rotation.x = pitch + recoil_kick * 0.02 - visual.rotation.x
 	aim_pivot.position.y = lerpf(1.38 - (0.42 if in_stance == 1 else 0.0), 1.3, lie)
+	_update_move_state(delta)
 	if gun:
-		gun.position = gun.position.lerp(Vector3(-0.05, 0.12, -0.34) if in_aim else Vector3(0.16, -0.12, -0.32), minf(1.0, delta * 12.0))
+		var gp := Vector3(0.16, -0.12, -0.32)
+		var gr := Vector3.ZERO
+		match move_state:
+			Move.AIM, Move.SHOOT:
+				gp = Vector3(-0.05, 0.12, -0.34) if in_aim else gp
+			Move.RELOAD:
+				# gun tilted and lowered while the left hand swaps the magazine
+				gp = Vector3(0.1, -0.2, -0.28)
+				gr = Vector3(-0.35, 0.0, 0.55)
+			Move.RUN:
+				gp = Vector3(0.12, -0.2, -0.22)
+				gr = Vector3(-0.5, 0.45, 0.0)
+		_kick = move_toward(_kick, 0.0, delta * 0.6)
+		gun.position = gun.position.lerp(gp + Vector3(0, 0, _kick), minf(1.0, delta * 12.0))
+		gun.rotation = gun.rotation.lerp(gr, minf(1.0, delta * 10.0))
 	_animate(Vector2(velocity.x, velocity.z).length(), delta)
 
 ## Climb small ledges (kerbs, steps, building foundations) that a capsule would stop at.
@@ -483,7 +533,34 @@ func _far_move(delta: float) -> void:
 	velocity = mv * WALK
 
 # ---------------------------------------------------------------- animation
+## Picks the on-foot state from physics + intent. Priority: airborne > reload >
+## shooting > aiming > run > walk > idle.
+func _update_move_state(delta: float) -> void:
+	var spd := Vector2(velocity.x, velocity.z).length()
+	var ns := Move.IDLE
+	if _air_t > 0.08 or (not is_on_floor() and velocity.y > 0.5):
+		ns = Move.JUMP
+	elif reloading > 0.0:
+		ns = Move.RELOAD
+	elif _shot_t < 0.25 and slots[cur] != "":
+		ns = Move.SHOOT
+	elif in_aim and slots[cur] != "":
+		ns = Move.AIM
+	elif spd > WALK + 0.5:
+		ns = Move.RUN
+	elif spd > 0.35:
+		ns = Move.WALK
+	if ns != move_state:
+		var old := move_state
+		move_state = ns
+		move_time = 0.0
+		move_state_changed.emit(old, ns)
+	else:
+		move_time += delta
+
 func _play(n: String, speed := 1.0) -> void:
+	if anim == null:
+		return
 	if _anim_name != n:
 		anim.play(n, 0.2)
 		_anim_name = n
@@ -493,11 +570,14 @@ func _animate(spd: float, delta: float) -> void:
 	_land_t = maxf(0.0, _land_t - delta)
 	if state == S.FALL or state == S.CHUTE:
 		_play("Idle", 0.6)
-	elif spd < 0.4:
+	elif state == S.GROUND and move_state == Move.JUMP:
+		_play("Idle", 0.3)          # legs are tucked by the pose layer
+	elif spd < 0.35:
 		_play("Idle")
-	elif spd > WALK + 0.6:
+	elif spd > WALK + 0.5:
 		_play("Run", spd / RUN * 1.05)
 	else:
+		# legs keep walking while aiming / shooting / reloading
 		_play("Walk", clampf(spd / 2.6, 0.5, 1.7))
 	if state == S.GROUND and spd > 1.0 and is_on_floor():
 		_foot_t -= delta * spd
@@ -558,6 +638,14 @@ class SoldierPose extends SkeletonModifier3D:
 			var knee := fwd_s.normalized() * unit
 			_ik(sk, lf[0], lf[1], lf[2], foot_l + fwd_s.normalized() * unit * 0.12 * _crouch, sk.get_bone_global_pose(lf[1]).origin + knee)
 			_ik(sk, rf[0], rf[1], rf[2], foot_r - fwd_s.normalized() * unit * 0.05 * _crouch, sk.get_bone_global_pose(rf[1]).origin + knee)
+		# jump: knees come up while airborne
+		if st == Soldier.S.GROUND and soldier.move_state == Soldier.Move.JUMP:
+			var up_j := (to_skel.basis * Vector3.UP).normalized()
+			var fwd_j := (to_skel.basis * (soldier.visual.global_basis * Vector3.FORWARD)).normalized()
+			var tuck := clampf(soldier.move_time * 6.0, 0.0, 1.0) * 0.32
+			for leg in [["LeftUpLeg", "LeftLeg", "LeftFoot", 0.08], ["RightUpLeg", "RightLeg", "RightFoot", -0.06]]:
+				var fp := sk.get_bone_global_pose(_bone(leg[2])).origin
+				_ik(sk, _bone(leg[0]), _bone(leg[1]), _bone(leg[2]), fp + (up_j * tuck + fwd_j * float(leg[3])) * unit, sk.get_bone_global_pose(_bone(leg[1])).origin + fwd_j * unit)
 		var right_s := (to_skel.basis * (soldier.visual.global_basis * Vector3.RIGHT)).normalized()
 		var up_s := (to_skel.basis * Vector3.UP).normalized()
 		if st == Soldier.S.CHUTE or st == Soldier.S.FALL:
@@ -585,6 +673,10 @@ class SoldierPose extends SkeletonModifier3D:
 		# hands to the gun
 		var grip := to_skel * (soldier.gun.get_node("Grip") as Node3D).global_position
 		var fore := to_skel * (soldier.gun.get_node("Fore") as Node3D).global_position
+		if soldier.move_state == Soldier.Move.RELOAD:
+			# left hand goes to the magazine, pulls it down and pushes a new one in
+			var mag := soldier.gun.global_transform * Vector3(0, -0.16 - 0.12 * absf(sin(soldier.move_time * 2.6)), -0.06)
+			fore = to_skel * mag
 		var down := -up_s * unit
 		_ik(sk, _bone("RightArm"), _bone("RightForeArm"), _bone("RightHand"), grip, sk.get_bone_global_pose(_bone("RightForeArm")).origin + down * 0.5 + right_s * unit * 0.4)
 		_ik(sk, _bone("LeftArm"), _bone("LeftForeArm"), _bone("LeftHand"), fore, sk.get_bone_global_pose(_bone("LeftForeArm")).origin + down * 0.6 - right_s * unit * 0.3)
