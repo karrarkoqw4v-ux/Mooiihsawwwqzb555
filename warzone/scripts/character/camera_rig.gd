@@ -59,6 +59,8 @@ func update_ground(camera: Camera3D, player: Soldier, rot: Basis, fpp: bool, sig
 		_pivot_y = lerpf(_pivot_y, target_y, minf(1.0, delta * PIVOT_RATE))
 		_pivot_y = clampf(_pivot_y, target_y - PIVOT_MAX_LAG, target_y + PIVOT_MAX_LAG)
 	var pivot := Vector3(foot.x, _pivot_y, foot.z)
+	# peek: the view slides out to the side the soldier leans to
+	pivot += rot * Vector3(player.lean_amt * 0.5, -absf(player.lean_amt) * 0.06, 0)
 	blend = move_toward(blend, 1.0 if fpp else 0.0, delta / BLEND_TIME)
 	ads = move_toward(ads, 1.0 if sight != null else 0.0, delta / ADS_TIME)
 	var fpp_pos := pivot + rot * FPP_OFFSET

@@ -6,8 +6,8 @@ extends RefCounted
 ## (one round trip). Chat and squad invites run against simulated players
 ## until the game server is online; the panels say so honestly.
 
-const PURPLE := Color(0.05, 0.85, 0.77)
-const PURPLE_HI := Color(0.35, 1.0, 0.94)
+const PURPLE := Color(0.85, 0.64, 0.05)
+const PURPLE_HI := Color(1.0, 0.8, 0.24)
 
 const REGIONS := [
 	{"id": "me", "ar": "الشرق الأوسط", "en": "Middle East", "city_ar": "البحرين", "city_en": "Bahrain", "host": "ec2.me-south-1.amazonaws.com", "base": 38},
@@ -119,7 +119,7 @@ func ping_col(ms: int) -> Color:
 func build_footer(parent: Control) -> void:
 	var foot := Button.new()
 	UI.style_button(foot, UI.sb(Color(0, 0, 0, 0), Color.TRANSPARENT, 0, 4))
-	UI.at(foot, 0, 1, 24, -46, 364, 36)
+	UI.at(foot, 0, 0, 244, 2, 172, 36)
 	parent.add_child(foot)
 	var wifi := UI.icon("res://assets/icons/wifi.svg", Rect2(0, 6, 24, 24), Color(0.35, 0.95, 0.45))
 	foot.add_child(wifi)
@@ -127,11 +127,12 @@ func build_footer(parent: Control) -> void:
 	footer_ping.position = Vector2(32, 2)
 	foot.add_child(footer_ping)
 	footer_region = UI.label("", 18, 700, Color(0.85, 0.85, 0.9))
-	footer_region.position = Vector2(120, 2)
-	footer_region.size = Vector2(214, 30)
-	footer_region.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	footer_region.position = Vector2(84, 2)
+	footer_region.size = Vector2(70, 30)
+	footer_region.clip_text = true
+	footer_region.add_theme_font_size_override("font_size", 15)
 	foot.add_child(footer_region)
-	foot.add_child(UI.icon("res://assets/icons/chevron_d.svg", Rect2(338, 8, 20, 20), Color(1, 1, 1, 0.6)))
+	foot.add_child(UI.icon("res://assets/icons/chevron_d.svg", Rect2(152, 9, 18, 18), Color(1, 1, 1, 0.6)))
 	foot.pressed.connect(open_servers)
 	foot.set_meta("demo", "server")
 	_refresh_footer()
@@ -148,7 +149,7 @@ func _refresh_footer() -> void:
 	var r := region()
 	footer_ping.text = ping_text(r)
 	footer_ping.add_theme_color_override("font_color", ping_col(pings[r]))
-	footer_region.text = Game.L(REGIONS[r].ar, REGIONS[r].en)
+	footer_region.text = str(REGIONS[r].get("id", "")).to_upper().substr(0, 4)
 
 # =============================================================== servers
 func open_servers() -> void:
@@ -158,7 +159,7 @@ func open_servers() -> void:
 		var r: Dictionary = REGIONS[i]
 		var c := Button.new()
 		var sel := i == region()
-		UI.style_button(c, UI.sb(Color(0.0, 0.38, 0.36, 0.55) if sel else Color(0.03, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
+		UI.style_button(c, UI.sb(Color(0.14, 0.19, 0.24, 0.55) if sel else Color(0.03, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
 		c.position = Vector2(40 + i * 340, 96)
 		c.size = Vector2(320, 340)
 		p.add_child(c)
@@ -216,12 +217,12 @@ func open_servers() -> void:
 func build_chat_button(parent: Control) -> void:
 	var b := Button.new()
 	UI.style_button(b, UI.sb(Color(0.04, 0.07, 0.07, 0.8), Color(1, 1, 1, 0.12), 1, 8))
-	UI.at(b, 0, 1, 20, -112, 420, 50)
+	UI.at(b, 0, 1, 340, -146, 520, 46)
 	parent.add_child(b)
 	b.add_child(UI.icon("res://assets/icons/chat.svg", Rect2(10, 9, 26, 26), PURPLE_HI))
 	chat_preview = UI.label("", 16, 600, Color(1, 1, 1, 0.85))
 	chat_preview.position = Vector2(44, 8)
-	chat_preview.size = Vector2(366, 34)
+	chat_preview.size = Vector2(466, 34)
 	chat_preview.clip_text = true
 	chat_preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.add_child(chat_preview)
@@ -256,7 +257,7 @@ func open_chat() -> void:
 		if e is InputEventMouseButton and e.pressed:
 			root.queue_free())
 	root.add_child(dim)
-	var p := UI.glass(root, Color(0.03, 0.06, 0.06, 0.96), Color(0.4, 1.0, 0.94, 0.3), 0)
+	var p := UI.glass(root, Color(0.03, 0.05, 0.06, 0.96), Color(1.0, 0.8, 0.24, 0.3), 0)
 	p.anchor_bottom = 1.0
 	p.offset_left = 0
 	p.offset_right = 640
@@ -593,7 +594,7 @@ func open_characters() -> void:
 		var c: Dictionary = Registry.characters[id]
 		var sel := id == cur
 		var b := Button.new()
-		UI.style_button(b, UI.sb(Color(0.0, 0.38, 0.36, 0.55) if sel else Color(0.03, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
+		UI.style_button(b, UI.sb(Color(0.14, 0.19, 0.24, 0.55) if sel else Color(0.03, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
 		b.position = Vector2(40 + i * 345, 90)
 		b.size = Vector2(325, 470)
 		p.add_child(b)

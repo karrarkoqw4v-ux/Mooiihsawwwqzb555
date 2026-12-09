@@ -37,7 +37,7 @@ func _ready() -> void:
 		add_child(d)
 		dims.append(d)
 	ring = Panel.new()
-	ring.add_theme_stylebox_override("panel", UI.sb(Color(1, 1, 1, 0.0), UI.RED_HI, 3, 8, Color(0.17, 1.0, 0.92, 0.6), 14))
+	ring.add_theme_stylebox_override("panel", UI.sb(Color(1, 1, 1, 0.0), UI.RED_HI, 3, 8, Color(1.0, 0.78, 0.17, 0.6), 14))
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ring)
 	var rt := ring.create_tween().set_loops()
@@ -46,7 +46,7 @@ func _ready() -> void:
 	arrow = UI.icon("res://assets/icons/arrow_r.svg", Rect2(0, 0, 54, 54), UI.RED_HI)
 	arrow.pivot_offset = Vector2(27, 27)
 	add_child(arrow)
-	bubble = UI.glass(self, Color(0.05, 0.06, 0.08, 0.97), Color(0.4, 1.0, 0.94, 0.6), 10)
+	bubble = UI.glass(self, Color(0.05, 0.06, 0.08, 0.97), Color(1.0, 0.8, 0.24, 0.6), 10)
 	bubble.size = Vector2(560, 250)
 	UI.accent(bubble, Rect2(0, 0, 560, 3))
 	b_title = UI.label("", 27, 900, UI.RED_HI)

@@ -60,7 +60,7 @@ func _build_loading() -> void:
 	sub_lbl = UI.fill_label(UI.label("", 15, 500, Color(1, 1, 1, 0.6)), Rect2(-60, 42, BAR.size.x + 120, 24))
 	load_box.add_child(sub_lbl)
 	UI.grad_rect(load_box, Rect2(20, 36, BAR.size.x - 40, 3), [Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.0)], [0.0, 0.5, 1.0])
-	load_fill = UI.grad_rect(load_box, Rect2(20, 36, 0, 3), [Color(0.12, 0.75, 0.69, 0.6), Color(1, 0.75, 0.65, 1)], [0.0, 1.0])
+	load_fill = UI.grad_rect(load_box, Rect2(20, 36, 0, 3), [Color(0.75, 0.58, 0.12, 0.6), Color(1, 0.75, 0.65, 1)], [0.0, 1.0])
 
 func _build_bar() -> void:
 	bar = Control.new()
@@ -74,9 +74,9 @@ func _build_bar() -> void:
 	var h := BAR.size.y
 	# smoked-glass body, fading at the ends
 	UI.grad_rect(bar, Rect2(0, 2, w, h - 4), [Color(0.04, 0.04, 0.06, 0.0), Color(0.05, 0.05, 0.08, 0.72), Color(0.05, 0.05, 0.08, 0.72), Color(0.04, 0.04, 0.06, 0.0)], [0.0, 0.18, 0.82, 1.0])
-	UI.grad_rect(bar, Rect2(0, 2, w, h - 4), [Color(0.09, 0.6, 0.55, 0.12), Color(0, 0, 0, 0), Color(0.09, 0.6, 0.55, 0.12)], [0.0, 0.5, 1.0], true)
+	UI.grad_rect(bar, Rect2(0, 2, w, h - 4), [Color(0.6, 0.46, 0.09, 0.12), Color(0, 0, 0, 0), Color(0.6, 0.46, 0.09, 0.12)], [0.0, 0.5, 1.0], true)
 	# glowing red edge lines (top & bottom)
-	var line_cols := [Color(0.11, 0.8, 0.73, 0), Color(0.12, 0.85, 0.78, 1), Color(1.0, 0.85, 0.8, 1.0), Color(0.12, 0.85, 0.78, 1), Color(0.11, 0.8, 0.73, 0)]
+	var line_cols := [Color(0.8, 0.62, 0.11, 0), Color(0.85, 0.66, 0.12, 1), Color(1.0, 0.85, 0.8, 1.0), Color(0.85, 0.66, 0.12, 1), Color(0.8, 0.62, 0.11, 0)]
 	var line_off := [0.0, 0.25, 0.5, 0.75, 1.0]
 	for y in [0.0, h - 2.0]:
 		var glow := UI.grad_rect(bar, Rect2(0, y - 4, w, 10), line_cols, line_off)
@@ -141,7 +141,7 @@ func _process(d: float) -> void:
 			sub_lbl.text = Game.L("اللعبة محدّثة · ", "Up to date · ") + Game.VERSION.split(" ")[0]
 			if shown >= 1.0:
 				if NEXT != LOGIN:
-					var wb := UI.fill_label(UI.label(Game.L("مرحباً بعودتك، ", "Welcome back, ") + str(Game.profile.get("name", "")), 20, 700, Color(0.75, 1.0, 0.98)), Rect2(-100, -38, BAR.size.x + 200, 30))
+					var wb := UI.fill_label(UI.label(Game.L("مرحباً بعودتك، ", "Welcome back, ") + str(Game.profile.get("name", "")), 20, 700, Color(1.0, 0.8, 0.24)), Rect2(-100, -38, BAR.size.x + 200, 30))
 					bar.add_child(wb)
 				_show_press()
 	load_fill.size.x = (BAR.size.x - 40) * shown

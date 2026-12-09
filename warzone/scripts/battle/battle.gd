@@ -219,7 +219,7 @@ func _loading_screen() -> void:
 	t.position = Vector2(60, vs.y - 230)
 	loading.add_child(t)
 	var mode_name: String = {"br": Game.L("باتل رويال", "Battle Royale"), "tdm": Game.L("مواجهة الفرق", "Team Deathmatch"), "training": Game.L("ساحة التدريب", "Training ground")}.get(cfg.mode, "")
-	var s := UI.label(mode_name + "  ·  " + Game.L("جاري تجهيز ساحة المعركة…", "Preparing the battleground…"), 24, 700, Color(0.78, 1.0, 0.98))
+	var s := UI.label(mode_name + "  ·  " + Game.L("جاري تجهيز ساحة المعركة…", "Preparing the battleground…"), 24, 700, Color(1.0, 0.8, 0.24))
 	s.position = Vector2(62, vs.y - 160)
 	loading.add_child(s)
 	var bar_bg := ColorRect.new()
@@ -229,7 +229,7 @@ func _loading_screen() -> void:
 	loading.add_child(bar_bg)
 	var bar := ColorRect.new()
 	bar.name = "Bar"
-	bar.color = Color(0.3, 1.0, 0.93)
+	bar.color = Color(1.0, 0.8, 0.24)
 	bar.position = bar_bg.position
 	bar.size = Vector2((vs.x - 120) * 0.2, 8)
 	loading.add_child(bar)
@@ -417,13 +417,24 @@ func _spawn_loot() -> void:
 	var count := mini(pts.size(), [160, 220, 280, 320, 360][quality])
 	for k in count:
 		var r := randf()
-		var kind := "weapon" if r < 0.38 else ("ammo" if r < 0.66 else ("heal" if r < 0.86 else "armor"))
-		_make_pickup(kind, pts[k], Weapons.ORDER[randi() % Weapons.ORDER.size()])
+		var kind := "weapon"
+		for t in [[0.34, "weapon"], [0.56, "ammo"], [0.7, "heal"], [0.78, "vest"], [0.86, "helmet"], [0.93, "bag"], [1.01, "grenade"]]:
+			if r < t[0]:
+				kind = t[1]
+				break
+		# level 1 is common, level 2 rarer, level 3 mostly in air drops
+		var lv := 1 if randf() < 0.62 else (2 if randf() < 0.9 else 3)
+		_make_pickup(kind, pts[k], Weapons.ORDER[randi() % Weapons.ORDER.size()], lv)
 
-func _make_pickup(kind: String, pos: Vector3, wid := "") -> Node3D:
+const GEAR_COL := [Color(0.5, 0.5, 0.5), Color(0.42, 0.45, 0.32), Color(0.22, 0.27, 0.32), Color(0.12, 0.12, 0.13)]
+
+func _make_pickup(kind: String, pos: Vector3, wid := "", lv := 1) -> Node3D:
+	if kind == "armor":
+		kind = "vest"
 	var n := Node3D.new()
 	n.set_meta("kind", kind)
 	n.set_meta("wid", wid)
+	n.set_meta("lv", lv)
 	add_child(n)
 	n.global_position = pos
 	var vis: Node3D
@@ -431,6 +442,8 @@ func _make_pickup(kind: String, pos: Vector3, wid := "") -> Node3D:
 		vis = Weapons.build(wid)
 		vis.rotation = Vector3(0, randf() * TAU, PI / 2)
 		vis.position.y = 0.12
+	elif kind in ["helmet", "vest", "bag", "grenade"]:
+		vis = _gear_mesh(kind, lv)
 	else:
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
@@ -462,9 +475,9 @@ func _make_pickup(kind: String, pos: Vector3, wid := "") -> Node3D:
 	tm.outer_radius = 0.48
 	ring.mesh = tm
 	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(0.3, 1.0, 0.93)
+	gm.albedo_color = Color(1.0, 0.8, 0.24)
 	gm.emission_enabled = true
-	gm.emission = Color(0.3, 1.0, 0.93)
+	gm.emission = Color(1.0, 0.8, 0.24)
 	gm.emission_energy_multiplier = 2
 	ring.material_override = gm
 	ring.position.y = 0.03
@@ -472,9 +485,77 @@ func _make_pickup(kind: String, pos: Vector3, wid := "") -> Node3D:
 	pickups.append(n)
 	return n
 
+## Simple models for gear on the ground, coloured by level (1 olive, 2 grey-blue, 3 black).
+func _gear_mesh(kind: String, lv: int) -> Node3D:
+	var root := Node3D.new()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = GEAR_COL[clampi(lv, 0, 3)]
+	m.roughness = 0.7
+	var add := func(mesh: Mesh, pos: Vector3, rot := Vector3.ZERO, mat: Material = m):
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mat
+		mi.position = pos
+		mi.rotation = rot
+		root.add_child(mi)
+	match kind:
+		"helmet":
+			var sp := SphereMesh.new()
+			sp.radius = 0.16
+			sp.height = 0.32
+			sp.is_hemisphere = true
+			add.call(sp, Vector3(0, 0.02, 0))
+			if lv == 3:   # visor
+				var vm := StandardMaterial3D.new()
+				vm.albedo_color = Color(0.1, 0.12, 0.15)
+				vm.metallic = 0.8
+				vm.roughness = 0.15
+				var bx := BoxMesh.new()
+				bx.size = Vector3(0.26, 0.07, 0.03)
+				add.call(bx, Vector3(0, 0.07, 0.15), Vector3(-0.3, 0, 0), vm)
+		"vest":
+			var bx := BoxMesh.new()
+			bx.size = Vector3(0.44, 0.52, 0.12 + lv * 0.02)
+			add.call(bx, Vector3(0, 0.07, 0), Vector3(-PI / 2, 0, 0))
+			for i in lv + 1:
+				var pm := BoxMesh.new()
+				pm.size = Vector3(0.1, 0.13, 0.05)
+				add.call(pm, Vector3(-0.15 + i * 0.1, 0.16, 0.12), Vector3(-PI / 2, 0, 0))
+		"bag":
+			var bx := BoxMesh.new()
+			bx.size = Vector3(0.36, 0.3 + lv * 0.08, 0.22)
+			add.call(bx, Vector3(0, bx.size.y / 2, 0))
+			var tp := BoxMesh.new()
+			tp.size = Vector3(0.3, 0.1, 0.2)
+			add.call(tp, Vector3(0, bx.size.y + 0.04, 0.0))
+		"grenade":
+			var gm := StandardMaterial3D.new()
+			gm.albedo_color = Color(0.25, 0.3, 0.2)
+			var sp := SphereMesh.new()
+			sp.radius = 0.07
+			sp.height = 0.16
+			add.call(sp, Vector3(0, 0.08, 0), Vector3.ZERO, gm)
+			var cap := CylinderMesh.new()
+			cap.top_radius = 0.025
+			cap.bottom_radius = 0.025
+			cap.height = 0.05
+			add.call(cap, Vector3(0, 0.17, 0), Vector3.ZERO, gm)
+	return root
+
 func _pickup_label(p: Node3D) -> String:
 	var k: String = p.get_meta("kind")
+	var lv := int(p.get_meta("lv", 1))
 	match k:
+		"helmet":
+			return Game.L("خوذة مستوى %d", "Helmet Lv.%d") % lv
+		"vest":
+			return Game.L("درع مستوى %d", "Vest Lv.%d") % lv
+		"bag":
+			return Game.L("حقيبة ظهر مستوى %d", "Backpack Lv.%d") % lv
+		"grenade":
+			return Game.L("قنبلة يدوية", "Frag grenade")
+		"crate":
+			return Game.L("صندوق الإسقاط الجوي", "Air drop")
 		"weapon":
 			return Weapons.name_of(p.get_meta("wid"))
 		"ammo":
@@ -498,9 +579,25 @@ func take_pickup(s: Soldier, p: Node3D) -> void:
 			for kk in s.reserve:
 				s.reserve[kk] += {"ar": 60, "smg": 70, "sg": 12, "dmr": 20}[kk]
 		"heal":
+			if s.heals >= s.max_heals():
+				if s.is_player:
+					controls.message(Game.L("الحقيبة مليانة — تحتاج حقيبة أكبر", "Backpack full — find a bigger one"), Color(1, 0.7, 0.6), 1.4)
+				return
 			s.heals += 1
-		"armor":
-			s.armor = 100.0
+		"grenade":
+			if s.grenades >= s.max_nades():
+				if s.is_player:
+					controls.message(Game.L("الحقيبة مليانة — تحتاج حقيبة أكبر", "Backpack full — find a bigger one"), Color(1, 0.7, 0.6), 1.4)
+				return
+			s.grenades += 1
+		"helmet", "vest", "bag":
+			if not s.equip_gear(k, int(p.get_meta("lv", 1))):
+				if s.is_player:
+					controls.message(Game.L("عندك أفضل منه", "You already have better"), Color(1, 0.85, 0.6), 1.2)
+				return
+		"crate":
+			_open_crate(s, p)
+			return
 	pickups.erase(p)
 	p.queue_free()
 	if s.is_player:
@@ -538,7 +635,7 @@ func _start_plane() -> void:
 	add_child(_plane_snd)
 	_plane_snd.play()
 	cam_yaw = atan2(-dir.x, -dir.y) + PI
-	controls.message(Game.L("اختر مكان هبوطك واضغط قفز", "Pick your landing spot and press JUMP"), Color(0.8, 1.0, 0.98), 4.0)
+	controls.message(Game.L("اختر مكان هبوطك واضغط قفز", "Pick your landing spot and press JUMP"), Color(1.0, 0.8, 0.24), 4.0)
 
 func can_jump() -> bool:
 	if plane == null:
@@ -606,8 +703,9 @@ func _start_tdm() -> void:
 		s.give_weapon("volt")
 		s.give_weapon("wasp")
 		s.equip(0)
-		s.armor = 50
-	controls.message(Game.L("مواجهة الفرق — أول فريق يوصل 30 قتلة يفوز", "Team Deathmatch — first team to 30 kills wins"), Color(0.8, 1.0, 0.98), 4.0)
+		s.equip_gear("vest", 1)
+		s.equip_gear("helmet", 1)
+	controls.message(Game.L("مواجهة الفرق — أول فريق يوصل 30 قتلة يفوز", "Team Deathmatch — first team to 30 kills wins"), Color(1.0, 0.8, 0.24), 4.0)
 
 func _respawn_at_base(s: Soldier) -> void:
 	var base := Vector2(220, -40) if s.team == 0 else Vector2(540, -40)
@@ -624,7 +722,10 @@ func _start_training() -> void:
 	for i in Weapons.ORDER.size():
 		_make_pickup("weapon", c + Vector3(-6 + i * 4, 0.1, -6), Weapons.ORDER[i])
 		_make_pickup("ammo", c + Vector3(-6 + i * 4, 0.1, -9), "")
-	_make_pickup("armor", c + Vector3(12, 0.1, -6))
+	_make_pickup("vest", c + Vector3(12, 0.1, -6), "", 3)
+	_make_pickup("helmet", c + Vector3(15, 0.1, -6), "", 3)
+	_make_pickup("bag", c + Vector3(18, 0.1, -6), "", 3)
+	_make_pickup("grenade", c + Vector3(18, 0.1, -9))
 	_make_pickup("heal", c + Vector3(12, 0.1, -9))
 	var k := 0
 	for s in soldiers:
@@ -636,7 +737,7 @@ func _start_training() -> void:
 		s.yaw = PI
 		s.state = Soldier.S.GROUND
 		k += 1
-	controls.message(Game.L("ساحة التدريب — التقط سلاحاً وجرّب على الأهداف", "Training — grab a weapon and shoot the targets"), Color(0.8, 1.0, 0.98), 4.0)
+	controls.message(Game.L("ساحة التدريب — التقط سلاحاً وجرّب على الأهداف", "Training — grab a weapon and shoot the targets"), Color(1.0, 0.8, 0.24), 4.0)
 
 # ---------------------------------------------------------------- zone
 func _zone_init() -> void:
@@ -699,7 +800,7 @@ func _update_zone(delta: float) -> void:
 				zone_from_c = zone_c
 				zone_from_r = zone_r
 				zone_timer = ZONES[nxt][2] / cfg.speed
-				controls.message(Game.L("المنطقة الآمنة تتقلص!", "The safe zone is shrinking!"), Color(0.6, 1.0, 0.96))
+				controls.message(Game.L("المنطقة الآمنة تتقلص!", "The safe zone is shrinking!"), Color(1.0, 0.8, 0.24))
 				sound2d("zone", -8)
 			else:
 				zone_shrinking = false
@@ -1016,7 +1117,7 @@ func on_button(id: String, down: bool) -> void:
 				if v.switch_seat(player) >= 0:
 					v.set_player_driven(player.seat == 0)
 					aiming = false
-					controls.message(Game.L("السائق", "Driver") if player.seat == 0 else Game.L("راكب — تقدر ترمي من الشباك", "Passenger — you can shoot from the window"), Color(0.85, 1.0, 0.98), 1.4)
+					controls.message(Game.L("السائق", "Driver") if player.seat == 0 else Game.L("راكب — تقدر ترمي من الشباك", "Passenger — you can shoot from the window"), Color(1.0, 0.8, 0.24), 1.4)
 				else:
 					controls.message(Game.L("ماكو مقعد فارغ", "No free seat"), Color(1, 0.7, 0.6), 1.2)
 		"d_exit":
@@ -1052,17 +1153,28 @@ func on_button(id: String, down: bool) -> void:
 		"pause":
 			if down:
 				_pause_menu()
+		"peek_l", "peek_r":
+			# PUBG-style peek: tap to lean out of cover, tap again to stand straight
+			if down and st == Soldier.S.GROUND:
+				var side := -1 if id == "peek_l" else 1
+				player.lean = 0 if player.lean == side else side
+		"grenade":
+			if down and st == Soldier.S.GROUND:
+				_throw_grenade(player)
+		"bag":
+			if down:
+				controls.toggle_bag()
 		"view":
 			# in a vehicle: chase / far chase / bonnet camera
 			if down and st == Soldier.S.VEHICLE:
 				veh_cam = (veh_cam + 1) % 3
-				controls.message([Game.L("كاميرا خلفية", "Chase camera"), Game.L("كاميرا بعيدة", "Far camera"), Game.L("كاميرا السائق", "Driver camera")][veh_cam], Color(0.85, 1.0, 0.98), 1.0)
+				controls.message([Game.L("كاميرا خلفية", "Chase camera"), Game.L("كاميرا بعيدة", "Far camera"), Game.L("كاميرا السائق", "Driver camera")][veh_cam], Color(1.0, 0.8, 0.24), 1.0)
 				return
 			# third-person <-> first-person, remembered for the next match
 			if down:
 				fpp = not fpp
 				Game.profile["persp"] = 1 if fpp else 0
-				controls.message(Game.L("منظور الشخص الأول", "First-person view") if fpp else Game.L("منظور الشخص الثالث", "Third-person view"), Color(0.85, 1.0, 0.98), 1.0)
+				controls.message(Game.L("منظور الشخص الأول", "First-person view") if fpp else Game.L("منظور الشخص الثالث", "Third-person view"), Color(1.0, 0.8, 0.24), 1.0)
 
 func _interact() -> void:
 	if player.state == Soldier.S.VEHICLE:
@@ -1292,6 +1404,7 @@ func _physics_process(delta: float) -> void:
 	_respawn_tick(delta)
 	_lod(delta)
 	_skirmish(delta)
+	_airdrop(delta)
 	_adapt(delta)
 
 func _process(delta: float) -> void:
@@ -1495,12 +1608,12 @@ func _results(win: bool, coins: int, xp: int) -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_layer.add_child(root)
 	var dim := ColorRect.new()
-	dim.color = Color(0.01, 0.05, 0.05, 0.82)
+	dim.color = Color(0.02, 0.03, 0.04, 0.82)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	var vs := get_viewport().get_visible_rect().size
 	var title := Game.L("نصر ساحق!", "TOTAL VICTORY!") if win else (Game.L("انتهت المباراة", "Match over") if cfg.mode != "br" else Game.L("تم إقصاؤك", "You were eliminated"))
-	var t := UI.label(title, 64, 900, Color(0.65, 1.0, 0.97) if win else Color.WHITE)
+	var t := UI.label(title, 64, 900, Color(1.0, 0.8, 0.24) if win else Color.WHITE)
 	t.position = Vector2(0, 90)
 	t.size = Vector2(vs.x, 90)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1513,7 +1626,7 @@ func _results(win: bool, coins: int, xp: int) -> void:
 		root.add_child(pl)
 	var rows := [[Game.L("القتلى", "Kills"), str(player.kills)], [Game.L("الضرر", "Damage"), str(int(player.damage_done))], [Game.L("مدة البقاء", "Survived"), "%d:%02d" % [int(match_time) / 60, int(match_time) % 60]], [Game.L("العملات", "Coins"), "+%d" % coins], [Game.L("الخبرة", "XP"), "+%d" % xp]]
 	for i in rows.size():
-		var card := UI.glass(root, Color(0.05, 0.1, 0.1, 0.9), Color(0.5, 1.0, 0.95, 0.4), 10)
+		var card := UI.glass(root, Color(0.06, 0.08, 0.09, 0.9), Color(1.0, 0.8, 0.24, 0.4), 10)
 		card.position = Vector2(vs.x / 2 - 560 + i * 228, 290)
 		card.size = Vector2(212, 140)
 		card.add_child(UI.fill_label(UI.label(rows[i][1], 40, 900), Rect2(0, 18, 212, 60)))
@@ -1529,3 +1642,160 @@ func _results(win: bool, coins: int, xp: int) -> void:
 	again.set_meta("demo", "res_again")
 	again.pressed.connect(func(): Game.goto("res://scenes/Battle.tscn"))
 	sound2d("kill", -4, 0.7)
+
+
+# ---------------------------------------------------------------- grenades
+## Throws a frag along the view: 3.5 s fuse, 7 m blast.
+func _throw_grenade(s: Soldier) -> void:
+	if s.grenades <= 0:
+		if s.is_player:
+			controls.message(Game.L("ماكو قنابل", "No grenades"), Color(1, 0.7, 0.6), 1.0)
+		return
+	s.grenades -= 1
+	var g := RigidBody3D.new()
+	g.mass = 0.4
+	g.collision_layer = 0
+	g.collision_mask = 1
+	var cs := CollisionShape3D.new()
+	var sh := SphereShape3D.new()
+	sh.radius = 0.07
+	cs.shape = sh
+	g.add_child(cs)
+	g.add_child(_gear_mesh("grenade", 1))
+	add_child(g)
+	var dir := (-camera.global_basis.z if s.is_player else -s.visual.global_basis.z).normalized()
+	g.global_position = s.global_position + Vector3(0, 1.6, 0) + dir * 0.5
+	g.linear_velocity = dir * 17.0 + Vector3(0, 4.0, 0) + s.velocity * 0.5
+	g.angular_velocity = Vector3(randf() * 8, randf() * 8, 0)
+	if s.is_player:
+		sound2d("pickup", -8.0)
+	get_tree().create_timer(3.5).timeout.connect(func():
+		if is_instance_valid(g):
+			explosion(g.global_position, 7.0, 110.0, s)
+			g.queue_free())
+
+# ---------------------------------------------------------------- air drops
+var _drop_t := 75.0
+var _drops := 0
+
+## Every couple of minutes a plane drops a supply crate with red smoke:
+## level-3 helmet and vest, a DMR and meds inside.
+func _airdrop(delta: float) -> void:
+	if cfg.mode != "br" or player == null or player.state == Soldier.S.PLANE or _drops >= 4:
+		return
+	_drop_t -= delta
+	if _drop_t > 0:
+		return
+	_drop_t = 120.0
+	_drops += 1
+	var c := Vector2(player.global_position.x, player.global_position.z) + Vector2(randf_range(-120, 120), randf_range(-120, 120))
+	spawn_airdrop(World.ground_point(c.x, c.y))
+	controls.message(Game.L("إسقاط جوي قريب منك! تابع الدخان الأحمر", "Air drop nearby! Follow the red smoke"), Color(1, 0.55, 0.45), 3.0)
+
+func spawn_airdrop(ground: Vector3, fall_time := 14.0) -> Node3D:
+	var n := Node3D.new()
+	n.set_meta("kind", "crate")
+	n.set_meta("wid", "")
+	add_child(n)
+	n.global_position = ground + Vector3(0, 90, 0)
+	var box := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.2, 0.9, 1.2)
+	box.mesh = bm
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.62, 0.12, 0.1)
+	red.roughness = 0.75
+	box.material_override = red
+	box.position.y = 0.45
+	n.add_child(box)
+	var lid := MeshInstance3D.new()
+	var lm := BoxMesh.new()
+	lm.size = Vector3(1.26, 0.12, 1.26)
+	lid.mesh = lm
+	var blue := StandardMaterial3D.new()
+	blue.albedo_color = Color(0.15, 0.35, 0.75)
+	blue.roughness = 0.9
+	lid.material_override = blue
+	lid.position.y = 0.95
+	n.add_child(lid)
+	for x in [-0.4, 0.4]:
+		var st := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(0.08, 0.95, 1.24)
+		st.mesh = sm
+		var dk := StandardMaterial3D.new()
+		dk.albedo_color = Color(0.15, 0.15, 0.16)
+		st.material_override = dk
+		st.position = Vector3(x, 0.47, 0)
+		n.add_child(st)
+	# small cargo chute while falling
+	var chute_m := MeshInstance3D.new()
+	var sp := SphereMesh.new()
+	sp.radius = 2.2
+	sp.height = 2.2
+	sp.is_hemisphere = true
+	chute_m.mesh = sp
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color(0.85, 0.82, 0.7)
+	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	chute_m.material_override = cm
+	chute_m.position.y = 4.5
+	n.add_child(chute_m)
+	# red smoke column
+	var smoke := CPUParticles3D.new()
+	smoke.amount = 40
+	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	smoke.emission_sphere_radius = 0.4
+	smoke.lifetime = 6.0
+	smoke.direction = Vector3.UP
+	smoke.spread = 12
+	smoke.gravity = Vector3(0.4, 1.2, 0)
+	smoke.initial_velocity_min = 1.5
+	smoke.initial_velocity_max = 3.0
+	smoke.scale_amount_min = 1.0
+	smoke.scale_amount_max = 3.0
+	var q := QuadMesh.new()
+	q.size = Vector2(1.6, 1.6)
+	var qm := StandardMaterial3D.new()
+	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# plain tinted material: per-particle vertex colours render a black
+	# disc at the emitter on some mobile GPUs
+	qm.albedo_color = Color(0.85, 0.16, 0.12, 0.22)
+	qm.albedo_texture = UI.soft_dot()
+	q.material = qm
+	smoke.mesh = q
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.85, 0.1, 0.08, 0.75))
+	gr.set_color(1, Color(0.7, 0.25, 0.2, 0.0))
+	smoke.color_ramp = gr
+	smoke.position.y = 1.0
+	# the smoke node is only added on landing: an idle CPUParticles3D draws a
+	# black placeholder quad at its origin
+	var tw := n.create_tween()
+	tw.tween_property(n, "global_position", ground, fall_time)
+	tw.tween_callback(func():
+		chute_m.visible = false
+		chute_m.queue_free()
+		n.add_child(smoke)
+		smoke.emitting = true
+		pickups.append(n))
+	return n
+
+func _open_crate(s: Soldier, crate: Node3D) -> void:
+	s.equip_gear("helmet", 3)
+	s.equip_gear("vest", 3)
+	s.equip_gear("bag", maxi(s.bag_lv, 2))
+	s.heals = mini(s.heals + 3, s.max_heals())
+	s.grenades = mini(s.grenades + 2, s.max_nades())
+	s.give_weapon("lancer")
+	pickups.erase(crate)
+	crate.set_meta("kind", "opened")
+	for c in crate.get_children():
+		if c is CPUParticles3D:
+			(c as CPUParticles3D).emitting = false
+	get_tree().create_timer(5.0).timeout.connect(crate.queue_free)
+	if s.is_player:
+		sound2d("pickup", -4.0)
+		controls.message(Game.L("غنائم الإسقاط: خوذة ودرع مستوى 3 + قناصة", "Air drop loot: Lv.3 helmet & vest + DMR"), Color(1.0, 0.8, 0.24), 2.5)

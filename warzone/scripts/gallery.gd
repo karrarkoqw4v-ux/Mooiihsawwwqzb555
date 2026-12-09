@@ -84,7 +84,7 @@ func select(i: int) -> void:
 	var it: Array = items[i]
 	for j in list_btns.size():
 		var on := j == i
-		UI.style_button(list_btns[j], UI.sb(Color(0.11, 0.72, 0.66, 0.95) if on else Color(1, 1, 1, 0.04), Color(0.4, 1.0, 0.94, 0.8) if on else Color(1, 1, 1, 0.06), 1, 6))
+		UI.style_button(list_btns[j], UI.sb(Color(0.72, 0.56, 0.11, 0.95) if on else Color(1, 1, 1, 0.04), Color(1.0, 0.8, 0.24, 0.8) if on else Color(1, 1, 1, 0.06), 1, 6))
 	pic.texture = load("res://assets/gallery/%s.jpg" % it[2])
 	pic.modulate.a = 0
 	pic.create_tween().tween_property(pic, "modulate:a", 1.0, 0.25)

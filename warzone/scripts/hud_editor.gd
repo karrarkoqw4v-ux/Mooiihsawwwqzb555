@@ -111,7 +111,7 @@ func _f(role: String, base: float) -> int:
 ##   2  hide/show · reset item · all-HUD size · all-HUD text · reset all · move bar
 ##   3  overlap warning · save · close
 func _build_bar() -> void:
-	bar = UI.glass(self, Color(0.05, 0.09, 0.09, 0.94), Color(0.5, 1.0, 0.95, 0.5), 12)
+	bar = UI.glass(self, Color(0.05, 0.09, 0.09, 0.94), Color(1.0, 0.8, 0.24, 0.5), 12)
 	var w := minf(vs.x - 40.0, 1500.0)
 	var fs := _f("small", 15)
 	var row := fs * 1.35 + 34.0           # caption line + slider
@@ -227,7 +227,7 @@ func _slider(key: String, title: String, pos: Vector2, w: float, rng: Vector2, s
 	l.clip_text = true
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	bar.add_child(l)
-	var v := UI.label("", fs, 900, Color(0.75, 1.0, 0.98))
+	var v := UI.label("", fs, 900, Color(1.0, 0.8, 0.24))
 	v.position = pos + Vector2(w * 0.68, 0)
 	v.size = Vector2(w * 0.32, lh)
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -269,8 +269,8 @@ func _rebuild() -> void:
 		var p := Panel.new()
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var is_btn: bool = M.ELEMENTS[id].kind == "button"
-		var border := Color(1, 0.35, 0.3) if bad.has(id) else (Color(0.7, 1.0, 0.97) if id == sel else Color(1, 1, 1, 0.7))
-		var bg := Color(0.15, 0.8, 0.74, 0.45) if id == sel else Color(0, 0, 0, 0.38)
+		var border := Color(1, 0.35, 0.3) if bad.has(id) else (Color(1.0, 0.8, 0.24) if id == sel else Color(1, 1, 1, 0.7))
+		var bg := Color(0.8, 0.63, 0.15, 0.45) if id == sel else Color(0, 0, 0, 0.38)
 		p.add_theme_stylebox_override("panel", UI.sb(bg, border, 3 if (id == sel or bad.has(id)) else 2, int(r.size.x / 2) if is_btn else 6))
 		p.position = r.position
 		p.size = r.size

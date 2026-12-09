@@ -48,7 +48,7 @@ func _build_top() -> void:
 	top.anchor_right = 1.0
 	top.offset_bottom = 84
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.grad_rect(top, Rect2(0, 82, 2400, 2), [Color(0.17, 1.0, 0.92, 0), Color(0.17, 1.0, 0.92, 0.8), Color(0.17, 1.0, 0.92, 0)], [0.0, 0.5, 1.0])
+	UI.grad_rect(top, Rect2(0, 82, 2400, 2), [Color(1.0, 0.78, 0.17, 0), Color(1.0, 0.78, 0.17, 0.8), Color(1.0, 0.78, 0.17, 0)], [0.0, 0.5, 1.0])
 	var back := UI.btn(hud, Game.t("back"), Vector2(150, 54), "glass", "res://assets/icons/arrow_l.svg", 20)
 	UI.at(back, 0, 0, 20, 15, 150, 54)
 	back.pressed.connect(func(): Game.goto("res://scenes/Lobby.tscn" if Game.profile.has("look") else "res://scenes/Register.tscn"))
@@ -63,7 +63,7 @@ func _build_top() -> void:
 		hud.add_child(step)
 
 func _build_portrait() -> void:
-	var card := UI.glass(hud, Color(0.04, 0.05, 0.07, 0.85), Color(0.4, 1.0, 0.94, 0.4), 8)
+	var card := UI.glass(hud, Color(0.04, 0.05, 0.07, 0.85), Color(1.0, 0.8, 0.24, 0.4), 8)
 	UI.at(card, 0, 0, 30, 110, 330, 430)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait = UI.picture(card, null, Rect2(6, 6, 318, 318))
@@ -110,7 +110,8 @@ func _show_tab(i: int) -> void:
 	tab = i
 	for j in tab_btns.size():
 		var on := j == i
-		UI.style_button(tab_btns[j], UI.sb(Color(0.12, 0.75, 0.69, 0.95) if on else Color(0.02, 0.02, 0.03, 0.6), Color(0.4, 1.0, 0.94, 0.9) if on else Color(1, 1, 1, 0.1), 1, 5))
+		UI.style_button(tab_btns[j], UI.sb(Color(0.75, 0.58, 0.12, 0.95) if on else Color(0.02, 0.02, 0.03, 0.6), Color(1.0, 0.8, 0.24, 0.9) if on else Color(1, 1, 1, 0.1), 1, 5))
+		UI.ink(tab_btns[j], on)
 	for c in content.get_children():
 		c.queue_free()
 	match i:
@@ -125,7 +126,7 @@ func _card(parent: Control, rect: Rect2, tex: Texture2D, selected: bool, caption
 	var b := Button.new()
 	b.position = rect.position
 	b.size = rect.size
-	UI.style_button(b, UI.sb(Color(0.08, 0.09, 0.11, 1), UI.RED_HI if selected else Color(1, 1, 1, 0.12), 3 if selected else 1, 6, Color(0.17, 1.0, 0.92, 0.5) if selected else Color.TRANSPARENT, 10 if selected else 0))
+	UI.style_button(b, UI.sb(Color(0.08, 0.09, 0.11, 1), UI.RED_HI if selected else Color(1, 1, 1, 0.12), 3 if selected else 1, 6, Color(1.0, 0.78, 0.17, 0.5) if selected else Color.TRANSPARENT, 10 if selected else 0))
 	parent.add_child(b)
 	var cap_h := 40.0 if caption != "" else 0.0
 	var pic := UI.picture(b, tex, Rect2(4, 4, rect.size.x - 8, rect.size.y - 8 - cap_h))

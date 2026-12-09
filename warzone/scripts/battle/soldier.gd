@@ -56,6 +56,19 @@ var ammo: Array = [0, 0]         # in magazine
 var reserve := {"ar": 0, "smg": 0, "sg": 0, "dmr": 0}
 var cur := 0
 var heals := 0
+# gear (PUBG-style levels 0..3): helmet protects the head, vest the body,
+# backpack raises how much ammo / meds / grenades you can carry
+var helmet_lv := 0
+var vest_lv := 0
+var bag_lv := 0
+var helmet_hp := 0.0
+var grenades := 0
+var lean := 0                 # -1 left, 0 none, 1 right (peek)
+var lean_amt := 0.0           # smoothed -1..1
+const GEAR_CUT := [0.0, 0.3, 0.4, 0.55]      # damage reduction per level
+const GEAR_HP := [0.0, 80.0, 150.0, 230.0]   # durability per level
+const BAG_HEALS := [3, 5, 7, 10]
+const BAG_NADES := [2, 3, 4, 6]
 var reloading := 0.0
 var _cool := 0.0
 var _spread_bloom := 0.0
@@ -260,6 +273,31 @@ func reload() -> void:
 	if battle:
 		battle.sound3d("reload", global_position, -4.0)
 
+## Picks up gear; returns false if what you wear is already as good.
+func equip_gear(kind: String, lv: int) -> bool:
+	match kind:
+		"helmet":
+			if lv < helmet_lv or (lv == helmet_lv and helmet_hp >= GEAR_HP[lv] * 0.6):
+				return false
+			helmet_lv = lv
+			helmet_hp = GEAR_HP[lv]
+		"vest":
+			if lv < vest_lv or (lv == vest_lv and armor >= GEAR_HP[lv] * 0.6):
+				return false
+			vest_lv = lv
+			armor = GEAR_HP[lv]
+		"bag":
+			if lv <= bag_lv:
+				return false
+			bag_lv = lv
+	return true
+
+func max_heals() -> int:
+	return BAG_HEALS[bag_lv]
+
+func max_nades() -> int:
+	return BAG_NADES[bag_lv]
+
 func heal() -> bool:
 	if heals <= 0 or hp >= 100:
 		return false
@@ -338,10 +376,19 @@ func take_damage(amount: float, from: Soldier, weapon := "", headshot := false) 
 	if state == S.DEAD:
 		return
 	var a := amount
-	if armor > 0:
-		var absorbed := minf(armor, a * 0.45)
-		armor -= absorbed
+	if headshot and helmet_lv > 0 and helmet_hp > 0:
+		var cut: float = a * GEAR_CUT[helmet_lv]
+		helmet_hp = maxf(0.0, helmet_hp - a * 0.6)
+		a -= cut
+		if helmet_hp <= 0:
+			helmet_lv = 0
+	elif not headshot and armor > 0:
+		var lv := maxi(vest_lv, 1)
+		var absorbed: float = minf(armor, a * float(GEAR_CUT[lv]))
+		armor = maxf(0.0, armor - a * 0.6)
 		a -= absorbed
+		if armor <= 0:
+			vest_lv = 0
 	hp -= a
 	damaged.emit(a, from)
 	if from and from != self:
@@ -450,6 +497,10 @@ func _ground(delta: float) -> void:
 	visual.position = Basis(Vector3.UP, visual.rotation.y) * Vector3(0, 0.13 * lie, 0.9 * lie) + Vector3(0, motor.visual_dy, 0)
 	aim_pivot.rotation.x = pitch + recoil_kick * 0.02 - visual.rotation.x
 	aim_pivot.position.y = lerpf(1.38 - (0.42 if in_stance == 1 else 0.0), 1.3, lie)
+	# peek: sprinting or going prone cancels the lean
+	if speed == RUN or in_stance == 2:
+		lean = 0
+	lean_amt = move_toward(lean_amt, float(lean), delta * 5.0)
 	_update_move_state(delta)
 	if gun:
 		var gp := Vector3(0.16, -0.12, -0.32)
@@ -679,11 +730,12 @@ class SoldierPose extends SkeletonModifier3D:
 			sk.set_bone_global_pose(hb, hg)
 		if soldier.gun == null or st != Soldier.S.GROUND:
 			return
-		# aim pitch through the spine (up to ~60%)
-		for n in ["Spine1", "Spine2"]:
+		# aim pitch through the spine (up to ~60%) + peek lean (roll around forward)
+		var fwd_l := (to_skel.basis * (soldier.visual.global_basis * Vector3.FORWARD)).normalized()
+		for n in ["Spine", "Spine1", "Spine2"]:
 			var bi := _bone(n)
 			var g := sk.get_bone_global_pose(bi)
-			g.basis = Basis(right_s, -_pitch * 0.25) * g.basis
+			g.basis = Basis(fwd_l, -soldier.lean_amt * 0.24) * Basis(right_s, -_pitch * (0.25 if n != "Spine" else 0.0)) * g.basis
 			sk.set_bone_global_pose(bi, g)
 		# hands to the gun
 		var grip := to_skel * (soldier.gun.get_node("Grip") as Node3D).global_position

@@ -133,6 +133,21 @@ func _ground_tests() -> void:
 	await wait(0.7)
 	await shot("07_running")
 	b.controls.move_vector_override = Vector2.ZERO
+	# peek (lean) right, then an air drop right in front of the player
+	await wait(0.4)
+	b.on_button("peek_r", true)
+	await wait(0.6)
+	await shot("07b_peek")
+	b.on_button("peek_r", true)
+	var fwd := -b.player.visual.global_basis.z
+	var drop_at := World.ground_point(b.player.global_position.x + fwd.x * 9.0, b.player.global_position.z + fwd.z * 9.0)
+	b.spawn_airdrop(drop_at, 0.5)
+	await wait(2.5)
+	await shot("07c_airdrop")
+	b.controls.toggle_bag()
+	await wait(0.2)
+	await shot("07d_backpack")
+	b.controls.toggle_bag()
 	b.on_button("crouch", true)
 	await wait(0.8)
 	await shot("08_crouch")

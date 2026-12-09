@@ -60,7 +60,11 @@ func _ground(delta: float) -> void:
 		me.in_move = Vector2(sin(Time.get_ticks_msec() * 0.001 + get_instance_id()) * 0.5, 0.6)
 		if _loot_t <= 0:
 			me.give_weapon(Weapons.ORDER[randi() % Weapons.ORDER.size()])
-			me.armor = [0.0, 40.0, 70.0][randi() % 3]
+			var lv := randi() % 3
+			if lv > 0:
+				me.equip_gear("vest", lv)
+			if randf() < 0.6:
+				me.equip_gear("helmet", 1 + randi() % 2)
 			me.heals = randi() % 3
 		_avoid(delta)
 		return

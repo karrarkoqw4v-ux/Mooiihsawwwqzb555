@@ -36,7 +36,7 @@ const TEXT_RANGE := Vector2(0.8, 1.6)
 const PANEL_GROW_MAX := 1.6
 ## Per-panel growth caps: wide bars grow less (their text is enlarged inside
 ## the box instead), so the bottom-centre stack never collides on phones.
-const GROW_CAP := {"speedo": 1.25, "health": 1.25, "slots": 1.4, "feed": 1.4, "compass": 1.3, "interact": 1.4}
+const GROW_CAP := {"speedo": 1.25, "health": 1.1, "slots": 1.12, "feed": 1.4, "compass": 1.3, "interact": 1.4, "status": 1.15, "ammo": 1.2}
 
 ## kind: button (circle, RADIUS) or panel (rect, SIZE); role = text role.
 const ELEMENTS := {
@@ -50,6 +50,10 @@ const ELEMENTS := {
 	"reload": {"kind": "button", "ar": "إعادة التعبئة", "en": "Reload"},
 	"heal": {"kind": "button", "ar": "العلاج", "en": "Heal", "role": "small"},
 	"view": {"kind": "button", "ar": "تبديل المنظور", "en": "View"},
+	"peek_l": {"kind": "button", "ar": "ميلان يسار", "en": "Peek left"},
+	"peek_r": {"kind": "button", "ar": "ميلان يمين", "en": "Peek right"},
+	"grenade": {"kind": "button", "ar": "قنبلة", "en": "Grenade", "role": "small"},
+	"bag": {"kind": "button", "ar": "الحقيبة", "en": "Backpack"},
 	"pause": {"kind": "button", "ar": "القائمة", "en": "Menu"},
 	"status": {"kind": "panel", "ar": "الأحياء / القتلى", "en": "Alive / kills", "role": "body"},
 	"compass": {"kind": "panel", "ar": "البوصلة", "en": "Compass", "role": "small"},
@@ -78,17 +82,17 @@ const ELEMENTS := {
 const ALL_MODES := ["foot", "air", "drive", "ride"]
 const MODES := {
 	"joystick": ["foot", "air", "drive"], "fire": ["foot", "ride"], "fire_l": ["foot", "ride"], "aim": ["foot", "ride"],
-	"jump": ["foot"], "crouch": ["foot"], "prone": ["foot"], "reload": ["foot", "ride"], "heal": ["foot", "ride"],
+	"jump": ["foot"], "crouch": ["foot"], "prone": ["foot"], "peek_l": ["foot"], "peek_r": ["foot"], "grenade": ["foot"], "bag": ["foot", "ride", "drive"], "reload": ["foot", "ride"], "heal": ["foot", "ride"],
 	"ammo": ["foot", "ride"], "slots": ["foot"], "interact": ["foot"],
 	"d_left": ["drive"], "d_right": ["drive"], "d_gas": ["drive"], "d_brake": ["drive"], "d_hand": ["drive"],
 	"d_boost": ["drive"], "d_horn": ["drive"], "d_seat": ["drive", "ride"], "d_exit": ["drive", "ride"],
 	"speedo": ["drive", "ride"],
 }
 const RADIUS := {"joystick": 110.0, "fire": 72.0, "fire_l": 54.0, "aim": 50.0, "jump": 46.0, "crouch": 44.0, "prone": 44.0,
-	"reload": 40.0, "heal": 38.0, "view": 28.0, "pause": 28.0,
+	"reload": 40.0, "heal": 38.0, "view": 28.0, "pause": 28.0, "peek_l": 36.0, "peek_r": 36.0, "grenade": 36.0, "bag": 40.0,
 	"d_left": 62.0, "d_right": 62.0, "d_gas": 70.0, "d_brake": 58.0, "d_hand": 48.0, "d_boost": 46.0, "d_horn": 38.0,
 	"d_seat": 40.0, "d_exit": 44.0}
-const SIZE := {"status": Vector2(300, 92), "compass": Vector2(520, 44), "minimap": Vector2(232, 232), "feed": Vector2(460, 200),
+const SIZE := {"status": Vector2(240, 84), "compass": Vector2(520, 44), "minimap": Vector2(240, 200), "feed": Vector2(460, 200),
 	"health": Vector2(500, 26), "ammo": Vector2(200, 40), "slots": Vector2(500, 54), "interact": Vector2(240, 58),
 	"speedo": Vector2(300, 96)}
 ## The design font size the panel was drawn with (used to grow panels on phones).
@@ -111,8 +115,17 @@ static func canvas_scale(vp: Viewport) -> float:
 	var s := vp.get_final_transform().get_scale().x
 	return s if s > 0.0 else 1.0
 
-## Design units for `v` density-independent pixels on this screen.
+## Design units for `v` density-independent pixels.
+## The UI is FIXED: every device shows the same proportions as the reference
+## phone (2400 × 1080, 400 dpi), so buttons and text never change size from one
+## phone or tablet to another; only the screen's safe area (notch) differs.
+## Tests can still pretend a real dpi with dpi_override / WZ_DPI.
+const REF_DP := 400.0 / 160.0 / (1080.0 / 941.0)
+static var fixed := true
+
 static func dp(v: float, vp: Viewport) -> float:
+	if fixed and OS.get_environment("WZ_DPI") == "":
+		return v * REF_DP
 	return v * dpi() / 160.0 / canvas_scale(vp)
 
 static func hud_scale() -> float:
@@ -159,17 +172,18 @@ static func safe_rect(vp: Viewport) -> Rect2:
 # ------------------------------------------------------------------ layout
 static func defaults(layout: int) -> Dictionary:
 	var d := {
-		"joystick": [250.0, 690.0], "fire": [1450.0, 680.0], "aim": [1480.0, 480.0], "jump": [1580.0, 820.0],
-		"crouch": [1340.0, 840.0], "prone": [1460.0, 870.0], "reload": [1240.0, 760.0], "heal": [1226.0, 868.0],
-		"pause": [1628.0, 296.0], "view": [1628.0, 396.0],
-		"status": [168.0, 60.0], "compass": [836.0, 36.0], "minimap": [1556.0, 130.0], "feed": [248.0, 240.0],
-		"health": [836.0, 874.0], "ammo": [836.0, 735.0], "slots": [836.0, 802.0], "interact": [1180.0, 560.0],
+		"joystick": [262.0, 700.0], "fire": [1410.0, 690.0], "aim": [1598.0, 500.0], "jump": [1600.0, 660.0],
+		"crouch": [1412.0, 872.0], "prone": [1576.0, 846.0], "reload": [1276.0, 872.0], "heal": [498.0, 868.0],
+		"pause": [1376.0, 52.0], "view": [1300.0, 300.0], "peek_l": [1458.0, 372.0], "peek_r": [1604.0, 372.0],
+		"grenade": [1172.0, 868.0], "bag": [112.0, 862.0],
+		"status": [1536.0, 272.0], "compass": [836.0, 40.0], "minimap": [1536.0, 128.0], "feed": [248.0, 200.0],
+		"health": [836.0, 918.0], "ammo": [836.0, 800.0], "slots": [836.0, 862.0], "interact": [1120.0, 560.0],
 		"d_left": [150.0, 760.0], "d_right": [320.0, 760.0], "d_gas": [1540.0, 700.0], "d_brake": [1380.0, 790.0],
 		"d_hand": [1260.0, 650.0], "d_boost": [1450.0, 540.0], "d_horn": [1300.0, 470.0], "d_seat": [1150.0, 820.0],
 		"d_exit": [1180.0, 560.0], "speedo": [836.0, 130.0],
 	}
 	if layout != 1:
-		d["fire_l"] = [130.0, 420.0]
+		d["fire_l"] = [110.0, 478.0]
 	if layout == 2:
 		d["aim"] = [1300.0, 560.0]
 		d["jump"] = [1590.0, 560.0]
@@ -210,7 +224,12 @@ static func merged(layout: int, saved: Dictionary) -> Dictionary:
 			d[k] = record(saved[k], d[k])
 	return d
 
+const LAYOUT_VER := 13   # bump when the default HUD changes: old saved layouts are dropped
+
 static func current() -> Dictionary:
+	if int(Game.settings.get("hud_layout_ver", 0)) != LAYOUT_VER:
+		Game.settings["hud_layout"] = {}
+		Game.settings["hud_layout_ver"] = LAYOUT_VER
 	return merged(int(Game.settings.get("ctl_layout", 0)), Game.settings.get("hud_layout", {}))
 
 static func save(layout: Dictionary) -> void:

@@ -122,7 +122,7 @@ static func embers(parent: Node, rect: Rect2, amount := 70) -> CPUParticles2D:
 	p.scale_amount_min = 0.08
 	p.scale_amount_max = 0.3
 	p.texture = soft_dot()
-	p.color_ramp = gradient([Color(1, 0.9, 0.6, 0), Color(1, 0.62, 0.22, 1), Color(0.15, 1.0, 0.92, 0.9), Color(0.1, 0.8, 0.73, 0)], [0.0, 0.12, 0.6, 1.0])
+	p.color_ramp = gradient([Color(1, 0.9, 0.6, 0), Color(1, 0.62, 0.22, 1), Color(1.0, 0.77, 0.15, 0.9), Color(0.8, 0.61, 0.1, 0)], [0.0, 0.12, 0.6, 1.0])
 	var m := CanvasItemMaterial.new()
 	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	p.material = m
@@ -203,8 +203,8 @@ static func shine(parent: Node, rect: Rect2, every := 4.5) -> ColorRect:
 	return c
 
 # ---------- lobby / menu widgets ----------
-const RED := Color(0.16, 0.92, 0.84)
-const RED_HI := Color(0.52, 1.0, 0.95)
+const RED := Color(0.92, 0.72, 0.16)
+const RED_HI := Color(1.0, 0.8, 0.24)
 const GLASS := Color(0.02, 0.06, 0.09, 0.82)
 
 ## Place a control relative to an anchor point of its parent (ax, ay in 0..1).
@@ -235,7 +235,8 @@ static func btn(parent: Node, text: String, size: Vector2, kind := "glass", icon
 	var col := Color.WHITE
 	match kind:
 		"primary":
-			st = sb(Color(0.12, 0.8, 0.73), Color(0.45, 1.0, 0.95, 0.9), 2, 6, Color(0.13, 1.0, 0.91, 0.55), 12)
+			st = sb(Color(0.98, 0.76, 0.12), Color(1.0, 0.9, 0.5, 0.9), 2, 6, Color(0, 0, 0, 0.35), 6)
+			col = Color(0.1, 0.08, 0.03)
 		"light":
 			st = sb(Color(0.92, 0.92, 0.94), Color(1, 1, 1), 1, 6, Color(0, 0, 0, 0.4), 6)
 			col = Color(0.06, 0.06, 0.07)
@@ -244,8 +245,6 @@ static func btn(parent: Node, text: String, size: Vector2, kind := "glass", icon
 		_:
 			st = sb(Color(0.08, 0.1, 0.13, 0.82), Color(1, 1, 1, 0.16), 1, 6, Color(0, 0, 0, 0.35), 4)
 	style_button(b, st)
-	if kind == "primary":
-		grad_rect(b, Rect2(2, 2, size.x - 4, size.y * 0.5), [Color(1, 0.75, 0.6, 0.35), Color(1, 1, 1, 0)], [0.0, 1.0], true)
 	var lx := 10.0
 	if icon_path != "":
 		var isz := minf(size.y * 0.52, 34.0)
@@ -320,14 +319,36 @@ static func segments(parent: Node, options: Array, index: int, cb: Callable, w :
 	var paint := func(sel: int):
 		for j in buttons.size():
 			var on := j == sel
-			var st := sb(Color(0.12, 0.75, 0.69, 0.95) if on else Color(0.02, 0.02, 0.03, 0.6), Color(0.4, 1.0, 0.94, 0.9) if on else Color(1, 1, 1, 0.1), 1, 5)
+			var st := sb(Color(0.75, 0.58, 0.12, 0.95) if on else Color(0.02, 0.02, 0.03, 0.6), Color(1.0, 0.8, 0.24, 0.9) if on else Color(1, 1, 1, 0.1), 1, 5)
 			style_button(buttons[j], st)
+			ink(buttons[j], on)
 	paint.call(index)
 	for i in buttons.size():
 		buttons[i].pressed.connect(func():
 			paint.call(i)
 			cb.call(i))
 	return box
+
+## Text on a selected (yellow) control turns dark so it stays readable.
+static func ink(c: Control, on: bool) -> void:
+	c.set_meta("ink_on", on)
+	if not c.is_inside_tree() and not c.is_connected("ready", _ink_ready.bind(c)):
+		c.ready.connect(_ink_ready.bind(c), CONNECT_ONE_SHOT)
+	_ink_now(c, on)
+
+static func _ink_ready(c: Control) -> void:
+	_ink_now(c, bool(c.get_meta("ink_on", false)))
+
+static func _ink_now(c: Control, on: bool) -> void:
+	for l in c.find_children("*", "Label", true, false):
+		var lb := l as Label
+		if not lb.has_meta("ink_off"):
+			lb.set_meta("ink_off", lb.get_theme_color("font_color"))
+		lb.add_theme_color_override("font_color", Color(0.1, 0.08, 0.03) if on else lb.get_meta("ink_off"))
+		lb.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0) if on else Color(0, 0, 0, 0.75))
+	for t in c.find_children("*", "TextureRect", true, false):
+		if (t as TextureRect).get_parent() == c:
+			(t as TextureRect).self_modulate = Color(0.1, 0.08, 0.03) if on else Color.WHITE
 
 ## On/off switch.
 static func toggle(parent: Node, on: bool, cb: Callable) -> Button:
@@ -342,7 +363,7 @@ static func toggle(parent: Node, on: bool, cb: Callable) -> Button:
 	knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	knob.add_theme_stylebox_override("panel", sb(Color.WHITE, Color.TRANSPARENT, 0, 16, Color(0, 0, 0, 0.4), 3))
 	var paint := func(v: bool):
-		var st := sb(Color(0.13, 0.78, 0.72) if v else Color(1, 1, 1, 0.14), Color(1, 1, 1, 0.12), 1, 20)
+		var st := sb(Color(0.78, 0.61, 0.13) if v else Color(1, 1, 1, 0.14), Color(1, 1, 1, 0.12), 1, 20)
 		for n in ["normal", "hover", "pressed", "hover_pressed"]:
 			b.add_theme_stylebox_override(n, st)
 		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
@@ -365,7 +386,7 @@ class Spinner extends Control:
 		rotation += d * 7.0
 	func _draw() -> void:
 		draw_arc(size / 2, size.x / 2 - 3, 0.0, PI * 1.5, 40, Color(1, 1, 1, 0.95), 4.0, true)
-		draw_arc(size / 2, size.x / 2 - 3, PI * 1.5, TAU, 20, Color(0.16, 0.9, 0.83, 0.9), 4.0, true)
+		draw_arc(size / 2, size.x / 2 - 3, PI * 1.5, TAU, 20, Color(0.9, 0.7, 0.16, 0.9), 4.0, true)
 
 static func spinner(parent: Node, center: Vector2, d := 64.0) -> Control:
 	var s := Spinner.new()
@@ -378,7 +399,7 @@ static func spinner(parent: Node, center: Vector2, d := 64.0) -> Control:
 
 ## Thin red accent line used on panel headers.
 static func accent(parent: Node, rect: Rect2) -> void:
-	grad_rect(parent, rect, [Color(0.1, 0.7, 0.64, 0), Color(0.15, 0.95, 0.87, 1), Color(1, 0.8, 0.75, 1), Color(0.15, 0.95, 0.87, 1), Color(0.1, 0.7, 0.64, 0)], [0.0, 0.25, 0.5, 0.75, 1.0])
+	grad_rect(parent, rect, [Color(0.7, 0.54, 0.1, 0), Color(0.95, 0.74, 0.15, 1), Color(1, 0.8, 0.75, 1), Color(0.95, 0.74, 0.15, 1), Color(0.7, 0.54, 0.1, 0)], [0.0, 0.25, 0.5, 0.75, 1.0])
 
 ## Full-body operator standing on the hangar platform (stage coordinates).
 static func operator(stage: Control, gender: String, center_x := 836.0, feet_y := 752.0, height := 640.0) -> TextureRect:

@@ -7,7 +7,7 @@ extends Control
 ## ≥ 48 dp touch targets). Also accepts mouse/keyboard (desktop) and a gamepad.
 
 const M := preload("res://scripts/core/mobile_ui_metrics.gd")
-const P := Color(0.12, 0.98, 0.89)
+const P := Color(0.98, 0.75, 0.12)
 
 var battle: Node
 var player: Soldier
@@ -49,6 +49,9 @@ var crosshair: Control
 var scope_overlay: Control
 var dmg_flash: ColorRect
 var heal_lbl: Label
+var nade_lbl: Label
+var gear_lbl: Label
+var bag_panel: Panel
 var big_map: Control
 var move_vector_override := Vector2.ZERO   # used by the automated test driver
 var layout := {}        # id -> {x, y, s, a, t, v} (MobileUIMetrics)
@@ -147,7 +150,8 @@ func _circle(id: String, center: Vector2, r: float, icon: String, alpha := 0.85,
 
 func _build_buttons() -> void:
 	var icons := {"fire": "shoot", "fire_l": "shoot", "aim": "crosshair", "jump": "chevrons", "crouch": "crouch", "prone": "prone",
-		"reload": "refresh", "heal": "plus", "pause": "gear", "view": "view"}
+		"reload": "refresh", "heal": "plus", "pause": "gear", "view": "view", "peek_l": "lean_l", "peek_r": "lean_r",
+		"grenade": "grenade", "bag": "bag"}
 	var hud_a := float(Game.settings.get("hud_alpha", 1.0))
 	var vp := get_viewport()
 	for id in layout:
@@ -196,6 +200,11 @@ func _build_buttons() -> void:
 	if btns.has("jump"):
 		(btns.jump.get_child(0) as TextureRect).rotation_degrees = -90
 		(btns.jump.get_child(0) as TextureRect).pivot_offset = btns.jump.get_child(0).size / 2
+	nade_lbl = Label.new()
+	if btns.has("grenade"):
+		var gr: float = btns.grenade.get_meta("r")
+		nade_lbl = UI.fill_label(UI.label("0", _tf("heal", 16), 900), Rect2(gr * 1.2, -gr * 0.16, gr * 0.8, gr * 0.64))
+		btns.grenade.add_child(nade_lbl)
 	if btns.has("heal"):
 		var hr: float = btns.heal.get_meta("r")
 		heal_lbl = UI.fill_label(UI.label("0", _tf("heal", 16), 900), Rect2(hr * 1.2, -hr * 0.16, hr * 0.8, hr * 0.64))
@@ -249,7 +258,7 @@ func _build_speedo() -> void:
 	speedo.kmh = _lbl(bg, Vector2(12, 2), _tf("speedo", 40), Color.WHITE, 140)
 	speedo.unit = _lbl(bg, Vector2(150, 18), _tf("speedo", 15), Color(1, 1, 1, 0.65), 60)
 	speedo.unit.text = Game.L("كم/س", "km/h")
-	speedo.gear = _lbl(bg, Vector2(214, 4), _tf("speedo", 34), Color(0.35, 1.0, 0.94), 76)
+	speedo.gear = _lbl(bg, Vector2(214, 4), _tf("speedo", 34), Color(1.0, 0.8, 0.24), 76)
 	speedo.gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for row in [["rpm", 62, Color(1, 0.55, 0.2)], ["nos", 74, Color(0.35, 0.65, 1)], ["car", 86, Color(0.5, 1, 0.6)]]:
 		var back := ColorRect.new()
@@ -325,13 +334,15 @@ func _build_hud() -> void:
 		hit_marker.add_child(cr)
 	add_child(hit_marker)
 	# top-left: alive / kills / zone
-	var tl := UI.glass(_holder("status"), Color(0.02, 0.02, 0.05, 0.55), Color(1, 1, 1, 0.12), 8)
+	# under the minimap: ALIVE • KILLS, then the zone timer
+	var tl := UI.glass(_holder("status"), Color(0.0, 0.0, 0.0, 0.6), Color(1, 1, 1, 0.1), 2)
 	tl.position = Vector2.ZERO
-	tl.size = Vector2(300, 92)
+	tl.size = Vector2(240, 84)
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	alive_lbl = _lbl(tl, Vector2(14, 6), _tf("status", 22), Color.WHITE, 150)
-	kills_lbl = _lbl(tl, Vector2(166, 6), _tf("status", 22), Color.WHITE, 126)
-	zone_lbl = _lbl(tl, Vector2(14, 48), _tf("status", 18), Color(0.35, 1.0, 0.94), 276)
+	alive_lbl = _lbl(tl, Vector2(8, 0), _tf("status", 22), Color.WHITE, 112)
+	kills_lbl = _lbl(tl, Vector2(124, 0), _tf("status", 22), Color.WHITE, 108)
+	zone_lbl = _lbl(tl, Vector2(8, 30), _tf("status", 15), Color(1.0, 0.8, 0.24), 224)
+	gear_lbl = _lbl(tl, Vector2(8, 56), _tf("status", 14), Color(1, 1, 1, 0.8), 224)
 	# compass
 	compass = Control.new()
 	compass.position = Vector2.ZERO
@@ -361,7 +372,7 @@ func _build_hud() -> void:
 	minimap = MiniMap.new()
 	minimap.battle = battle
 	minimap.position = Vector2.ZERO
-	minimap.size = Vector2(232, 232)
+	minimap.size = Vector2(240, 200)
 	_holder("minimap").add_child(minimap)
 	minimap.set_meta("demo", "b_map")
 	# kill feed
@@ -505,9 +516,16 @@ func refresh(delta: float) -> void:
 	var hp := player.hp / 100.0
 	hp_fill.size.x = 494 * hp
 	hp_fill.color = Color(0.92, 0.92, 0.95) if hp > 0.5 else (Color(1, 0.75, 0.3) if hp > 0.25 else Color(1, 0.3, 0.3))
-	armor_fill.size.x = 494 * player.armor / 100.0
+	armor_fill.size.x = 494 * clampf(player.armor / maxf(1.0, Soldier.GEAR_HP[maxi(player.vest_lv, 1)]), 0.0, 1.0)
 	hp_lbl.text = str(roundi(player.hp))
 	heal_lbl.text = str(player.heals)
+	nade_lbl.text = str(player.grenades)
+	M.fit_text(gear_lbl, Game.L("خوذة %d · درع %d · حقيبة %d", "H%d · V%d · B%d") % [player.helmet_lv, player.vest_lv, player.bag_lv], int(gear_lbl.get_meta("fs")))
+	for k in [["peek_l", -1], ["peek_r", 1]]:
+		if btns.has(k[0]):
+			(btns[k[0]] as Control).self_modulate = P if player.lean == k[1] else Color.WHITE
+	if bag_panel and bag_panel.visible:
+		_fill_bag()
 	var d := player.wdef()
 	var afs: int = ammo_lbl.get_meta("fs", 26)
 	if d.is_empty():
@@ -520,8 +538,12 @@ func refresh(delta: float) -> void:
 		var id: String = player.slots[i]
 		var on := i == player.cur
 		var sl := slot_cards[i].get_node("L") as Label
-		M.fit_text(sl, (Weapons.name_of(id) if id != "" else Game.L("فارغ", "Empty")), int(sl.get_meta("fs", 18)))
-		UI.style_button(slot_cards[i], UI.sb(Color(0.0, 0.0, 0.0, 0.55) if on else Color(0.0, 0.0, 0.0, 0.3), Color(0.12, 0.98, 0.89) if on else Color(1, 1, 1, 0.3), 2 if on else 1, 4))
+		var txt := Game.L("فارغ", "Empty")
+		if id != "":
+			var wd: Dictionary = Weapons.DEFS[id]
+			txt = "%s  •  %d/%d" % [Weapons.name_of(id), player.ammo[i], player.reserve[wd.kind]]
+		M.fit_text(sl, txt, int(sl.get_meta("fs", 18)))
+		UI.style_button(slot_cards[i], UI.sb(Color(0.0, 0.0, 0.0, 0.55) if on else Color(0.0, 0.0, 0.0, 0.3), Color(0.98, 0.75, 0.12) if on else Color(1, 1, 1, 0.3), 2 if on else 1, 4))
 	M.fit_text(alive_lbl, Game.L("الأحياء %d", "Alive %d") % battle.alive_count(), int(alive_lbl.get_meta("fs")))
 	M.fit_text(kills_lbl, Game.L("قتلى %d", "Kills %d") % player.kills, int(kills_lbl.get_meta("fs")))
 	M.fit_text(zone_lbl, battle.zone_text(), int(zone_lbl.get_meta("fs")))
@@ -700,10 +722,52 @@ class MiniMap extends Control:
 		for m in battle.teammates():
 			var tm: Soldier = m
 			if tm != p and tm.state != Soldier.S.DEAD:
-				draw_circle(to.call(Vector2(tm.global_position.x, tm.global_position.z)), 5, Color(0.3, 0.9, 1))
+				draw_circle(to.call(Vector2(tm.global_position.x, tm.global_position.z)), 5, Color(1.0, 0.8, 0.24))
 		if p:
 			var c: Vector2 = to.call(Vector2(p.global_position.x, p.global_position.z))
 			var f := Vector2(sin(-p.yaw), -cos(-p.yaw))
 			var pts := PackedVector2Array([c + f * 10, c + f.rotated(2.5) * 7, c + f.rotated(-2.5) * 7])
 			draw_colored_polygon(pts, Color(1, 0.85, 0.3))
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.35), false, 2.0)
+
+
+# ---------------------------------------------------------------- backpack
+## Backpack sheet: what you wear and carry (tap the bag button again to close).
+func toggle_bag() -> void:
+	if bag_panel == null:
+		bag_panel = Panel.new()
+		bag_panel.add_theme_stylebox_override("panel", UI.sb(Color(0.12, 0.14, 0.17, 0.96), Color(1, 1, 1, 0.12), 1, 6))
+		bag_panel.size = Vector2(420, 380)
+		bag_panel.position = Vector2(40, 150)
+		bag_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bag_panel)
+		bag_panel.visible = false
+	bag_panel.visible = not bag_panel.visible
+	if bag_panel.visible:
+		_fill_bag()
+
+func _fill_bag() -> void:
+	for c in bag_panel.get_children():
+		c.queue_free()
+	var t := UI.label(Game.L("الحقيبة", "Backpack") + "  Lv.%d" % player.bag_lv, 24, 900, P)
+	t.position = Vector2(20, 12)
+	t.size = Vector2(380, 36)
+	bag_panel.add_child(t)
+	var rows := [
+		[Game.L("خوذة", "Helmet"), "Lv.%d  (%d)" % [player.helmet_lv, roundi(player.helmet_hp)]],
+		[Game.L("درع", "Vest"), "Lv.%d  (%d)" % [player.vest_lv, roundi(player.armor)]],
+		[Game.L("حقيبة علاج", "Med kits"), "%d / %d" % [player.heals, player.max_heals()]],
+		[Game.L("قنابل", "Grenades"), "%d / %d" % [player.grenades, player.max_nades()]],
+	]
+	for kk in player.reserve:
+		rows.append([Game.L("ذخيرة ", "Ammo ") + str(kk).to_upper(), str(player.reserve[kk])])
+	for i in rows.size():
+		var a := UI.label(rows[i][0], 19, 700, Color(1, 1, 1, 0.75))
+		a.position = Vector2(20, 60 + i * 38)
+		a.size = Vector2(200, 34)
+		bag_panel.add_child(a)
+		var b := UI.label(rows[i][1], 19, 900)
+		b.position = Vector2(220, 60 + i * 38)
+		b.size = Vector2(180, 34)
+		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		bag_panel.add_child(b)
