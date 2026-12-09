@@ -5,7 +5,7 @@ extends RefCounted
 ##   characters  id -> {name_ar, name_en, model, scale}
 ##   weapons     id -> stats (merged into Weapons.DEFS so all game code sees them)
 ##   props       id -> {boxes: [[x, y, z, sx, sy, sz, material], ...], collide}
-##   houses      id -> house blueprint (see HouseKit for the format)
+##   houses      id -> house blueprint (see HouseBuilder + InteriorBuilder for the format)
 ##
 ## Built-in content is declared below. Mods are JSON files read at start-up from
 ##   res://mods/*.json   (shipped with the game)
@@ -87,31 +87,42 @@ static var props := {
 
 # ------------------------------------------------------------------ houses
 ## Units are metres; the character is 1.8 m tall. x is width, z depth, the front
-## ("s") faces +z. Each opening: side n/s/e/w, `at` = position along that side
-## (x for n/s, z for e/w), type door/window, floor 0.. . Interior walls are
-## axis-aligned segments [x0, z0, x1, z1] with optional door positions.
+## ("s") faces +z. Exterior walls are 0.30 m thick, so the inside spans
+## x in [-w/2 + 0.3, w/2 - 0.3] (same for z).
+##   openings   [{side n/s/e/w, at (x for n/s, z for e/w), type door/window, floor, width, open}]
+##   walls      interior walls [{line [x0, z0, x1, z1] (axis-aligned), doors [at], floor}]
+##   stairs     [{x, z (bottom centre), dir n/s/e/w (climbing), floor, width}] (16 × 0.2 m steps, 4.8 m run)
+##   balconies  [{side, at, width, depth, floor}] (put a door on that side/floor)
+##   details    [{type ac/pipe, side, at, floor}]
+##   rooms      [{name, rect [x0, z0, x1, z1], floor, mat}] finished floor per room
+##   props      [{id, pos [x, z], rot (deg), floor}]   lamps / loot  [[x, z, floor]]
 static var houses := {
 	"cottage": {
 		"name_ar": "كوخ ريفي", "name_en": "Cottage",
-		"size": [10.0, 8.0], "floors": 1, "roof": "gable", "exterior": "plaster_cream", "floor_mat": "wood",
+		"size": [10.0, 8.0], "floors": 1, "roof": "gable", "exterior": "plaster_cream", "floor_mat": "parquet",
 		"openings": [
-			{"side": "s", "at": -2.0, "type": "door"}, {"side": "s", "at": 1.3, "type": "window"},
-			{"side": "s", "at": 3.6, "type": "window"}, {"side": "n", "at": -3.2, "type": "window"},
+			{"side": "s", "at": -2.0, "type": "door"}, {"side": "s", "at": 1.0, "type": "window"},
+			{"side": "s", "at": 3.4, "type": "window"}, {"side": "n", "at": -3.2, "type": "window"},
 			{"side": "n", "at": 0.0, "type": "window"}, {"side": "n", "at": 3.2, "type": "window"},
-			{"side": "e", "at": 0.0, "type": "window"}, {"side": "w", "at": -1.4, "type": "window"},
-			{"side": "w", "at": -3.0, "type": "door"},
+			{"side": "e", "at": 0.0, "type": "window"}, {"side": "w", "at": -1.2, "type": "window"},
+			{"side": "w", "at": -2.9, "type": "door"},
 		],
-		"walls": [{"line": [1.6, -3.9, 1.6, 3.9], "doors": [2.4]}],
+		"walls": [{"line": [1.6, -3.7, 1.6, 3.7], "doors": [2.3]}],
+		"rooms": [
+			{"name": "kitchen", "rect": [-4.7, 0.0, -2.6, 3.7], "mat": "tile"},
+			{"name": "bedroom", "rect": [1.6, -3.7, 4.7, 3.7], "mat": "carpet_beige"},
+		],
+		"details": [{"type": "ac", "side": "e", "at": -2.4}],
 		"props": [
-			{"id": "sofa", "pos": [-2.6, -3.3], "rot": 0}, {"id": "rug", "pos": [-2.6, -1.9], "rot": 0},
-			{"id": "tv", "pos": [-2.6, -0.5], "rot": 180}, {"id": "table", "pos": [-0.3, 1.9], "rot": 90},
-			{"id": "chair", "pos": [-0.95, 1.9], "rot": 90}, {"id": "chair", "pos": [0.35, 1.9], "rot": -90},
-			{"id": "counter", "pos": [-4.55, 0.4], "rot": 90}, {"id": "fridge", "pos": [-4.5, 2.9], "rot": 90},
-			{"id": "bed", "pos": [3.4, -2.8], "rot": 0}, {"id": "wardrobe", "pos": [4.6, 1.6], "rot": -90},
-			{"id": "shelf", "pos": [2.4, 3.65], "rot": 180}, {"id": "plant", "pos": [1.1, -3.5], "rot": 0},
+			{"id": "sofa", "pos": [-2.4, -3.1], "rot": 0}, {"id": "rug", "pos": [-2.4, -1.7], "rot": 0},
+			{"id": "tv", "pos": [-2.4, -0.3], "rot": 180}, {"id": "table", "pos": [-0.2, 1.9], "rot": 90},
+			{"id": "chair", "pos": [-0.85, 1.9], "rot": 90}, {"id": "chair", "pos": [0.45, 1.9], "rot": -90},
+			{"id": "counter", "pos": [-4.35, 1.2], "rot": 90}, {"id": "fridge", "pos": [-4.3, 3.2], "rot": 90},
+			{"id": "bed", "pos": [3.4, -2.6], "rot": 0}, {"id": "wardrobe", "pos": [4.4, 1.4], "rot": -90},
+			{"id": "shelf", "pos": [3.4, 3.5], "rot": 180}, {"id": "plant", "pos": [1.1, -3.3], "rot": 0},
 		],
 		"lamps": [[-2.2, 0.0, 0], [3.3, 0.0, 0]],
-		"loot": [[-1.0, -1.0, 0], [3.0, 1.0, 0], [-3.5, 2.5, 0]],
+		"loot": [[-1.0, -1.0, 0], [3.0, 1.0, 0], [-3.3, 2.2, 0]],
 	},
 	"villa": {
 		"name_ar": "فيلا بطابقين", "name_en": "Two-storey villa",
@@ -122,49 +133,114 @@ static var houses := {
 			{"side": "n", "at": 0.0, "type": "window"}, {"side": "n", "at": 4.0, "type": "door"},
 			{"side": "e", "at": -2.0, "type": "window"}, {"side": "e", "at": 2.0, "type": "window"},
 			{"side": "s", "at": -4.0, "type": "window", "floor": 1}, {"side": "s", "at": -1.3, "type": "window", "floor": 1},
-			{"side": "s", "at": 1.4, "type": "window", "floor": 1}, {"side": "s", "at": 4.0, "type": "window", "floor": 1},
+			{"side": "s", "at": 4.0, "type": "door", "floor": 1},
 			{"side": "n", "at": -2.6, "type": "window", "floor": 1}, {"side": "n", "at": 3.4, "type": "window", "floor": 1},
 			{"side": "e", "at": 0.0, "type": "window", "floor": 1}, {"side": "w", "at": 2.4, "type": "window", "floor": 1},
 		],
 		"walls": [
-			{"line": [-4.4, -1.2, 5.9, -1.2], "doors": [2.6]},
-			{"line": [1.2, -4.4, 1.2, 4.4], "doors": [-2.6, 2.4], "floor": 1},
+			{"line": [-4.3, -1.2, 5.7, -1.2], "doors": [2.6]},
+			{"line": [1.2, -4.2, 1.2, 4.2], "doors": [-2.6, 2.4], "floor": 1},
 		],
-		"stairs": [{"x": -5.25, "z": 3.4, "dir": "n", "floor": 0, "width": 1.1}],
+		"stairs": [{"x": -5.05, "z": 3.4, "dir": "n", "floor": 0, "width": 1.2}],
+		"balconies": [{"side": "s", "at": 4.0, "width": 3.0, "depth": 1.4, "floor": 1}],
+		"details": [{"type": "ac", "side": "e", "at": 3.6, "floor": 1}, {"type": "ac", "side": "w", "at": -3.0}],
+		"rooms": [
+			{"name": "living", "rect": [-5.7, -1.2, 5.7, 4.2], "mat": "parquet"},
+			{"name": "bedroom", "rect": [1.2, -4.2, 5.7, 4.2], "mat": "carpet_grey", "floor": 1},
+			{"name": "hall", "rect": [-5.7, -4.2, 1.2, 4.2], "mat": "parquet", "floor": 1},
+		],
 		"props": [
-			{"id": "sofa", "pos": [-2.4, 3.75], "rot": 180}, {"id": "rug", "pos": [-2.4, 1.9], "rot": 0},
-			{"id": "tv", "pos": [-2.4, 0.0], "rot": 0}, {"id": "plant", "pos": [5.5, 4.0], "rot": 0},
-			{"id": "counter", "pos": [2.2, -3.95], "rot": 0}, {"id": "fridge", "pos": [5.3, -3.9], "rot": 0},
-			{"id": "table", "pos": [-1.4, -2.9], "rot": 0}, {"id": "chair", "pos": [-1.4, -2.25], "rot": 180},
-			{"id": "chair", "pos": [-1.4, -3.55], "rot": 0}, {"id": "shelf", "pos": [3.9, 0.2], "rot": 0},
-			{"id": "bed", "pos": [3.6, -3.2], "rot": 0, "floor": 1}, {"id": "wardrobe", "pos": [5.45, 1.6], "rot": -90, "floor": 1},
-			{"id": "desk", "pos": [3.4, 3.95], "rot": 180, "floor": 1}, {"id": "chair", "pos": [3.4, 3.3], "rot": 0, "floor": 1},
-			{"id": "single_bed", "pos": [-1.4, -3.2], "rot": 0, "floor": 1}, {"id": "bathtub", "pos": [-2.0, 3.95], "rot": 180, "floor": 1},
-			{"id": "toilet", "pos": [0.5, 4.1], "rot": 180, "floor": 1}, {"id": "crate", "pos": [-3.6, -3.7], "rot": 20, "floor": 1},
+			{"id": "sofa", "pos": [-2.4, 3.6], "rot": 180}, {"id": "rug", "pos": [-2.4, 1.9], "rot": 0},
+			{"id": "tv", "pos": [-2.4, 0.0], "rot": 0}, {"id": "plant", "pos": [5.3, 3.8], "rot": 0},
+			{"id": "counter", "pos": [2.2, -3.8], "rot": 0}, {"id": "fridge", "pos": [5.2, -3.75], "rot": 0},
+			{"id": "table", "pos": [-1.4, -2.8], "rot": 0}, {"id": "chair", "pos": [-1.4, -2.15], "rot": 180},
+			{"id": "chair", "pos": [-1.4, -3.45], "rot": 0}, {"id": "shelf", "pos": [3.9, 0.2], "rot": 0},
+			{"id": "bed", "pos": [3.6, -3.0], "rot": 0, "floor": 1}, {"id": "wardrobe", "pos": [5.3, 1.2], "rot": -90, "floor": 1},
+			{"id": "desk", "pos": [2.2, 3.8], "rot": 180, "floor": 1}, {"id": "chair", "pos": [2.2, 3.15], "rot": 0, "floor": 1},
+			{"id": "single_bed", "pos": [-1.4, -3.1], "rot": 0, "floor": 1}, {"id": "bathtub", "pos": [-2.0, 3.8], "rot": 180, "floor": 1},
+			{"id": "toilet", "pos": [0.5, 3.95], "rot": 180, "floor": 1}, {"id": "crate", "pos": [-3.6, -3.5], "rot": 20, "floor": 1},
 		],
 		"lamps": [[-1.0, 1.6, 0], [2.0, -3.0, 0], [3.6, 0.0, 1], [-1.6, 0.0, 1]],
-		"loot": [[2.0, 2.0, 0], [-2.5, -2.5, 0], [3.5, -1.0, 1], [-2.0, 1.0, 1], [-4.2, -3.2, 1]],
+		"loot": [[2.0, 2.0, 0], [-2.5, -2.5, 0], [3.5, -1.0, 1], [-2.0, 1.0, 1], [-4.0, -3.0, 1]],
 	},
 	"farmhouse": {
 		"name_ar": "بيت المزرعة", "name_en": "Farmhouse",
 		"size": [9.0, 7.0], "floors": 1, "roof": "gable", "exterior": "brick", "floor_mat": "wood",
 		"openings": [
-			{"side": "s", "at": 0.0, "type": "door"}, {"side": "s", "at": -2.8, "type": "window"},
-			{"side": "s", "at": 2.8, "type": "window"}, {"side": "n", "at": -0.4, "type": "window"},
+			{"side": "s", "at": 0.0, "type": "door"}, {"side": "s", "at": -2.7, "type": "window"},
+			{"side": "s", "at": 2.7, "type": "window"}, {"side": "n", "at": -0.4, "type": "window"},
 			{"side": "n", "at": 2.6, "type": "window"}, {"side": "w", "at": 0.0, "type": "window"},
 			{"side": "e", "at": 1.0, "type": "door"},
 		],
-		"walls": [{"line": [1.4, -3.4, 1.4, 3.4], "doors": [1.6]}],
+		"walls": [{"line": [1.4, -3.2, 1.4, 3.2], "doors": [1.6]}],
+		"rooms": [{"name": "kitchen", "rect": [-4.2, -3.2, -1.0, -1.6], "mat": "tile_dark"}],
 		"props": [
-			{"id": "table", "pos": [-1.6, -0.6], "rot": 0}, {"id": "chair", "pos": [-1.6, 0.05], "rot": 180},
-			{"id": "chair", "pos": [-1.6, -1.25], "rot": 0}, {"id": "counter", "pos": [-2.7, -2.95], "rot": 0},
-			{"id": "crate", "pos": [-3.7, 2.7], "rot": 15}, {"id": "single_bed", "pos": [3.3, -2.25], "rot": 0},
-			{"id": "shelf", "pos": [2.6, 3.15], "rot": 180},
+			{"id": "table", "pos": [-1.6, -0.4], "rot": 0}, {"id": "chair", "pos": [-1.6, 0.25], "rot": 180},
+			{"id": "chair", "pos": [-1.6, -1.05], "rot": 0}, {"id": "counter", "pos": [-2.7, -2.8], "rot": 0},
+			{"id": "crate", "pos": [-3.6, 2.6], "rot": 15}, {"id": "single_bed", "pos": [3.3, -2.1], "rot": 0},
+			{"id": "shelf", "pos": [2.6, 3.0], "rot": 180},
 		],
 		"lamps": [[-1.6, 0.0, 0], [3.0, 0.0, 0]],
 		"loot": [[-1.0, 2.0, 0], [3.0, 1.5, 0]],
 	},
+	"townhouse": {
+		"name_ar": "بيت طابقين بشرفة", "name_en": "Townhouse with balcony",
+		"size": [11.0, 8.0], "floors": 2, "roof": "gable", "exterior": "brick", "floor_mat": "parquet",
+		"openings": [
+			{"side": "s", "at": -2.0, "type": "door"}, {"side": "s", "at": -4.3, "type": "window"},
+			{"side": "s", "at": 0.0, "type": "window"}, {"side": "s", "at": 3.0, "type": "window"},
+			{"side": "n", "at": -3.0, "type": "window"}, {"side": "n", "at": 0.0, "type": "window"},
+			{"side": "w", "at": 0.0, "type": "window"},
+			{"side": "s", "at": -2.0, "type": "door", "floor": 1}, {"side": "s", "at": -4.4, "type": "window", "floor": 1},
+			{"side": "s", "at": 2.6, "type": "window", "floor": 1}, {"side": "n", "at": -3.2, "type": "window", "floor": 1},
+			{"side": "n", "at": 2.5, "type": "window", "floor": 1}, {"side": "w", "at": 0.5, "type": "window", "floor": 1},
+			{"side": "e", "at": -3.0, "type": "window", "floor": 1},
+		],
+		"walls": [
+			{"line": [1.5, -3.7, 1.5, 3.7], "doors": [0.0]},
+			{"line": [1.0, -3.7, 1.0, 3.7], "doors": [-2.6], "floor": 1},
+		],
+		"stairs": [{"x": 4.55, "z": 3.0, "dir": "n", "floor": 0, "width": 1.2}],
+		"balconies": [{"side": "s", "at": -2.0, "width": 3.2, "depth": 1.3, "floor": 1}],
+		"details": [{"type": "ac", "side": "e", "at": -2.5}, {"type": "ac", "side": "w", "at": -2.6, "floor": 1}],
+		"rooms": [
+			{"name": "kitchen", "rect": [1.5, -3.7, 5.2, 3.7], "mat": "tile"},
+			{"name": "bedroom", "rect": [-5.2, -3.7, 1.0, 3.7], "mat": "carpet_blue", "floor": 1},
+		],
+		"props": [
+			{"id": "sofa", "pos": [-3.9, 3.1], "rot": 180}, {"id": "rug", "pos": [-3.9, 1.4], "rot": 0},
+			{"id": "tv", "pos": [-3.9, -0.3], "rot": 0}, {"id": "table", "pos": [-0.6, -2.4], "rot": 0},
+			{"id": "chair", "pos": [-0.6, -1.75], "rot": 180}, {"id": "chair", "pos": [-0.6, -3.05], "rot": 0},
+			{"id": "plant", "pos": [0.9, 3.3], "rot": 0}, {"id": "counter", "pos": [2.9, -3.4], "rot": 0},
+			{"id": "fridge", "pos": [4.75, -3.35], "rot": 0},
+			{"id": "bed", "pos": [-3.6, -2.5], "rot": 0, "floor": 1}, {"id": "wardrobe", "pos": [0.5, 2.0], "rot": -90, "floor": 1},
+			{"id": "desk", "pos": [-4.3, 3.35], "rot": 180, "floor": 1}, {"id": "chair", "pos": [-4.3, 2.7], "rot": 0, "floor": 1},
+			{"id": "shelf", "pos": [2.3, -3.5], "rot": 0, "floor": 1}, {"id": "crate", "pos": [2.0, 3.1], "rot": 25, "floor": 1},
+		],
+		"lamps": [[-2.0, 0.0, 0], [3.0, 0.5, 0], [-2.0, 0.0, 1], [2.5, 0.0, 1]],
+		"loot": [[-1.0, 1.0, 0], [3.0, 1.5, 0], [-2.0, 0.5, 1], [2.4, 1.0, 1]],
+	},
 }
+
+# ------------------------------------------------------------------ code API
+## Mods written in GDScript (or game code) can register content directly,
+## e.g. from an autoload's _ready():
+##   Registry.register_weapon("nova", {"base": "volt", "name_en": "Nova", "mag": 60})
+##   Registry.register_prop("stool", {"boxes": [[0, 0.3, 0, 0.4, 0.6, 0.4, "wood"]]})
+##   Registry.register_house_preset("hut", {"size": [6, 5], ...})
+##   Registry.register_character("ranger", {"model": "res://mods/ranger.glb"})
+## Each returns true when the entry was accepted (problems go to Registry.errors).
+static func register_weapon(id: String, def: Dictionary) -> bool:
+	return _add_weapon(id, def, "code")
+
+static func register_prop(id: String, def: Dictionary) -> bool:
+	return _add_prop(id, def, "code")
+
+static func register_house_preset(id: String, bp: Dictionary) -> bool:
+	return _add_house(id, bp, "code")
+
+static func register_character(id: String, def: Dictionary) -> bool:
+	return _add_character(id, def, "code")
 
 # ------------------------------------------------------------------ loading
 static func ensure() -> void:

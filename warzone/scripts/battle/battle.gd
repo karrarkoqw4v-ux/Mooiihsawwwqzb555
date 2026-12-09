@@ -1034,6 +1034,9 @@ func _interact() -> void:
 	if _interact_target is Vehicle:
 		(_interact_target as Vehicle).enter(player)
 		aiming = false
+	elif _interact_target is InteractableDoor:
+		(_interact_target as InteractableDoor).toggle(player.global_position)
+		_pickup_scan = 0.0
 	elif _interact_target is Node3D and is_instance_valid(_interact_target):
 		take_pickup(player, _interact_target)
 
@@ -1073,7 +1076,26 @@ func _scan_interact(delta: float) -> void:
 			_interact_target = vv
 			controls.set_interact(Game.L("ركوب ", "Drive ") + vv.display_name())
 			return
+	var door := nearest_door(pp, 1.8)
+	if door:
+		_interact_target = door
+		controls.set_interact(Game.L("سدّ الباب", "Close door") if door.is_open() else Game.L("افتح الباب", "Open door"))
+		return
 	controls.set_interact("")
+
+## Closest door whose opening is within `max_d` metres of `p` (same storey).
+func nearest_door(p: Vector3, max_d: float) -> InteractableDoor:
+	var best: InteractableDoor = null
+	var bd := max_d
+	for dn in world.doors:
+		var c: Vector3 = (dn as InteractableDoor).center()
+		if absf(c.y - 1.1 - p.y) > 1.2:
+			continue
+		var d := Vector2(c.x - p.x, c.z - p.z).length()
+		if d < bd:
+			bd = d
+			best = dn
+	return best
 
 func _sens(base_key: String, idx: int) -> float:
 	var arr: Array = Game.settings.get(base_key, [100, 100, 100, 100, 100, 100])

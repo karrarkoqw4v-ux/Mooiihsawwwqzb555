@@ -356,14 +356,20 @@ func _local(h: Dictionary, p: Vector3) -> Vector3:
 func _house_test() -> void:
 	var villa := _house("villa")
 	var cot := _house("cottage")
-	print("[bt] houses in world: ", b.world.houses.size(), " ids ", b.world.houses.map(func(h): return h.id))
-	# kill other soldiers' influence
+	var town := _house("townhouse")
+	print("[bt] houses in world: ", b.world.houses.size(), " ids ", b.world.houses.map(func(h): return h.id), " doors ", b.world.doors.size())
+	# keep the other soldiers far away
 	for s in b.soldiers:
 		if s != b.player:
 			s.global_position = Vector3(900, 400, 900)
 	var xf: Transform3D = villa.xf
 	var vs: Vector2 = villa.size
-	# 1) exterior overview shots
+	var cx: Transform3D = cot.xf
+	var cs: Vector2 = cot.size
+	var tx: Transform3D = town.xf
+	var ts: Vector2 = town.size
+	var STORY := HouseBuilder.STORY
+	# 1) overview shots ---------------------------------------------------
 	b.cam_lock = true
 	b.controls.visible = false
 	_place(xf * Vector3(0, 0.2, vs.y / 2 + 6), _yaw_of(xf.basis * Vector3.FORWARD))
@@ -371,70 +377,131 @@ func _house_test() -> void:
 	b.camera.global_position = xf * Vector3(-11, 6, 16)
 	b.camera.look_at(xf * Vector3(0, 2.6, 0), Vector3.UP)
 	await shot("h01_villa_ext")
-	var cx: Transform3D = cot.xf
 	b.camera.global_position = cx * Vector3(9, 4.5, 12)
 	b.camera.look_at(cx * Vector3(0, 2.0, 0), Vector3.UP)
 	await shot("h02_cottage_ext")
-	# interior: cottage living room from a corner, villa ground floor + stairs, villa upper floor
-	b.camera.global_position = cx * Vector3(1.2, 1.7, 3.4)
+	b.camera.global_position = tx * Vector3(-8, 5.5, 14)
+	b.camera.look_at(tx * Vector3(0, 3.0, 0), Vector3.UP)
+	await shot("h03_townhouse_ext")
+	b.camera.global_position = cx * Vector3(1.2, 1.7, 3.3)
 	b.camera.look_at(cx * Vector3(-3.0, 0.8, -2.5), Vector3.UP)
-	await shot("h03_cottage_living")
+	await shot("h04_cottage_living")
 	b.camera.global_position = cx * Vector3(1.9, 1.7, -0.5)
 	b.camera.look_at(cx * Vector3(4.0, 0.6, -3.0), Vector3.UP)
-	await shot("h04_cottage_bedroom")
+	await shot("h05_cottage_bedroom")
 	b.camera.global_position = xf * Vector3(-2.0, 1.7, 3.6)
-	b.camera.look_at(xf * Vector3(-5.2, 1.6, 0.5), Vector3.UP)
-	await shot("h05_villa_stairs")
-	b.camera.global_position = xf * Vector3(-4.0, 3.2 + 1.7, -3.6)
-	b.camera.look_at(xf * Vector3(0.5, 3.2 + 0.8, 2.0), Vector3.UP)
-	await shot("h06_villa_upstairs")
+	b.camera.look_at(xf * Vector3(-5.0, 1.6, 0.5), Vector3.UP)
+	await shot("h06_villa_stairs")
+	b.camera.global_position = xf * Vector3(-4.0, STORY + 1.7, -3.4)
+	b.camera.look_at(xf * Vector3(0.5, STORY + 0.8, 2.0), Vector3.UP)
+	await shot("h07_villa_upstairs")
+	b.camera.global_position = tx * Vector3(2.1, 1.7, 3.3)
+	b.camera.look_at(tx * Vector3(3.6, 1.0, -3.2), Vector3.UP)
+	await shot("h08_townhouse_kitchen")
+	b.camera.global_position = tx * Vector3(0.4, STORY + 1.7, -3.2)
+	b.camera.look_at(tx * Vector3(-3.5, STORY + 0.7, 2.5), Vector3.UP)
+	await shot("h09_townhouse_bedroom")
 	b.cam_lock = false
 	b.controls.visible = true
 
-	# 2) collision tests ------------------------------------------------
-	var STORY := HouseKit.STORY
-	# T1: walk into a solid wall (villa east wall, between windows)
-	await _walk(xf * Vector3(vs.x / 2 + 1.2, 0.3, 4.0 - 0.3), xf.basis * Vector3.LEFT, 2.5, true)
+	# 2) collision + interaction tests -------------------------------------
+	# T1: a solid wall stops you (villa east wall, between windows)
+	await _walk(xf * Vector3(vs.x / 2 + 1.2, 0.3, 3.4), xf.basis * Vector3.LEFT, 2.5, true)
 	var lp := _local(villa, b.player.global_position)
 	_check("wall_blocks", lp.x > vs.x / 2 + 0.25, "local x=%.2f (wall face %.2f)" % [lp.x, vs.x / 2])
-	# T2: walk in through the cottage front door
+	# T2: the cottage front door starts closed and blocks you
 	var door: Vector3 = cot.doors[0]
-	var inward: Vector3 = (cx.origin - door)
-	inward.y = 0
-	inward = (cx.basis * Vector3.FORWARD)
+	var front: InteractableDoor = null
+	for dn in cot.door_nodes:
+		if dn.exterior and (dn as InteractableDoor).center().distance_to(door) < 2.0:
+			front = dn
+	var inward: Vector3 = cx.basis * Vector3.FORWARD
+	await _walk(door + Vector3(0, 0.3, 0), inward, 1.6)
+	lp = _local(cot, b.player.global_position)
+	_check("closed_door_blocks", front != null and not front.is_open() and lp.z > cs.y / 2 - 0.05, "open=%s local z=%.2f (wall face %.2f)" % [front != null and front.is_open(), lp.z, cs.y / 2])
+	# T3: standing at the door the HUD offers "open door"; pressing it opens the leaf
+	await wait(0.4)
+	var offered: bool = b._interact_target == front and b.controls.interact_btn.visible
+	b.on_button("interact", true)
+	b.on_button("interact", false)
+	await _phys(0.8)
+	_check("door_opens", offered and front.is_open() and absf(front.angle) > 1.5, "offered=%s angle=%.2f" % [offered, front.angle])
+	await shot("h10_door_open")
+	# T4: walk in through the open door
 	await _walk(door + Vector3(0, 0.3, 0), inward, 2.0)
 	lp = _local(cot, b.player.global_position)
-	var cs: Vector2 = cot.size
 	_check("door_enter", absf(lp.x) < cs.x / 2 - 0.2 and absf(lp.z) < cs.y / 2 - 0.2 and lp.y > -0.2, "local=(%.2f, %.2f, %.2f)" % [lp.x, lp.y, lp.z])
-	b.cam_lock = false
-	await shot("h07_tpp_doorway")
-	# T3: walk through the interior door into the bedroom
-	await _walk(cx * Vector3(0.3, 0.3, 2.4), cx.basis * Vector3.RIGHT, 1.6)
+	await shot("h11_tpp_inside")
+	# T5: walk through the (open) interior door into the bedroom
+	await _walk(cx * Vector3(0.7, 0.3, 2.3), cx.basis * Vector3.RIGHT, 1.6)
 	lp = _local(cot, b.player.global_position)
-	_check("interior_door", lp.x > 1.8 and absf(lp.z) < cs.y / 2, "local=(%.2f, %.2f, %.2f)" % [lp.x, lp.y, lp.z])
-	# T4: the glass stops you (cottage east window, from outside)
+	_check("interior_door", lp.x > 1.9 and absf(lp.z) < cs.y / 2, "local=(%.2f, %.2f, %.2f)" % [lp.x, lp.y, lp.z])
+	# T6: the glass stops you (cottage east window, from outside)
 	await _walk(cx * Vector3(cs.x / 2 + 1.2, 0.3, 0.0), cx.basis * Vector3.LEFT, 2.0, true)
 	lp = _local(cot, b.player.global_position)
 	_check("window_blocks", lp.x > cs.x / 2 + 0.2, "local x=%.2f" % lp.x)
-	# T5: climb the villa stairs to the first floor
+	# T7: climb the villa stairs to the first floor
 	var st: Dictionary = villa.stairs[0]
 	await _walk(st.bottom + Vector3(0, 0.3, 0), st.up, 3.0)
 	lp = _local(villa, b.player.global_position)
 	_check("stairs_up", lp.y > STORY - 0.25, "local y=%.2f (upper floor %.2f)" % [lp.y, STORY])
-	await shot("h08_tpp_upstairs")
-	# T6: standing on the upper floor, the player does not sink or fall
+	await shot("h12_tpp_upstairs")
+	# T8: standing on the upper floor, the player does not sink or fall
 	await wait(1.5)
 	var lp2 := _local(villa, b.player.global_position)
 	_check("upper_floor_holds", absf(lp2.y - lp.y) < 0.15 and lp2.y > STORY - 0.25, "y %.2f -> %.2f" % [lp.y, lp2.y])
-	# T7: walk back down the stairs
+	# T9: walk back down the stairs
 	await _walk(st.top + Vector3(0, 0.3, 0), -st.up, 3.2)
 	lp = _local(villa, b.player.global_position)
 	_check("stairs_down", lp.y < 0.4 and lp.y > -0.3, "local y=%.2f" % lp.y)
-	# T8: the railing around the stair hole stops you falling through
+	# T10: the railing around the stair hole stops you falling through
 	await _walk(xf * Vector3(-2.5, STORY + 0.3, 1.5), xf.basis * Vector3.LEFT, 2.0, true)
 	lp = _local(villa, b.player.global_position)
 	_check("railing_blocks", lp.y > STORY - 0.25, "local=(%.2f, %.2f, %.2f)" % [lp.x, lp.y, lp.z])
-	# T9: the roof of the cottage holds when you land on it
+	# T11: townhouse stairs, then out through the balcony door; the balcony
+	# holds you and its railing keeps you from falling off
+	var tst: Dictionary = town.stairs[0]
+	await _walk(tst.bottom + Vector3(0, 0.3, 0), tst.up, 3.0)
+	lp = _local(town, b.player.global_position)
+	_check("town_stairs_up", lp.y > STORY - 0.25, "local y=%.2f" % lp.y)
+	await _walk(tx * Vector3(-2.0, STORY + 0.3, 2.4), tx.basis * Vector3.BACK, 2.5, true)
+	lp = _local(town, b.player.global_position)
+	_check("balcony_holds", lp.y > STORY - 0.2 and lp.z > ts.y / 2 and lp.z < ts.y / 2 + 1.35, "local=(%.2f, %.2f, %.2f)" % [lp.x, lp.y, lp.z])
+	b.cam_lock = true
+	b.camera.global_position = tx * Vector3(-6.5, STORY + 2.5, ts.y / 2 + 6.0)
+	b.camera.look_at(tx * Vector3(-2.0, STORY + 0.8, ts.y / 2), Vector3.UP)
+	await shot("h13_balcony")
+	b.cam_lock = false
+	# T12: a bot walking up to a closed door opens it by itself
+	var vdoor: InteractableDoor = null
+	for dn in villa.door_nodes:
+		if dn.exterior and not dn.is_open():
+			vdoor = dn
+			break
+	var bot: Soldier = null
+	for s in b.soldiers:
+		if s != b.player:
+			bot = s
+			break
+	if vdoor and bot:
+		# a landed bot (collision on) walking towards the door
+		bot.state = Soldier.S.GROUND
+		bot.visual.visible = true
+		bot.col.disabled = false
+		bot.global_position = vdoor.global_transform * Vector3(0, 0.3, 2.2)
+		bot.yaw = _yaw_of(vdoor.global_transform.basis * Vector3.FORWARD)
+		await _phys(0.2)
+		bot.global_position = vdoor.global_transform * Vector3(0, 0.3, 1.0)
+		await _phys(0.8)
+	_check("bot_opens_door", vdoor != null and vdoor.is_open(), "door=%s" % (vdoor != null))
+	if bot:
+		bot.global_position = Vector3(900, 400, 900)
+		bot.state = Soldier.S.PLANE
+	# T13: the player closes the cottage door again
+	front.close()
+	await _phys(0.8)
+	_check("door_closes", not front.is_open() and absf(front.angle) < 0.01, "angle=%.2f" % front.angle)
+	# T14: the roof of the cottage holds when you land on it
 	_place(cx * Vector3(0, 7.5, 0), 0)
 	await wait(1.5)
 	lp = _local(cot, b.player.global_position)
