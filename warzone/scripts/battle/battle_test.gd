@@ -1015,7 +1015,8 @@ func _cars_test() -> void:
 		var gear100 := v.gear
 		var t200 := -1.0
 		if k == "hyper":
-			t200 = await _ticks_until(func(): return v.speed_kmh() >= 200.0, 15.0)
+			var seg := await _ticks_until(func(): return v.speed_kmh() >= 200.0, 15.0)
+			t200 = t100 + seg if seg > 0 else -1.0
 		var r := await _brake_stop(v)
 		res[k] = {"t100": t100, "t200": t200, "gear": gear100, "brake": r[0], "tail": r[1], "wing": r[2], "rest": sag}
 		print("[bt] %s: 0-100 %.2f s (gear %d)  0-200 %.2f s  stop %.1f m  tail %.1f  wing %.2f  rest y %.3f" % [k, t100, gear100, t200, r[0], r[1], r[2], sag])
