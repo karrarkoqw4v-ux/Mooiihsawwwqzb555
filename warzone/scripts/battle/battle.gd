@@ -556,6 +556,8 @@ func _pickup_label(p: Node3D) -> String:
 			return Game.L("قنبلة يدوية", "Frag grenade")
 		"crate":
 			return Game.L("صندوق الإسقاط الجوي", "Air drop")
+		"coffin":
+			return Game.L("تابوت غنائم", "Loot coffin")
 		"weapon":
 			return Weapons.name_of(p.get_meta("wid"))
 		"ammo":
@@ -565,9 +567,114 @@ func _pickup_label(p: Node3D) -> String:
 		_:
 			return Game.L("درع واقٍ", "Armour vest")
 
+## Everything the victim was carrying, as loot entries (see death_crate.gd).
+func _coffin_items(v: Soldier) -> Array:
+	var items: Array = []
+	for i in 2:
+		if v.slots[i] != "":
+			items.append({"t": "weapon", "wid": v.slots[i]})
+	for kk in v.reserve:
+		if v.reserve[kk] > 0:
+			items.append({"t": "ammo", "kind": kk, "n": v.reserve[kk]})
+	if v.heals > 0:
+		items.append({"t": "heal", "n": v.heals})
+	if v.grenades > 0:
+		items.append({"t": "nade", "n": v.grenades})
+	if v.helmet_lv > 0:
+		items.append({"t": "gear", "kind": "helmet", "lv": v.helmet_lv})
+	if v.vest_lv > 0:
+		items.append({"t": "gear", "kind": "vest", "lv": v.vest_lv})
+	if v.bag_lv > 0:
+		items.append({"t": "gear", "kind": "bag", "lv": v.bag_lv})
+	return items
+
+## Death crate on the ground where the soldier fell. Bots' corpses disappear
+## shortly after so the map stays clean; the player's body stays for the death camera.
+func _spawn_coffin(v: Soldier) -> void:
+	if cfg.mode == "training":
+		return
+	var items := _coffin_items(v)
+	if items.is_empty():
+		return
+	var c := DeathCrate.build(items)
+	add_child(c)
+	c.global_position = World.ground_point(v.global_position.x, v.global_position.z)
+	c.rotation.y = randf() * TAU
+	pickups.append(c)
+	if not v.is_player:
+		get_tree().create_timer(1.4).timeout.connect(func():
+			if is_instance_valid(v) and v.visual:
+				v.visual.visible = false)
+
+func _open_coffin(s: Soldier, crate: Node3D) -> void:
+	if not s.is_player:
+		return
+	controls.open_loot(crate.get_meta("items"), func(idx: int): loot_take(s, crate, idx), crate.global_position)
+
+## Takes one loot entry (idx) or everything (idx < 0) from a crate into the soldier.
+func loot_take(s: Soldier, crate: Node3D, idx: int) -> void:
+	if not is_instance_valid(crate):
+		controls.close_loot()
+		return
+	var items: Array = crate.get_meta("items")
+	if idx < 0:
+		for i in range(items.size() - 1, -1, -1):
+			_loot_one(s, items, i)
+	else:
+		_loot_one(s, items, idx)
+	if items.is_empty():
+		pickups.erase(crate)
+		crate.queue_free()
+		controls.close_loot()
+		if s.is_player:
+			sound2d("pickup", -6.0)
+	else:
+		controls.refresh_loot()
+
+## Applies one entry to the soldier. Entries that fit are removed from the crate;
+## partial fits (meds, grenades) leave the remainder behind.
+func _loot_one(s: Soldier, items: Array, i: int) -> void:
+	if i < 0 or i >= items.size():
+		return
+	var e: Dictionary = items[i]
+	match e.t:
+		"weapon":
+			if s.slots[0] != "" and s.slots[1] != "":
+				# both hands full: the weapon in hand goes on the ground
+				_make_pickup("weapon", s.global_position + Vector3(0.6, 0.05, 0), s.slots[s.cur])
+				s.slots[s.cur] = ""
+			s.give_weapon(e.wid)
+			items.remove_at(i)
+		"ammo":
+			s.reserve[e.kind] += int(e.n)
+			items.remove_at(i)
+		"heal", "nade":
+			var have: int = s.heals if e.t == "heal" else s.grenades
+			var cap: int = s.max_heals() if e.t == "heal" else s.max_nades()
+			var take := mini(int(e.n), cap - have)
+			if take <= 0:
+				if s.is_player:
+					controls.message(Game.L("الحقيبة مليانة — تحتاج حقيبة أكبر", "Backpack full — find a bigger one"), Color(1, 0.7, 0.6), 1.4)
+				return
+			if e.t == "heal":
+				s.heals += take
+			else:
+				s.grenades += take
+			e.n = int(e.n) - take
+			if int(e.n) <= 0:
+				items.remove_at(i)
+		"gear":
+			if s.equip_gear(e.kind, int(e.lv)):
+				items.remove_at(i)
+			elif s.is_player:
+				controls.message(Game.L("عندك أفضل منه", "You already have better"), Color(1, 0.85, 0.6), 1.2)
+
 func take_pickup(s: Soldier, p: Node3D) -> void:
 	var k: String = p.get_meta("kind")
 	match k:
+		"coffin":
+			_open_coffin(s, p)
+			return
 		"weapon":
 			var wid: String = p.get_meta("wid")
 			if s.slots[0] != "" and s.slots[1] != "":
@@ -1049,10 +1156,7 @@ func _on_died(v: Soldier, k: Soldier, weapon: String, headshot: bool) -> void:
 	controls.add_feed(kname + (" ✦" if headshot else ""), v.display_name, wname, (k == player) or v == player)
 	if k == player and v != player:
 		controls.message(Game.L("قضيت على %s", "You eliminated %s") % v.display_name, Color(1, 0.8, 0.4), 1.6)
-	# loot box from the fallen
-	if cfg.mode == "br" and v.slots[0] != "":
-		_make_pickup("weapon", v.global_position + Vector3(0.6, 0.05, 0), v.slots[0])
-		_make_pickup("ammo", v.global_position + Vector3(-0.6, 0.05, 0.3), "")
+	_spawn_coffin(v)
 	if cfg.mode == "tdm":
 		if k and k != v:
 			tdm_score[k.team] += 1
@@ -1202,6 +1306,9 @@ func _scan_interact(delta: float) -> void:
 		return
 	_pickup_scan = 0.15
 	_interact_target = null
+	# the loot window closes by itself when you walk away from the coffin
+	if controls.is_loot_open() and (player.state != Soldier.S.GROUND or not controls.loot_source_near(player.global_position, 3.4)):
+		controls.close_loot()
 	if player.state == Soldier.S.VEHICLE:
 		controls.set_interact("")      # the vehicle HUD has its own exit button
 		return
@@ -1219,12 +1326,14 @@ func _scan_interact(delta: float) -> void:
 	if best:
 		var k: String = best.get_meta("kind")
 		var auto: bool = Game.settings.get("auto_pickup", true)
-		if auto and (k != "weapon" or player.slots[0] == "" or player.slots[1] == ""):
+		# coffins are never taken automatically: the player opens them on purpose
+		if auto and k != "coffin" and (k != "weapon" or player.slots[0] == "" or player.slots[1] == ""):
 			take_pickup(player, best)
 			controls.message(Game.L("التقطت: ", "Picked up: ") + _pickup_label(best), Color.WHITE, 1.2)
 			return
 		_interact_target = best
-		controls.set_interact(Game.L("التقاط ", "Pick up ") + _pickup_label(best))
+		var verb := Game.L("فتح ", "Open ") if k == "coffin" else Game.L("التقاط ", "Pick up ")
+		controls.set_interact(verb + _pickup_label(best))
 		return
 	for v in vehicles:
 		if not is_instance_valid(v):
@@ -1422,7 +1531,7 @@ func _process(delta: float) -> void:
 		_ambient.volume_db = lerpf(_ambient.volume_db, (-14.0 if weather == 1 else -22.0) + clampf(agl / 40.0, 0, 12), delta)
 	for p in pickups:
 		var n: Node3D = p
-		if n.get_child_count() > 0 and n.global_position.distance_to(camera.global_position) < 40:
+		if n.get_child_count() > 0 and n.get_meta("kind") != "coffin" and n.global_position.distance_to(camera.global_position) < 40:
 			n.get_child(0).rotation.y += delta * 0.8
 
 ## Far bots: no animation / physics; far bots also fight in a simplified way.

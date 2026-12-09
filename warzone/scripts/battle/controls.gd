@@ -52,6 +52,10 @@ var heal_lbl: Label
 var nade_lbl: Label
 var gear_lbl: Label
 var bag_panel: Panel
+var loot_panel: Panel          # coffin loot window (open_loot / close_loot)
+var loot_items: Array = []     # live contents of the coffin being looted
+var loot_cb: Callable          # called with an entry index, or -1 for "take all"
+var loot_pos := Vector3.ZERO   # where the coffin lies, to close the window when walking away
 var big_map: Control
 var move_vector_override := Vector2.ZERO   # used by the automated test driver
 var layout := {}        # id -> {x, y, s, a, t, v} (MobileUIMetrics)
@@ -771,3 +775,75 @@ func _fill_bag() -> void:
 		b.size = Vector2(180, 34)
 		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		bag_panel.add_child(b)
+
+## Opens the coffin loot window. items is the crate's live array; cb(idx) takes one
+## entry (idx -1 takes everything). pos is the crate's position on the ground.
+func open_loot(items: Array, cb: Callable, pos: Vector3) -> void:
+	loot_items = items
+	loot_cb = cb
+	loot_pos = pos
+	if loot_panel == null:
+		loot_panel = Panel.new()
+		loot_panel.add_theme_stylebox_override("panel", UI.sb(Color(0.12, 0.14, 0.17, 0.97), Color(0.45, 1.0, 0.5, 0.45), 2, 10))
+		loot_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		loot_panel.offset_left = -250
+		loot_panel.offset_right = 250
+		loot_panel.offset_top = -330
+		loot_panel.offset_bottom = 330
+		add_child(loot_panel)
+	loot_panel.visible = true
+	_fill_loot()
+
+func close_loot() -> void:
+	if loot_panel:
+		loot_panel.visible = false
+	loot_items = []
+	loot_cb = Callable()
+
+func is_loot_open() -> bool:
+	return loot_panel != null and loot_panel.visible
+
+func loot_source_near(p: Vector3, radius: float) -> bool:
+	return loot_pos.distance_to(p) <= radius
+
+## Rebuilds the window after the contents change.
+func refresh_loot() -> void:
+	if is_loot_open():
+		_fill_loot()
+
+func _on_loot_pick(idx: int) -> void:
+	if loot_cb.is_valid():
+		loot_cb.call(idx)
+	if loot_panel and loot_panel.visible and not loot_items.is_empty():
+		_fill_loot()
+
+func _fill_loot() -> void:
+	for c in loot_panel.get_children():
+		c.queue_free()
+	var title := UI.label(Game.L("تابوت الغنائم", "Loot coffin"), 26, 900, Color(0.45, 1.0, 0.5))
+	title.position = Vector2(24, 14)
+	title.size = Vector2(340, 40)
+	loot_panel.add_child(title)
+	var x := UI.btn(loot_panel, "✕", Vector2(56, 52), "dark", "", 26)
+	x.position = Vector2(440, 8)
+	x.pressed.connect(close_loot)
+	var y := 66.0
+	for i in loot_items.size():
+		var row := UI.label(DeathCrate.entry_label(loot_items[i]), 20, 800)
+		row.position = Vector2(24, y)
+		row.size = Vector2(300, 40)
+		row.clip_text = true
+		loot_panel.add_child(row)
+		var take := UI.btn(loot_panel, Game.L("أخذ", "Take"), Vector2(120, 40), "primary", "", 20)
+		take.position = Vector2(340, y)
+		take.pressed.connect(_on_loot_pick.bind(i))
+		y += 46.0
+	if loot_items.is_empty():
+		var empty := UI.label(Game.L("فارغ", "Empty"), 22, 700, Color(1, 1, 1, 0.6))
+		empty.position = Vector2(24, y)
+		empty.size = Vector2(440, 40)
+		loot_panel.add_child(empty)
+	var all := UI.btn(loot_panel, Game.L("أخذ الكل", "Take all"), Vector2(452, 56), "primary", "", 24)
+	all.position = Vector2(24, 596)
+	all.disabled = loot_items.is_empty()
+	all.pressed.connect(_on_loot_pick.bind(-1))
