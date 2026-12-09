@@ -1,10 +1,12 @@
 class_name TouchControls
 extends Control
-## Multi-touch mobile controls + battle HUD. Button positions, size and opacity
-## come from the player's HUD layout (Settings → Controls → Edit HUD).
-## Also accepts a real mouse/keyboard (desktop testing) and a gamepad.
+## Multi-touch mobile controls + battle HUD. Every button AND panel takes its
+## position, size, opacity, text size and visibility from the player's HUD
+## layout (Settings → Controls → Edit HUD, or Menu → Edit HUD in a match),
+## measured for the real phone screen by MobileUIMetrics (dp / sp, safe area,
+## ≥ 48 dp touch targets). Also accepts mouse/keyboard (desktop) and a gamepad.
 
-const HudEditor := preload("res://scripts/hud_editor.gd")
+const M := preload("res://scripts/core/mobile_ui_metrics.gd")
 const P := Color(0.55, 0.22, 1.0)
 
 var battle: Node
@@ -49,14 +51,70 @@ var dmg_flash: ColorRect
 var heal_lbl: Label
 var big_map: Control
 var move_vector_override := Vector2.ZERO   # used by the automated test driver
+var layout := {}        # id -> {x, y, s, a, t, v} (MobileUIMetrics)
+var holders := {}       # panel id -> Control holding that panel
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_all()
+
+func _build_all() -> void:
 	W = get_viewport_rect().size.x
 	H = get_viewport_rect().size.y
+	layout = M.current()
 	_build_hud()
 	_build_buttons()
+
+## Rebuilds the whole HUD (after the layout editor saved changes).
+func rebuild() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	btns = {}
+	held = {}
+	holders = {}
+	slot_cards = []
+	stick_touch = -1
+	stick_vec = Vector2.ZERO
+	look_touches = {}
+	_build_all()
+
+## Text size (design units) for a label of element `id` drawn at `base`.
+func _tf(id: String, base: float) -> int:
+	if M.ELEMENTS.get(id, {}).get("kind", "") == "panel":
+		return M.panel_font(id, base, layout.get(id, {}), get_viewport())
+	var t: float = layout[id].t if layout.has(id) else 1.0
+	return maxi(8, int(round(base * t * M.text_scale())))
+
+## A panel holder: base-size Control the panel is built in; placed, scaled,
+## faded and shown/hidden from the layout.
+func _holder(id: String) -> Control:
+	var h := Control.new()
+	h.name = "hud_" + id
+	h.size = M.SIZE[id]
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(h)
+	holders[id] = h
+	return h
+
+func _place_panels() -> void:
+	for id in holders:
+		var h: Control = holders[id]
+		var rec: Dictionary = layout.get(id, {})
+		if rec.is_empty():
+			h.visible = false
+			continue
+		var r := M.element_rect(id, rec, get_viewport())
+		h.scale = Vector2.ONE * M.panel_scale(id, rec, get_viewport())
+		h.position = r.position
+		h.modulate.a = float(rec.a) * float(Game.settings.get("hud_alpha", 1.0))
+		h.visible = bool(rec.v)
+		h.set_meta("hidden", not bool(rec.v))
+
+func _shown(id: String) -> bool:
+	var rec: Dictionary = layout.get(id, {})
+	return rec.is_empty() or bool(rec.v)
 
 func _pos(p: Vector2) -> Vector2:
 	return Vector2(p.x if p.x < 836 else p.x + (W - 1672), p.y + (H - 941) if p.y > 470 else p.y)
@@ -76,19 +134,24 @@ func _circle(id: String, center: Vector2, r: float, icon: String, alpha := 0.85,
 		var l := UI.fill_label(UI.label(text, int(clampf(r * 0.32, 14, 22)), 900), Rect2(0, r * 1.45, r * 2, r * 0.5))
 		c.add_child(l)
 	c.set_meta("r", r)
+	c.set_meta("touch_r", M.touch_radius(id, layout[id], get_viewport()) if layout.has(id) else r)
 	c.set_meta("demo", "b_" + id)
 	add_child(c)
 	btns[id] = c
 	return c
 
 func _build_buttons() -> void:
-	var lay := HudEditor.merged(int(Game.settings.get("ctl_layout", 0)), Game.settings.get("hud_layout", {}))
-	var icons := {"fire": "shoot", "fire_l": "shoot", "aim": "crosshair", "jump": "chevrons", "crouch": "crouch", "prone": "prone", "reload": "refresh"}
-	var hud_a := float(Game.settings.get("hud_alpha", 0.85))
-	for id in lay:
-		var v: Array = lay[id]
-		var r: float = HudEditor.RADIUS[id] * float(v[2])
-		var c := _pos(Vector2(v[0], v[1]))
+	var icons := {"fire": "shoot", "fire_l": "shoot", "aim": "crosshair", "jump": "chevrons", "crouch": "crouch", "prone": "prone",
+		"reload": "refresh", "heal": "plus", "pause": "gear", "view": "view"}
+	var hud_a := float(Game.settings.get("hud_alpha", 1.0))
+	var vp := get_viewport()
+	for id in layout:
+		if M.ELEMENTS[id].kind != "button":
+			continue
+		var rec: Dictionary = layout[id]
+		var rect := M.element_rect(id, rec, vp)
+		var r := rect.size.x / 2.0
+		var c := rect.get_center()
 		if id == "joystick":
 			stick_home = c
 			stick_r = r
@@ -96,47 +159,56 @@ func _build_buttons() -> void:
 			stick_base.add_theme_stylebox_override("panel", UI.sb(Color(0, 0, 0, 0.25), Color(1, 1, 1, 0.45), 2, int(r)))
 			stick_base.size = Vector2(r * 2, r * 2)
 			stick_base.position = c - Vector2(r, r)
-			stick_base.modulate.a = float(v[3]) * hud_a
+			stick_base.modulate.a = float(rec.a) * hud_a
 			stick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			stick_base.visible = bool(rec.v)
 			add_child(stick_base)
+			var kr := r * 0.36
 			stick_knob = Panel.new()
-			stick_knob.add_theme_stylebox_override("panel", UI.sb(Color(0.6, 0.35, 1, 0.55), Color(1, 1, 1, 0.8), 2, 40))
-			stick_knob.size = Vector2(80, 80)
-			stick_knob.position = c - Vector2(40, 40)
+			stick_knob.add_theme_stylebox_override("panel", UI.sb(Color(0.6, 0.35, 1, 0.55), Color(1, 1, 1, 0.8), 2, int(kr)))
+			stick_knob.size = Vector2(kr * 2, kr * 2)
+			stick_knob.position = c - Vector2(kr, kr)
 			stick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			stick_knob.visible = bool(rec.v)
 			stick_base.add_sibling(stick_knob)
 			continue
-		var label := ""
-		_circle(id, c, r, icons[id], float(v[3]) * hud_a, label)
+		var b := _circle(id, c, r, icons.get(id, ""), float(rec.a) * hud_a)
+		b.set_meta("hidden", not bool(rec.v))
+		b.visible = bool(rec.v)
 	if btns.has("jump"):
 		(btns.jump.get_child(0) as TextureRect).rotation_degrees = -90
 		(btns.jump.get_child(0) as TextureRect).pivot_offset = btns.jump.get_child(0).size / 2
-	# heal + map + pause
-	_circle("heal", _pos(Vector2(1110, 860)), 38, "plus", 0.9)
-	heal_lbl = UI.fill_label(UI.label("0", 16, 900), Rect2(46, -6, 30, 24))
-	btns.heal.add_child(heal_lbl)
-	_circle("pause", Vector2(W - 44, 270), 28, "gear", 0.8)
-	_circle("view", Vector2(W - 44, 340), 28, "view", 0.8)
+	if btns.has("heal"):
+		var hr: float = btns.heal.get_meta("r")
+		heal_lbl = UI.fill_label(UI.label("0", _tf("heal", 16), 900), Rect2(hr * 1.2, -hr * 0.16, hr * 0.8, hr * 0.64))
+		btns.heal.add_child(heal_lbl)
+	else:
+		heal_lbl = Label.new()
 	# contextual action (pick up / enter vehicle / exit)
-	interact_btn = _pill(Rect2(_pos(Vector2(1180, 560)), Vector2(240, 58)), "")
+	interact_btn = _pill(Rect2(Vector2(120, 29), Vector2(240, 58)), "", false, _tf("interact", 22))
+	var ih := _holder("interact")
+	remove_child(interact_btn)
+	ih.add_child(interact_btn)
 	interact_btn.set_meta("demo", "b_interact")
 	interact_btn.visible = false
 	# drop phase
-	plane_btn = _pill(Rect2(_pos(Vector2(1300, 520)), Vector2(250, 84)), Game.L("قفز", "JUMP"), true)
+	plane_btn = _pill(Rect2(_pos(Vector2(1300, 520)), Vector2(250, 84)) , Game.L("قفز", "JUMP"), true, M.font("title", 30, get_viewport()))
 	plane_btn.set_meta("demo", "b_jump_plane")
 	plane_btn.visible = false
-	chute_btn = _pill(Rect2(_pos(Vector2(1300, 520)), Vector2(250, 84)), Game.L("فتح المظلة", "OPEN CHUTE"), true)
+	chute_btn = _pill(Rect2(_pos(Vector2(1300, 520)), Vector2(250, 84)), Game.L("فتح المظلة", "OPEN CHUTE"), true, M.font("title", 30, get_viewport()))
 	chute_btn.set_meta("demo", "b_chute")
 	chute_btn.visible = false
 	# weapon slots
+	var sh := _holder("slots")
 	for i in 2:
 		var b := Button.new()
 		UI.style_button(b, UI.sb(Color(0.03, 0.03, 0.06, 0.55), Color(1, 1, 1, 0.25), 1, 8))
-		b.position = Vector2(W / 2 - 250 + i * 256, H - 168)
+		b.position = Vector2(i * 256, 0)
 		b.size = Vector2(244, 54)
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l := UI.label("", 18, 800)
+		var l := UI.label("", _tf("slots", 18), 800)
+		l.set_meta("fs", _tf("slots", 18))
 		l.name = "L"
 		l.position = Vector2(10, 0)
 		l.size = Vector2(224, 54)
@@ -144,26 +216,30 @@ func _build_buttons() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.add_child(l)
 		b.set_meta("demo", "b_slot%d" % i)
-		add_child(b)
+		sh.add_child(b)
 		slot_cards.append(b)
 		btns["slot%d" % i] = b
+	_place_panels()
 
-func _pill(r: Rect2, text: String, primary := false) -> Button:
+func _pill(r: Rect2, text: String, primary := false, font_size := 0) -> Button:
 	var b := Button.new()
 	UI.style_button(b, UI.sb(P if primary else Color(0.04, 0.03, 0.08, 0.8), Color(0.85, 0.7, 1), 2, int(r.size.y / 2), Color(0.55, 0.2, 1, 0.5) if primary else Color.TRANSPARENT, 12 if primary else 0))
 	b.position = r.position - r.size / 2
 	b.size = r.size
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := UI.fill_label(UI.label(text, 30 if primary else 22, 900), Rect2(0, 0, r.size.x, r.size.y))
+	var fs := font_size if font_size > 0 else (30 if primary else 22)
+	var l := UI.fill_label(UI.label(text, fs, 900), Rect2(0, 0, r.size.x, r.size.y))
 	l.name = "L"
+	l.set_meta("fs", fs)
 	b.add_child(l)
 	add_child(b)
 	return b
 
 func set_interact(text: String) -> void:
 	interact_btn.visible = text != ""
-	(interact_btn.get_node("L") as Label).text = text
+	var l := interact_btn.get_node("L") as Label
+	M.fit_text(l, text, int(l.get_meta("fs", 22)))
 
 # ---------------------------------------------------------------- HUD
 func _build_hud() -> void:
@@ -201,20 +277,20 @@ func _build_hud() -> void:
 		hit_marker.add_child(cr)
 	add_child(hit_marker)
 	# top-left: alive / kills / zone
-	var tl := UI.glass(self, Color(0.02, 0.02, 0.05, 0.55), Color(1, 1, 1, 0.12), 8)
-	tl.position = Vector2(18, 14)
+	var tl := UI.glass(_holder("status"), Color(0.02, 0.02, 0.05, 0.55), Color(1, 1, 1, 0.12), 8)
+	tl.position = Vector2.ZERO
 	tl.size = Vector2(300, 92)
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	alive_lbl = _lbl(tl, Vector2(14, 6), 22)
-	kills_lbl = _lbl(tl, Vector2(170, 6), 22)
-	zone_lbl = _lbl(tl, Vector2(14, 48), 18, Color(0.85, 0.75, 1))
+	alive_lbl = _lbl(tl, Vector2(14, 6), _tf("status", 22), Color.WHITE, 150)
+	kills_lbl = _lbl(tl, Vector2(166, 6), _tf("status", 22), Color.WHITE, 126)
+	zone_lbl = _lbl(tl, Vector2(14, 48), _tf("status", 18), Color(0.85, 0.75, 1), 276)
 	# compass
 	compass = Control.new()
-	compass.position = Vector2(W / 2 - 260, 14)
+	compass.position = Vector2.ZERO
 	compass.size = Vector2(520, 44)
 	compass.clip_contents = true
 	compass.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(compass)
+	_holder("compass").add_child(compass)
 	var cbg := UI.glass(compass, Color(0.02, 0.02, 0.05, 0.45), Color(1, 1, 1, 0.1), 6)
 	cbg.size = compass.size
 	cbg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -222,7 +298,7 @@ func _build_hud() -> void:
 		var deg := k * 15
 		var names := {0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW"}
 		var t: String = names.get(deg, str(deg))
-		var l := UI.label(t, 18 if names.has(deg) else 13, 900 if names.has(deg) else 600, Color(1, 0.85, 0.4) if deg == 0 else Color.WHITE)
+		var l := UI.label(t, _tf("compass", 18 if names.has(deg) else 13), 900 if names.has(deg) else 600, Color(1, 0.85, 0.4) if deg == 0 else Color.WHITE)
 		l.size = Vector2(60, 40)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -236,19 +312,19 @@ func _build_hud() -> void:
 	# minimap
 	minimap = MiniMap.new()
 	minimap.battle = battle
-	minimap.position = Vector2(W - 250, 14)
+	minimap.position = Vector2.ZERO
 	minimap.size = Vector2(232, 232)
-	add_child(minimap)
+	_holder("minimap").add_child(minimap)
 	minimap.set_meta("demo", "b_map")
 	# kill feed
 	feed = VBoxContainer.new()
-	feed.position = Vector2(18, 140)
+	feed.position = Vector2.ZERO
 	feed.size = Vector2(460, 200)
 	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(feed)
+	_holder("feed").add_child(feed)
 	# HP + armour + ammo
-	var hb := UI.glass(self, Color(0.02, 0.02, 0.05, 0.55), Color(1, 1, 1, 0.15), 6)
-	hb.position = Vector2(W / 2 - 250, H - 98)
+	var hb := UI.glass(_holder("health"), Color(0.02, 0.02, 0.05, 0.55), Color(1, 1, 1, 0.15), 6)
+	hb.position = Vector2.ZERO
 	hb.size = Vector2(500, 26)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_fill = ColorRect.new()
@@ -261,24 +337,32 @@ func _build_hud() -> void:
 	armor_fill.position = Vector2(3, -8)
 	armor_fill.size = Vector2(0, 5)
 	hb.add_child(armor_fill)
-	hp_lbl = UI.fill_label(UI.label("100", 16, 900, Color(0.1, 0.1, 0.12), false), Rect2(0, 0, 500, 26))
+	hp_lbl = UI.fill_label(UI.label("100", _tf("health", 16), 900, Color(0.1, 0.1, 0.12), false), Rect2(0, 0, 500, 26))
 	hb.add_child(hp_lbl)
-	ammo_lbl = UI.label("", 26, 900)
-	ammo_lbl.position = Vector2(W / 2 - 100, H - 212)
+	ammo_lbl = UI.label("", _tf("ammo", 26), 900)
+	ammo_lbl.set_meta("fs", _tf("ammo", 26))
+	ammo_lbl.position = Vector2.ZERO
 	ammo_lbl.size = Vector2(200, 40)
 	ammo_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(ammo_lbl)
-	center_msg = UI.label("", 34, 900)
+	ammo_lbl.add_theme_constant_override("outline_size", 6)
+	ammo_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_holder("ammo").add_child(ammo_lbl)
+	center_msg = UI.label("", M.font("title", 34, get_viewport()), 900)
+	center_msg.add_theme_constant_override("outline_size", 8)
+	center_msg.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	center_msg.position = Vector2(0, 190)
 	center_msg.size = Vector2(W, 60)
 	center_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center_msg.modulate.a = 0
 	add_child(center_msg)
 
-func _lbl(p: Control, pos: Vector2, size: int, col := Color.WHITE) -> Label:
+func _lbl(p: Control, pos: Vector2, size: int, col := Color.WHITE, width := 280.0) -> Label:
 	var l := UI.label("", size, 900, col)
 	l.position = pos
-	l.size = Vector2(280, size + 16)
+	l.size = Vector2(width, size + 16)
+	l.set_meta("fs", size)
+	l.add_theme_constant_override("outline_size", 5)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 	p.add_child(l)
 	return l
 
@@ -335,7 +419,7 @@ func add_feed(killer: String, victim: String, weapon: String, mine: bool) -> voi
 	var row := UI.glass(feed, Color(0.25, 0.08, 0.5, 0.6) if mine else Color(0.02, 0.02, 0.05, 0.5), Color.TRANSPARENT, 4)
 	row.custom_minimum_size = Vector2(440, 34)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := UI.label("%s  [%s]  %s" % [killer, weapon, victim], 17, 800)
+	var l := UI.label("%s  [%s]  %s" % [killer, weapon, victim], _tf("feed", 17), 800)
 	l.position = Vector2(10, 4)
 	l.size = Vector2(420, 26)
 	l.clip_text = true
@@ -354,11 +438,13 @@ func refresh(delta: float) -> void:
 	var st := player.state
 	var ground := st == Soldier.S.GROUND
 	var veh := st == Soldier.S.VEHICLE
-	for id in ["fire", "fire_l", "aim", "crouch", "prone", "reload", "heal", "slot0", "slot1"]:
+	for id in ["fire", "fire_l", "aim", "crouch", "prone", "reload", "heal"]:
 		if btns.has(id):
-			btns[id].visible = ground
+			btns[id].visible = ground and not btns[id].get_meta("hidden", false)
+	if holders.has("slots"):
+		holders.slots.visible = ground and _shown("slots")
 	if btns.has("jump"):
-		btns.jump.visible = ground or veh
+		btns.jump.visible = (ground or veh) and not btns.jump.get_meta("hidden", false)
 	crosshair.visible = ground and not scope_overlay.visible and not battle.aiming
 	plane_btn.visible = st == Soldier.S.PLANE and battle.can_jump()
 	chute_btn.visible = st == Soldier.S.FALL
@@ -369,20 +455,22 @@ func refresh(delta: float) -> void:
 	hp_lbl.text = str(roundi(player.hp))
 	heal_lbl.text = str(player.heals)
 	var d := player.wdef()
+	var afs: int = ammo_lbl.get_meta("fs", 26)
 	if d.is_empty():
-		ammo_lbl.text = ""
+		M.fit_text(ammo_lbl, "", afs)
 	elif player.reloading > 0:
-		ammo_lbl.text = Game.L("إعادة تعبئة…", "Reloading…")
+		M.fit_text(ammo_lbl, Game.L("إعادة تعبئة…", "Reloading…"), afs)
 	else:
-		ammo_lbl.text = "%d / %d" % [player.ammo[player.cur], player.reserve[d.kind]]
+		M.fit_text(ammo_lbl, "%d / %d" % [player.ammo[player.cur], player.reserve[d.kind]], afs)
 	for i in 2:
 		var id: String = player.slots[i]
 		var on := i == player.cur
-		(slot_cards[i].get_node("L") as Label).text = (Weapons.name_of(id) if id != "" else Game.L("فارغ", "Empty"))
+		var sl := slot_cards[i].get_node("L") as Label
+		M.fit_text(sl, (Weapons.name_of(id) if id != "" else Game.L("فارغ", "Empty")), int(sl.get_meta("fs", 18)))
 		UI.style_button(slot_cards[i], UI.sb(Color(0.3, 0.1, 0.6, 0.7) if on else Color(0.03, 0.03, 0.06, 0.55), Color(0.85, 0.7, 1) if on else Color(1, 1, 1, 0.25), 2 if on else 1, 8))
-	alive_lbl.text = Game.L("الأحياء %d", "Alive %d") % battle.alive_count()
-	kills_lbl.text = Game.L("قتلى %d", "Kills %d") % player.kills
-	zone_lbl.text = battle.zone_text()
+	M.fit_text(alive_lbl, Game.L("الأحياء %d", "Alive %d") % battle.alive_count(), int(alive_lbl.get_meta("fs")))
+	M.fit_text(kills_lbl, Game.L("قتلى %d", "Kills %d") % player.kills, int(kills_lbl.get_meta("fs")))
+	M.fit_text(zone_lbl, battle.zone_text(), int(zone_lbl.get_meta("fs")))
 	# compass
 	var heading := fposmod(rad_to_deg(-player.yaw), 360.0)
 	for l in compass.get_children():
@@ -397,24 +485,33 @@ func refresh(delta: float) -> void:
 func _stick_visual() -> void:
 	var c := stick_home if stick_touch < 0 or Game.settings.get("joystick_fixed", false) else stick_origin
 	stick_base.position = c - Vector2(stick_r, stick_r)
-	stick_knob.position = c + stick_vec * stick_r * 0.6 - Vector2(40, 40)
+	stick_knob.position = c + stick_vec * stick_r * 0.6 - stick_knob.size / 2
 
 # ---------------------------------------------------------------- input
+## Which control is under a touch. Round buttons use their touch radius
+## (≥ 48 dp) and the NEAREST centre wins, so neighbouring buttons never steal
+## each other's presses.
 func _hit_button(p: Vector2) -> String:
+	var best := ""
+	var bd := INF
 	for id in btns:
 		var c: Control = btns[id]
-		if not c.visible:
+		if not c.is_visible_in_tree():
 			continue
 		if c is Panel:
-			var r: float = c.get_meta("r", c.size.x / 2)
-			if p.distance_to(c.position + c.size / 2) <= r + 10:
-				return id
-		elif Rect2(c.position, c.size).grow(6).has_point(p):
+			var r: float = c.get_meta("touch_r", c.get_meta("r", c.size.x / 2))
+			var d := p.distance_to(c.get_global_rect().get_center())
+			if d <= r + 4 and d < bd:
+				bd = d
+				best = id
+		elif best == "" and c.get_global_rect().grow(6).has_point(p):
 			return id
+	if best != "":
+		return best
 	for b in [interact_btn, plane_btn, chute_btn]:
-		if b.visible and Rect2(b.position, b.size).grow(8).has_point(p):
+		if b.is_visible_in_tree() and b.get_global_rect().grow(8).has_point(p):
 			return {interact_btn: "interact", plane_btn: "plane", chute_btn: "chute"}[b]
-	if minimap.visible and Rect2(minimap.position, minimap.size).has_point(p):
+	if minimap.is_visible_in_tree() and minimap.get_global_rect().has_point(p):
 		return "map"
 	return ""
 

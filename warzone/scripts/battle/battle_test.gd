@@ -41,6 +41,14 @@ func _run() -> void:
 		await _house_test()
 		get_tree().quit()
 		return
+	if only == "edges":
+		await _edges_test()
+		get_tree().quit()
+		return
+	if only == "hud":
+		await _hud_test()
+		get_tree().quit()
+		return
 	if only == "veh":
 		await _veh_test()
 		get_tree().quit()
@@ -617,3 +625,229 @@ func _moves_test() -> void:
 	print("[bt] states seen: ", seen)
 	var passed := _results.filter(func(r): return r[1]).size()
 	print("[bt] MOVE TESTS %d/%d passed" % [passed, _results.size()])
+
+# ------------------------------------------------------------------ edges / slopes / camera
+var _course: Node3D
+
+## Adds a solid grey box (StaticBody3D, layer 1) to the test course.
+func _box(center: Vector3, size: Vector3, basis := Basis(), col := Color(0.55, 0.56, 0.6)) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	body.add_child(cs)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.9
+	bm.material = m
+	mi.mesh = bm
+	body.add_child(mi)
+	body.transform = Transform3D(basis, center)
+	_course.add_child(body)
+
+func _edges_test() -> void:
+	for s in b.soldiers:
+		if s != b.player:
+			s.global_position = Vector3(900, 400, 900)
+	var p := b.player
+	p.give_weapon("volt")
+	var g := World.ground_point(-200, 250)
+	var y0 := g.y + 1.0
+	_course = Node3D.new()
+	b.add_child(_course)
+	_box(Vector3(-200, y0 - 0.15, 250), Vector3(40, 0.3, 30), Basis(), Color(0.35, 0.36, 0.38))   # flat test floor (top = y0)
+	var o := Vector3(-200, y0, 250)
+	_box(o + Vector3(-6, 0.1, -6), Vector3(2, 0.2, 8))       # A kerb 0.20 m (z -2 .. -10)
+	_box(o + Vector3(-3, 0.17, -6), Vector3(2, 0.34, 8))     # B box 0.34 m
+	_box(o + Vector3(0, 0.3, -6), Vector3(2, 0.6, 8))        # C wall 0.60 m (too high to step)
+	_box(o + Vector3(3, 1.25, -5), Vector3(4, 2.5, 4))       # D platform 2.5 m, front edge at z = -3
+	for lane in [[8.0, 30.0], [12.0, 55.0]]:                  # E / F ramps
+		var a := deg_to_rad(float(lane[1]))
+		var L := 6.0
+		var bas := Basis(Vector3.RIGHT, a)
+		_box(o + Vector3(float(lane[0]), sin(a) * L / 2 - 0.15 * cos(a), -1.5 - cos(a) * L / 2 - 0.15 * sin(a)), Vector3(2, 0.3, L), bas)
+	_box(o + Vector3(-12, 2.0, 1.15), Vector3(6, 4, 0.3))     # G wall behind the camera
+	await _phys(0.3)
+	var states := []
+	p.move_state_changed.connect(func(_a, n): states.append(Soldier.MOVE_NAMES[n]))
+	# 1) step up a kerb, a 0.34 m box; not a 0.6 m wall
+	var vis_jump := 0.0
+	for lane in [["kerb_step", -6.0, 0.2], ["box_step", -3.0, 0.34], ["wall_no_step", 0.0, 0.0]]:
+		_place(o + Vector3(float(lane[1]), 0.05, 0.0), 0.0)
+		await _phys(0.3)
+		b.controls.move_vector_override = Vector2(0, 0.7)
+		var last_vy := p.visual.global_position.y
+		for i in int(1.6 * Engine.physics_ticks_per_second):
+			await get_tree().physics_frame
+			b.cam_yaw = 0.0
+			var vy := p.visual.global_position.y
+			vis_jump = maxf(vis_jump, absf(vy - last_vy))
+			last_vy = vy
+		b.controls.move_vector_override = Vector2.ZERO
+		await _phys(0.3)
+		var lp := p.global_position - o
+		var want: float = lane[2]
+		if want > 0.0:
+			_check(lane[0], absf(lp.y - want) < 0.06 and lp.z < -2.3, "y=%.2f (want %.2f) z=%.2f" % [lp.y, want, lp.z])
+		else:
+			_check(lane[0], lp.y < 0.08 and lp.z > -2.1, "y=%.2f z=%.2f (blocked before -2.0)" % [lp.y, lp.z])
+	_check("step_smooth", vis_jump < 0.12, "largest model jump in one frame %.3f m (body steps 0.20 / 0.34)" % vis_jump)
+	# 2) standing right on an edge: no jitter, no slipping off
+	_place(o + Vector3(3, 2.55, -3.2), PI)
+	await _phys(0.5)
+	var ys := []
+	var floor_n := 0
+	for i in int(1.5 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		ys.append(p.global_position.y)
+		floor_n += 1 if p.is_on_floor() else 0
+	var spread: float = ys.max() - ys.min()
+	_check("edge_stable", spread < 0.01 and absf(ys[-1] - o.y - 2.5) < 0.05 and floor_n > ys.size() * 0.95, "y spread %.4f m, on floor %d/%d" % [spread, floor_n, ys.size()])
+	b.cam_lock = true
+	b.camera.global_position = o + Vector3(7, 4.0, 3.5)
+	b.camera.look_at(o + Vector3(3, 2.2, -3.5), Vector3.UP)
+	await shot("e01_edge")
+	b.cam_lock = false
+	# 3) crouched: edge protection keeps you on top
+	_place(o + Vector3(3, 2.55, -5.0), PI)
+	p.in_stance = 1
+	await _phys(0.4)
+	b.controls.move_vector_override = Vector2(0, 0.7)
+	for i in int(2.0 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		b.cam_yaw = PI
+	b.controls.move_vector_override = Vector2.ZERO
+	await _phys(0.3)
+	var lpz := p.global_position - o
+	_check("crouch_edge_guard", lpz.y > 2.3, "y=%.2f z=%.2f" % [lpz.y, lpz.z])
+	p.in_stance = 0
+	await _phys(0.4)
+	# 4) standing: walk off the 2.5 m ledge → Fall state → clean landing
+	states.clear()
+	_place(o + Vector3(3, 2.55, -5.0), PI)
+	await _phys(0.4)
+	b.controls.move_vector_override = Vector2(0, 0.7)
+	for i in int(2.0 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		b.cam_yaw = PI
+	b.controls.move_vector_override = Vector2.ZERO
+	await _phys(0.6)
+	var lpf := p.global_position - o
+	_check("ledge_fall_land", states.has("Fall") and lpf.y < 0.1 and lpf.y > -0.1 and p.is_on_floor(), "states=%s y=%.2f" % [states, lpf.y])
+	# 5) slopes: 30° climbs, 55° does not
+	for lane in [["slope_30_climb", 8.0, true], ["slope_55_blocked", 12.0, false]]:
+		_place(o + Vector3(float(lane[1]), 0.05, 0.0), 0.0)
+		await _phys(0.3)
+		b.controls.move_vector_override = Vector2(0, 1.0)
+		var ly := 0.0
+		for i in int(1.6 * Engine.physics_ticks_per_second):
+			await get_tree().physics_frame
+			b.cam_yaw = 0.0
+			ly = maxf(ly, p.global_position.y - o.y)
+		b.controls.move_vector_override = Vector2.ZERO
+		await _phys(0.2)
+		_check(lane[0], (ly > 1.5) if lane[2] else (ly < 0.6), "height reached %.2f m" % ly)
+	# 6) camera never goes through the wall behind the player
+	b.fpp = false
+	_place(o + Vector3(-12, 0.05, 0.0), 0.0)
+	b.cam_pitch = -0.1
+	await wait(0.8)
+	var cam := b.camera.global_position - o
+	var pivot := p.global_position + Vector3(0, 1.62, 0)
+	var q := PhysicsRayQueryParameters3D.create(pivot, b.camera.global_position, 1)
+	var hit := b.get_world_3d().direct_space_state.intersect_ray(q)
+	_check("camera_wall", cam.z < 1.0 - 0.12 and hit.is_empty(), "camera z=%.2f (wall face 1.00) blocked=%s" % [cam.z, not hit.is_empty()])
+	await shot("e02_camera_wall")
+	# 7) first / third person blend smoothly
+	_place(o + Vector3(-6, 0.25, 4.0), 0.0)
+	await wait(0.6)
+	b.on_button("view", true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var piv := p.global_position + Vector3(0, b.rig.eye, 0)
+	var d_mid := b.camera.global_position.distance_to(piv)
+	await wait(0.5)
+	var d_end := b.camera.global_position.distance_to(piv)
+	_check("fpp_blend", d_mid > 0.4 and d_end < 0.35, "camera→head %.2f m after 2 frames, %.2f m after 0.5 s" % [d_mid, d_end])
+	await shot("e03_fpp")
+	b.on_button("view", true)
+	await wait(0.5)
+	var passed := _results.filter(func(r): return r[1]).size()
+	print("[bt] EDGE TESTS %d/%d passed" % [passed, _results.size()])
+
+# ------------------------------------------------------------------ phone HUD
+func _hud_test() -> void:
+	const MM := preload("res://scripts/core/mobile_ui_metrics.gd")
+	var c := b.controls
+	var vp := b.get_viewport()
+	for s in b.soldiers:
+		if s != b.player:
+			s.global_position = Vector3(900, 400, 900)
+	_place(World.ground_point(-200, 250) + Vector3(0, 0.3, 0), 0.0)
+	b.player.give_weapon("volt")
+	await wait(0.8)
+	await shot("u01_hud_desktop")
+	# pretend this window is a 6.5" 20:9 phone (2.7 in tall) with a notch on the left
+	var px := Vector2(vp.get_visible_rect().size) * MM.canvas_scale(vp)
+	MM.dpi_override = px.y / 2.7
+	MM.safe_override = Rect2(80, 0, px.x - 80 - 40, px.y)
+	c.rebuild()
+	await wait(0.5)
+	await shot("u02_hud_phone")
+	print("[bt] phone sim: dpi %.0f, canvas scale %.3f, 1 dp = %.2f units" % [MM.dpi(), MM.canvas_scale(vp), MM.dp(1, vp)])
+	var min_touch := INF
+	var min_vis := INF
+	for id in c.btns:
+		var n: Control = c.btns[id]
+		if n is Panel and n.has_meta("touch_r"):
+			min_touch = minf(min_touch, float(n.get_meta("touch_r")) * 2.0)
+			min_vis = minf(min_vis, float(n.get_meta("r")) * 2.0)
+	_check("touch_targets_48dp", min_touch >= MM.dp(48, vp) - 0.5, "smallest touch area %.1f units = %.1f dp" % [min_touch, min_touch / MM.dp(1, vp)])
+	_check("visible_buttons_40dp", min_vis >= MM.dp(40, vp) - 0.5, "smallest visible button %.1f dp" % (min_vis / MM.dp(1, vp)))
+	var eff: float = float(c.alive_lbl.get_meta("fs")) * c.holders.status.scale.x
+	var eff_ammo: float = float(c.ammo_lbl.get_meta("fs")) * c.holders.ammo.scale.x
+	_check("text_min_14sp", eff >= MM.dp(14, vp) - 0.5 and eff_ammo >= MM.dp(14, vp) - 0.5, "status %.1f sp, ammo %.1f sp" % [eff / MM.dp(1, vp), eff_ammo / MM.dp(1, vp)])
+	var safe := MM.safe_rect(vp).grow(1.0)
+	var outside := []
+	for id in c.layout:
+		if c.layout[id].v and not safe.encloses(MM.element_rect(id, c.layout[id], vp)):
+			outside.append(id)
+	_check("inside_safe_area", outside.is_empty(), "outside: %s, safe %s" % [outside, safe])
+	var ov := MM.overlaps(c.layout, vp)
+	_check("no_button_overlap", ov.is_empty(), "overlaps: %s" % [ov])
+	# the layout editor: select, resize, hide, text size, save → HUD rebuilt
+	var ed := b.open_hud_editor(c.get_parent())
+	await wait(0.4)
+	ed._select("ammo")
+	ed._set_rec("s", 1.4)
+	ed._select("status")
+	ed._set_rec("t", 1.4)
+	ed._select("compass")
+	ed.data.compass.v = false
+	ed._select("fire")
+	await wait(0.3)
+	await shot("u03_hud_editor")
+	ed._save()
+	await wait(0.5)
+	var saved: Dictionary = Game.settings.get("hud_layout", {})
+	var ok_saved: bool = saved.has("ammo") and absf(float(saved.ammo.s) - 1.4) < 0.01 and saved.has("compass") and not saved.compass.v
+	_check("editor_saves", ok_saved, "saved ammo=%s compass=%s" % [saved.get("ammo"), saved.get("compass")])
+	_check("editor_applies", not c.holders.compass.visible and absf(c.holders.ammo.scale.x - 1.4 * MM.panel_grow("ammo", vp)) < 0.01 and float(c.alive_lbl.get_meta("fs")) >= 30.0,
+		"compass visible=%s ammo scale=%.2f status font=%s" % [c.holders.compass.visible, c.holders.ammo.scale.x, c.alive_lbl.get_meta("fs")])
+	# touch: pressing the fire button through the real input path fires
+	var fire: Control = c.btns.fire
+	var fc := fire.get_global_rect().get_center()
+	var hit_id: String = c._hit_button(fc + Vector2(float(fire.get_meta("touch_r")) - 3.0, 0))
+	_check("touch_hits_fire", hit_id == "fire", "hit '%s' at the edge of the touch area" % hit_id)
+	await shot("u04_hud_custom")
+	# restore the default layout so later runs start clean
+	MM.save({})
+	Game.set_setting("hud_text", 1.0)
+	Game.set_setting("hud_scale", 1.0)
+	var passed := _results.filter(func(r): return r[1]).size()
+	print("[bt] HUD TESTS %d/%d passed" % [passed, _results.size()])

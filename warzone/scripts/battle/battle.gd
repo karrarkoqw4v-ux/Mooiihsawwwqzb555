@@ -131,6 +131,7 @@ var _respawn := {}
 var paused := false
 var loading: Control
 var cam_lock := false   # test driver only
+var rig := CameraRig.new()   # on-foot camera (spring arm, TPP/FPP blend)
 var _env: Environment
 var _fog_base := 0.001
 
@@ -1169,19 +1170,14 @@ func _update_camera(delta: float) -> void:
 			pivot = player.global_position + Vector3(0, 1.0 if player.state == Soldier.S.FALL else 3.5, 0)
 			var dist := 6.5 if player.state == Soldier.S.FALL else 10.0
 			camera.global_position = pivot + rot * Vector3(0, 0.8, dist)
-		elif ads and player.gun and player.gun.has_node("Eye"):
-			# aim down the sights: first person through the weapon's sight
-			player.hide_head = true
-			camera.global_position = (player.gun.get_node("Eye") as Node3D).global_position
-		elif fpp:
-			player.hide_head = true
-			camera.global_position = pivot + rot * Vector3(0.0, 0.03, -0.14)
+			player.hide_head = false
+			rig.snap(fpp)
 		else:
-			player.hide_head = false
-			var off := Vector3(0.62, 0.15, 3.1)
-			camera.global_position = _cam_clip(pivot, pivot + rot * off)
-		if falling:
-			player.hide_head = false
+			# spring-arm third person / first person / sights (CameraRig)
+			var sight: Node3D = null
+			if ads and player.gun and player.gun.has_node("Eye"):
+				sight = player.gun.get_node("Eye")
+			rig.update_ground(camera, player, rot, fpp, sight, delta)
 		camera.global_basis = rot
 		if ads:
 			target_fov = 62.0 / maxf(d.zoom, 1.15)
@@ -1196,6 +1192,10 @@ func _update_camera(delta: float) -> void:
 		var comp := 0.5 if Game.settings.get("recoil_comp", true) else 1.0
 		cam_pitch = clampf(cam_pitch + player.recoil_kick * 0.0016 * comp, -1.35, 1.1)
 	camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 14))
+
+## Camera shake (hard landings, explosions); strength 0..1.
+func shake(strength: float) -> void:
+	_shake = maxf(_shake, strength)
 
 func _cam_clip(from: Vector3, to: Vector3) -> Vector3:
 	var space := get_world_3d().direct_space_state
@@ -1351,10 +1351,11 @@ func _pause_menu() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	var vs := get_viewport().get_visible_rect().size
-	var items := [[Game.L("متابعة", "Resume"), "play"], [Game.L("الإعدادات", "Settings"), "gear"], [Game.L("مغادرة المباراة", "Leave match"), "logout"]]
+	var items := [[Game.L("متابعة", "Resume"), "play"], [Game.L("الإعدادات", "Settings"), "gear"], [Game.L("مغادرة المباراة", "Leave match"), "logout"], [Game.L("تعديل الأزرار والواجهة", "Edit HUD"), "edit"]]
+	var fs := MobileUIMetrics.font("body", 24, get_viewport())
 	for i in items.size():
-		var b := UI.btn(root, items[i][0], Vector2(420, 72), "primary" if i == 0 else "glass", "res://assets/icons/%s.svg" % items[i][1], 24)
-		b.position = Vector2(vs.x / 2 - 210, vs.y / 2 - 140 + i * 94)
+		var b := UI.btn(root, items[i][0], Vector2(460, 72), "primary" if i == 0 else "glass", "res://assets/icons/%s.svg" % items[i][1], fs)
+		b.position = Vector2(vs.x / 2 - 230, vs.y / 2 - 190 + i * 90)
 		b.set_meta("demo", "pause_%d" % i)
 		match i:
 			0:
@@ -1370,6 +1371,16 @@ func _pause_menu() -> void:
 				b.pressed.connect(func():
 					Game.apply_settings()
 					Game.goto("res://scenes/Lobby.tscn"))
+			3:
+				b.pressed.connect(func(): open_hud_editor(root))
+
+## In-match HUD editor; the HUD is rebuilt with the saved layout.
+func open_hud_editor(parent: Node) -> Control:
+	var ed: Control = load("res://scripts/hud_editor.gd").new()
+	ed.layout_index = int(Game.settings.get("ctl_layout", 0))
+	ed.on_saved = func(): controls.rebuild()
+	parent.add_child(ed)
+	return ed
 
 func _exit_tree() -> void:
 	get_viewport().scaling_3d_scale = 1.0

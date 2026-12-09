@@ -241,6 +241,11 @@ func _ext_walls(b: MeshBuilder, xf: Transform3D, bp: Dictionary, w: float, d: fl
 ## Entry step + canopy with brackets in front of a ground-floor door.
 func _entry(b: MeshBuilder, lxf: Transform3D, op: Dictionary) -> void:
 	b.box(lxf * Transform3D(Basis(), Vector3(op.c, -0.09, T / 2 + 0.45)), Vector3(op.w + 0.7, 0.18, 0.9), "concrete", mat("concrete"), true, 2.0)
+	# steps down to the ground (0.18 m rise, 0.3 m tread) so a house on a slope
+	# never needs a jump; the lower ones disappear into the terrain
+	for i in range(1, 8):
+		var depth := 0.9 + 0.3 * i
+		b.box(lxf * Transform3D(Basis(), Vector3(op.c, -0.09 - 0.18 * i, T / 2 + depth / 2)), Vector3(op.w + 0.7, 0.18, depth), "concrete", mat("concrete"), true, 2.0)
 	b.box(lxf * Transform3D(Basis(), Vector3(op.c, DOOR_H + 0.4, T / 2 + 0.55)), Vector3(op.w + 1.0, 0.1, 1.1), "concrete", mat("concrete"), false, 2.0)
 	for sx in [-1.0, 1.0]:
 		b.box(lxf * Transform3D(Basis(), Vector3(op.c + sx * (op.w / 2 + 0.4), DOOR_H + 0.24, T / 2 + 0.28)), Vector3(0.06, 0.24, 0.55), "metal", mat("metal"), false)

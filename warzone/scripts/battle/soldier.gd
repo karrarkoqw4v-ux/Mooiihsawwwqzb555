@@ -11,8 +11,8 @@ signal fired(s: Soldier)
 enum S { PLANE, FALL, CHUTE, GROUND, VEHICLE, DEAD }
 ## On-foot movement / action state (only meaningful while state == S.GROUND).
 ## Exactly one is active; animation, pose and speed are chosen from it.
-enum Move { IDLE, WALK, RUN, JUMP, AIM, SHOOT, RELOAD }
-const MOVE_NAMES := ["Idle", "Walk", "Run", "Jump", "Aim", "Shoot", "Reload"]
+enum Move { IDLE, WALK, RUN, JUMP, AIM, SHOOT, RELOAD, FALL }
+const MOVE_NAMES := ["Idle", "Walk", "Run", "Jump", "Aim", "Shoot", "Reload", "Fall"]
 signal move_state_changed(old_state: int, new_state: int)
 
 const WALK := 4.4
@@ -85,9 +85,11 @@ var _jump_buf := 0.0
 var _shot_t := 9.0            # time since the last shot (SHOOT lasts a moment)
 var _kick := 0.0              # visual gun kick-back   # first-person camera: the head bone is collapsed
 
+var motor: PlayerController   # ground movement: steps, ledges, slopes, landings
+
 func _init() -> void:
-	floor_max_angle = deg_to_rad(48)
-	floor_snap_length = 0.5
+	motor = PlayerController.new(self, 0.34)
+	motor.landed.connect(_on_motor_landed)
 	collision_layer = 2
 	collision_mask = 1 | 2 | 4
 
@@ -384,6 +386,7 @@ func _ground(delta: float) -> void:
 		speed = PRONE
 	if in_aim:
 		speed = minf(speed, AIM)
+	speed *= motor.speed_factor()
 	var mv := _basis_yaw() * Vector3(in_move.x, 0, -in_move.y)
 	if mv.length() > 1:
 		mv = mv.normalized()
@@ -411,9 +414,8 @@ func _ground(delta: float) -> void:
 		_jump_buf = 0.0
 	if not on_floor:
 		velocity.y -= GRAVITY * delta
-	var before := global_position
-	move_and_slide()
-	_step_up(mv, before)
+	# crouched or aiming soldiers don't walk off high ledges
+	motor.move(delta, mv, in_stance == 1 or in_aim, lod_far)
 	# water: soldiers wade, they can't go under the sea
 	if global_position.y < -0.9:
 		global_position.y = -0.9
@@ -428,7 +430,7 @@ func _ground(delta: float) -> void:
 	if absf(cap.height - ch) > 0.01:
 		cap.height = ch
 		col.position.y = ch / 2.0
-	visual.position = Basis(Vector3.UP, visual.rotation.y) * Vector3(0, 0.13 * lie, 0.9 * lie)
+	visual.position = Basis(Vector3.UP, visual.rotation.y) * Vector3(0, 0.13 * lie, 0.9 * lie) + Vector3(0, motor.visual_dy, 0)
 	aim_pivot.rotation.x = pitch + recoil_kick * 0.02 - visual.rotation.x
 	aim_pivot.position.y = lerpf(1.38 - (0.42 if in_stance == 1 else 0.0), 1.3, lie)
 	_update_move_state(delta)
@@ -451,16 +453,10 @@ func _ground(delta: float) -> void:
 	_animate(Vector2(velocity.x, velocity.z).length(), delta)
 
 ## Climb small ledges (kerbs, steps, building foundations) that a capsule would stop at.
-func _step_up(mv: Vector3, before: Vector3) -> void:
-	if mv.length() < 0.1 or not is_on_wall():
-		return
-	var space := get_world_3d().direct_space_state
-	var ahead := global_position + mv.normalized() * 0.5
-	var q := PhysicsRayQueryParameters3D.create(ahead + Vector3.UP * 0.75, ahead + Vector3.DOWN * 0.1, 1)
-	var hit := space.intersect_ray(q)
-	if hit and hit.position.y - global_position.y > 0.05 and hit.position.y - global_position.y < 0.7 and hit.normal.y > 0.7:
-		global_position.y = hit.position.y + 0.02
-		global_position += mv.normalized() * 0.12
+## Hard landings shake the player's camera a little.
+func _on_motor_landed(impact: float) -> void:
+	if impact > PlayerController.HARD_LAND and is_player and battle and battle.has_method("shake"):
+		battle.shake(clampf((impact - PlayerController.HARD_LAND) * 0.08, 0.15, 0.6))
 
 func _fall(delta: float) -> void:
 	# skydive: forward input glides, pitch controls dive angle
@@ -539,7 +535,8 @@ func _update_move_state(delta: float) -> void:
 	var spd := Vector2(velocity.x, velocity.z).length()
 	var ns := Move.IDLE
 	if _air_t > 0.08 or (not is_on_floor() and velocity.y > 0.5):
-		ns = Move.JUMP
+		# rising / short hop = Jump; falling for a while = Fall
+		ns = Move.FALL if velocity.y < -2.5 and _air_t > 0.25 else Move.JUMP
 	elif reloading > 0.0:
 		ns = Move.RELOAD
 	elif _shot_t < 0.25 and slots[cur] != "":
@@ -570,7 +567,7 @@ func _animate(spd: float, delta: float) -> void:
 	_land_t = maxf(0.0, _land_t - delta)
 	if state == S.FALL or state == S.CHUTE:
 		_play("Idle", 0.6)
-	elif state == S.GROUND and move_state == Move.JUMP:
+	elif state == S.GROUND and (move_state == Move.JUMP or move_state == Move.FALL):
 		_play("Idle", 0.3)          # legs are tucked by the pose layer
 	elif spd < 0.35:
 		_play("Idle")
@@ -639,7 +636,7 @@ class SoldierPose extends SkeletonModifier3D:
 			_ik(sk, lf[0], lf[1], lf[2], foot_l + fwd_s.normalized() * unit * 0.12 * _crouch, sk.get_bone_global_pose(lf[1]).origin + knee)
 			_ik(sk, rf[0], rf[1], rf[2], foot_r - fwd_s.normalized() * unit * 0.05 * _crouch, sk.get_bone_global_pose(rf[1]).origin + knee)
 		# jump: knees come up while airborne
-		if st == Soldier.S.GROUND and soldier.move_state == Soldier.Move.JUMP:
+		if st == Soldier.S.GROUND and (soldier.move_state == Soldier.Move.JUMP or soldier.move_state == Soldier.Move.FALL):
 			var up_j := (to_skel.basis * Vector3.UP).normalized()
 			var fwd_j := (to_skel.basis * (soldier.visual.global_basis * Vector3.FORWARD)).normalized()
 			var tuck := clampf(soldier.move_time * 6.0, 0.0, 1.0) * 0.32
