@@ -6,12 +6,13 @@ extends RefCounted
 ##   weapons     id -> stats (merged into Weapons.DEFS so all game code sees them)
 ##   props       id -> {boxes: [[x, y, z, sx, sy, sz, material], ...], collide}
 ##   houses      id -> house blueprint (see HouseBuilder + InteriorBuilder for the format)
+##   vehicles    id -> real-world spec (see VehicleData: size, mass, engine, gears, grip, model)
 ##
 ## Built-in content is declared below. Mods are JSON files read at start-up from
 ##   res://mods/*.json   (shipped with the game)
 ##   user://mods/*.json  (dropped in by players; on Android this is the app's
 ##                        files folder: /Android/data/com.warzonex.game/files/mods)
-## A mod file can contain any of the four sections. An entry with an existing id
+## A mod file can contain any of the five sections. An entry with an existing id
 ## replaces the built-in one; a new id adds content. See mods/example_mod.json.
 
 const MOD_DIRS := ["res://mods", "user://mods"]
@@ -242,6 +243,18 @@ static func register_house_preset(id: String, bp: Dictionary) -> bool:
 static func register_character(id: String, def: Dictionary) -> bool:
 	return _add_character(id, def, "code")
 
+## Vehicles: real-world spec records (see VehicleData.DEFAULTS for every key).
+##   Registry.register_vehicle("gt", {"base": "muscle", "name_en": "GT", "power_kw": 450, "model": "res://mods/gt.glb"})
+static func register_vehicle(id: String, def: Dictionary) -> bool:
+	return _add_vehicle(id, def, "code")
+
+static func _add_vehicle(id: String, src: Dictionary, path: String) -> bool:
+	var err := VehicleData.register(id, src)
+	if err != "":
+		errors.append("%s: vehicle %s: %s" % [path, id, err])
+		return false
+	return true
+
 # ------------------------------------------------------------------ loading
 static func ensure() -> void:
 	if loaded:
@@ -263,7 +276,7 @@ static func ensure() -> void:
 				load_mod_file(dir.path_join(fname))
 	for e in errors:
 		push_warning("[mods] " + str(e))
-	print("[mods] ", mods.size(), " mod file(s), ", Weapons.DEFS.size(), " weapons, ", props.size(), " props, ", houses.size(), " houses, ", characters.size(), " characters")
+	print("[mods] ", mods.size(), " mod file(s), ", Weapons.DEFS.size(), " weapons, ", props.size(), " props, ", houses.size(), " houses, ", characters.size(), " characters, ", VehicleData.catalog.size(), " vehicles")
 
 static func _merge_builtin_weapons() -> void:
 	for id in Weapons.DEFS:
@@ -280,7 +293,10 @@ static func load_mod_file(path: String) -> bool:
 	if typeof(data) != TYPE_DICTIONARY:
 		errors.append("%s: not a JSON object" % path)
 		return false
-	var counts := {"weapons": 0, "props": 0, "houses": 0, "characters": 0}
+	var counts := {"weapons": 0, "props": 0, "houses": 0, "characters": 0, "vehicles": 0}
+	for id in data.get("vehicles", {}):
+		if _add_vehicle(str(id), data.vehicles[id], path):
+			counts.vehicles += 1
 	for id in data.get("weapons", {}):
 		if _add_weapon(str(id), data.weapons[id], path):
 			counts.weapons += 1

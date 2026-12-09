@@ -62,6 +62,7 @@ var _spread_bloom := 0.0
 var recoil_kick := 0.0
 
 var vehicle: Node = null
+var seat := -1                 # seat index while in a vehicle (0 = driver)
 var visual: Node3D
 var model: Node3D
 var skel: Skeleton3D
@@ -264,7 +265,7 @@ func heal() -> bool:
 ## Aim origin and direction. The player uses the camera; bots use their head.
 func aim_ray() -> Array:
 	var cam: Camera3D = battle.camera if is_player and battle else null
-	if cam and state == S.GROUND:
+	if cam and (state == S.GROUND or can_shoot_from_vehicle()):
 		var c := cam.global_position
 		var f := -cam.global_basis.z
 		# start the ray in front of the character so it does not hit cover behind us
@@ -288,7 +289,7 @@ func _try_fire(delta: float) -> void:
 			reserve[d.kind] -= take
 			ammo[cur] += take
 		return
-	if not in_fire or _cool > 0 or slots[cur] == "" or state != S.GROUND:
+	if not in_fire or _cool > 0 or slots[cur] == "" or not (state == S.GROUND or can_shoot_from_vehicle()):
 		return
 	if move_state == Move.RUN and Vector2(velocity.x, velocity.z).length() > WALK + 0.5:
 		return  # weapon is lowered while sprinting; firing first slows you to a walk
@@ -358,8 +359,16 @@ func die(killer: Soldier, weapon := "", headshot := false) -> void:
 	died.emit(self, killer, weapon, headshot)
 
 # ---------------------------------------------------------------- physics
+## Passengers (any seat but the driver's) can shoot out of the window.
+func can_shoot_from_vehicle() -> bool:
+	return state == S.VEHICLE and seat > 0 and vehicle != null
+
 func _physics_process(delta: float) -> void:
-	if state == S.DEAD or state == S.VEHICLE or state == S.PLANE:
+	if state == S.VEHICLE:
+		if can_shoot_from_vehicle():
+			_try_fire(delta)
+		return
+	if state == S.DEAD or state == S.PLANE:
 		return
 	if lod_far and not is_player:
 		_far_move(delta)

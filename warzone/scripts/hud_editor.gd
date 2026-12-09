@@ -30,7 +30,7 @@ static func draw_preview(box: Control, layout: int, hud_layout: Dictionary) -> v
 	var d := M.merged(layout, hud_layout)
 	for id in d:
 		var rec: Dictionary = d[id]
-		if not rec.v:
+		if not rec.v or not M.in_mode(id, "foot"):
 			continue
 		var c: Vector2 = off + Vector2(rec.x, rec.y) * s
 		var p := Panel.new()
@@ -63,6 +63,10 @@ var sliders := {}        # key -> [HSlider, Label]
 var vis_btn: Button
 var vs := Vector2.ZERO
 var _orig := {}          # global sizes before editing (restored on Close)
+var mode := "foot"       # which HUD is being edited: foot | drive | ride
+var mode_btn: Button
+var steer_btn: Button
+const EDIT_MODES := ["foot", "drive", "ride"]
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -92,8 +96,9 @@ func _ready() -> void:
 	data = M.merged(layout_index, Game.settings.get("hud_layout", {}))
 	hud_scale = M.hud_scale()
 	hud_text = M.text_scale()
-	_orig = {"hud_scale": hud_scale, "hud_text": hud_text}
+	_orig = {"hud_scale": hud_scale, "hud_text": hud_text, "drive_steer": M.steer_mode()}
 	_build_bar()
+	_mode_labels()
 	_rebuild()
 	_select("")
 
@@ -173,9 +178,20 @@ func _build_bar() -> void:
 		_place_bar())
 	# row 3
 	var y3 := pad + row * 2 + 10
+	# which HUD: on foot / driving / passenger (driving controls switch in automatically in a match)
+	mode_btn = UI.btn(bar, "", Vector2(col * 0.75, bh), "glass", "", fs)
+	mode_btn.position = Vector2(pad, y3)
+	mode_btn.set_meta("demo", "hud_mode")
+	mode_btn.pressed.connect(func(): set_mode(EDIT_MODES[(EDIT_MODES.find(mode) + 1) % EDIT_MODES.size()]))
+	steer_btn = UI.btn(bar, "", Vector2(col * 0.75, bh), "glass", "", fs)
+	steer_btn.position = Vector2(pad + col * 0.8, y3)
+	steer_btn.pressed.connect(func():
+		Game.settings["drive_steer"] = 1 - M.steer_mode()
+		_mode_labels()
+		_rebuild())
 	warn_lbl = UI.label("", fs, 800, Color(1, 0.55, 0.5))
-	warn_lbl.position = Vector2(pad, y3)
-	warn_lbl.size = Vector2(w - pad * 2 - col * 1.1, bh)
+	warn_lbl.position = Vector2(pad + col * 1.6, y3)
+	warn_lbl.size = Vector2(w - pad * 2 - col * 2.7, bh)
 	warn_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	warn_lbl.clip_text = true
 	bar.add_child(warn_lbl)
@@ -187,6 +203,17 @@ func _build_bar() -> void:
 	x.position = Vector2(w - pad - col * 0.52, y3)
 	x.set_meta("demo", "hud_close")
 	x.pressed.connect(_close)
+
+## Switch the edited HUD (foot / drive / ride).
+func set_mode(m: String) -> void:
+	mode = m
+	_mode_labels()
+	_select("")
+
+func _mode_labels() -> void:
+	UI.btn_text(mode_btn, {"foot": Game.L("الواجهة: مشي", "HUD: on foot"), "drive": Game.L("الواجهة: سياقة", "HUD: driving"), "ride": Game.L("الواجهة: راكب", "HUD: passenger")}[mode])
+	steer_btn.visible = mode == "drive"
+	UI.btn_text(steer_btn, Game.L("التوجيه: أسهم", "Steer: arrows") if M.steer_mode() == 0 else Game.L("التوجيه: عصا", "Steer: stick"))
 
 func _place_bar() -> void:
 	bar.position = Vector2((vs.x - bar.size.x) / 2, 12.0 if bar_top else vs.y * 0.5 - bar.size.y / 2)
@@ -230,11 +257,13 @@ func _rebuild() -> void:
 	nodes = {}
 	var vp := get_viewport()
 	var bad := {}
-	var pairs := M.overlaps(data, vp)
+	var pairs := M.overlaps(data, vp, mode)
 	for pr in pairs:
 		bad[pr[0]] = true
 		bad[pr[1]] = true
 	for id in data:
+		if not M.in_mode(id, mode):
+			continue
 		var rec: Dictionary = data[id]
 		var r := M.element_rect(id, rec, vp)
 		var p := Panel.new()
@@ -312,6 +341,7 @@ func _gui_input(e: InputEvent) -> void:
 
 func _save() -> void:
 	M.save(data)
+	Game.set_setting("drive_steer", M.steer_mode())
 	Game.set_setting("hud_scale", hud_scale)
 	Game.set_setting("hud_text", hud_text)
 	Game.toast(Game.L("تم حفظ ترتيب الواجهة", "HUD layout saved"))
@@ -323,4 +353,5 @@ func _close() -> void:
 	# discard unsaved changes to the global sizes
 	Game.settings["hud_scale"] = _orig.hud_scale
 	Game.settings["hud_text"] = _orig.hud_text
+	Game.settings["drive_steer"] = _orig.drive_steer
 	queue_free()

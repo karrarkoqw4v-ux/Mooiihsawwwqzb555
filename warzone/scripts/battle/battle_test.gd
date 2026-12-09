@@ -49,6 +49,10 @@ func _run() -> void:
 		await _hud_test()
 		get_tree().quit()
 		return
+	if only == "cars":
+		await _cars_test()
+		get_tree().quit()
+		return
 	if only == "veh":
 		await _veh_test()
 		get_tree().quit()
@@ -851,3 +855,237 @@ func _hud_test() -> void:
 	Game.set_setting("hud_scale", 1.0)
 	var passed := _results.filter(func(r): return r[1]).size()
 	print("[bt] HUD TESTS %d/%d passed" % [passed, _results.size()])
+
+# ------------------------------------------------------------------ real-spec cars
+func _spawn_car(kind: String, pos: Vector3, yaw: float) -> Vehicle:
+	var v := Vehicle.new()
+	v.battle = b
+	b.add_child(v)
+	v.setup(kind)
+	v.global_transform = Transform3D(Basis(Vector3.UP, yaw), pos)
+	b.vehicles.append(v)
+	return v
+
+## Physics ticks until cond() or max_s of SIMULATED time; returns seconds or -1.
+## Uses Godot's physics-frame counter: on a slow renderer one awaited frame
+## can cover several physics steps, so counting awaits would under-measure.
+func _ticks_until(cond: Callable, max_s: float) -> float:
+	var f0 := Engine.get_physics_frames()
+	var lim := int(max_s * Engine.physics_ticks_per_second)
+	while Engine.get_physics_frames() - f0 < lim:
+		if cond.call():
+			return float(Engine.get_physics_frames() - f0) / Engine.physics_ticks_per_second
+		await get_tree().physics_frame
+	return -1.0
+
+func _keys(k: Dictionary) -> void:
+	b.drive_keys = k.duplicate()
+
+## Brakes from the current speed to a stop; returns [distance m, max tail-light energy, min wing angle].
+func _brake_stop(v: Vehicle) -> Array:
+	# reversing: the gas pedal is the brake
+	_keys({"d_gas": true} if v.reversing else {"d_brake": true})
+	var p0 := v.global_position
+	var tail := 0.0
+	var wing := 0.0
+	var n := 0
+	while v.speed_kmh() > 1.0 and n < 60 * 20 and not (v.reversing and v.forward_speed() > -0.5 and n > 2):
+		await get_tree().physics_frame
+		n += 1
+		tail = maxf(tail, (v.lights.tail as StandardMaterial3D).emission_energy_multiplier)
+		wing = minf(wing, v.wing_angle)
+	_keys({})
+	return [Vector2(v.global_position.x - p0.x, v.global_position.z - p0.z).length(), tail, wing]
+
+func _cars_test() -> void:
+	for s in b.soldiers:
+		if s != b.player:
+			s.global_position = Vector3(900, 400, 900)
+	var c := b.controls
+	var p := b.player
+	p.give_weapon("volt")
+	# --- 1) data: real specs and the example mod
+	var ch := VehicleData.get_spec("muscle")
+	var bu := VehicleData.get_spec("hyper")
+	var te := VehicleData.get_spec("ev")
+	_check("specs_real_world", is_equal_approx(ch.f("length"), 5.04) and is_equal_approx(bu.f("width"), 2.038) and is_equal_approx(te.f("wheelbase"), 2.875) and str(bu.d.drive) == "AWD" and str(ch.d.drive) == "RWD" and bool(te.d.electric),
+		"muscle %.2f m RWD, hyper %.3f m wide AWD, ev wheelbase %.3f m electric" % [ch.f("length"), bu.f("width"), te.f("wheelbase")])
+	_check("mod_vehicle_loaded", VehicleData.has_id("rally_ev") and VehicleData.get_spec("rally_ev").f("power_kw") == 420.0, "rally_ev from mods/example_mod.json: %s" % VehicleData.has_id("rally_ev"))
+	var bad := VehicleData.register("broken", {"base": "ev", "mass": 5.0})
+	_check("mod_validation", bad != "" and not VehicleData.has_id("broken"), "rejected: %s" % bad)
+	var locks := []
+	for k in ["muscle", "hyper", "ev"]:
+		locks.append(roundi(rad_to_deg(VehicleData.get_spec(k).steer_lock())))
+	_check("steer_lock_from_turning_circle", locks.all(func(x): return x >= 22 and x <= 42), "lock °: %s" % [locks])
+	# --- 2) lineup on real ground (screenshots + body dimensions)
+	b.cam_lock = true
+	c.visible = false
+	var base := World.ground_point(-480, 330)
+	var line := []
+	var kinds := ["muscle", "hyper", "ev", "sport", "suv"]
+	for i in kinds.size():
+		line.append(_spawn_car(kinds[i], World.ground_point(-480 - 12 + i * 6.0, 330) + Vector3(0, 0.6, 0), 0.5))
+	_place(base + Vector3(0, 1, 25), 0)
+	await wait(2.5)
+	var dims := []
+	var dims_ok := true
+	for i in 3:
+		var v: Vehicle = line[i]
+		var bs := (v.get_node("BodyShell") as MeshInstance3D).get_aabb()
+		var sp := v.spec
+		var e := [bs.size.z / sp.f("length") - 1.0, bs.size.x / sp.f("width") - 1.0, bs.end.y / sp.f("height") - 1.0]
+		dims_ok = dims_ok and absf(e[0]) < 0.03 and absf(e[1]) < 0.03 and absf(e[2]) < 0.04
+		dims.append("%s %.2f×%.2f×%.2f" % [v.kind, bs.size.z, bs.size.x, bs.end.y])
+	_check("body_real_dimensions", dims_ok, "L×W×H: %s" % ", ".join(dims))
+	var cam := b.camera
+	cam.global_position = base + Vector3(-2, 3.2, 12)
+	cam.look_at(base + Vector3(0, 0.4, 0), Vector3.UP)
+	await shot("c01_lineup")
+	var m: Vehicle = line[0]
+	cam.global_position = m.global_position + m.global_basis * Vector3(-3.4, 1.3, -5.0)
+	cam.look_at(m.global_position + Vector3(0, 0.6, 0), Vector3.UP)
+	await shot("c02_thunder_v8")
+	var h: Vehicle = line[1]
+	h.wing_angle = -0.2
+	cam.global_position = h.global_position + h.global_basis * Vector3(3.6, 1.6, 4.4)
+	cam.look_at(h.global_position + Vector3(0, 0.5, 0), Vector3.UP)
+	await shot("c03_vortex_hx")
+	var ev: Vehicle = line[2]
+	cam.global_position = ev.global_position + ev.global_basis * Vector3(3.8, 1.4, -4.2)
+	cam.look_at(ev.global_position + Vector3(0, 0.6, 0), Vector3.UP)
+	await shot("c04_ion_s")
+	# --- 3) HUD switches automatically: drive → passenger → on foot
+	b.cam_lock = false
+	c.visible = true
+	_place(m.global_position + m.global_basis * Vector3(-2.2, 0.5, 0), 0.5)
+	await wait(0.4)
+	b._scan_interact(1.0)
+	b._interact()
+	await wait(0.1)
+	var door_open := false
+	for dd in m.doors:
+		door_open = door_open or (dd[0] as Node3D).visible
+	await wait(0.4)
+	_check("enter_driver_door", p.state == Soldier.S.VEHICLE and p.seat == 0 and m.driver == p and door_open, "seat %d, door opened %s" % [p.seat, door_open])
+	_check("hud_drive_mode", c.hud_mode == "drive" and c.btns.d_gas.visible and c.btns.d_brake.visible and c.btns.d_left.visible and not c.btns.fire.visible and not c.btns.jump.visible and c.holders.speedo.visible,
+		"mode %s gas %s fire %s speedo %s" % [c.hud_mode, c.btns.d_gas.visible, c.btns.fire.visible, c.holders.speedo.visible])
+	b.cam_yaw = m.rotation.y
+	_keys({"d_gas": true})
+	await _phys(1.6)
+	_keys({})
+	await wait(0.2)
+	await shot("c05_drive_hud")
+	await _brake_stop(m)
+	b.on_button("d_seat", true)
+	b.on_button("d_seat", false)
+	await wait(0.3)
+	_check("hud_ride_mode", p.seat == 1 and c.hud_mode == "ride" and c.btns.fire.visible and not c.btns.d_gas.visible and c.btns.d_exit.visible,
+		"seat %d mode %s fire %s gas %s" % [p.seat, c.hud_mode, c.btns.fire.visible, c.btns.d_gas.visible])
+	var ammo0: int = p.ammo[p.cur]
+	var hp0 := m.hp
+	b.on_button("fire", true)
+	await _phys(0.5)
+	b.on_button("fire", false)
+	await wait(0.2)
+	_check("passenger_shoots", p.ammo[p.cur] < ammo0 and is_equal_approx(m.hp, hp0), "ammo %d → %d, own car hp %.0f → %.0f" % [ammo0, p.ammo[p.cur], hp0, m.hp])
+	await shot("c07_ride_hud")
+	b.on_button("d_exit", true)
+	b.on_button("d_exit", false)
+	await wait(0.3)
+	_check("hud_foot_mode", p.state == Soldier.S.GROUND and c.hud_mode == "foot" and c.btns.fire.visible and not c.btns.d_exit.visible and c.stick_base.visible,
+		"state %d mode %s" % [p.state, c.hud_mode])
+	for v in line:
+		b.vehicles.erase(v)
+		(v as Node).queue_free()
+	# --- 4) performance on a flat 1.8 km test strip (sky track, asphalt)
+	_course = Node3D.new()
+	b.add_child(_course)
+	_box(Vector3(0, 499.75, -700), Vector3(60, 0.5, 1800), Basis(), Color(0.2, 0.2, 0.22))
+	var res := {}
+	for k in ["muscle", "ev", "hyper"]:
+		var v := _spawn_car(k, Vector3(0, 500.3, 150), 0.0)
+		_place(Vector3(4, 501, 150), 0)
+		await _phys(1.0)
+		v.enter(p)
+		v.set_player_driven(true)
+		await _phys(1.0)
+		var sag := v.global_position.y - 500.0
+		_keys({"d_gas": true})
+		var t100 := await _ticks_until(func(): return v.speed_kmh() >= 100.0, 12.0)
+		var gear100 := v.gear
+		var t200 := -1.0
+		if k == "hyper":
+			t200 = await _ticks_until(func(): return v.speed_kmh() >= 200.0, 15.0)
+		var r := await _brake_stop(v)
+		res[k] = {"t100": t100, "t200": t200, "gear": gear100, "brake": r[0], "tail": r[1], "wing": r[2], "rest": sag}
+		print("[bt] %s: 0-100 %.2f s (gear %d)  0-200 %.2f s  stop %.1f m  tail %.1f  wing %.2f  rest y %.3f" % [k, t100, gear100, t200, r[0], r[1], r[2], sag])
+		if k == "ev":
+			# reverse: hold the brake at a stand-still
+			_keys({"d_brake": true})
+			await _phys(2.0)
+			var rev_e: float = (v.lights.rev as StandardMaterial3D).emission_energy_multiplier
+			_check("reverse_gear", v.reversing and v.forward_speed() < -1.0 and v.gear_label() == "R" and rev_e > 1.0, "speed %.1f m/s, gear %s, reverse light %.1f" % [v.forward_speed(), v.gear_label(), rev_e])
+			_keys({})
+			await _brake_stop(v)
+			# grip per surface: grass vs asphalt from 80 km/h
+			var dist := {}
+			for sf in ["asphalt", "grass"]:
+				v.surface_override = sf
+				v.global_transform = Transform3D(Basis(), Vector3(-15, 500.3, 150))
+				v.linear_velocity = Vector3.ZERO
+				v.angular_velocity = Vector3.ZERO
+				await _phys(0.8)
+				_keys({"d_gas": true})
+				await _ticks_until(func(): return v.speed_kmh() >= 80.0, 10.0)
+				dist[sf] = (await _brake_stop(v))[0]
+			v.surface_override = ""
+			_check("surface_grip", dist.grass > dist.asphalt * 1.3, "80→0: asphalt %.1f m, grass %.1f m" % [dist.asphalt, dist.grass])
+		v.set_player_driven(false)
+		v.eject(p)
+		b.vehicles.erase(v)
+		v.queue_free()
+		await _phys(0.2)
+	_check("rest_height", [res.muscle.rest, res.ev.rest, res.hyper.rest].all(func(y): return absf(y) < 0.1), "body origin above road: %.3f / %.3f / %.3f m (0 = tyres on the road)" % [res.muscle.rest, res.ev.rest, res.hyper.rest])
+	_check("accel_0_100", res.hyper.t100 > 1.8 and res.hyper.t100 < 3.2 and res.ev.t100 > 2.6 and res.ev.t100 < 4.3 and res.muscle.t100 > 3.4 and res.muscle.t100 < 6.0 and res.hyper.t100 < res.ev.t100 and res.ev.t100 < res.muscle.t100,
+		"hyper %.2f s (real 2.4), ev %.2f s (real 3.3), muscle %.2f s (real 4.3)" % [res.hyper.t100, res.ev.t100, res.muscle.t100])
+	_check("hyper_0_200", res.hyper.t200 > 4.5 and res.hyper.t200 < 8.0, "0-200 %.2f s (real 6.1)" % res.hyper.t200)
+	_check("gearbox_shifts", res.muscle.gear >= 3, "muscle in gear %d at 100 km/h (8-speed)" % res.muscle.gear)
+	_check("braking_100_0", res.muscle.brake > 26 and res.muscle.brake < 55 and res.ev.brake > 26 and res.ev.brake < 55, "muscle %.1f m, ev %.1f m (real ≈ 35 m)" % [res.muscle.brake, res.ev.brake])
+	_check("brake_lights", res.muscle.tail > 4.0 and res.ev.tail > 4.0, "tail-light energy while braking %.1f / %.1f (idle 1.4)" % [res.muscle.tail, res.ev.tail])
+	_check("active_wing_airbrake", res.hyper.wing < -0.5, "wing angle while braking from 200: %.2f rad" % res.hyper.wing)
+	# --- 5) drift: muscle car, hand-brake + steer at speed leaves skid marks
+	var dv := _spawn_car("muscle", Vector3(0, 500.3, 150), 0.0)
+	await _phys(0.8)
+	dv.enter(p)
+	dv.set_player_driven(true)
+	_keys({"d_gas": true})
+	await _ticks_until(func(): return dv.speed_kmh() >= 75.0, 10.0)
+	var marks0: int = BaseVehicle.SkidMarks._inst.count if BaseVehicle.SkidMarks._inst else 0
+	_keys({"d_gas": true, "d_right": true, "d_hand": true})
+	var yaw_rate := 0.0
+	for i in 72:
+		await get_tree().physics_frame
+		yaw_rate = maxf(yaw_rate, absf(dv.angular_velocity.y))
+	var marks1: int = BaseVehicle.SkidMarks._inst.count if BaseVehicle.SkidMarks._inst else 0
+	b.cam_yaw = dv.rotation.y + 0.6
+	await wait(0.1)
+	await shot("c06_drift")
+	_keys({})
+	_check("drift_skidmarks", marks1 - marks0 > 10 and yaw_rate > 0.6, "%d skid marks, max yaw rate %.2f rad/s" % [marks1 - marks0, yaw_rate])
+	await _brake_stop(dv)
+	# --- 6) crash damage into a wall
+	_box(Vector3(0, 501.5, -40), Vector3(20, 3, 1), Basis(), Color(0.5, 0.5, 0.5))
+	dv.global_transform = Transform3D(Basis(), Vector3(0, 500.3, 40))
+	dv.linear_velocity = Vector3.ZERO
+	dv.angular_velocity = Vector3.ZERO
+	await _phys(0.6)
+	var hp1 := dv.hp
+	_keys({"d_gas": true})
+	await _ticks_until(func(): return dv.global_position.z < -36.0 or dv.speed_kmh() < 0.5 and dv.global_position.z < -30.0, 10.0)
+	print("[bt] crash run: z %.1f speed %.1f km/h reversing %s" % [dv.global_position.z, dv.speed_kmh(), dv.reversing])
+	await _phys(0.4)
+	_keys({})
+	_check("crash_damage", dv.hp < hp1 and not dv.dead, "car hp %.0f → %.0f (%.0f%%)" % [hp1, dv.hp, dv.hp_norm() * 100.0])
+	dv.eject(p)
+	var passed := _results.filter(func(r): return r[1]).size()
+	print("[bt] CAR TESTS %d/%d passed" % [passed, _results.size()])

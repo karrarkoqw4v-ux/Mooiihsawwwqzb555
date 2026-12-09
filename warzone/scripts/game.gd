@@ -2,7 +2,7 @@ extends Node
 ## Global game services: fonts, sounds, language, profile, screen transitions.
 
 const BASE := Vector2(1672, 941)          # design resolution of the entry art
-const VERSION := "v0.8.0 (100000008)"
+const VERSION := "v0.9.0 (100000009)"
 
 signal language_changed
 
@@ -47,7 +47,7 @@ const DEFAULTS := {
 	"sens_lock_zoom": true, "sens_smooth": true, "aim_correct": true, "sens_accel": false, "link_cam_ads": false,
 	"ctl_layout": 0, "fire_mode2": 2, "auto_spray": true, "quick_ads": true, "auto_scope": true, "nade_mode": 1, "auto_switch": true,
 	"ctl_persp": 1, "ctl_tpp": [120, 110, 115, 100, 80, 70], "ctl_fpp": [110, 100, 105, 95, 75, 65],
-	"auto_run": true, "repeat_jump": true, "auto_climb": true, "quick_crouch": true, "hud_layout": {}, "hud_scale": 1.0, "hud_text": 1.0,
+	"auto_run": true, "repeat_jump": true, "auto_climb": true, "quick_crouch": true, "hud_layout": {}, "hud_scale": 1.0, "hud_text": 1.0, "drive_steer": 0,
 	"para_follow": true, "para_cam": 0, "para_auto_open": true, "para_sens": 100,
 	"quick_chat": true, "quick_mark": true, "wheel_mode": 0, "voice_shortcut": true, "emote_wheel": true,
 	"vib_strength": 0.7, "vib_fire": true, "vib_hit": true, "vib_explosion": true, "vib_vehicle": false, "vib_ui": false,

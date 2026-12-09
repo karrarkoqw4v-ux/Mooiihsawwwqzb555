@@ -80,6 +80,8 @@ var camera: Camera3D
 var player: Soldier
 var soldiers: Array = []
 var vehicles: Array = []
+var drive_keys := {}          # held driving buttons (d_gas, d_brake, d_left, …)
+var veh_cam := 0              # 0 chase, 1 far chase, 2 driver's eye
 var pickups: Array = []
 var controls: TouchControls
 var hud_layer: CanvasLayer
@@ -387,7 +389,8 @@ func _spawn_soldiers() -> void:
 		s.set_meta("ai", ai)
 
 func _spawn_vehicles() -> void:
-	var kinds := ["suv", "sport", "truck", "rhino", "moto", "suv", "moto", "sport"]
+	# real-spec road cars (VehicleData) mixed with the original battle vehicles
+	var kinds := ["muscle", "suv", "hyper", "truck", "ev", "rhino", "moto", "muscle", "sport", "ev", "hyper", "suv"]
 	var i := 0
 	for xf in world.vehicle_points:
 		var v := Vehicle.new()
@@ -749,7 +752,10 @@ func zone_text() -> String:
 func hitscan(shooter: Soldier, origin: Vector3, dir: Vector3, d: Dictionary) -> void:
 	var space := get_world_3d().direct_space_state
 	var to := origin + dir * float(d.range)
-	var q := PhysicsRayQueryParameters3D.create(origin, to, 1 | 2 | 4, [shooter.get_rid()])
+	var ex: Array[RID] = [shooter.get_rid()]
+	if shooter.vehicle is CollisionObject3D:
+		ex.append((shooter.vehicle as CollisionObject3D).get_rid())   # passengers don't hit their own car
+	var q := PhysicsRayQueryParameters3D.create(origin, to, 1 | 2 | 4, ex)
 	var hit := space.intersect_ray(q)
 	var end := to
 	if hit:
@@ -987,10 +993,25 @@ func on_button(id: String, down: bool) -> void:
 			elif down:
 				aiming = not aiming
 		"jump":
-			if st == Soldier.S.VEHICLE:
-				player.vehicle.in_brake = down
-			elif down:
+			if down and st != Soldier.S.VEHICLE:
 				player.in_jump = true
+		"d_gas", "d_brake", "d_left", "d_right", "d_hand", "d_boost":
+			drive_keys[id] = down
+		"d_horn":
+			if st == Soldier.S.VEHICLE:
+				player.vehicle.set_horn(down)
+		"d_seat":
+			if down and st == Soldier.S.VEHICLE:
+				var v: Vehicle = player.vehicle
+				if v.switch_seat(player) >= 0:
+					v.set_player_driven(player.seat == 0)
+					aiming = false
+					controls.message(Game.L("السائق", "Driver") if player.seat == 0 else Game.L("راكب — تقدر ترمي من الشباك", "Passenger — you can shoot from the window"), Color(0.9, 0.85, 1), 1.4)
+				else:
+					controls.message(Game.L("ماكو مقعد فارغ", "No free seat"), Color(1, 0.7, 0.6), 1.2)
+		"d_exit":
+			if down and st == Soldier.S.VEHICLE:
+				_interact()
 		"crouch":
 			if down:
 				player.in_stance = 0 if player.in_stance == 1 else 1
@@ -1022,6 +1043,11 @@ func on_button(id: String, down: bool) -> void:
 			if down:
 				_pause_menu()
 		"view":
+			# in a vehicle: chase / far chase / bonnet camera
+			if down and st == Soldier.S.VEHICLE:
+				veh_cam = (veh_cam + 1) % 3
+				controls.message([Game.L("كاميرا خلفية", "Chase camera"), Game.L("كاميرا بعيدة", "Far camera"), Game.L("كاميرا السائق", "Driver camera")][veh_cam], Color(0.9, 0.85, 1), 1.0)
+				return
 			# third-person <-> first-person, remembered for the next match
 			if down:
 				fpp = not fpp
@@ -1030,11 +1056,18 @@ func on_button(id: String, down: bool) -> void:
 
 func _interact() -> void:
 	if player.state == Soldier.S.VEHICLE:
-		player.vehicle.eject(player)
+		var ov: Vehicle = player.vehicle
+		ov.set_player_driven(false)
+		ov.set_horn(false)
+		ov.eject(player)
+		drive_keys.clear()
 		return
 	if _interact_target is Vehicle:
-		(_interact_target as Vehicle).enter(player)
-		aiming = false
+		var nv: Vehicle = _interact_target
+		if nv.enter(player):
+			nv.set_player_driven(player.seat == 0)
+			drive_keys.clear()
+			aiming = false
 	elif _interact_target is InteractableDoor:
 		(_interact_target as InteractableDoor).toggle(player.global_position)
 		_pickup_scan = 0.0
@@ -1048,7 +1081,7 @@ func _scan_interact(delta: float) -> void:
 	_pickup_scan = 0.15
 	_interact_target = null
 	if player.state == Soldier.S.VEHICLE:
-		controls.set_interact(Game.L("نزول من المركبة", "Exit vehicle"))
+		controls.set_interact("")      # the vehicle HUD has its own exit button
 		return
 	if player.state != Soldier.S.GROUND:
 		controls.set_interact("")
@@ -1072,10 +1105,12 @@ func _scan_interact(delta: float) -> void:
 		controls.set_interact(Game.L("التقاط ", "Pick up ") + _pickup_label(best))
 		return
 	for v in vehicles:
+		if not is_instance_valid(v):
+			continue
 		var vv: Vehicle = v
-		if not vv.dead and vv.driver == null and vv.global_position.distance_to(pp) < 4.5:
+		if not vv.dead and vv.free_seat() >= 0 and vv.global_position.distance_to(pp) < 2.5 + vv.spec.f("length") * 0.45:
 			_interact_target = vv
-			controls.set_interact(Game.L("ركوب ", "Drive ") + vv.display_name())
+			controls.set_interact((Game.L("سوق ", "Drive ") if vv.driver == null else Game.L("اركب ", "Ride ")) + vv.display_name())
 			return
 	var door := nearest_door(pp, 1.8)
 	if door:
@@ -1133,8 +1168,21 @@ func _player_input(delta: float) -> void:
 	var pad_fire := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5
 	if st == Soldier.S.VEHICLE:
 		var v: Vehicle = player.vehicle
-		v.in_throttle = mv.y
-		v.in_steer = mv.x
+		if player.seat == 0:
+			# PUBG-style buttons (gas / brake / arrows) + joystick / WASD / pad
+			var steer_btn := (1.0 if drive_keys.get("d_right", false) else 0.0) - (1.0 if drive_keys.get("d_left", false) else 0.0)
+			v.in_throttle = maxf(1.0 if drive_keys.get("d_gas", false) else 0.0, maxf(mv.y, Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT)))
+			v.in_brake_amt = maxf(1.0 if drive_keys.get("d_brake", false) else 0.0, maxf(-mv.y, Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT)))
+			v.in_steer = clampf(steer_btn + mv.x, -1.0, 1.0)
+			v.in_brake = drive_keys.get("d_hand", false) or Input.is_physical_key_pressed(KEY_SPACE)
+			v.in_boost = drive_keys.get("d_boost", false) or Input.is_physical_key_pressed(KEY_SHIFT)
+		else:
+			# passenger: aim with the camera, fire / reload buttons work
+			player.yaw = cam_yaw
+			player.pitch = cam_pitch
+			player.in_aim = aiming
+			if pad_fire:
+				player.in_fire = true
 		return
 	player.in_move = mv
 	player.in_sprint = mv.y > 0.85 or Game.settings.get("sprint_lock", false) and mv.y > 0.6
@@ -1155,11 +1203,23 @@ func _update_camera(delta: float) -> void:
 		camera.look_at(center, Vector3.UP)
 	elif player.state == Soldier.S.VEHICLE:
 		var v: Vehicle = player.vehicle
-		var center := v.global_position + Vector3(0, 1.6, 0)
-		var off := Basis.from_euler(Vector3(cam_pitch * 0.5 - 0.18, cam_yaw, 0)) * Vector3(0, 1.5, v.cam_dist)
-		camera.global_position = camera.global_position.lerp(_cam_clip(center, center + off), minf(1.0, delta * 10))
-		camera.look_at(center, Vector3.UP)
-		target_fov = 72 + v.linear_velocity.length() * 0.25
+		var passenger := player.seat > 0
+		if veh_cam == 2 and not passenger:
+			# driver's eye: inside the cabin, looking down the road
+			var eye := v.seats[0].global_position + v.global_basis * Vector3(0.0, v.spec.f("height") * 0.62, 0.05)
+			camera.global_position = eye
+			camera.global_basis = v.global_basis * Basis.from_euler(Vector3(cam_pitch * 0.4 - 0.04, cam_yaw - v.rotation.y, 0))
+			target_fov = 75 + v.linear_velocity.length() * 0.12
+		else:
+			var center := v.global_position + Vector3(0, minf(1.6, v.spec.f("height") + 0.3), 0)
+			var dist := v.cam_dist * (1.45 if veh_cam == 1 else 1.0) * (0.8 if passenger and aiming else 1.0)
+			var off := Basis.from_euler(Vector3(cam_pitch * 0.5 - 0.18, cam_yaw, 0)) * Vector3(0, 1.5, dist)
+			camera.global_position = camera.global_position.lerp(_cam_clip(center, center + off), minf(1.0, delta * 10))
+			if passenger:
+				camera.look_at(center + Basis.from_euler(Vector3(cam_pitch, cam_yaw, 0)) * Vector3(0, 0, -30), Vector3.UP)
+			else:
+				camera.look_at(center, Vector3.UP)
+			target_fov = (52.0 if passenger and aiming else 72.0) + v.linear_velocity.length() * 0.2
 	else:
 		var falling := player.state == Soldier.S.FALL or player.state == Soldier.S.CHUTE
 		var d := player.wdef()

@@ -53,11 +53,14 @@ var big_map: Control
 var move_vector_override := Vector2.ZERO   # used by the automated test driver
 var layout := {}        # id -> {x, y, s, a, t, v} (MobileUIMetrics)
 var holders := {}       # panel id -> Control holding that panel
+var hud_mode := "foot"  # foot | air | drive | ride (MobileUIMetrics.MODES)
+var speedo := {}        # speedometer labels / bars
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_all()
+	_apply_mode()
 
 func _build_all() -> void:
 	W = get_viewport_rect().size.x
@@ -78,7 +81,9 @@ func rebuild() -> void:
 	stick_touch = -1
 	stick_vec = Vector2.ZERO
 	look_touches = {}
+	speedo = {}
 	_build_all()
+	_apply_mode()
 
 ## Text size (design units) for a label of element `id` drawn at `base`.
 func _tf(id: String, base: float) -> int:
@@ -172,7 +177,20 @@ func _build_buttons() -> void:
 			stick_knob.visible = bool(rec.v)
 			stick_base.add_sibling(stick_knob)
 			continue
-		var b := _circle(id, c, r, icons.get(id, ""), float(rec.a) * hud_a)
+		var info: Dictionary = M.ELEMENTS[id]
+		var b := _circle(id, c, r, icons.get(id, str(info.get("icon", ""))), float(rec.a) * hud_a)
+		var cap := str(info.get("label", Game.L(str(info.get("label_ar", "")), str(info.get("label_en", "")))))
+		if cap != "" and not info.has("icon"):
+			var cl := UI.fill_label(UI.label(cap, maxi(M.font("small", clampf(r * 0.36, 13, 24), vp, float(rec.t)), 12), 900), Rect2(0, 0, r * 2, r * 2))
+			cl.add_theme_constant_override("outline_size", 4)
+			cl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+			b.add_child(cl)
+		if id == "d_gas":
+			b.add_theme_stylebox_override("panel", UI.sb(Color(0.25, 0.65, 0.3, 0.42), Color(0.75, 1, 0.8, 0.7), 2, int(r)))
+		elif id == "d_brake":
+			b.add_theme_stylebox_override("panel", UI.sb(Color(0.7, 0.15, 0.15, 0.42), Color(1, 0.75, 0.75, 0.7), 2, int(r)))
+		elif id == "d_boost":
+			b.add_theme_stylebox_override("panel", UI.sb(Color(0.15, 0.45, 0.9, 0.42), Color(0.7, 0.85, 1, 0.7), 2, int(r)))
 		b.set_meta("hidden", not bool(rec.v))
 		b.visible = bool(rec.v)
 	if btns.has("jump"):
@@ -219,7 +237,35 @@ func _build_buttons() -> void:
 		sh.add_child(b)
 		slot_cards.append(b)
 		btns["slot%d" % i] = b
+	_build_speedo()
 	_place_panels()
+
+## Speedometer (driver / passenger): km/h, gear, rev bar, nitro and car health.
+func _build_speedo() -> void:
+	var sp := _holder("speedo")
+	var bg := UI.glass(sp, Color(0.02, 0.02, 0.05, 0.6), Color(1, 1, 1, 0.14), 10)
+	bg.size = Vector2(300, 96)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speedo.kmh = _lbl(bg, Vector2(12, 2), _tf("speedo", 40), Color.WHITE, 140)
+	speedo.unit = _lbl(bg, Vector2(150, 18), _tf("speedo", 15), Color(1, 1, 1, 0.65), 60)
+	speedo.unit.text = Game.L("كم/س", "km/h")
+	speedo.gear = _lbl(bg, Vector2(214, 4), _tf("speedo", 34), Color(0.85, 0.75, 1), 76)
+	speedo.gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for row in [["rpm", 62, Color(1, 0.55, 0.2)], ["nos", 74, Color(0.35, 0.65, 1)], ["car", 86, Color(0.5, 1, 0.6)]]:
+		var back := ColorRect.new()
+		back.color = Color(1, 1, 1, 0.12)
+		back.position = Vector2(12, row[1])
+		back.size = Vector2(276, 7)
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bg.add_child(back)
+		var fill := ColorRect.new()
+		fill.color = row[2]
+		fill.position = back.position
+		fill.size = Vector2(0, 7)
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bg.add_child(fill)
+		speedo[row[0]] = fill
+	sp.visible = false
 
 func _pill(r: Rect2, text: String, primary := false, font_size := 0) -> Button:
 	var b := Button.new()
@@ -238,6 +284,8 @@ func _pill(r: Rect2, text: String, primary := false, font_size := 0) -> Button:
 
 func set_interact(text: String) -> void:
 	interact_btn.visible = text != ""
+	if holders.has("interact"):
+		holders.interact.visible = M.in_mode("interact", hud_mode) and _shown("interact")
 	var l := interact_btn.get_node("L") as Label
 	M.fit_text(l, text, int(l.get_meta("fs", 22)))
 
@@ -438,14 +486,20 @@ func refresh(delta: float) -> void:
 	var st := player.state
 	var ground := st == Soldier.S.GROUND
 	var veh := st == Soldier.S.VEHICLE
-	for id in ["fire", "fire_l", "aim", "crouch", "prone", "reload", "heal"]:
-		if btns.has(id):
-			btns[id].visible = ground and not btns[id].get_meta("hidden", false)
-	if holders.has("slots"):
-		holders.slots.visible = ground and _shown("slots")
-	if btns.has("jump"):
-		btns.jump.visible = (ground or veh) and not btns.jump.get_meta("hidden", false)
-	crosshair.visible = ground and not scope_overlay.visible and not battle.aiming
+	# automatic HUD switch: on foot / in the air / driving / passenger
+	var mode := "foot" if ground else ("air" if st == Soldier.S.PLANE or st == Soldier.S.FALL or st == Soldier.S.CHUTE else ("drive" if veh and player.seat == 0 else ("ride" if veh else "foot")))
+	if mode != hud_mode:
+		hud_mode = mode
+		_apply_mode()
+	crosshair.visible = (ground or mode == "ride") and not scope_overlay.visible and not (battle.aiming and ground)
+	if veh and holders.has("speedo") and holders.speedo.visible:
+		var v = player.vehicle
+		M.fit_text(speedo.kmh, str(roundi(v.speed_kmh())), int(speedo.kmh.get_meta("fs")))
+		speedo.gear.text = v.gear_label()
+		speedo.rpm.size.x = 276.0 * v.rpm_norm()
+		speedo.nos.size.x = 276.0 * v.boost_norm()
+		speedo.car.size.x = 276.0 * v.hp_norm()
+		speedo.car.color = Color(0.5, 1, 0.6) if v.hp_norm() > 0.5 else (Color(1, 0.75, 0.3) if v.hp_norm() > 0.2 else Color(1, 0.3, 0.3))
 	plane_btn.visible = st == Soldier.S.PLANE and battle.can_jump()
 	chute_btn.visible = st == Soldier.S.FALL
 	var hp := player.hp / 100.0
@@ -481,6 +535,29 @@ func refresh(delta: float) -> void:
 	minimap.queue_redraw()
 	# jump button doubles as brake in vehicles
 	_stick_visual()
+
+## Shows exactly the controls of the current situation (MobileUIMetrics.MODES).
+func _apply_mode() -> void:
+	for id in btns:
+		if String(id).begins_with("slot"):
+			continue
+		var c: Control = btns[id]
+		c.visible = M.in_mode(id, hud_mode) and not c.get_meta("hidden", false)
+		if not c.visible and held.has(id):
+			held.erase(id)
+			_press(id, false)
+			c.scale = Vector2.ONE
+	for id in holders:
+		var h: Control = holders[id]
+		if id == "interact":
+			continue      # set_interact decides
+		h.visible = M.in_mode(id, hud_mode) and _shown(id)
+	var stick_on := M.in_mode("joystick", hud_mode) and _shown("joystick")
+	stick_base.visible = stick_on
+	stick_knob.visible = stick_on
+	if not stick_on:
+		stick_touch = -1
+		stick_vec = Vector2.ZERO
 
 func _stick_visual() -> void:
 	var c := stick_home if stick_touch < 0 or Game.settings.get("joystick_fixed", false) else stick_origin
@@ -543,7 +620,7 @@ func _touch(idx: int, p: Vector2, pressed: bool) -> void:
 			if c:
 				c.scale = Vector2(0.92, 0.92)
 			return
-		if p.x < W * 0.42 and p.y > 260 and stick_touch < 0:
+		if p.x < W * 0.42 and p.y > 260 and stick_touch < 0 and stick_base.visible:
 			stick_touch = idx
 			stick_origin = p
 			stick_vec = Vector2.ZERO

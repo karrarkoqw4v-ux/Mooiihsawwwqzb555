@@ -36,7 +36,7 @@ const TEXT_RANGE := Vector2(0.8, 1.6)
 const PANEL_GROW_MAX := 1.6
 ## Per-panel growth caps: wide bars grow less (their text is enlarged inside
 ## the box instead), so the bottom-centre stack never collides on phones.
-const GROW_CAP := {"health": 1.25, "slots": 1.4, "feed": 1.4, "compass": 1.3, "interact": 1.4}
+const GROW_CAP := {"speedo": 1.25, "health": 1.25, "slots": 1.4, "feed": 1.4, "compass": 1.3, "interact": 1.4}
 
 ## kind: button (circle, RADIUS) or panel (rect, SIZE); role = text role.
 const ELEMENTS := {
@@ -59,13 +59,40 @@ const ELEMENTS := {
 	"ammo": {"kind": "panel", "ar": "الذخيرة", "en": "Ammo", "role": "body"},
 	"slots": {"kind": "panel", "ar": "خانات الأسلحة", "en": "Weapon slots", "role": "body"},
 	"interact": {"kind": "panel", "ar": "زر التفاعل", "en": "Interact", "role": "body"},
+	# ---- driving (shown automatically when you get in a vehicle)
+	"d_left": {"kind": "button", "ar": "توجيه يسار", "en": "Steer left", "label": "◀"},
+	"d_right": {"kind": "button", "ar": "توجيه يمين", "en": "Steer right", "label": "▶"},
+	"d_gas": {"kind": "button", "ar": "البنزين", "en": "Gas", "label_ar": "بنزين", "label_en": "GAS"},
+	"d_brake": {"kind": "button", "ar": "الفرامل / رجوع", "en": "Brake / reverse", "label_ar": "فرامل", "label_en": "BRAKE"},
+	"d_hand": {"kind": "button", "ar": "هاند بريك (درفت)", "en": "Handbrake (drift)", "label_ar": "درفت", "label_en": "DRIFT"},
+	"d_boost": {"kind": "button", "ar": "نيترو", "en": "Boost", "label_ar": "نيترو", "label_en": "NOS"},
+	"d_horn": {"kind": "button", "ar": "الهورن", "en": "Horn", "icon": "speaker"},
+	"d_seat": {"kind": "button", "ar": "تبديل المقعد", "en": "Switch seat", "label_ar": "مقعد", "label_en": "SEAT"},
+	"d_exit": {"kind": "button", "ar": "النزول", "en": "Get out", "icon": "logout"},
+	"speedo": {"kind": "panel", "ar": "عداد السرعة", "en": "Speedometer", "role": "body"},
+}
+
+## Which HUD situations an element appears in:
+##   foot (on the ground) · air (plane / free-fall / chute) · drive (driver seat)
+##   · ride (passenger seat). Driving controls switch in automatically.
+const ALL_MODES := ["foot", "air", "drive", "ride"]
+const MODES := {
+	"joystick": ["foot", "air", "drive"], "fire": ["foot", "ride"], "fire_l": ["foot", "ride"], "aim": ["foot", "ride"],
+	"jump": ["foot"], "crouch": ["foot"], "prone": ["foot"], "reload": ["foot", "ride"], "heal": ["foot", "ride"],
+	"ammo": ["foot", "ride"], "slots": ["foot"], "interact": ["foot"],
+	"d_left": ["drive"], "d_right": ["drive"], "d_gas": ["drive"], "d_brake": ["drive"], "d_hand": ["drive"],
+	"d_boost": ["drive"], "d_horn": ["drive"], "d_seat": ["drive", "ride"], "d_exit": ["drive", "ride"],
+	"speedo": ["drive", "ride"],
 }
 const RADIUS := {"joystick": 110.0, "fire": 72.0, "fire_l": 54.0, "aim": 50.0, "jump": 46.0, "crouch": 44.0, "prone": 44.0,
-	"reload": 40.0, "heal": 38.0, "view": 28.0, "pause": 28.0}
+	"reload": 40.0, "heal": 38.0, "view": 28.0, "pause": 28.0,
+	"d_left": 62.0, "d_right": 62.0, "d_gas": 70.0, "d_brake": 58.0, "d_hand": 48.0, "d_boost": 46.0, "d_horn": 38.0,
+	"d_seat": 40.0, "d_exit": 44.0}
 const SIZE := {"status": Vector2(300, 92), "compass": Vector2(520, 44), "minimap": Vector2(232, 232), "feed": Vector2(460, 200),
-	"health": Vector2(500, 26), "ammo": Vector2(200, 40), "slots": Vector2(500, 54), "interact": Vector2(240, 58)}
+	"health": Vector2(500, 26), "ammo": Vector2(200, 40), "slots": Vector2(500, 54), "interact": Vector2(240, 58),
+	"speedo": Vector2(300, 96)}
 ## The design font size the panel was drawn with (used to grow panels on phones).
-const DESIGN_FONT := {"status": 22.0, "compass": 15.0, "feed": 17.0, "health": 16.0, "ammo": 26.0, "slots": 18.0, "interact": 22.0, "heal": 16.0}
+const DESIGN_FONT := {"status": 22.0, "compass": 15.0, "feed": 17.0, "health": 16.0, "ammo": 26.0, "slots": 18.0, "interact": 22.0, "heal": 16.0, "speedo": 18.0}
 
 static var dpi_override := 0.0          # tests / settings: pretend this dpi
 static var safe_override := Rect2()     # tests: pretend this safe area (px)
@@ -137,6 +164,9 @@ static func defaults(layout: int) -> Dictionary:
 		"pause": [1628.0, 296.0], "view": [1628.0, 396.0],
 		"status": [168.0, 60.0], "compass": [836.0, 36.0], "minimap": [1556.0, 130.0], "feed": [248.0, 240.0],
 		"health": [836.0, 874.0], "ammo": [836.0, 735.0], "slots": [836.0, 802.0], "interact": [1180.0, 560.0],
+		"d_left": [150.0, 760.0], "d_right": [320.0, 760.0], "d_gas": [1540.0, 700.0], "d_brake": [1380.0, 790.0],
+		"d_hand": [1260.0, 650.0], "d_boost": [1450.0, 540.0], "d_horn": [1300.0, 470.0], "d_seat": [1150.0, 820.0],
+		"d_exit": [1180.0, 560.0], "speedo": [836.0, 130.0],
 	}
 	if layout != 1:
 		d["fire_l"] = [130.0, 420.0]
@@ -222,11 +252,40 @@ static func element_rect(id: String, rec: Dictionary, vp: Viewport) -> Rect2:
 	c.y = clampf(c.y, safe.position.y + half.y, maxf(safe.position.y + half.y, safe.end.y - half.y))
 	return Rect2(c - half, half * 2.0)
 
+static func modes_of(id: String) -> Array:
+	return MODES.get(id, ALL_MODES)
+
+## Steering with the arrows (0, PUBG default) or with the joystick (1).
+static func steer_mode() -> int:
+	return int(Game.settings.get("drive_steer", 0))
+
+## Is element `id` part of the HUD in situation `mode`?
+static func in_mode(id: String, mode: String) -> bool:
+	if mode == "":
+		return true
+	if mode == "drive" and steer_mode() == 1 and (id == "d_left" or id == "d_right"):
+		return false
+	if mode == "drive" and steer_mode() == 0 and id == "joystick":
+		return false
+	return mode in modes_of(id)
+
 ## Pairs of visible BUTTONS whose circles overlap (panels may overlap the
-## view, but two buttons on top of each other cause wrong presses).
-static func overlaps(layout: Dictionary, vp: Viewport) -> Array:
+## view, but two buttons on top of each other cause wrong presses). Only
+## buttons that are on screen at the same time count: mode "" checks every
+## situation (foot, air, drive, ride) one after the other.
+static func overlaps(layout: Dictionary, vp: Viewport, mode := "") -> Array:
+	if mode == "":
+		var all := []
+		var seen := {}
+		for m in ALL_MODES:
+			for pr in overlaps(layout, vp, m):
+				var key := "%s|%s" % pr
+				if not seen.has(key):
+					seen[key] = true
+					all.append(pr)
+		return all
 	var out := []
-	var ids := layout.keys().filter(func(i): return ELEMENTS[i].kind == "button" and layout[i].v)
+	var ids := layout.keys().filter(func(i): return ELEMENTS[i].kind == "button" and layout[i].v and in_mode(i, mode))
 	for i in ids.size():
 		for j in range(i + 1, ids.size()):
 			var a: Rect2 = element_rect(ids[i], layout[ids[i]], vp)
