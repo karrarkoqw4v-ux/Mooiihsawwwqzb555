@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:1320,height:900}});for(const [f,o] of [['opt_P5','plans_pro.png'],['opt_C5','channel_pro.png']]){await pg.goto('file://'+process.cwd()+'/'+f+'.html');await pg.waitForTimeout(500);await pg.screenshot({path:o,fullPage:true})}await b.close()})();

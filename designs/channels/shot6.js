@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:1320,height:900}});for(const k of [1,2,3,4]){await pg.goto('file://'+process.cwd()+'/chat'+k+'.html');await pg.waitForTimeout(500);await pg.screenshot({path:'chat_design_'+k+'.png',fullPage:true})}await b.close()})();
