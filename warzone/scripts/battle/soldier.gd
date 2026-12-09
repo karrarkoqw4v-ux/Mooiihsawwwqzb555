@@ -15,18 +15,18 @@ enum Move { IDLE, WALK, RUN, JUMP, AIM, SHOOT, RELOAD, FALL }
 const MOVE_NAMES := ["Idle", "Walk", "Run", "Jump", "Aim", "Shoot", "Reload", "Fall"]
 signal move_state_changed(old_state: int, new_state: int)
 
-const WALK := 4.4
-const RUN := 6.4
-const CROUCH := 2.3
-const PRONE := 1.1
-const AIM := 2.8
+const WALK := 4.7           # jog, like a real run (PUBG: 4.7 m/s)
+const RUN := 6.3            # sprint (PUBG: 6.3 m/s)
+const CROUCH := 3.4         # crouch run (3.4 m/s)
+const PRONE := 1.2          # crawl (1.2 m/s)
+const AIM := 2.6            # walking while aiming down sights
 const GRAVITY := 22.0
 const ACCEL := 22.0          # m/s² when speeding up on the ground
 const DECEL := 30.0          # m/s² braking (damping) when input stops or reverses
 const AIR_ACCEL := 5.0       # limited steering in the air
 const COYOTE := 0.12         # can still jump this long after walking off a ledge
 const JUMP_BUFFER := 0.15    # a jump pressed this early before landing still fires
-const JUMP := 7.0
+const JUMP := 6.0           # ~0.8 m hop, enough for low walls
 const FALL_SPEED := 52.0
 const CHUTE_SPEED := 6.5
 

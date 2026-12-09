@@ -788,7 +788,7 @@ func hitscan(shooter: Soldier, origin: Vector3, dir: Vector3, d: Dictionary) -> 
 		else:
 			_spark(end, hit.normal)
 	if Game.settings.get("fx_bullets", true):
-		_tracer(shooter.muzzle_pos(), end, d.color)
+		_tracer(shooter.muzzle_pos(), end, Color(1.0, 0.82, 0.45))
 	if shooter.is_player:
 		sound2d(d.sound, -4.0, randf_range(0.96, 1.04))
 		_shake = 0.08 * d.recoil

@@ -575,7 +575,8 @@ func _moves_test() -> void:
 	_check("lands", p.is_on_floor() and p.move_state == Soldier.Move.IDLE, Soldier.MOVE_NAMES[p.move_state])
 	# jump buffer: press jump just before landing
 	b.on_button("jump", true)
-	await _phys(0.55)
+	# second press lands inside the buffer window just before touchdown
+	await _phys(2.0 * Soldier.JUMP / Soldier.GRAVITY - 0.08)
 	b.on_button("jump", true)
 	await _phys(0.05)
 	var buffered := false

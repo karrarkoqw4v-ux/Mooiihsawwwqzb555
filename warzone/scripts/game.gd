@@ -2,7 +2,7 @@ extends Node
 ## Global game services: fonts, sounds, language, profile, screen transitions.
 
 const BASE := Vector2(1672, 941)          # design resolution of the entry art
-const VERSION := "v0.10.0 (100000010)"
+const VERSION := "v0.11.0 (100000011)"
 
 signal language_changed
 
