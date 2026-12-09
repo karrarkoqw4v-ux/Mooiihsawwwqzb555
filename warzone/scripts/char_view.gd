@@ -85,6 +85,7 @@ func _ready() -> void:
 	vp.add_child(env)
 	# key light (cool moonlight from the open hangar door)
 	var key := DirectionalLight3D.new()
+	key_light = key
 	key.rotation_degrees = Vector3(-32, -28, 0)
 	key.light_color = Color(0.85, 0.9, 1.0)
 	key.light_energy = 2.3
@@ -127,20 +128,47 @@ func _ready() -> void:
 	vp.add_child(cam)
 	pivot = Node3D.new()
 	vp.add_child(pivot)
-	_load_model()
+	_load_model(Registry.character_for(Game.look()))
 	gui_input.connect(_on_input)
 
-func _load_model() -> void:
-	model = load("res://assets/models/Soldier.glb").instantiate()
-	model.rotation_degrees.y = 180
+var char_id := ""
+var key_light: DirectionalLight3D
+
+func _load_model(id := "soldier") -> void:
+	if model and is_instance_valid(model):
+		model.queue_free()
+	body_mat = null
+	visor_mat = null
+	char_id = id
+	model = Registry.instantiate_character(id)
+	if not model.has_meta("human"):
+		model.rotation_degrees.y = 180
+	else:
+		# HumanKit operators already face -Z; turn them to the camera
+		model.rotation_degrees.y = 180
 	pivot.add_child(model)
+	if model.has_meta("human"):
+		# real skin and cloth read far brighter than the dark armour the rig lights were set for
+		model.scale = Vector3.ONE * 0.84
+	var hum := model.has_meta("human")
+	if key_light:
+		key_light.light_energy = 0.9 if hum else 2.3
+	for l in vp.get_children():
+		if l is OmniLight3D:
+			(l as OmniLight3D).light_energy = (0.45 if hum else 1.1) if (l as OmniLight3D).omni_range > 4.0 else (0.15 if hum else 0.35)
+		elif l is DirectionalLight3D and l != key_light:
+			(l as DirectionalLight3D).light_energy = 0.3 if hum else 0.7
 	anim = model.find_child("AnimationPlayer", true, false)
 	for n in ["Idle", "Walk", "Run"]:
-		anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
-	anim.play("Idle")
+		if anim and anim.has_animation(n):
+			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	if anim:
+		anim.play("Idle")
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if model.has_meta("human"):
+			continue
 		var src := m.mesh.surface_get_material(0) as BaseMaterial3D
 		if m.name.contains("visor"):
 			visor_mat = StandardMaterial3D.new()
@@ -162,6 +190,9 @@ func _load_model() -> void:
 
 ## Apply look: outfit id, visor id, gender.
 func apply_look(look: Dictionary) -> void:
+	var want := Registry.character_for(look)
+	if want != char_id:
+		_load_model(want)
 	set_gender(str(look.get("gender", "m")))
 	set_outfit(str(look.get("outfit3d", "desert")))
 	set_visor(str(look.get("visor", "orange")))
@@ -169,10 +200,14 @@ func apply_look(look: Dictionary) -> void:
 func set_gender(g: String) -> void:
 	gender = g
 	# same armour rig, slimmer & shorter build for the female operator
+	if model.has_meta("human"):
+		return
 	model.scale = Vector3(0.9, 0.95, 0.9) if g == "f" else Vector3.ONE
 
 func set_outfit(id: String) -> void:
 	var o: Dictionary = Game.outfit3d(id)
+	if body_mat == null:
+		return
 	body_mat.set_shader_parameter("amount", o.get("amount", 1.0))
 	for k in ["c_dark", "c_mid", "c_light", "c_accent", "camo_a", "camo_b"]:
 		if o.has(k):
@@ -183,6 +218,8 @@ func set_outfit(id: String) -> void:
 
 func set_visor(id: String) -> void:
 	var v: Dictionary = Game.visor(id)
+	if visor_mat == null:
+		return
 	visor_mat.albedo_color = v.col.darkened(0.6)
 	visor_mat.emission = v.col
 	visor_mat.emission_energy_multiplier = v.get("glow", 0.6)

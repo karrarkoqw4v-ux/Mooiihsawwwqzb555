@@ -24,7 +24,18 @@ static var errors: Array = []    # human-readable load problems (shown in logs)
 # ------------------------------------------------------------------ characters
 static var characters := {
 	"soldier": {"name_ar": "جندي النخبة", "name_en": "Elite soldier", "model": "res://assets/models/Soldier.glb", "scale": 1.0},
+	# realistic human bodies, animated with the soldier clips (HumanKit)
+	"wajih": {"name_ar": "الوجيه", "name_en": "Al-Wajih", "model": "res://assets/characters/human_m.glb", "scale": 1.0, "human": "m"},
+	"noor": {"name_ar": "نور", "name_en": "Noor", "model": "res://assets/characters/human_f.glb", "scale": 1.0, "human": "f"},
 }
+
+## Character id for a look: an explicit pick, otherwise by gender.
+static func character_for(look: Dictionary) -> String:
+	ensure()
+	var id := str(look.get("character", ""))
+	if characters.has(id):
+		return id
+	return "noor" if str(look.get("gender", "m")) == "f" else "wajih"
 
 # ------------------------------------------------------------------ props
 ## Box lists in prop space: origin on the floor at the prop's centre, +Z is the
@@ -388,6 +399,8 @@ static func _add_character(id: String, src: Dictionary, path: String) -> bool:
 static func instantiate_character(id: String) -> Node3D:
 	ensure()
 	var c: Dictionary = characters.get(id, characters.soldier)
+	if c.has("human"):
+		return HumanKit.build(str(c.human), bool(c.get("tactical", false)))
 	var path: String = c.model
 	var node: Node3D = null
 	if path.begins_with("res://"):

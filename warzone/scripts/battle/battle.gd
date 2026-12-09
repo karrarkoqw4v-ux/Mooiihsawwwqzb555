@@ -363,7 +363,9 @@ func _new_soldier(name: String, team: int, look: Dictionary, is_player := false)
 func _random_look() -> Dictionary:
 	var outs := Game.OUTFITS3D
 	var vis := Game.VISORS
-	return {"gender": "m" if randf() < 0.75 else "f", "outfit3d": outs[randi() % outs.size()].id, "visor": vis[randi() % vis.size()].id}
+	var g := "m" if randf() < 0.7 else "f"
+	var ch: String = ["wajih", "noor"][0 if g == "m" else 1] if randf() < 0.75 else "soldier"
+	return {"gender": g, "character": ch, "outfit3d": outs[randi() % outs.size()].id, "visor": vis[randi() % vis.size()].id}
 
 func _spawn_soldiers() -> void:
 	player = _new_soldier(str(Game.profile.get("name", "Player")), 0, Game.look(), true)

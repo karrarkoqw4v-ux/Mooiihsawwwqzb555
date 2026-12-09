@@ -7,6 +7,7 @@ const Tutorial := preload("res://scripts/tutorial.gd")
 const Gallery := preload("res://scripts/gallery.gd")
 const CharView := preload("res://scripts/char_view.gd")
 const Locker := preload("res://scripts/locker.gd")
+const Social := preload("res://scripts/social.gd")
 
 var char3d: SubViewportContainer
 var cur_lbls := {}
@@ -16,6 +17,7 @@ var mode := 2              # 0 solo, 1 duo, 2 squad
 var mode_lbl: Label
 var start_btn: Button
 var overlay: Control
+var social
 
 static var reopen_settings := -1
 
@@ -27,6 +29,7 @@ func _ready() -> void:
 	_rain()
 	Game.inv()
 	mode = int(Game.profile.get("mode", 2))
+	social = Social.new(self, hud)
 	_build_hero()
 	_build_profile()
 	_build_top_icons()
@@ -36,6 +39,8 @@ func _ready() -> void:
 	_build_start()
 	_build_ticker()
 	_build_bottom()
+	social.build_squad(hud)
+	social.build_chat_button(hud)
 	Game.start_music()
 	Game.language_changed.connect(func():
 		reopen_settings = 8
@@ -144,7 +149,7 @@ func _build_hero() -> void:
 	sh.size = Vector2(420, 60)
 	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hero.add_child(sh)
-	_set_hero_mode(bool(Game.profile.get("lobby_3d", false)))
+	_set_hero_mode(bool(Game.profile.get("lobby_3d", true)))
 	var sw := Button.new()
 	UI.style_button(sw, UI.sb(Color(0.05, 0.04, 0.09, 0.75), CARD_EDGE, 1, 22))
 	UI.at(sw, 0.5, 1, 200, -470, 104, 44)
@@ -154,14 +159,25 @@ func _build_hero() -> void:
 	swl.size = Vector2(50, 30)
 	sw.add_child(swl)
 	sw.pressed.connect(func():
-		var on := not bool(Game.profile.get("lobby_3d", false))
+		var on := not bool(Game.profile.get("lobby_3d", true))
 		Game.profile["lobby_3d"] = on
 		Game.save()
 		swl.text = Game.L("واقعي", "Real") if on else "3D"
 		_set_hero_mode(on))
-	swl.text = Game.L("واقعي", "Real") if Game.profile.get("lobby_3d", false) else "3D"
+	swl.text = Game.L("واقعي", "Real") if Game.profile.get("lobby_3d", true) else "3D"
 	hud.add_child(sw)
 	_reg("hero_mode", sw)
+	var chb := Button.new()
+	UI.style_button(chb, UI.sb(Color(0.05, 0.04, 0.09, 0.75), CARD_EDGE, 1, 22))
+	UI.at(chb, 0.5, 1, 200, -414, 150, 44)
+	chb.add_child(UI.icon("res://assets/icons/user.svg", Rect2(10, 9, 26, 26)))
+	var chl := UI.label(Game.L("الشخصية", "Character"), 17, 900, PURPLE_HI)
+	chl.position = Vector2(40, 7)
+	chl.size = Vector2(104, 30)
+	chb.add_child(chl)
+	chb.pressed.connect(func(): social.open_characters())
+	hud.add_child(chb)
+	_reg("characters", chb)
 
 func _set_hero_mode(three_d: bool) -> void:
 	for n in [hero_img, hero_refl, char3d]:
@@ -528,23 +544,7 @@ func _build_start() -> void:
 	start_btn.pressed.connect(_matchmake)
 	UI.press_fx(start_btn)
 	_reg("start", start_btn)
-	var foot := Control.new()
-	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.at(foot, 0, 1, 24, -46, 364, 36)
-	hud.add_child(foot)
-	foot.add_child(UI.icon("res://assets/icons/wifi.svg", Rect2(0, 6, 24, 24), Color(0.35, 0.95, 0.45)))
-	var ping := UI.label("36 ms", 18, 700, Color(0.8, 0.8, 0.85))
-	ping.position = Vector2(32, 2)
-	foot.add_child(ping)
-	var regions := [Game.L("الشرق الأوسط", "Middle East"), Game.L("أوروبا", "Europe"), Game.L("آسيا", "Asia"), Game.L("أمريكا", "Americas")]
-	var reg := UI.label(regions[int(Game.settings.get("region", 0))], 18, 700, Color(0.85, 0.85, 0.9))
-	reg.position = Vector2(170, 2)
-	reg.size = Vector2(190, 30)
-	reg.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	foot.add_child(reg)
-	var pt := create_tween().set_loops()
-	pt.tween_interval(2.5)
-	pt.tween_callback(func(): ping.text = "%d ms" % randi_range(31, 48))
+	social.build_footer(hud)
 
 # ---------------- news ticker ----------------
 func _build_ticker() -> void:
@@ -570,7 +570,7 @@ func _build_ticker() -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Game.lang == "ar" else HORIZONTAL_ALIGNMENT_LEFT
 	t.add_child(l)
 	var chat := _icon_btn(1, 1, Vector2(-120, -139), "chat", 50, 30)
-	chat.pressed.connect(func(): _soon(Game.L("الدردشة", "Chat")))
+	chat.pressed.connect(func(): social.open_chat())
 	var idx := [0]
 	var tw := create_tween().set_loops()
 	tw.tween_interval(4.0)

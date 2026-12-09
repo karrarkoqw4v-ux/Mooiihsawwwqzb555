@@ -2,7 +2,7 @@ extends Node
 ## Global game services: fonts, sounds, language, profile, screen transitions.
 
 const BASE := Vector2(1672, 941)          # design resolution of the entry art
-const VERSION := "v0.9.0 (100000009)"
+const VERSION := "v0.10.0 (100000010)"
 
 signal language_changed
 
@@ -245,6 +245,9 @@ func _ready() -> void:
 	tw.tween_property(_fade, "color:a", 0.0, 1.2).set_delay(0.2)
 	if OS.get_cmdline_user_args().has("--shots"):
 		_run_shots.call_deferred()
+	if OS.get_cmdline_user_args().has("--preview"):
+		profile = {"type": "guest", "id": "5419827630", "name": "صقر_العراق", "country": "IQ", "level": 72, "coins": 6320, "gems": 12450, "tickets": 0, "rank_pts": 5320, "tutorial_done": true, "lobby_3d": true, "look": {"gender": "m", "face": 0, "outfit3d": "blackops", "visor": "purple", "character": "wajih"}}
+		_run_preview.call_deferred()
 	if OS.get_cmdline_user_args().has("--battletest"):
 		add_child(load("res://scripts/battle/battle_test.gd").new())
 	if OS.get_cmdline_user_args().has("--demo"):
@@ -560,6 +563,60 @@ func _shot(dir: String, name: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(dir.path_join(name + ".png"))
 	print("shot ", name)
+
+## Design preview of the v0.10 flow (development only: `-- --preview <dir>`).
+func _run_preview() -> void:
+	var args := OS.get_cmdline_user_args()
+	var dir: String = args[args.find("--preview") + 1]
+	profile = {"type": "guest", "id": "5419827630", "name": "صقر_العراق", "country": "IQ", "level": 72, "coins": 6320, "gems": 12450, "tickets": 0, "rank_pts": 5320, "tutorial_done": true, "lobby_3d": true, "look": {"gender": "m", "face": 0, "outfit3d": "blackops", "visor": "purple", "character": "wajih"}}
+	settings["region"] = 0
+	await get_tree().create_timer(1.3).timeout
+	await _shot(dir, "01_update_check")
+	await get_tree().create_timer(2.6).timeout
+	await _shot(dir, "02_verify_files")
+	await get_tree().create_timer(3.4).timeout
+	await _shot(dir, "03_loading")
+	await get_tree().create_timer(3.5).timeout
+	await _shot(dir, "04_welcome_back")
+	get_tree().current_scene.start()
+	await get_tree().create_timer(5.0).timeout
+	await _shot(dir, "05_lobby")
+	var lobby := get_tree().current_scene
+	lobby.social.open_servers()
+	await get_tree().create_timer(1.8).timeout
+	await _shot(dir, "06_servers")
+	for c in lobby.hud.get_children():
+		if c is Control and c.get_child_count() > 0 and c.get_child(0) is ColorRect and c != lobby.hud.get_child(0):
+			pass
+	lobby.hud.get_child(lobby.hud.get_child_count() - 1).queue_free()
+	await get_tree().create_timer(0.3).timeout
+	lobby.social.open_chat()
+	await get_tree().create_timer(1.0).timeout
+	await _shot(dir, "07_chat")
+	lobby.social.chat_panel.queue_free()
+	await get_tree().create_timer(0.3).timeout
+	lobby.social.open_invite()
+	await get_tree().create_timer(0.8).timeout
+	await _shot(dir, "08_invite")
+	lobby.hud.get_child(lobby.hud.get_child_count() - 1).queue_free()
+	lobby.social.invite(lobby.social._player(3))
+	lobby.social.invite(lobby.social._player(8))
+	await get_tree().create_timer(2.6).timeout
+	await _shot(dir, "09_squad")
+	lobby.social.open_player(lobby.social._player(8))
+	await get_tree().create_timer(0.8).timeout
+	await _shot(dir, "10_player_card")
+	lobby.hud.get_child(lobby.hud.get_child_count() - 1).queue_free()
+	lobby.social.open_characters()
+	await get_tree().create_timer(0.8).timeout
+	await _shot(dir, "11_characters")
+	lobby.hud.get_child(lobby.hud.get_child_count() - 1).queue_free()
+	look()["character"] = "noor"
+	look()["gender"] = "f"
+	lobby.refresh_look()
+	await get_tree().create_timer(2.5).timeout
+	await _shot(dir, "12_lobby_noor")
+	get_tree().quit()
 
 func _run_shots() -> void:
 	var args := OS.get_cmdline_user_args()

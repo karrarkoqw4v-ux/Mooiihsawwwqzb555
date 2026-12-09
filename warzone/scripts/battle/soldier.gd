@@ -106,7 +106,7 @@ func setup(look: Dictionary) -> void:
 	visual.name = "Visual"
 	add_child(visual)
 	# the model comes from the registry, so mods can add characters
-	model = Registry.instantiate_character(str(look.get("character", "soldier")))
+	model = Registry.instantiate_character(Registry.character_for(look))
 	visual.add_child(model)
 	skel = model.find_child("*", true, false) as Skeleton3D
 	for n in model.find_children("*", "Skeleton3D", true, false):
@@ -134,6 +134,11 @@ func setup(look: Dictionary) -> void:
 	visual.add_child(chute)
 
 func _apply_look(look: Dictionary) -> void:
+	if model.has_meta("human"):
+		# real people keep their own clothes and skin
+		for mi in model.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		return
 	var o: Dictionary = Game.outfit3d(str(look.get("outfit3d", "desert")))
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
@@ -611,7 +616,8 @@ class SoldierPose extends SkeletonModifier3D:
 
 	func _bone(n: String) -> int:
 		if not _b.has(n):
-			_b[n] = get_skeleton().find_bone("mixamorig_" + n)
+			var i := get_skeleton().find_bone("mixamorig_" + n)
+			_b[n] = i if i >= 0 else get_skeleton().find_bone(n)
 		return _b[n]
 
 	func _process_modification() -> void:
