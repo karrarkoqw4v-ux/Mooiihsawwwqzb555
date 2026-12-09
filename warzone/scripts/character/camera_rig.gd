@@ -18,7 +18,7 @@ extends RefCounted
 ## The battle keeps the look angles (cam_yaw / cam_pitch) and calls
 ## update_ground() once per frame while the player is on foot.
 
-const TPP_OFFSET := Vector3(0.62, 0.15, 3.1)   # right, up, back from the head
+const TPP_OFFSET := Vector3(0.5, 0.32, 3.7)   # right, up, back from the head
 const FPP_OFFSET := Vector3(0.0, 0.03, -0.14)  # just in front of the eyes
 const EYE_H := [1.62, 1.20, 0.67]              # stand / crouch / prone
 const PROBE_R := 0.22

@@ -147,7 +147,9 @@ func _ready() -> void:
 	cfg = Game.match_cfg.duplicate()
 	cfg.merge({"mode": "br", "team_size": 1, "bots": 39, "difficulty": 1, "speed": 1.0}, false)
 	quality = clampi(int(Game.settings.get("gfx_quality", 2)), 0, 4)
-	weather = [0, 0, 1, 2][randi() % 4] if cfg.mode == "br" else 0
+	weather = [0, 0, 0, 1, 2][randi() % 5] if cfg.mode == "br" else 0
+	if OS.get_environment("BT_WEATHER") != "":
+		weather = int(OS.get_environment("BT_WEATHER"))
 	if Game.music:
 		Game.music.stop()
 	hud_layer = CanvasLayer.new()
@@ -217,7 +219,7 @@ func _loading_screen() -> void:
 	t.position = Vector2(60, vs.y - 230)
 	loading.add_child(t)
 	var mode_name: String = {"br": Game.L("باتل رويال", "Battle Royale"), "tdm": Game.L("مواجهة الفرق", "Team Deathmatch"), "training": Game.L("ساحة التدريب", "Training ground")}.get(cfg.mode, "")
-	var s := UI.label(mode_name + "  ·  " + Game.L("جاري تجهيز ساحة المعركة…", "Preparing the battleground…"), 24, 700, Color(0.85, 0.78, 1))
+	var s := UI.label(mode_name + "  ·  " + Game.L("جاري تجهيز ساحة المعركة…", "Preparing the battleground…"), 24, 700, Color(0.78, 1.0, 0.98))
 	s.position = Vector2(62, vs.y - 160)
 	loading.add_child(s)
 	var bar_bg := ColorRect.new()
@@ -227,7 +229,7 @@ func _loading_screen() -> void:
 	loading.add_child(bar_bg)
 	var bar := ColorRect.new()
 	bar.name = "Bar"
-	bar.color = Color(0.6, 0.3, 1)
+	bar.color = Color(0.3, 1.0, 0.93)
 	bar.position = bar_bg.position
 	bar.size = Vector2((vs.x - 120) * 0.2, 8)
 	loading.add_child(bar)
@@ -460,9 +462,9 @@ func _make_pickup(kind: String, pos: Vector3, wid := "") -> Node3D:
 	tm.outer_radius = 0.48
 	ring.mesh = tm
 	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(0.6, 0.3, 1)
+	gm.albedo_color = Color(0.3, 1.0, 0.93)
 	gm.emission_enabled = true
-	gm.emission = Color(0.6, 0.3, 1)
+	gm.emission = Color(0.3, 1.0, 0.93)
 	gm.emission_energy_multiplier = 2
 	ring.material_override = gm
 	ring.position.y = 0.03
@@ -536,7 +538,7 @@ func _start_plane() -> void:
 	add_child(_plane_snd)
 	_plane_snd.play()
 	cam_yaw = atan2(-dir.x, -dir.y) + PI
-	controls.message(Game.L("اختر مكان هبوطك واضغط قفز", "Pick your landing spot and press JUMP"), Color(0.9, 0.8, 1), 4.0)
+	controls.message(Game.L("اختر مكان هبوطك واضغط قفز", "Pick your landing spot and press JUMP"), Color(0.8, 1.0, 0.98), 4.0)
 
 func can_jump() -> bool:
 	if plane == null:
@@ -605,7 +607,7 @@ func _start_tdm() -> void:
 		s.give_weapon("wasp")
 		s.equip(0)
 		s.armor = 50
-	controls.message(Game.L("مواجهة الفرق — أول فريق يوصل 30 قتلة يفوز", "Team Deathmatch — first team to 30 kills wins"), Color(0.9, 0.8, 1), 4.0)
+	controls.message(Game.L("مواجهة الفرق — أول فريق يوصل 30 قتلة يفوز", "Team Deathmatch — first team to 30 kills wins"), Color(0.8, 1.0, 0.98), 4.0)
 
 func _respawn_at_base(s: Soldier) -> void:
 	var base := Vector2(220, -40) if s.team == 0 else Vector2(540, -40)
@@ -634,7 +636,7 @@ func _start_training() -> void:
 		s.yaw = PI
 		s.state = Soldier.S.GROUND
 		k += 1
-	controls.message(Game.L("ساحة التدريب — التقط سلاحاً وجرّب على الأهداف", "Training — grab a weapon and shoot the targets"), Color(0.9, 0.8, 1), 4.0)
+	controls.message(Game.L("ساحة التدريب — التقط سلاحاً وجرّب على الأهداف", "Training — grab a weapon and shoot the targets"), Color(0.8, 1.0, 0.98), 4.0)
 
 # ---------------------------------------------------------------- zone
 func _zone_init() -> void:
@@ -697,7 +699,7 @@ func _update_zone(delta: float) -> void:
 				zone_from_c = zone_c
 				zone_from_r = zone_r
 				zone_timer = ZONES[nxt][2] / cfg.speed
-				controls.message(Game.L("المنطقة الآمنة تتقلص!", "The safe zone is shrinking!"), Color(0.85, 0.6, 1))
+				controls.message(Game.L("المنطقة الآمنة تتقلص!", "The safe zone is shrinking!"), Color(0.6, 1.0, 0.96))
 				sound2d("zone", -8)
 			else:
 				zone_shrinking = false
@@ -1014,7 +1016,7 @@ func on_button(id: String, down: bool) -> void:
 				if v.switch_seat(player) >= 0:
 					v.set_player_driven(player.seat == 0)
 					aiming = false
-					controls.message(Game.L("السائق", "Driver") if player.seat == 0 else Game.L("راكب — تقدر ترمي من الشباك", "Passenger — you can shoot from the window"), Color(0.9, 0.85, 1), 1.4)
+					controls.message(Game.L("السائق", "Driver") if player.seat == 0 else Game.L("راكب — تقدر ترمي من الشباك", "Passenger — you can shoot from the window"), Color(0.85, 1.0, 0.98), 1.4)
 				else:
 					controls.message(Game.L("ماكو مقعد فارغ", "No free seat"), Color(1, 0.7, 0.6), 1.2)
 		"d_exit":
@@ -1054,13 +1056,13 @@ func on_button(id: String, down: bool) -> void:
 			# in a vehicle: chase / far chase / bonnet camera
 			if down and st == Soldier.S.VEHICLE:
 				veh_cam = (veh_cam + 1) % 3
-				controls.message([Game.L("كاميرا خلفية", "Chase camera"), Game.L("كاميرا بعيدة", "Far camera"), Game.L("كاميرا السائق", "Driver camera")][veh_cam], Color(0.9, 0.85, 1), 1.0)
+				controls.message([Game.L("كاميرا خلفية", "Chase camera"), Game.L("كاميرا بعيدة", "Far camera"), Game.L("كاميرا السائق", "Driver camera")][veh_cam], Color(0.85, 1.0, 0.98), 1.0)
 				return
 			# third-person <-> first-person, remembered for the next match
 			if down:
 				fpp = not fpp
 				Game.profile["persp"] = 1 if fpp else 0
-				controls.message(Game.L("منظور الشخص الأول", "First-person view") if fpp else Game.L("منظور الشخص الثالث", "Third-person view"), Color(0.9, 0.85, 1), 1.0)
+				controls.message(Game.L("منظور الشخص الأول", "First-person view") if fpp else Game.L("منظور الشخص الثالث", "Third-person view"), Color(0.85, 1.0, 0.98), 1.0)
 
 func _interact() -> void:
 	if player.state == Soldier.S.VEHICLE:
@@ -1250,6 +1252,10 @@ func _update_camera(delta: float) -> void:
 		if ads:
 			target_fov = 62.0 / maxf(d.zoom, 1.15)
 			controls.scope_overlay.visible = d.zoom > 3
+		# a magnified scope fills the screen: the rifle itself is hidden so the
+		# camera sees through the glass, not the inside of the tube
+		if player.gun:
+			player.gun.visible = not (ads and d.get("zoom", 1.0) > 3 and rig.ads > 0.6)
 		if player.state == Soldier.S.GROUND:
 			cam_pitch += 0.0
 	if _shake > 0:
@@ -1489,12 +1495,12 @@ func _results(win: bool, coins: int, xp: int) -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_layer.add_child(root)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.01, 0.05, 0.82)
+	dim.color = Color(0.01, 0.05, 0.05, 0.82)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	var vs := get_viewport().get_visible_rect().size
 	var title := Game.L("نصر ساحق!", "TOTAL VICTORY!") if win else (Game.L("انتهت المباراة", "Match over") if cfg.mode != "br" else Game.L("تم إقصاؤك", "You were eliminated"))
-	var t := UI.label(title, 64, 900, Color(0.85, 0.65, 1) if win else Color.WHITE)
+	var t := UI.label(title, 64, 900, Color(0.65, 1.0, 0.97) if win else Color.WHITE)
 	t.position = Vector2(0, 90)
 	t.size = Vector2(vs.x, 90)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1507,7 +1513,7 @@ func _results(win: bool, coins: int, xp: int) -> void:
 		root.add_child(pl)
 	var rows := [[Game.L("القتلى", "Kills"), str(player.kills)], [Game.L("الضرر", "Damage"), str(int(player.damage_done))], [Game.L("مدة البقاء", "Survived"), "%d:%02d" % [int(match_time) / 60, int(match_time) % 60]], [Game.L("العملات", "Coins"), "+%d" % coins], [Game.L("الخبرة", "XP"), "+%d" % xp]]
 	for i in rows.size():
-		var card := UI.glass(root, Color(0.06, 0.05, 0.1, 0.9), Color(0.7, 0.5, 1, 0.4), 10)
+		var card := UI.glass(root, Color(0.05, 0.1, 0.1, 0.9), Color(0.5, 1.0, 0.95, 0.4), 10)
 		card.position = Vector2(vs.x / 2 - 560 + i * 228, 290)
 		card.size = Vector2(212, 140)
 		card.add_child(UI.fill_label(UI.label(rows[i][1], 40, 900), Rect2(0, 18, 212, 60)))

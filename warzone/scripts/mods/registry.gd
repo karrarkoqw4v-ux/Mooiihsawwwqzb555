@@ -396,11 +396,12 @@ static func _add_character(id: String, src: Dictionary, path: String) -> bool:
 ## paths (user://, absolute) are imported at run time with GLTFDocument, so a
 ## player can drop a .glb next to a mod file. The rig must use Mixamo bone
 ## names (mixamorig_*) and carry Idle / Walk / Run clips to animate.
-static func instantiate_character(id: String) -> Node3D:
+static func instantiate_character(id: String, combat := false) -> Node3D:
 	ensure()
 	var c: Dictionary = characters.get(id, characters.soldier)
 	if c.has("human"):
-		return HumanKit.build(str(c.human), bool(c.get("tactical", false)))
+		# in a match operators wear combat kit; the lobby shows their own clothes
+		return HumanKit.build(str(c.human), combat or bool(c.get("tactical", false)))
 	var path: String = c.model
 	var node: Node3D = null
 	if path.begins_with("res://"):

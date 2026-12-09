@@ -2,7 +2,7 @@ extends Node
 ## Global game services: fonts, sounds, language, profile, screen transitions.
 
 const BASE := Vector2(1672, 941)          # design resolution of the entry art
-const VERSION := "v0.11.0 (100000011)"
+const VERSION := "v0.12.0 (100000012)"
 
 signal language_changed
 
@@ -80,7 +80,7 @@ const OUTFITS := [
 ## 3D outfits = material variants of the operator rig. price: [currency, amount] or [] = free starter.
 const OUTFITS3D := [
 	{"id": "desert", "ar": "صحراء العمليات", "en": "Desert Ops", "rarity": 0, "amount": 0.0, "price": []},
-	{"id": "blackops", "ar": "العمليات السوداء", "en": "Black Ops", "rarity": 1, "amount": 1.0, "c_dark": Color(0.015, 0.015, 0.018), "c_mid": Color(0.05, 0.05, 0.055), "c_light": Color(0.13, 0.13, 0.14), "c_accent": Color(0.55, 0.15, 0.95), "rough": 0.6, "price": []},
+	{"id": "blackops", "ar": "العمليات السوداء", "en": "Black Ops", "rarity": 1, "amount": 1.0, "c_dark": Color(0.015, 0.015, 0.018), "c_mid": Color(0.05, 0.05, 0.055), "c_light": Color(0.13, 0.13, 0.14), "c_accent": Color(0.15, 0.95, 0.87), "rough": 0.6, "price": []},
 	{"id": "woodland", "ar": "الغابة", "en": "Woodland", "rarity": 1, "amount": 1.0, "c_dark": Color(0.03, 0.04, 0.025), "c_mid": Color(0.12, 0.15, 0.07), "c_light": Color(0.3, 0.32, 0.18), "c_accent": Color(0.45, 0.35, 0.15), "camo": 1.0, "camo_a": Color(0.06, 0.09, 0.04), "camo_b": Color(0.22, 0.17, 0.09), "price": []},
 	{"id": "urban", "ar": "المدينة الرمادية", "en": "Urban Grey", "rarity": 1, "amount": 1.0, "c_dark": Color(0.04, 0.04, 0.045), "c_mid": Color(0.17, 0.17, 0.18), "c_light": Color(0.42, 0.42, 0.44), "c_accent": Color(0.9, 0.55, 0.1), "camo": 0.9, "camo_a": Color(0.1, 0.1, 0.11), "camo_b": Color(0.28, 0.28, 0.3), "price": []},
 	{"id": "arctic", "ar": "القطب الشمالي", "en": "Arctic", "rarity": 1, "amount": 1.0, "c_dark": Color(0.12, 0.13, 0.15), "c_mid": Color(0.34, 0.36, 0.39), "c_light": Color(0.62, 0.64, 0.67), "c_accent": Color(0.2, 0.45, 0.8), "camo": 0.7, "camo_a": Color(0.42, 0.45, 0.5), "camo_b": Color(0.24, 0.26, 0.3), "price": []},
@@ -95,7 +95,7 @@ const VISORS := [
 	{"id": "green", "ar": "رؤية ليلية", "en": "Night Vision", "col": Color(0.2, 1.0, 0.35), "price": []},
 	{"id": "mirror", "ar": "أسود عاكس", "en": "Black Mirror", "col": Color(0.12, 0.12, 0.14), "glow": 0.1, "price": []},
 	{"id": "red", "ar": "أحمر قتالي", "en": "Combat Red", "col": Color(1.0, 0.08, 0.05), "price": ["coins", 2000]},
-	{"id": "purple", "ar": "بنفسجي", "en": "Phantom", "col": Color(0.65, 0.2, 1.0), "price": ["coins", 3500]},
+	{"id": "purple", "ar": "بنفسجي", "en": "Phantom", "col": Color(0.2, 1.0, 0.92), "price": ["coins", 3500]},
 	{"id": "gold", "ar": "ذهبي", "en": "Gold", "col": Color(1.0, 0.78, 0.2), "glow": 0.9, "price": ["gems", 120]},
 ]
 const ITEMS := {
@@ -103,7 +103,7 @@ const ITEMS := {
 	"rename": {"ar": "بطاقة تغيير الاسم", "en": "Rename card", "icon": "edit", "desc_ar": "غيّر اسم اللاعب مرة واحدة", "desc_en": "Change your player name once", "price": ["gems", 150]},
 	"xp": {"ar": "بطاقة خبرة مضاعفة", "en": "Double XP card", "icon": "trophy", "desc_ar": "تضيف 500 نقطة خبرة", "desc_en": "Adds 500 XP", "price": ["coins", 900]},
 }
-const RARITY := [["عادي", "Common", Color(0.6, 0.62, 0.66)], ["نادر", "Rare", Color(0.3, 0.6, 1.0)], ["ملحمي", "Epic", Color(0.7, 0.3, 1.0)], ["أسطوري", "Legendary", Color(1.0, 0.7, 0.15)]]
+const RARITY := [["عادي", "Common", Color(0.6, 0.62, 0.66)], ["نادر", "Rare", Color(0.3, 0.6, 1.0)], ["ملحمي", "Epic", Color(0.3, 1.0, 0.93)], ["أسطوري", "Legendary", Color(1.0, 0.7, 0.15)]]
 
 const COUNTRIES := [
 	["IQ", "العراق", "Iraq"], ["SA", "السعودية", "Saudi Arabia"], ["KW", "الكويت", "Kuwait"], ["AE", "الإمارات", "UAE"],

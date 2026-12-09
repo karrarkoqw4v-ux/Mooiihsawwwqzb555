@@ -6,8 +6,8 @@ extends RefCounted
 ## (one round trip). Chat and squad invites run against simulated players
 ## until the game server is online; the panels say so honestly.
 
-const PURPLE := Color(0.85, 0.62, 0.05)
-const PURPLE_HI := Color(1.0, 0.85, 0.35)
+const PURPLE := Color(0.05, 0.85, 0.77)
+const PURPLE_HI := Color(0.35, 1.0, 0.94)
 
 const REGIONS := [
 	{"id": "me", "ar": "الشرق الأوسط", "en": "Middle East", "city_ar": "البحرين", "city_en": "Bahrain", "host": "ec2.me-south-1.amazonaws.com", "base": 38},
@@ -158,7 +158,7 @@ func open_servers() -> void:
 		var r: Dictionary = REGIONS[i]
 		var c := Button.new()
 		var sel := i == region()
-		UI.style_button(c, UI.sb(Color(0.45, 0.33, 0.02, 0.55) if sel else Color(0.07, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
+		UI.style_button(c, UI.sb(Color(0.0, 0.38, 0.36, 0.55) if sel else Color(0.03, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
 		c.position = Vector2(40 + i * 340, 96)
 		c.size = Vector2(320, 340)
 		p.add_child(c)
@@ -215,7 +215,7 @@ func open_servers() -> void:
 # ================================================================== chat
 func build_chat_button(parent: Control) -> void:
 	var b := Button.new()
-	UI.style_button(b, UI.sb(Color(0.04, 0.035, 0.07, 0.8), Color(1, 1, 1, 0.12), 1, 8))
+	UI.style_button(b, UI.sb(Color(0.04, 0.07, 0.07, 0.8), Color(1, 1, 1, 0.12), 1, 8))
 	UI.at(b, 0, 1, 20, -112, 420, 50)
 	parent.add_child(b)
 	b.add_child(UI.icon("res://assets/icons/chat.svg", Rect2(10, 9, 26, 26), PURPLE_HI))
@@ -256,7 +256,7 @@ func open_chat() -> void:
 		if e is InputEventMouseButton and e.pressed:
 			root.queue_free())
 	root.add_child(dim)
-	var p := UI.glass(root, Color(0.035, 0.03, 0.06, 0.96), Color(0.6, 0.4, 1, 0.3), 0)
+	var p := UI.glass(root, Color(0.03, 0.06, 0.06, 0.96), Color(0.4, 1.0, 0.94, 0.3), 0)
 	p.anchor_bottom = 1.0
 	p.offset_left = 0
 	p.offset_right = 640
@@ -593,7 +593,7 @@ func open_characters() -> void:
 		var c: Dictionary = Registry.characters[id]
 		var sel := id == cur
 		var b := Button.new()
-		UI.style_button(b, UI.sb(Color(0.45, 0.33, 0.02, 0.5) if sel else Color(0.07, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
+		UI.style_button(b, UI.sb(Color(0.0, 0.38, 0.36, 0.55) if sel else Color(0.03, 0.07, 0.1, 0.9), PURPLE_HI if sel else Color(1, 1, 1, 0.12), 2 if sel else 1, 10))
 		b.position = Vector2(40 + i * 345, 90)
 		b.size = Vector2(325, 470)
 		p.add_child(b)

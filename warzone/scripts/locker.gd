@@ -43,7 +43,7 @@ class Swatch extends Control:
 				rng.seed = hash(o.id)
 				for i in 14:
 					draw_circle(Vector2(rng.randf() * size.x, rng.randf() * size.y), rng.randf_range(6, 16), o.camo_a if i % 2 == 0 else o.camo_b)
-			draw_line(Vector2(0, size.y * 0.55), Vector2(size.x, size.y * 0.55), o.get("c_accent", Color(0.51, 0.11, 0.8)), 4.0)
+			draw_line(Vector2(0, size.y * 0.55), Vector2(size.x, size.y * 0.55), o.get("c_accent", Color(0.11, 0.8, 0.73)), 4.0)
 		elif kind == "visors":
 			draw_rect(r, Color(0.05, 0.05, 0.06))
 			var c: Color = d.col
@@ -120,7 +120,7 @@ func _top() -> void:
 	var top := UI.glass(self, Color(0, 0, 0, 0.6), Color.TRANSPARENT, 0)
 	top.position = Vector2.ZERO
 	top.size = Vector2(W, 64)
-	UI.grad_rect(self, Rect2(0, 62, W, 2), [Color(0.67, 0.17, 1, 0), Color(0.69, 0.17, 1, 0.8), Color(0.67, 0.17, 1, 0)], [0.0, 0.5, 1.0])
+	UI.grad_rect(self, Rect2(0, 62, W, 2), [Color(0.17, 1.0, 0.92, 0), Color(0.17, 1.0, 0.92, 0.8), Color(0.17, 1.0, 0.92, 0)], [0.0, 0.5, 1.0])
 	var back := UI.btn(self, Game.t("back"), Vector2(140, 48), "glass", "res://assets/icons/arrow_l.svg", 19)
 	back.position = Vector2(16, 8)
 	back.pressed.connect(close)
@@ -177,7 +177,7 @@ func show_tab(i: int) -> void:
 	tab = i
 	for j in tab_btns.size():
 		var on := j == i
-		UI.style_button(tab_btns[j], UI.sb(Color(0.47, 0.11, 0.72, 0.95) if on else Color(0.02, 0.02, 0.03, 0.6), Color(0.79, 0.4, 1, 0.8) if on else Color(1, 1, 1, 0.1), 1, 6))
+		UI.style_button(tab_btns[j], UI.sb(Color(0.11, 0.72, 0.66, 0.95) if on else Color(0.02, 0.02, 0.03, 0.6), Color(0.4, 1.0, 0.94, 0.8) if on else Color(1, 1, 1, 0.1), 1, 6))
 	_fill()
 	var e := _entries()
 	if e.size() > 0:

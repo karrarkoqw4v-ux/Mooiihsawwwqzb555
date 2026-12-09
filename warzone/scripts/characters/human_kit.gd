@@ -48,7 +48,7 @@ const BASES := {
 }
 
 ## Colours for outfits that are pure texture on the robot (amount 0).
-const DESERT := {"c_dark": Color(0.16, 0.13, 0.09), "c_mid": Color(0.4, 0.34, 0.23), "c_light": Color(0.62, 0.55, 0.4), "camo": 1.0, "camo_a": Color(0.28, 0.24, 0.15), "camo_b": Color(0.5, 0.42, 0.28), "c_accent": Color(0.55, 0.15, 0.95)}
+const DESERT := {"c_dark": Color(0.16, 0.13, 0.09), "c_mid": Color(0.4, 0.34, 0.23), "c_light": Color(0.62, 0.55, 0.4), "camo": 1.0, "camo_a": Color(0.28, 0.24, 0.15), "camo_b": Color(0.5, 0.42, 0.28), "c_accent": Color(0.1, 0.85, 0.8)}
 
 static var _src: Node3D
 static var _src_skel: Skeleton3D
@@ -97,8 +97,11 @@ static func build(base_id: String, tactical := false) -> Node3D:
 	# kit
 	if tactical:
 		root.set_meta("gear_mats", _build_kit(b, body, skel))
-		apply_look(root, {"outfit3d": "blackops", "visor": "purple"})
+		apply_palette(root, MULTICAM, Color(0.95, 0.62, 0.2), 0.15)
 	return root
+
+## Battle uniform: olive / khaki multicam, tan gear, amber shooting glasses.
+const MULTICAM := {"c_dark": Color(0.2, 0.2, 0.14), "c_mid": Color(0.42, 0.4, 0.29), "c_light": Color(0.66, 0.6, 0.46), "camo": 1.0, "camo_a": Color(0.3, 0.32, 0.2), "camo_b": Color(0.55, 0.46, 0.32), "c_accent": Color(0.1, 0.85, 0.8), "rough": 0.9}
 
 ## Recolours an operator for a look {outfit3d, visor}.
 static func apply_look(root: Node3D, look: Dictionary) -> void:
@@ -106,6 +109,9 @@ static func apply_look(root: Node3D, look: Dictionary) -> void:
 	if float(o.get("amount", 0.0)) <= 0.0:
 		o = DESERT
 	var v: Dictionary = Game.visor(str(look.get("visor", "purple")))
+	apply_palette(root, o, v.col, float(v.get("glow", 0.6)))
+
+static func apply_palette(root: Node3D, o: Dictionary, vcol: Color, glow: float) -> void:
 	for m in root.get_meta("cloth_mats", []):
 		var sm: ShaderMaterial = m
 		for k in ["c_dark", "c_mid", "c_light", "camo_a", "camo_b"]:
@@ -126,13 +132,13 @@ static func apply_look(root: Node3D, look: Dictionary) -> void:
 	(g.plate as StandardMaterial3D).albedo_color = cm
 	(g.web as StandardMaterial3D).albedo_color = cd.lerp(cm, 0.35)
 	(g.pad as StandardMaterial3D).albedo_color = cd.lerp(cm, 0.2)
-	var ac: Color = o.get("c_accent", Color(0.55, 0.15, 0.95))
+	var ac: Color = o.get("c_accent", Color(0.15, 0.95, 0.87))
 	(g.patch as StandardMaterial3D).albedo_color = ac
 	(g.patch as StandardMaterial3D).emission = ac
 	var vm: StandardMaterial3D = g.visor
-	vm.albedo_color = Color(v.col.r, v.col.g, v.col.b, 0.82).darkened(0.45)
-	vm.emission = v.col
-	vm.emission_energy_multiplier = float(v.get("glow", 0.6)) * 0.9
+	vm.albedo_color = Color(vcol.r, vcol.g, vcol.b, 0.7).darkened(0.35)
+	vm.emission = vcol
+	vm.emission_energy_multiplier = glow * 0.9
 
 # ================================================================ retargeting
 static func _norm(n: String) -> String:
@@ -568,8 +574,8 @@ static func _build_kit(b: Dictionary, body: Node3D, skel: Skeleton3D) -> Diction
 		"web": _mat(Color(0.03, 0.03, 0.035), 0.9),
 		"pad": _mat(Color(0.04, 0.04, 0.045), 0.7),
 		"metal": _mat(Color(0.12, 0.12, 0.13), 0.35, 0.8),
-		"patch": _mat(Color(0.55, 0.15, 0.95), 0.6),
-		"visor": _mat(Color(0.3, 0.1, 0.5), 0.08, 0.6),
+		"patch": _mat(Color(0.15, 0.95, 0.87), 0.6),
+		"visor": _mat(Color(0.1, 0.5, 0.46), 0.08, 0.6),
 	}
 	(g.patch as StandardMaterial3D).emission_enabled = true
 	(g.patch as StandardMaterial3D).emission_energy_multiplier = 0.6

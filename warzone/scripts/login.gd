@@ -33,7 +33,7 @@ class Spinner extends Control:
 		rotation += d * 7.0
 	func _draw() -> void:
 		draw_arc(size / 2, size.x / 2 - 3, 0.0, PI * 1.5, 40, Color(1, 1, 1, 0.95), 4.0, true)
-		draw_arc(size / 2, size.x / 2 - 3, PI * 1.5, TAU, 20, Color(0.59, 0.16, 0.9, 0.9), 4.0, true)
+		draw_arc(size / 2, size.x / 2 - 3, PI * 1.5, TAU, 20, Color(0.16, 0.9, 0.83, 0.9), 4.0, true)
 
 func _ready() -> void:
 	focus_y = 0.78
@@ -93,7 +93,7 @@ func _build_social() -> void:
 	# "coming soon" ribbons on the social buttons
 	for r in [R_APPLE, R_FB, R_GOOGLE]:
 		var tag := Panel.new()
-		tag.add_theme_stylebox_override("panel", UI.sb(Color(0.55, 0.13, 0.85), Color(0.83, 0.49, 1), 1, 4, Color(0, 0, 0, 0.5), 4))
+		tag.add_theme_stylebox_override("panel", UI.sb(Color(0.13, 0.85, 0.78), Color(0.49, 1.0, 0.95), 1, 4, Color(0, 0, 0, 0.5), 4))
 		tag.position = Vector2(r.position.x + r.size.x - 70, r.position.y - 12)
 		tag.size = Vector2(76, 26)
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -228,7 +228,7 @@ func _intro() -> void:
 func show_toast(msg: String, error := false) -> void:
 	toast_lbl.text = msg
 	var s := toast.get_theme_stylebox("panel") as StyleBoxFlat
-	s.border_color = Color(0.66, 0.26, 0.95, 0.9) if error else Color(1, 1, 1, 0.18)
+	s.border_color = Color(0.26, 0.95, 0.88, 0.9) if error else Color(1, 1, 1, 0.18)
 	s.set_border_width_all(2 if error else 1)
 	var tw := toast.create_tween()
 	tw.tween_property(toast, "position:y", 22.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -249,7 +249,7 @@ func _need_agree() -> void:
 	for k in [12.0, -10.0, 8.0, -6.0, 3.0, 0.0]:
 		tw.tween_property(agree_row, "position:x", x + k, 0.05)
 	var st := check_box.get_theme_stylebox("normal") as StyleBoxFlat
-	st.border_color = Color(0.67, 0.22, 1)
+	st.border_color = Color(0.22, 1.0, 0.92)
 	st.set_border_width_all(3)
 	await get_tree().create_timer(1.2).timeout
 	st.border_color = Color.WHITE
@@ -338,7 +338,7 @@ func open_popup(kind: String) -> void:
 	panel.offset_bottom = sz.y / 2
 	panel.add_theme_stylebox_override("panel", UI.sb(Color(0.06, 0.07, 0.09, 0.97), Color(1, 1, 1, 0.13), 1, 10, Color(0, 0, 0, 0.6), 24))
 	popup_root.add_child(panel)
-	UI.grad_rect(panel, Rect2(0, 0, sz.x, 3), [Color(0.44, 0.1, 0.7, 0), Color(0.61, 0.15, 0.95, 1), Color(1, 0.8, 0.75, 1), Color(0.61, 0.15, 0.95, 1), Color(0.44, 0.1, 0.7, 0)], [0.0, 0.25, 0.5, 0.75, 1.0])
+	UI.grad_rect(panel, Rect2(0, 0, sz.x, 3), [Color(0.1, 0.7, 0.64, 0), Color(0.15, 0.95, 0.87, 1), Color(1, 0.8, 0.75, 1), Color(0.15, 0.95, 0.87, 1), Color(0.1, 0.7, 0.64, 0)], [0.0, 0.25, 0.5, 0.75, 1.0])
 	var title_keys := {"support": "support_title", "language": "lang_title", "repair": "repair_title", "terms": "terms_title"}
 	var title := UI.fill_label(UI.label(Game.t(title_keys[kind]), 28, 800), Rect2(60, 14, sz.x - 120, 50))
 	panel.add_child(title)
@@ -379,7 +379,7 @@ func open_popup(kind: String) -> void:
 				b.position = Vector2(60, 100 + i * 90)
 				b.size = Vector2(sz.x - 120, 70)
 				var on: bool = Game.lang == opts[i][0]
-				UI.style_button(b, UI.sb(Color(0.12, 0.14, 0.18, 0.95) if not on else Color(0.35, 0.06, 0.05, 0.95), Color(0.64, 0.21, 0.95) if on else Color(1, 1, 1, 0.2), 2, 8))
+				UI.style_button(b, UI.sb(Color(0.12, 0.14, 0.18, 0.95) if not on else Color(0.35, 0.06, 0.05, 0.95), Color(0.21, 0.95, 0.88) if on else Color(1, 1, 1, 0.2), 2, 8))
 				b.add_child(UI.fill_label(UI.label(opts[i][1] + ("   ✓" if on else ""), 24, 800), Rect2(0, -2, b.size.x, b.size.y)))
 				b.pressed.connect(func():
 					Game.set_language(opts[i][0])
@@ -398,7 +398,7 @@ func open_popup(kind: String) -> void:
 			_pop_progress.size = Vector2(sz.x - 120, 16)
 			_pop_progress.show_percentage = false
 			_pop_progress.add_theme_stylebox_override("background", UI.sb(Color(1, 1, 1, 0.08), Color.TRANSPARENT, 0, 8))
-			_pop_progress.add_theme_stylebox_override("fill", UI.sb(Color(0.56, 0.16, 0.85), Color.TRANSPARENT, 0, 8, Color(0.61, 0.16, 0.9, 0.6), 6))
+			_pop_progress.add_theme_stylebox_override("fill", UI.sb(Color(0.16, 0.85, 0.78), Color.TRANSPARENT, 0, 8, Color(0.16, 0.9, 0.83, 0.6), 6))
 			panel.add_child(_pop_progress)
 			_pop_status = UI.fill_label(UI.label("", 19, 600, Color(1, 1, 1, 0.85), false), Rect2(30, 220, sz.x - 60, 70))
 			_pop_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -406,7 +406,7 @@ func open_popup(kind: String) -> void:
 			_pop_btn = Button.new()
 			_pop_btn.position = Vector2(sz.x / 2 - 140, sz.y - 100)
 			_pop_btn.size = Vector2(280, 60)
-			UI.style_button(_pop_btn, UI.sb(Color(0.49, 0.12, 0.75), Color(0.79, 0.45, 1, 0.8), 2, 8, Color(0.59, 0.16, 0.9, 0.5), 10))
+			UI.style_button(_pop_btn, UI.sb(Color(0.12, 0.75, 0.69), Color(0.45, 1.0, 0.95, 0.8), 2, 8, Color(0.16, 0.9, 0.83, 0.5), 10))
 			_pop_btn.add_child(UI.fill_label(UI.label(Game.t("repair_start"), 22, 800), Rect2(0, -2, 280, 60)))
 			_pop_btn.pressed.connect(_popup_action)
 			panel.add_child(_pop_btn)

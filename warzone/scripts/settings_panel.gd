@@ -20,10 +20,10 @@ var page: Control
 var _keys: Array = []
 var _repaint: Array[Callable] = []
 
-const P := Color(0.53, 0.2, 0.96)
-const P_HI := Color(0.8, 0.62, 1.0)
-const PANEL_BG := Color(0.055, 0.05, 0.095, 0.86)
-const EDGE := Color(0.62, 0.48, 1.0, 0.24)
+const P := Color(0.2, 0.96, 0.88)
+const P_HI := Color(0.62, 1.0, 0.96)
+const PANEL_BG := Color(0.05, 0.1, 0.09, 0.86)
+const EDGE := Color(0.48, 1.0, 0.95, 0.24)
 const DIM := Color(0.09, 0.085, 0.14, 0.96)
 const SENS_KEYS := ["cam5", "ads5", "scope6", "gyro5", "veh3", "move3"]
 
@@ -63,11 +63,11 @@ func _ready() -> void:
 	back_art.modulate = Color(0.3, 0.27, 0.42)
 	back_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(back_art)
-	UI.grad_rect(self, Rect2(0, 0, W, H), [Color(0.03, 0.02, 0.07, 0.55), Color(0.03, 0.02, 0.06, 0.93)], [0.0, 0.55], true)
-	var side := UI.glass(self, Color(0.02, 0.018, 0.04, 0.9), Color.TRANSPARENT, 0)
+	UI.grad_rect(self, Rect2(0, 0, W, H), [Color(0.02, 0.07, 0.07, 0.55), Color(0.02, 0.06, 0.06, 0.93)], [0.0, 0.55], true)
+	var side := UI.glass(self, Color(0.02, 0.04, 0.04, 0.9), Color.TRANSPARENT, 0)
 	side.position = Vector2(0, 64)
 	side.size = Vector2(245, H - 64)
-	UI.grad_rect(self, Rect2(244, 64, 2, H - 64), [Color(0.6, 0.4, 1, 0.0), Color(0.6, 0.4, 1, 0.45), Color(0.6, 0.4, 1, 0.0)], [0.0, 0.5, 1.0], true)
+	UI.grad_rect(self, Rect2(244, 64, 2, H - 64), [Color(0.4, 1.0, 0.94, 0.0), Color(0.4, 1.0, 0.94, 0.45), Color(0.4, 1.0, 0.94, 0.0)], [0.0, 0.5, 1.0], true)
 	_decor_slashes(Vector2(170, H - 120))
 	var back := Button.new()
 	UI.style_button(back, UI.sb(Color(0, 0, 0, 0), Color.TRANSPARENT, 0, 6))
@@ -80,7 +80,7 @@ func _ready() -> void:
 	var logo := UI.label("WARZONE", 32, 900)
 	logo.position = Vector2(86, 6)
 	add_child(logo)
-	var lx := UI.label("X", 44, 900, Color(0.62, 0.3, 1.0))
+	var lx := UI.label("X", 44, 900, Color(0.3, 1.0, 0.93))
 	lx.position = Vector2(86 + _w("WARZONE", 32, 900) + 2, -2)
 	add_child(lx)
 	add_child(UI.fill_label(UI.label(L("الإعدادات", "Settings"), 30, 900), Rect2(0, 72, 245, 54)))
@@ -89,7 +89,7 @@ func _ready() -> void:
 		var b := Button.new()
 		b.position = Vector2(0, 132 + i * 62)
 		b.size = Vector2(245, 58)
-		b.add_child(UI.icon("res://assets/icons/%s.svg" % secs[i][0], Rect2(34, 14, 30, 30), Color(0.86, 0.84, 0.95)))
+		b.add_child(UI.icon("res://assets/icons/%s.svg" % secs[i][0], Rect2(34, 14, 30, 30), Color(0.84, 0.95, 0.94)))
 		var fs := 22
 		while fs > 16 and _w(secs[i][1], fs, 800) > 158:
 			fs -= 1
@@ -135,7 +135,7 @@ func _decor_slashes(at: Vector2) -> void:
 
 func _hbtn(rr: Rect2, icon: String, text: String) -> Button:
 	var b := Button.new()
-	UI.style_button(b, UI.sb(Color(0.05, 0.045, 0.09, 0.85), Color(1, 1, 1, 0.22), 1, 10))
+	UI.style_button(b, UI.sb(Color(0.05, 0.09, 0.09, 0.85), Color(1, 1, 1, 0.22), 1, 10))
 	b.position = rr.position
 	b.size = rr.size
 	add_child(b)
@@ -159,7 +159,7 @@ func show_tab(i: int, s := 0) -> void:
 	_repaint = []
 	for j in side_btns.size():
 		var on := j == i
-		var st := UI.sb(Color(0.42, 0.16, 0.82, 0.95) if on else Color(0, 0, 0, 0), Color(0.82, 0.65, 1, 0.9) if on else Color.TRANSPARENT, 1 if on else 0, 12, Color(0.55, 0.2, 1, 0.55) if on else Color.TRANSPARENT, 12 if on else 0)
+		var st := UI.sb(Color(0.16, 0.82, 0.75, 0.95) if on else Color(0, 0, 0, 0), Color(0.65, 1.0, 0.97, 0.9) if on else Color.TRANSPARENT, 1 if on else 0, 12, Color(0.2, 1.0, 0.92, 0.55) if on else Color.TRANSPARENT, 12 if on else 0)
 		st.corner_radius_top_left = 0
 		st.corner_radius_bottom_left = 0
 		UI.style_button(side_btns[j], st)
@@ -173,7 +173,7 @@ func show_tab(i: int, s := 0) -> void:
 		for k in subs.size():
 			var b := Button.new()
 			var on := k == s
-			UI.style_button(b, UI.sb(P if on else Color(0.05, 0.045, 0.09, 0.85), P_HI if on else Color(1, 1, 1, 0.14), 1, 8, Color(0.55, 0.2, 1, 0.5) if on else Color.TRANSPARENT, 10 if on else 0))
+			UI.style_button(b, UI.sb(P if on else Color(0.05, 0.09, 0.09, 0.85), P_HI if on else Color(1, 1, 1, 0.14), 1, 8, Color(0.2, 1.0, 0.92, 0.5) if on else Color.TRANSPARENT, 10 if on else 0))
 			var rr := R(262 + k * (tw + gap), 108, tw, 50)
 			b.position = rr.position
 			b.size = rr.size
@@ -229,7 +229,7 @@ func _panel(rect: Rect2, title := "", info := "", parent: Control = null, icon :
 	if title != "":
 		var x := 18.0
 		if icon != "":
-			p.add_child(UI.icon("res://assets/icons/%s.svg" % icon, Rect2(16, 12, 26, 26), Color(0.88, 0.86, 0.96)))
+			p.add_child(UI.icon("res://assets/icons/%s.svg" % icon, Rect2(16, 12, 26, 26), Color(0.86, 0.96, 0.95)))
 			x = 50.0
 		_lbl(p, title, 22, Vector2(x, 8), 900)
 		if info != "":
@@ -281,7 +281,7 @@ func _seg(parent: Control, rect: Rect2, key: String, opts: Array, checks := true
 	var paint := func(sel: int) -> void:
 		for j in btns.size():
 			var on := j == sel
-			UI.style_button(btns[j], UI.sb(P if on else DIM, P_HI if on else Color(1, 1, 1, 0.1), 2 if on else 1, 7, Color(0.55, 0.2, 1, 0.55) if on else Color.TRANSPARENT, 9 if on else 0))
+			UI.style_button(btns[j], UI.sb(P if on else DIM, P_HI if on else Color(1, 1, 1, 0.1), 2 if on else 1, 7, Color(0.2, 1.0, 0.92, 0.55) if on else Color.TRANSPARENT, 9 if on else 0))
 			var chk := btns[j].get_node_or_null("Chk")
 			if chk:
 				chk.visible = on
@@ -327,7 +327,7 @@ func _switch(parent: Control, pos: Vector2, key: String) -> Button:
 	knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(knob)
 	var paint := func(on: bool) -> void:
-		UI.style_button(b, UI.sb(P if on else Color(0.24, 0.23, 0.3), P_HI if on else Color(1, 1, 1, 0.15), 1, 14, Color(0.55, 0.2, 1, 0.5) if on else Color.TRANSPARENT, 6 if on else 0))
+		UI.style_button(b, UI.sb(P if on else Color(0.24, 0.23, 0.3), P_HI if on else Color(1, 1, 1, 0.15), 1, 14, Color(0.2, 1.0, 0.92, 0.5) if on else Color.TRANSPARENT, 6 if on else 0))
 		knob.position = Vector2(29 if on else 3, 3)
 	paint.call(bool(_gv(key)))
 	b.pressed.connect(func():
@@ -370,7 +370,7 @@ func _sl(parent: Control, rect: Rect2, label: String, key: String, idx := -1, mi
 	var track := UI.sb(Color(1, 1, 1, 0.16), Color.TRANSPARENT, 0, 3)
 	track.content_margin_top = 3
 	track.content_margin_bottom = 3
-	var fill := UI.sb(P, Color.TRANSPARENT, 0, 3, Color(0.6, 0.3, 1, 0.5), 4)
+	var fill := UI.sb(P, Color.TRANSPARENT, 0, 3, Color(0.3, 1.0, 0.93, 0.5), 4)
 	fill.content_margin_top = 3
 	fill.content_margin_bottom = 3
 	s.add_theme_stylebox_override("slider", track)
@@ -445,7 +445,7 @@ func _dd_open(b: Button, key: String, opts: Array, paint: Callable) -> void:
 			root.queue_free())
 	root.add_child(catcher)
 	var gp := b.global_position - global_position
-	var list := UI.glass(root, Color(0.07, 0.06, 0.12, 0.98), P_HI, 6)
+	var list := UI.glass(root, Color(0.06, 0.12, 0.11, 0.98), P_HI, 6)
 	var hh := 40.0 * opts.size() + 8
 	list.position = Vector2(gp.x, gp.y + b.size.y + 4 if gp.y + b.size.y + hh < H else gp.y - hh - 4)
 	list.size = Vector2(b.size.x, hh)
@@ -466,9 +466,9 @@ func _dd_open(b: Button, key: String, opts: Array, paint: Callable) -> void:
 func _action_btn(parent: Control, rect: Rect2, text: String, icon: String, primary := false, font := 21) -> Button:
 	var b := Button.new()
 	if primary:
-		UI.style_button(b, UI.sb(P, P_HI, 2, 10, Color(0.55, 0.2, 1, 0.6), 12))
+		UI.style_button(b, UI.sb(P, P_HI, 2, 10, Color(0.2, 1.0, 0.92, 0.6), 12))
 	else:
-		UI.style_button(b, UI.sb(Color(0.05, 0.045, 0.09, 0.88), Color(1, 1, 1, 0.24), 1, 10))
+		UI.style_button(b, UI.sb(Color(0.05, 0.09, 0.09, 0.88), Color(1, 1, 1, 0.24), 1, 10))
 	b.position = rect.position
 	b.size = rect.size
 	var iw := 26.0 if icon != "" else 0.0
@@ -569,7 +569,7 @@ func _row(p: Control, rect: Rect2, spec: Array) -> void:
 			var b := _action_btn(p, Rect2(right - tw, cy - 20, tw, 40), spec[2], "", spec.size() > 4 and spec[4], 18)
 			b.pressed.connect(spec[3])
 		"txt":
-			var v := UI.label(str(spec[2]), 18, 800, spec[3] if spec.size() > 3 else Color(0.85, 0.8, 1))
+			var v := UI.label(str(spec[2]), 18, 800, spec[3] if spec.size() > 3 else Color(0.8, 1.0, 0.98))
 			v.position = Vector2(right - 420, cy - 15)
 			v.size = Vector2(420, 30)
 			v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -645,7 +645,7 @@ func _controls() -> void:
 	var paint := func() -> void:
 		for k in cards.size():
 			var on := k == int(_gv("ctl_layout"))
-			UI.style_button(cards[k], UI.sb(Color(0.08, 0.07, 0.13, 0.95), P_HI if on else Color(1, 1, 1, 0.14), 2 if on else 1, 10, Color(0.55, 0.2, 1, 0.6) if on else Color.TRANSPARENT, 12 if on else 0))
+			UI.style_button(cards[k], UI.sb(Color(0.08, 0.07, 0.13, 0.95), P_HI if on else Color(1, 1, 1, 0.14), 2 if on else 1, 10, Color(0.2, 1.0, 0.92, 0.6) if on else Color.TRANSPARENT, 12 if on else 0))
 			cards[k].get_node("Chk").visible = on
 	_track("ctl_layout")
 	for k in 3:
@@ -917,7 +917,7 @@ func _graphics() -> void:
 	_seg(f, r(16, 50, 790, 46), "fps", ["30 FPS", "40 FPS", "60 FPS", "90 FPS", "120 FPS"], true, Callable(), 20)
 	# preview
 	var pv := Panel.new()
-	pv.add_theme_stylebox_override("panel", UI.sb(Color(0, 0, 0, 1), P_HI, 2, 12, Color(0.55, 0.2, 1, 0.5), 10))
+	pv.add_theme_stylebox_override("panel", UI.sb(Color(0, 0, 0, 1), P_HI, 2, 12, Color(0.2, 1.0, 0.92, 0.5), 10))
 	var pr := R(1114, 188, 540, 232)
 	pv.position = pr.position
 	pv.size = pr.size
@@ -988,7 +988,7 @@ func _graphics() -> void:
 	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_bg.position = br.position
 	bar_bg.size = br.size
-	UI.grad_rect(vp, Rect2(br.position, Vector2(maxf(br.size.x * clampf(used / budget, 0.04, 1.0), 10), br.size.y)), [Color(0.45, 0.2, 0.95), Color(0.75, 0.5, 1)], [0.0, 1.0])
+	UI.grad_rect(vp, Rect2(br.position, Vector2(maxf(br.size.x * clampf(used / budget, 0.04, 1.0), 10), br.size.y)), [Color(0.2, 0.95, 0.88), Color(0.5, 1.0, 0.95)], [0.0, 1.0])
 	_lbl(vp, "%.2f GB / %.1f GB" % [used, budget], 19, Vector2(390 * fx, 48), 800)
 	var dv := 560.0 * fx
 	_lbl(vp, L("معلومات الجهاز", "Device info"), 16, Vector2(dv, 6), 800)
@@ -1008,7 +1008,7 @@ func _style_thumbs(parent: Control, rect: Rect2) -> void:
 	var paint := func():
 		for k in tiles.size():
 			var on := k == int(_gv("gfx_style"))
-			UI.style_button(tiles[k], UI.sb(Color(0, 0, 0, 1), P_HI if on else Color(1, 1, 1, 0.16), 3 if on else 1, 8, Color(0.55, 0.2, 1, 0.6) if on else Color.TRANSPARENT, 10 if on else 0))
+			UI.style_button(tiles[k], UI.sb(Color(0, 0, 0, 1), P_HI if on else Color(1, 1, 1, 0.16), 3 if on else 1, 8, Color(0.2, 1.0, 0.92, 0.6) if on else Color.TRANSPARENT, 10 if on else 0))
 			tiles[k].get_node("Chk").visible = on
 	for k in 6:
 		var b := Button.new()
@@ -1130,7 +1130,7 @@ func _sensitivity() -> void:
 		_sens_sub()
 		return
 	var pp := _panel(R(262, 172, 1050, 80))
-	pp.add_child(UI.icon("res://assets/icons/folder.svg", Rect2(16 * fx, 10, 26, 26), Color(0.88, 0.86, 0.96)))
+	pp.add_child(UI.icon("res://assets/icons/folder.svg", Rect2(16 * fx, 10, 26, 26), Color(0.86, 0.96, 0.95)))
 	_lbl(pp, L("ملف الحساسية", "Sensitivity profile"), 20, Vector2(50 * fx, 6), 900)
 	_seg(pp, r(56, 38, 480, 34), "sens_profile", [L("نوب", "Rookie"), L("متوازن", "Balanced"), L("محترف", "Pro"), L("مخصص", "Custom")], false, _apply_profile, 18)
 	var ed := Button.new()
@@ -1156,7 +1156,7 @@ func _sensitivity() -> void:
 		_refresh()
 		Game.toast(L("رجعت الحساسية للافتراضي", "Sensitivity reset")))
 	var pv := Panel.new()
-	pv.add_theme_stylebox_override("panel", UI.sb(Color.BLACK, P_HI, 2, 12, Color(0.55, 0.2, 1, 0.5), 10))
+	pv.add_theme_stylebox_override("panel", UI.sb(Color.BLACK, P_HI, 2, 12, Color(0.2, 1.0, 0.92, 0.5), 10))
 	var pr := R(1326, 172, 330, 212)
 	pv.position = pr.position
 	pv.size = pr.size
@@ -1598,7 +1598,7 @@ func _account() -> void:
 		pb.set_meta("demo", "plat_" + pid)
 		ap.add_child(pb)
 	var plus := Button.new()
-	UI.style_button(plus, UI.sb(Color(0.3, 0.12, 0.6, 0.5), P_HI, 2, 8, Color(0.55, 0.2, 1, 0.5), 8))
+	UI.style_button(plus, UI.sb(Color(0.12, 0.6, 0.55, 0.5), P_HI, 2, 8, Color(0.2, 1.0, 0.92, 0.5), 8))
 	plus.position = Vector2(rx - 62 - 3 * 70 - 4, 108)
 	plus.size = Vector2(62, 50)
 	plus.add_child(UI.icon("res://assets/icons/plus.svg", Rect2(16, 10, 30, 30)))
@@ -1686,7 +1686,7 @@ func _popup(title: String, sz: Vector2) -> Panel:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", UI.sb(Color(0.07, 0.06, 0.12, 0.98), Color(0.7, 0.5, 1, 0.7), 2, 14, Color(0.5, 0.2, 1, 0.45), 18))
+	p.add_theme_stylebox_override("panel", UI.sb(Color(0.06, 0.12, 0.11, 0.98), Color(0.5, 1.0, 0.95, 0.7), 2, 14, Color(0.2, 1.0, 0.92, 0.45), 18))
 	p.position = (Vector2(W, H) - sz) / 2
 	p.size = sz
 	root.add_child(p)
@@ -1780,7 +1780,7 @@ func _verify(title: String, method: String, done: Callable) -> void:
 	var paint := func():
 		for k in btns.size():
 			var on: bool = ms[k][2] == sel[0]
-			UI.style_button(btns[k], UI.sb(Color(0.3, 0.12, 0.6, 0.5) if on else Color(1, 1, 1, 0.05), P_HI if on else Color(1, 1, 1, 0.15), 2 if on else 1, 8))
+			UI.style_button(btns[k], UI.sb(Color(0.12, 0.6, 0.55, 0.5) if on else Color(1, 1, 1, 0.05), P_HI if on else Color(1, 1, 1, 0.15), 2 if on else 1, 8))
 		field.placeholder_text = L("اكتب بريدك الإلكتروني", "Your email address") if sel[0] == "email" else L("رقم هاتفك مع رمز الدولة", "Phone number with country code")
 		field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS if sel[0] == "email" else LineEdit.KEYBOARD_TYPE_PHONE
 	for k in 3:

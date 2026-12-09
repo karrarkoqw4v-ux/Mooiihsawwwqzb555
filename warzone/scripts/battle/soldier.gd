@@ -106,7 +106,7 @@ func setup(look: Dictionary) -> void:
 	visual.name = "Visual"
 	add_child(visual)
 	# the model comes from the registry, so mods can add characters
-	model = Registry.instantiate_character(Registry.character_for(look))
+	model = Registry.instantiate_character(Registry.character_for(look), true)
 	visual.add_child(model)
 	skel = model.find_child("*", true, false) as Skeleton3D
 	for n in model.find_children("*", "Skeleton3D", true, false):
@@ -122,9 +122,9 @@ func setup(look: Dictionary) -> void:
 	aim_pivot.position = Vector3(0.05, 1.38, 0)
 	visual.add_child(aim_pivot)
 	flash = OmniLight3D.new()
-	flash.light_color = Color(0.75, 0.5, 1.0)
+	flash.light_color = Color(1.0, 0.72, 0.38)
 	flash.light_energy = 0.0
-	flash.omni_range = 6
+	flash.omni_range = 4
 	aim_pivot.add_child(flash)
 	pose = SoldierPose.new()
 	pose.soldier = self
@@ -191,7 +191,7 @@ func _build_chute() -> Node3D:
 	sm.rings = 6
 	canopy.mesh = sm
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.32, 0.12, 0.62)
+	m.albedo_color = Color(0.12, 0.62, 0.57)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 0.7
 	canopy.material_override = m
@@ -204,9 +204,9 @@ func _build_chute() -> Node3D:
 	stripe.mesh = bm
 	stripe.position.y = 7.05
 	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(0.8, 0.6, 1)
+	gm.albedo_color = Color(0.6, 1.0, 0.96)
 	gm.emission_enabled = true
-	gm.emission = Color(0.6, 0.3, 1)
+	gm.emission = Color(0.3, 1.0, 0.93)
 	stripe.material_override = gm
 	n.add_child(stripe)
 	for p in [Vector3(-2.4, 5.5, -1.2), Vector3(2.4, 5.5, -1.2), Vector3(-2.4, 5.5, 1.2), Vector3(2.4, 5.5, 1.2)]:
@@ -321,7 +321,10 @@ func _try_fire(delta: float) -> void:
 		var up := side.cross(dir).normalized()
 		dir = (dir + (side * cos(a) + up * sin(a)) * tan(r)).normalized()
 		battle.hitscan(self, ray[0], dir, d)
-	flash.light_energy = 3.0
+	# the flash lights the world at the muzzle, not the shooter's face
+	if gun and gun.has_node("Muzzle"):
+		flash.global_position = (gun.get_node("Muzzle") as Node3D).global_position + aim_pivot.global_basis.z * -0.15
+	flash.light_energy = 1.6
 	get_tree().create_timer(0.05).timeout.connect(func(): if is_instance_valid(flash): flash.light_energy = 0.0)
 	fired.emit(self)
 
@@ -456,8 +459,8 @@ func _ground(delta: float) -> void:
 				gp = Vector3(-0.05, 0.12, -0.34) if in_aim else gp
 			Move.RELOAD:
 				# gun tilted and lowered while the left hand swaps the magazine
-				gp = Vector3(0.1, -0.2, -0.28)
-				gr = Vector3(-0.35, 0.0, 0.55)
+				gp = Vector3(0.08, -0.17, -0.3)
+				gr = Vector3(-0.2, 0.0, 0.4)
 			Move.RUN:
 				gp = Vector3(0.12, -0.2, -0.22)
 				gr = Vector3(-0.5, 0.45, 0.0)
@@ -687,7 +690,7 @@ class SoldierPose extends SkeletonModifier3D:
 		var fore := to_skel * (soldier.gun.get_node("Fore") as Node3D).global_position
 		if soldier.move_state == Soldier.Move.RELOAD:
 			# left hand goes to the magazine, pulls it down and pushes a new one in
-			var mag := soldier.gun.global_transform * Vector3(0, -0.16 - 0.12 * absf(sin(soldier.move_time * 2.6)), -0.06)
+			var mag := soldier.gun.global_transform * Vector3(0, -0.07 - 0.07 * absf(sin(soldier.move_time * 2.6)), -0.08)
 			fore = to_skel * mag
 		var down := -up_s * unit
 		_ik(sk, _bone("RightArm"), _bone("RightForeArm"), _bone("RightHand"), grip, sk.get_bone_global_pose(_bone("RightForeArm")).origin + down * 0.5 + right_s * unit * 0.4)

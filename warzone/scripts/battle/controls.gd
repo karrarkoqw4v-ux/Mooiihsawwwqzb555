@@ -7,7 +7,7 @@ extends Control
 ## ≥ 48 dp touch targets). Also accepts mouse/keyboard (desktop) and a gamepad.
 
 const M := preload("res://scripts/core/mobile_ui_metrics.gd")
-const P := Color(0.98, 0.76, 0.12)
+const P := Color(0.12, 0.98, 0.89)
 
 var battle: Node
 var player: Soldier
@@ -249,7 +249,7 @@ func _build_speedo() -> void:
 	speedo.kmh = _lbl(bg, Vector2(12, 2), _tf("speedo", 40), Color.WHITE, 140)
 	speedo.unit = _lbl(bg, Vector2(150, 18), _tf("speedo", 15), Color(1, 1, 1, 0.65), 60)
 	speedo.unit.text = Game.L("كم/س", "km/h")
-	speedo.gear = _lbl(bg, Vector2(214, 4), _tf("speedo", 34), Color(1, 0.85, 0.35), 76)
+	speedo.gear = _lbl(bg, Vector2(214, 4), _tf("speedo", 34), Color(0.35, 1.0, 0.94), 76)
 	speedo.gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for row in [["rpm", 62, Color(1, 0.55, 0.2)], ["nos", 74, Color(0.35, 0.65, 1)], ["car", 86, Color(0.5, 1, 0.6)]]:
 		var back := ColorRect.new()
@@ -331,7 +331,7 @@ func _build_hud() -> void:
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	alive_lbl = _lbl(tl, Vector2(14, 6), _tf("status", 22), Color.WHITE, 150)
 	kills_lbl = _lbl(tl, Vector2(166, 6), _tf("status", 22), Color.WHITE, 126)
-	zone_lbl = _lbl(tl, Vector2(14, 48), _tf("status", 18), Color(1, 0.85, 0.35), 276)
+	zone_lbl = _lbl(tl, Vector2(14, 48), _tf("status", 18), Color(0.35, 1.0, 0.94), 276)
 	# compass
 	compass = Control.new()
 	compass.position = Vector2.ZERO
@@ -521,7 +521,7 @@ func refresh(delta: float) -> void:
 		var on := i == player.cur
 		var sl := slot_cards[i].get_node("L") as Label
 		M.fit_text(sl, (Weapons.name_of(id) if id != "" else Game.L("فارغ", "Empty")), int(sl.get_meta("fs", 18)))
-		UI.style_button(slot_cards[i], UI.sb(Color(0.0, 0.0, 0.0, 0.55) if on else Color(0.0, 0.0, 0.0, 0.3), Color(0.98, 0.76, 0.12) if on else Color(1, 1, 1, 0.3), 2 if on else 1, 4))
+		UI.style_button(slot_cards[i], UI.sb(Color(0.0, 0.0, 0.0, 0.55) if on else Color(0.0, 0.0, 0.0, 0.3), Color(0.12, 0.98, 0.89) if on else Color(1, 1, 1, 0.3), 2 if on else 1, 4))
 	M.fit_text(alive_lbl, Game.L("الأحياء %d", "Alive %d") % battle.alive_count(), int(alive_lbl.get_meta("fs")))
 	M.fit_text(kills_lbl, Game.L("قتلى %d", "Kills %d") % player.kills, int(kills_lbl.get_meta("fs")))
 	M.fit_text(zone_lbl, battle.zone_text(), int(zone_lbl.get_meta("fs")))

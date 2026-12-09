@@ -77,7 +77,7 @@ func _ready() -> void:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.62, 0.64, 0.68)
+	e.ambient_light_color = Color(0.42, 0.5, 0.62)
 	e.ambient_light_energy = 0.9
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 1.05
@@ -87,7 +87,7 @@ func _ready() -> void:
 	var key := DirectionalLight3D.new()
 	key_light = key
 	key.rotation_degrees = Vector3(-32, -28, 0)
-	key.light_color = Color(1.0, 0.95, 0.86)
+	key.light_color = Color(0.82, 0.88, 1.0)
 	key.light_energy = 2.3
 	key.shadow_enabled = int(Game.settings.get("shadow_q", 3)) > 0
 	key.directional_shadow_max_distance = 12.0
@@ -96,19 +96,19 @@ func _ready() -> void:
 	for side in [-1.0, 1.0]:
 		var rim := OmniLight3D.new()
 		rim.position = Vector3(1.6 * side, 0.6, -1.2)
-		rim.light_color = Color(1.0, 0.92, 0.8)
+		rim.light_color = Color(1.0, 0.72, 0.42)
 		rim.light_energy = 1.1
 		rim.omni_range = 4.5
 		vp.add_child(rim)
 	# soft frontal fill so the armour reads in true colours
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-12, 20, 0)
-	fill.light_color = Color(1.0, 0.95, 0.9)
+	fill.light_color = Color(0.55, 0.85, 1.0)
 	fill.light_energy = 0.7
 	vp.add_child(fill)
 	var under := OmniLight3D.new()
 	under.position = Vector3(0, 0.15, 1.0)
-	under.light_color = Color(0.9, 0.85, 0.7)
+	under.light_color = Color(1.0, 0.75, 0.45)
 	under.light_energy = 0.35
 	under.omni_range = 2.5
 	vp.add_child(under)
@@ -153,7 +153,7 @@ func _load_model(id := "soldier") -> void:
 		model.scale = Vector3.ONE * 0.84
 	var hum := model.has_meta("human")
 	if key_light:
-		key_light.light_energy = 0.9 if hum else 2.3
+		key_light.light_energy = 0.75 if hum else 2.3
 	for l in vp.get_children():
 		if l is OmniLight3D:
 			(l as OmniLight3D).light_energy = (0.45 if hum else 1.1) if (l as OmniLight3D).omni_range > 4.0 else (0.15 if hum else 0.35)

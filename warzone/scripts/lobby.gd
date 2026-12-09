@@ -23,11 +23,11 @@ static var reopen_settings := -1
 
 func _ready() -> void:
 	focus_y = 0.55
-	setup(load("res://assets/lobby2/bg_day.jpg"))
+	setup(load("res://assets/lobby2/bg_arctic.jpg"))
 	ken_burns(1.02, 40.0)
 	# soft bottom shade so the menu text reads on the bright daylight backdrop
-	UI.grad_rect(stage, Rect2(0, 700, 1672, 241), [Color(0, 0, 0, 0), Color(0, 0, 0, 0.55)], [0.0, 1.0], true)
-	UI.grad_rect(stage, Rect2(0, 0, 1672, 130), [Color(0, 0, 0, 0.45), Color(0, 0, 0, 0)], [0.0, 1.0], true)
+	UI.grad_rect(stage, Rect2(0, 640, 1672, 301), [Color(0.01, 0.04, 0.07, 0), Color(0.01, 0.04, 0.07, 0.75)], [0.0, 1.0], true)
+	UI.grad_rect(stage, Rect2(0, 0, 1672, 140), [Color(0.01, 0.04, 0.07, 0.6), Color(0.01, 0.04, 0.07, 0)], [0.0, 1.0], true)
 	Game.inv()
 	mode = int(Game.profile.get("mode", 2))
 	social = Social.new(self, hud)
@@ -61,14 +61,22 @@ func _reg(key: String, c: Control) -> Control:
 	return c
 
 # PUBG-style palette: signal yellow on smoked glass
-const PURPLE := Color(0.98, 0.76, 0.12)
-const PURPLE_HI := Color(1.0, 0.85, 0.35)
-const CARD_BG := Color(0.0, 0.0, 0.0, 0.5)
-const CARD_EDGE := Color(1, 1, 1, 0.22)
+const PURPLE := Color(0.12, 0.98, 0.89)
+const PURPLE_HI := Color(0.35, 1.0, 0.94)
+const CARD_BG := Color(0.02, 0.06, 0.09, 0.7)
+const CARD_EDGE := Color(0.45, 0.95, 1.0, 0.22)
+const SKEW := Vector2(0.16, 0)   # angled "tactical" panels: the new look
 
 func _card(ax: float, ay: float, r: Rect2, glow := false) -> Button:
 	var b := Button.new()
-	var st := UI.sb(CARD_BG, Color(1.0, 0.82, 0.3, 0.9) if glow else CARD_EDGE, 2 if glow else 1, 4, Color(0, 0, 0, 0.3), 4)
+	var st := UI.sb(CARD_BG, PURPLE_HI if glow else CARD_EDGE, 2 if glow else 1, 2, Color(0, 0, 0, 0.3), 4)
+	# a solid accent stripe on the reading side of every card
+	if not glow:
+		st.border_color = Color(PURPLE.r, PURPLE.g, PURPLE.b, 0.7)
+		st.border_width_top = 0
+		st.border_width_bottom = 0
+		st.border_width_right = 4 if Game.lang == "ar" else 0
+		st.border_width_left = 0 if Game.lang == "ar" else 4
 	UI.style_button(b, st)
 	UI.at(b, ax, ay, r.position.x, r.position.y, r.size.x, r.size.y)
 	hud.add_child(b)
@@ -153,7 +161,7 @@ func _build_hero() -> void:
 	hero.add_child(sh)
 	_set_hero_mode(bool(Game.profile.get("lobby_3d", true)))
 	var sw := Button.new()
-	UI.style_button(sw, UI.sb(Color(0.05, 0.04, 0.09, 0.75), CARD_EDGE, 1, 22))
+	UI.style_button(sw, UI.sb(Color(0.04, 0.09, 0.09, 0.75), CARD_EDGE, 1, 22))
 	UI.at(sw, 1, 0, -350, 524, 104, 44)
 	sw.add_child(UI.icon("res://assets/icons/refresh.svg", Rect2(10, 10, 24, 24)))
 	var swl := UI.label("3D", 18, 900, PURPLE_HI)
@@ -170,7 +178,7 @@ func _build_hero() -> void:
 	hud.add_child(sw)
 	_reg("hero_mode", sw)
 	var chb := Button.new()
-	UI.style_button(chb, UI.sb(Color(0.05, 0.04, 0.09, 0.75), CARD_EDGE, 1, 22))
+	UI.style_button(chb, UI.sb(Color(0.04, 0.09, 0.09, 0.75), CARD_EDGE, 1, 22))
 	UI.at(chb, 1, 0, -236, 524, 150, 44)
 	chb.add_child(UI.icon("res://assets/icons/user.svg", Rect2(10, 9, 26, 26)))
 	var chl := UI.label(Game.L("الشخصية", "Character"), 17, 900, PURPLE_HI)
@@ -264,7 +272,7 @@ func _build_profile() -> void:
 	cc.position = Vector2(282, 10)
 	cc.size = Vector2(40, 26)
 	cc.add_child(UI.fill_label(UI.label(str(Game.profile.get("country", "IQ")), 14, 900), Rect2(0, 0, 40, 26)))
-	var lv := UI.glass(b, Color(0.45, 0.18, 0.85, 1), Color(0.8, 0.6, 1, 0.8), 6)
+	var lv := UI.glass(b, Color(0.18, 0.85, 0.78, 1), Color(0.6, 1.0, 0.96, 0.8), 6)
 	lv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lv.position = Vector2(108, 44)
 	lv.size = Vector2(70, 28)
@@ -279,7 +287,7 @@ func _build_profile() -> void:
 	b.pressed.connect(_open_profile)
 	_reg("profile", b)
 	var hs := Button.new()
-	UI.style_button(hs, UI.sb(Color(0.05, 0.04, 0.09, 0.7), Color(1, 1, 1, 0.25), 1, 22))
+	UI.style_button(hs, UI.sb(Color(0.04, 0.09, 0.09, 0.7), Color(1, 1, 1, 0.25), 1, 22))
 	UI.at(hs, 0, 0, 352, 14, 54, 44)
 	hs.add_child(UI.icon("res://assets/icons/headset.svg", Rect2(14, 9, 26, 26)))
 	hs.pressed.connect(_open_support)
@@ -389,7 +397,7 @@ func _build_left_cards() -> void:
 	# royal line: new legendary weapon
 	var royal := _card(1, 0, Rect2(-350, 92, 328, 94), true)
 	UI.picture(royal, load("res://assets/lobby2/royal.jpg"), Rect2(3, 3, 322, 88)).modulate = Color(1, 1, 1, 0.95)
-	UI.grad_rect(royal, Rect2(110, 3, 215, 88), [Color(0.05, 0.02, 0.1, 0), Color(0.05, 0.02, 0.1, 0.85)], [0.0, 1.0])
+	UI.grad_rect(royal, Rect2(110, 3, 215, 88), [Color(0.02, 0.1, 0.09, 0), Color(0.02, 0.1, 0.09, 0.85)], [0.0, 1.0])
 	_txt(royal, Game.L("الخط الملكي", "Royal Line"), 28, Rect2(120, 8, 196, 42), 900)
 	_txt(royal, Game.L("سلاح أسطوري جديد", "New legendary weapon"), 17, Rect2(120, 48, 196, 30), 700, Color(1, 1, 1, 0.85))
 	royal.pressed.connect(func(): open_locker("shop"))
@@ -407,7 +415,7 @@ func _build_left_cards() -> void:
 		var c := _card(1, 0, Rect2(-336, r[2], 314, 62))
 		_txt(c, r[1], 23, Rect2(20, 0, 200, 62), 900, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT if Game.lang == "en" else HORIZONTAL_ALIGNMENT_LEFT)
 		if r[0] != "":
-			c.add_child(UI.icon("res://assets/icons/%s.svg" % r[0], Rect2(254, 13, 36, 36), Color(0.88, 0.85, 1)))
+			c.add_child(UI.icon("res://assets/icons/%s.svg" % r[0], Rect2(254, 13, 36, 36), Color(0.85, 1.0, 0.98)))
 		else:
 			UI.picture(c, load("res://assets/lobby2/crate.png"), Rect2(240, 2, 66, 58)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		if r[3]:
@@ -431,7 +439,7 @@ func _build_right_cards() -> void:
 	var cl := _card(0, 0, Rect2(20, 232, 256, 96))
 	var pic := UI.picture(cl, load("res://assets/lobby2/classic.jpg"), Rect2(2, 2, 252, 92))
 	pic.modulate = Color(0.75, 0.75, 0.8)
-	UI.grad_rect(cl, Rect2(2, 2, 252, 92), [Color(0.04, 0.03, 0.08, 0.92), Color(0.04, 0.03, 0.08, 0.1)], [0.0, 1.0])
+	UI.grad_rect(cl, Rect2(2, 2, 252, 92), [Color(0.03, 0.08, 0.08, 0.92), Color(0.03, 0.08, 0.08, 0.1)], [0.0, 1.0])
 	_txt(cl, Game.L("كلاسيكي", "Classic"), 26, Rect2(14, 8, 190, 40), 900)
 	mode_lbl = _txt(cl, "", 17, Rect2(14, 48, 190, 30), 700, Color(1, 1, 1, 0.8))
 	cl.add_child(UI.icon("res://assets/icons/refresh.svg", Rect2(214, 12, 28, 28)))
@@ -448,7 +456,7 @@ func _build_right_cards() -> void:
 	var om := _card(0, 0, Rect2(20, 472, 256, 64))
 	var p2 := UI.picture(om, load("res://assets/lobby2/modes.jpg"), Rect2(110, 2, 144, 60))
 	p2.modulate = Color(0.8, 0.8, 0.85)
-	UI.grad_rect(om, Rect2(110, 2, 144, 60), [Color(0.05, 0.045, 0.09, 1), Color(0.05, 0.045, 0.09, 0)], [0.0, 1.0])
+	UI.grad_rect(om, Rect2(110, 2, 144, 60), [Color(0.05, 0.09, 0.09, 1), Color(0.05, 0.09, 0.09, 0)], [0.0, 1.0])
 	_txt(om, Game.L("الأطوار الأخرى", "Other modes"), 21, Rect2(12, 0, 170, 64), 900)
 	om.pressed.connect(_open_other_modes)
 	_reg("other_modes", om)
@@ -461,7 +469,7 @@ func _open_ranks() -> void:
 	UI.text_at(p, Game.L("نقاط الرتبة: ", "Rank points: ") + str(pts), 24, Vector2(60, 370))
 	for i in tiers.size():
 		var on := i == clampi(pts / 1000, 0, 5)
-		var r := UI.glass(p, Color(0.5, 0.2, 0.9, 0.5) if on else Color(1, 1, 1, 0.05), Color(0.8, 0.6, 1, 0.7) if on else Color(1, 1, 1, 0.08), 6)
+		var r := UI.glass(p, Color(0.2, 0.9, 0.83, 0.5) if on else Color(1, 1, 1, 0.05), Color(0.6, 1.0, 0.96, 0.7) if on else Color(1, 1, 1, 0.08), 6)
 		r.position = Vector2(340, 86 + i * 64)
 		r.size = Vector2(470, 56)
 		UI.text_at(r, Game.L(tiers[i][0], tiers[i][1]), 22, Vector2(18, 10), 900)
@@ -510,7 +518,7 @@ func _small(t: String, pos: Vector2) -> Label:
 # ---------------- START + perspective + ping ----------------
 func _build_start() -> void:
 	var persp := Button.new()
-	UI.style_button(persp, UI.sb(Color(0.04, 0.035, 0.07, 0.85), Color(1, 1, 1, 0.3), 1, 6))
+	UI.style_button(persp, UI.sb(CARD_BG, CARD_EDGE, 1, 2))
 	UI.at(persp, 0, 0, 20, 548, 356, 54)
 	hud.add_child(persp)
 	persp.add_child(UI.icon("res://assets/icons/user1.svg", Rect2(16, 12, 30, 30)))
@@ -535,16 +543,16 @@ func _build_start() -> void:
 	UI.press_fx(persp)
 	_reg("persp", persp)
 	start_btn = Button.new()
-	var st := UI.sb(Color(0.98, 0.76, 0.12), Color(1, 0.93, 0.6), 2, 4, Color(0, 0, 0, 0.35), 8)
+	var st := UI.sb(Color(0.0, 0.66, 0.62), Color(0.6, 1.0, 0.96), 2, 2, Color(0.0, 0.8, 0.75, 0.45), 14)
+	st.skew = SKEW
 	UI.style_button(start_btn, st)
 	UI.at(start_btn, 0, 0, 20, 124, 364, 96)
 	hud.add_child(start_btn)
-	UI.grad_rect(start_btn, Rect2(4, 3, 356, 44), [Color(1, 1, 0.9, 0.35), Color(1, 1, 1, 0)], [0.0, 1.0], true)
-	start_btn.add_child(UI.fill_label(UI.label(Game.L("بدء", "START"), 50, 900, Color(0.08, 0.06, 0.02), false), Rect2(20, -4, 220, 96)))
-	start_btn.add_child(UI.icon("res://assets/icons/chevrons.svg", Rect2(276, 25, 46, 46), Color(0.08, 0.06, 0.02)))
+	start_btn.add_child(UI.fill_label(UI.label(Game.L("بدء", "START"), 50, 900, Color.WHITE), Rect2(20, -4, 220, 96)))
+	start_btn.add_child(UI.icon("res://assets/icons/chevrons.svg", Rect2(276, 25, 46, 46), Color.WHITE))
 	var tw := create_tween().set_loops()
-	tw.tween_property(st, "bg_color", Color(1.0, 0.84, 0.3), 0.9).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(st, "bg_color", Color(0.98, 0.76, 0.12), 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(st, "bg_color", Color(0.02, 0.78, 0.72), 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(st, "bg_color", Color(0.0, 0.66, 0.62), 0.9).set_trans(Tween.TRANS_SINE)
 	start_btn.pressed.connect(_matchmake)
 	UI.press_fx(start_btn)
 	_reg("start", start_btn)
@@ -552,7 +560,7 @@ func _build_start() -> void:
 
 # ---------------- news ticker ----------------
 func _build_ticker() -> void:
-	var t := UI.glass(hud, Color(0.04, 0.035, 0.07, 0.8), Color(1, 1, 1, 0.12), 8)
+	var t := UI.glass(hud, Color(0.04, 0.07, 0.07, 0.8), Color(1, 1, 1, 0.12), 8)
 	UI.at(t, 1, 1, -692, -164, 540, 50)
 	t.clip_contents = true
 	t.add_child(UI.icon("res://assets/icons/speaker.svg", Rect2(494, 12, 28, 26), Color(0.85, 0.85, 0.95)))
@@ -650,7 +658,7 @@ func _open_other_modes() -> void:
 	for i in modes.size():
 		var m: Array = modes[i]
 		var c := Button.new()
-		UI.style_button(c, UI.sb(Color(0.08, 0.07, 0.12, 1), Color(0.7, 0.5, 1, 0.5), 1, 8))
+		UI.style_button(c, UI.sb(Color(0.08, 0.07, 0.12, 1), Color(0.5, 1.0, 0.95, 0.5), 1, 8))
 		c.position = Vector2(30 + i * 312, 90)
 		c.size = Vector2(296, 300)
 		c.set_meta("demo", "om_" + m[0])
@@ -695,7 +703,7 @@ func _build_bottom() -> void:
 		b.size = Vector2(w, 60)
 		b.pivot_offset = b.size / 2
 		bar.add_child(b)
-		b.add_child(UI.icon("res://assets/icons/%s.svg" % it[0], Rect2(30, 14, 32, 32), Color(0.88, 0.86, 0.95)))
+		b.add_child(UI.icon("res://assets/icons/%s.svg" % it[0], Rect2(30, 14, 32, 32), Color(0.86, 0.95, 0.94)))
 		b.add_child(UI.fill_label(UI.label(it[1], 22, 800), Rect2(64, 0, w - 74, 60)))
 		if it[2] == "missions":
 			_dot(b, Vector2(54, 8))
@@ -756,7 +764,7 @@ func _open_missions() -> void:
 	for i in ms.size():
 		var m: Array = ms[i]
 		var done: bool = m[1] >= m[2]
-		var r := UI.glass(p, Color(1, 1, 1, 0.05), Color(0.7, 0.5, 1, 0.5) if done else Color(1, 1, 1, 0.08), 6)
+		var r := UI.glass(p, Color(1, 1, 1, 0.05), Color(0.5, 1.0, 0.95, 0.5) if done else Color(1, 1, 1, 0.08), 6)
 		r.position = Vector2(40, 88 + i * 92)
 		r.size = Vector2(780, 78)
 		UI.text_at(r, m[0], 22, Vector2(20, 8), 800)
