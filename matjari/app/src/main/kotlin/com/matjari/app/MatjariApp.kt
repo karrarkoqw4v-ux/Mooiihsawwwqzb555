@@ -163,7 +163,7 @@ fun BrowseScreen(st: AppState) = Page {
     Header("الإعلانات", { st0(st) }, right = "filter")
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).card(14.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Ico("search", C.Muted); Spacer(Modifier.width(10.dp))
-        Box(Modifier.weight(1f)) { androidx.compose.foundation.text.BasicTextField(st.query, { st.query = it }, Modifier.fillMaxWidth().padding(vertical = 14.dp), singleLine = true,
+        Box(Modifier.weight(1f), Alignment.CenterStart) { androidx.compose.foundation.text.BasicTextField(st.query, { st.query = it }, Modifier.fillMaxWidth().padding(vertical = 14.dp), singleLine = true,
             textStyle = androidx.compose.ui.text.TextStyle(color = C.Text, fontSize = 15.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(C.P)); if (st.query.isEmpty()) T("ابحث...", 14, C.Muted) }
         if (st.query.isNotEmpty()) Box(Modifier.click { st.query = "" }) { Ico("close", C.Muted, 18.dp) }
     }
@@ -173,7 +173,7 @@ fun BrowseScreen(st: AppState) = Page {
             Box(Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) C.P else C.Card).border(1.dp, if (on) C.P else C.Line, RoundedCornerShape(99.dp)).click { st.cat = c }.padding(horizontal = 16.dp, vertical = 8.dp)) { T(c.ifEmpty { "الكل" }, 13, if (on) Color.White else C.Text) }
         }
     }
-    Tabs(listOf("الكل", "الأحدث", "الأقل سعراً"), st.sort) { st.sort = it }
+    Tabs(listOf("الافتراضي", "الأحدث", "الأقل سعراً"), st.sort) { st.sort = it }
     var l = st.all.filter { (st.cat.isEmpty() || it.cat == st.cat) && (st.query.isEmpty() || it.name.contains(st.query, true) || it.sub.contains(st.query, true)) }
     l = when (st.sort) { 1 -> l.sortedByDescending { it.ts }; 2 -> l.sortedBy { it.from }; else -> l }
     if (l.isEmpty()) T("لا توجد نتائج", 15, C.Muted, modifier = Modifier.fillMaxWidth().padding(50.dp), align = TextAlign.Center)
@@ -197,8 +197,8 @@ fun ProductScreen(st: AppState) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(18.dp)).background(C.Card).border(1.dp, C.Line, RoundedCornerShape(18.dp)), Alignment.Center) {
                 ProdLogo(p, 92.dp, fill = p.img.isNotEmpty())
-                Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { IconBtn("backl", 36.dp, onClick = { st0(st) }) }
-                Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { IconBtn("backl", 36.dp, onClick = { st0(st) }) }
+                Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconBtn("heart", 36.dp, tint = if (p.id in st.favs) C.Danger else C.Text, onClick = { st.toggleFav(p.id) })
                     IconBtn("share", 36.dp, onClick = { ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "${p.name} - ${money(p.from)} على تطبيق متجري"), null)) })
                 } }

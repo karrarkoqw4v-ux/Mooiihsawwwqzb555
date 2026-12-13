@@ -121,7 +121,7 @@ fun SetupScreen(st: AppState) {
             Avatar(avatar, u.name, 100.dp)
             Box(Modifier.align(Alignment.BottomEnd).size(32.dp).clip(CircleShape).background(C.P).border(2.dp, C.Bg, CircleShape), Alignment.Center) { Ico("plus", Color.White, 18.dp, 2.2f) }
         }
-        T(u.name, 20, bold = true, modifier = Modifier.offset(y = (-38).dp)); T("@" + u.username, 13, C.Muted, modifier = Modifier.offset(y = (-36).dp))
+        T(u.name, 20, bold = true, modifier = Modifier.offset(y = (-38).dp)); T("\u202A@" + u.username + "\u202C", 13, C.Muted, modifier = Modifier.offset(y = (-36).dp))
         if (err.isNotEmpty()) T(err, 13, C.Danger)
         Spacer(Modifier.height(8.dp))
         PrimaryBtn(if (st.busy) "جاري الحفظ..." else "حفظ ومتابعة") {
@@ -147,7 +147,7 @@ fun ProfileScreen(st: AppState) {
         Box(Modifier.fillMaxWidth().height(150.dp).background(Brush.linearGradient(listOf(C.P, C.P2)))) { if (cb != null) Image(cb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.offset(y = (-48).dp)) { Avatar(u.avatar, u.name, 100.dp) }
-            T(u.name, 22, bold = true, modifier = Modifier.offset(y = (-38).dp)); T("@" + u.username, 13, C.Muted, modifier = Modifier.offset(y = (-36).dp))
+            T(u.name, 22, bold = true, modifier = Modifier.offset(y = (-38).dp)); T("\u202A@" + u.username + "\u202C", 13, C.Muted, modifier = Modifier.offset(y = (-36).dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
                 Stat("الرصيد", money(st.balance), Modifier.weight(1f)); Stat("الطلبات", st.orders.size.toString(), Modifier.weight(1f)); Stat("إعلاناتي", st.myAds.size.toString(), Modifier.weight(1f))
             }
