@@ -64,3 +64,12 @@ jobs:
         with:
           name: matjari-screenshots
           path: matjari-shots/*.png
+      - name: Commit screenshots to the branch
+        if: always()
+        run: |
+          mkdir -p matjari/previews && cp matjari-shots/*.png matjari/previews/ || true
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add matjari/previews
+          git commit -m "CI: update app screenshots" || exit 0
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}"
