@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>متجري</title>
+<style>
+:root{--p:#6c4cf1;--p2:#4f35c9;--bg:#f6f5fb;--card:#fff;--t:#1d1b2e;--m:#7a7791;--ok:#16a34a}
+*{box-sizing:border-box;margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
+body{background:var(--bg);color:var(--t)}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+header h1{font-size:22px;flex:1}
+.cartbtn{background:#fff;color:var(--p);border:0;border-radius:12px;padding:8px 14px;font-weight:700;cursor:pointer;position:relative}
+.cartbtn b{background:var(--p);color:#fff;border-radius:99px;padding:1px 8px;margin-right:6px;font-size:13px}
+.hero{padding:26px 18px 6px;text-align:center}
+.hero h2{font-size:24px}.hero p{color:var(--m);margin-top:6px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;padding:16px 18px;max-width:1100px;margin:auto}
+.tools input{flex:1;min-width:180px;padding:11px 14px;border:1px solid #ddd;border-radius:12px;font-size:15px}
+.cats{display:flex;gap:8px;flex-wrap:wrap}
+.cats button{border:1px solid #ddd;background:#fff;border-radius:99px;padding:8px 16px;cursor:pointer;font-size:14px}
+.cats button.on{background:var(--p);color:#fff;border-color:var(--p)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;padding:6px 18px 40px;max-width:1100px;margin:auto}
+.card{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 2px 10px #0001;display:flex;flex-direction:column}
+.img{height:140px;display:grid;place-items:center;font-size:62px;background:#efeafe}
+.info{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.info h3{font-size:16px}.info small{color:var(--m)}
+.price{font-weight:800;color:var(--p);font-size:18px}
+.add{margin-top:auto;border:0;background:var(--p);color:#fff;border-radius:10px;padding:10px;font-size:15px;cursor:pointer}
+.add:hover{background:var(--p2)}
+.empty{grid-column:1/-1;text-align:center;color:var(--m);padding:40px}
+#ov{position:fixed;inset:0;background:#0006;display:none;z-index:9}
+#side{position:fixed;top:0;bottom:0;left:0;width:min(400px,100%);background:#fff;z-index:10;transform:translateX(-100%);transition:.25s;display:flex;flex-direction:column}
+body.open #side{transform:none}body.open #ov{display:block}
+#side header{position:static}
+#items{flex:1;overflow:auto;padding:12px 16px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eee}
+.row .e{font-size:30px}.row .n{flex:1;font-size:15px}.row .n small{display:block;color:var(--m)}
+.q{display:flex;align-items:center;gap:6px}
+.q button{width:28px;height:28px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:16px}
+.foot{padding:14px 16px;border-top:1px solid #eee;display:flex;flex-direction:column;gap:8px}
+.foot input,.foot textarea{padding:10px;border:1px solid #ddd;border-radius:10px;font-size:14px;resize:none}
+.total{display:flex;justify-content:space-between;font-weight:800;font-size:18px}
+.buy{background:var(--ok);color:#fff;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;cursor:pointer}
+.buy:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<header><h1>🛍️ متجري</h1><button class="cartbtn" onclick="toggle(1)">🛒 السلة<b id="cnt">0</b></button></header>
+<div class="hero"><h2>أهلاً بك في متجرنا</h2><p>أفضل المنتجات بأفضل الأسعار — الطلب عبر واتساب</p></div>
+<div class="tools"><input id="q" placeholder="🔍 ابحث عن منتج..." oninput="render()"><div class="cats" id="cats"></div></div>
+<div class="grid" id="grid"></div>
+<div id="ov" onclick="toggle(0)"></div>
+<aside id="side">
+  <header><h1>سلة المشتريات</h1><button class="cartbtn" onclick="toggle(0)">✕</button></header>
+  <div id="items"></div>
+  <div class="foot">
+    <input id="name" placeholder="الاسم">
+    <input id="phone" placeholder="رقم الجوال" inputmode="tel">
+    <textarea id="addr" rows="2" placeholder="العنوان"></textarea>
+    <div class="total"><span>المجموع</span><span id="tot">0</span></div>
+    <button class="buy" id="buy" onclick="checkout()">إتمام الطلب عبر واتساب</button>
+  </div>
+</aside>
+<script>
+// ===== إعدادات المتجر: عدّلها =====
+const STORE={whatsapp:"9665XXXXXXXX",currency:"ر.س"}; // رقم واتساب بصيغة دولية بدون +
+const PRODUCTS=[
+ {id:1,name:"سماعات لاسلكية",cat:"إلكترونيات",price:149,e:"🎧"},
+ {id:2,name:"ساعة ذكية",cat:"إلكترونيات",price:299,e:"⌚"},
+ {id:3,name:"شاحن سريع",cat:"إلكترونيات",price:45,e:"🔌"},
+ {id:4,name:"حقيبة ظهر",cat:"أزياء",price:120,e:"🎒"},
+ {id:5,name:"نظارة شمسية",cat:"أزياء",price:85,e:"🕶️"},
+ {id:6,name:"حذاء رياضي",cat:"أزياء",price:210,e:"👟"},
+ {id:7,name:"كوب حراري",cat:"المنزل",price:39,e:"☕"},
+ {id:8,name:"مصباح مكتبي",cat:"المنزل",price:65,e:"💡"},
+ {id:9,name:"عطر فاخر",cat:"عناية",price:180,e:"🧴"},
+ {id:10,name:"دفتر ملاحظات",cat:"المنزل",price:15,e:"📓"}
+];
+// ==================================
+let cat="الكل",cart=JSON.parse(localStorage.cart||"{}");
+const $=id=>document.getElementById(id),fmt=n=>n+" "+STORE.currency;
+function render(){
+ const cs=["الكل",...new Set(PRODUCTS.map(p=>p.cat))];
+ $("cats").innerHTML=cs.map(c=>`<button class="${c==cat?"on":""}" onclick="cat='${c}';render()">${c}</button>`).join("");
+ const s=$("q").value.trim(),l=PRODUCTS.filter(p=>(cat=="الكل"||p.cat==cat)&&p.name.includes(s));
+ $("grid").innerHTML=l.map(p=>`<div class="card"><div class="img">${p.e}</div><div class="info"><h3>${p.name}</h3><small>${p.cat}</small><div class="price">${fmt(p.price)}</div><button class="add" onclick="add(${p.id},1)">أضف للسلة</button></div></div>`).join("")||'<div class="empty">لا توجد نتائج</div>';
+ drawCart();
+}
+function add(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];localStorage.cart=JSON.stringify(cart);drawCart();if(d>0&&!document.body.classList.contains("open"))$("cnt").animate([{transform:"scale(1.5)"},{transform:"none"}],250)}
+function drawCart(){
+ const ids=Object.keys(cart),pr=id=>PRODUCTS.find(p=>p.id==id);
+ $("cnt").textContent=ids.reduce((a,i)=>a+cart[i],0);
+ const t=ids.reduce((a,i)=>a+pr(i).price*cart[i],0);$("tot").textContent=fmt(t);
+ $("buy").disabled=!ids.length;
+ $("items").innerHTML=ids.map(i=>{const p=pr(i);return `<div class="row"><span class="e">${p.e}</span><div class="n">${p.name}<small>${fmt(p.price)}</small></div><div class="q"><button onclick="add(${i},-1)">−</button><span>${cart[i]}</span><button onclick="add(${i},1)">+</button></div></div>`}).join("")||'<div class="empty">السلة فارغة</div>';
+}
+function toggle(o){document.body.classList.toggle("open",!!o)}
+function checkout(){
+ const n=$("name").value.trim(),ph=$("phone").value.trim(),a=$("addr").value.trim();
+ if(!n||!ph||!a)return alert("أكمل الاسم والجوال والعنوان");
+ const ids=Object.keys(cart),pr=id=>PRODUCTS.find(p=>p.id==id);
+ const lines=ids.map(i=>`• ${pr(i).name} × ${cart[i]} = ${fmt(pr(i).price*cart[i])}`);
+ const t=ids.reduce((a,i)=>a+pr(i).price*cart[i],0);
+ const msg=`طلب جديد 🛍️\n${lines.join("\n")}\nالمجموع: ${fmt(t)}\n\nالاسم: ${n}\nالجوال: ${ph}\nالعنوان: ${a}`;
+ window.open(`https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(msg)}`,"_blank");
+ cart={};localStorage.cart="{}";drawCart();toggle(0);
+}
+render();
+</script>
+</body>
+</html>
