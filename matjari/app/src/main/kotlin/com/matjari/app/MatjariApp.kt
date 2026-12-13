@@ -39,6 +39,12 @@ class AppState {
     var title by mutableStateOf("")
     var desc by mutableStateOf("")
     var price by mutableStateOf("")
+    var user by mutableStateOf<User?>(null)
+    var authMode by mutableStateOf("login")
+    var busy by mutableStateOf(false)
+    var error by mutableStateOf("")
+    lateinit var cfg: AuthConfig
+    lateinit var store: SessionStore
 
     fun go(s: String) { if (s != screen) { stack.add(screen); screen = s } }
     fun reset(s: String) { stack.clear(); screen = s }
@@ -48,7 +54,15 @@ class AppState {
 
 @Composable
 fun MatjariApp() {
-    val st = remember { AppState() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val st = remember { AppState().also { it.cfg = AuthConfig(ctx); it.store = SessionStore(ctx) } }
+    LaunchedEffect(Unit) {
+        // دخول تلقائي إذا في جلسة محفوظة
+        st.store.load()?.let { saved ->
+            st.user = saved; st.reset("home")
+            if (st.cfg.ready) runCatching { Auth.refresh(st.cfg, saved) }.onSuccess { st.user = it; st.store.save(it) }
+        }
+    }
     BackHandler(enabled = st.stack.isNotEmpty()) { st.back() }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(Modifier.fillMaxSize().background(C.Bg).background(C.Screen).systemBarsPadding().imePadding()) {
@@ -64,9 +78,11 @@ fun MatjariApp() {
                     "success" -> SuccessScreen(st)
                     "orders" -> OrdersScreen(st)
                     "publish" -> PublishScreen(st)
+                    "auth" -> AuthScreen(st)
+                    "profile" -> ProfileScreen(st)
                 }
             }
-            if (st.screen in listOf("home", "products", "orders")) BottomNav(st.screen) { st.reset(it) }
+            if (st.screen in listOf("home", "products", "orders", "profile")) BottomNav(st.screen) { st.reset(it) }
         }
     }
 }
@@ -96,17 +112,18 @@ fun SplashScreen(st: AppState) {
             }
         }
         Spacer(Modifier.height(44.dp))
-        PrimaryBtn("إنشاء حساب") { st.reset("home") }
+        PrimaryBtn("إنشاء حساب") { st.authMode = "signup"; st.error = ""; st.go("auth") }
         Spacer(Modifier.height(12.dp))
-        PrimaryBtn("تسجيل الدخول", outline = true) { st.reset("home") }
+        PrimaryBtn("تسجيل الدخول", outline = true) { st.authMode = "login"; st.error = ""; st.go("auth") }
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).height(1.dp).background(C.Line))
             T("أو المتابعة عبر", 13, C.Muted, modifier = Modifier.padding(horizontal = 10.dp))
             Box(Modifier.weight(1f).height(1.dp).background(C.Line))
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+            val scope = rememberCoroutineScope(); val ctx = androidx.compose.ui.platform.LocalContext.current
             for (s in listOf("G", "send", "")) {
-                Box(Modifier.weight(1f).height(48.dp).card(12.dp), Alignment.Center) {
+                Box(Modifier.weight(1f).height(48.dp).card(12.dp).click { if (s == "G") googleLogin(st, scope, ctx) }, Alignment.Center) {
                     when (s) {
                         "G" -> Text("G", color = Color(0xFF4285F4), fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                         "send" -> Ico("send", size = 24.dp)
@@ -123,7 +140,7 @@ fun SplashScreen(st: AppState) {
 @Composable
 fun HomeScreen(st: AppState) = Page {
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        IconBtn("user", bg = C.Sel)
+        IconBtn("user", bg = C.Sel, onClick = { st.go("profile") })
         Row(verticalAlignment = Alignment.CenterVertically) { AppLogo(44.dp); Spacer(Modifier.width(6.dp)); T("متجري", 22, bold = true) }
         IconBtn("bell", dot = true)
     }

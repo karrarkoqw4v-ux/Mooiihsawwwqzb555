@@ -14,6 +14,15 @@ android {
         versionCode = 1
         versionName = "1.0.0"
     }
+    signingConfigs {
+        // مفتاح توقيع ثابت: نفس الـ SHA-1 في كل بناء (مطلوب لتسجيل الدخول بجوجل)
+        getByName("debug") {
+            storeFile = file("../keystore/matjari-debug.jks")
+            storePassword = "android"
+            keyAlias = "matjari"
+            keyPassword = "android"
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -29,4 +38,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }

@@ -87,6 +87,6 @@ fun BottomNav(current: String, go: (String) -> Unit) {
             T("نشر", 11, modifier = Modifier.padding(top = 3.dp))
         }
         Item("chat", "الرسائل", current == "orders", "orders")
-        Item("user", "صفحتي", false, "home")
+        Item("user", "صفحتي", current == "profile", "profile")
     }
 }
