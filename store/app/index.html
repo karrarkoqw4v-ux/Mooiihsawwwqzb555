@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>متجري</title>
+<style>
+:root{--bg:#0b0820;--bg2:#120e2e;--card:#17133a;--line:#2a2459;--p:#7c4dff;--p2:#5b36e8;--t:#fff;--m:#9a95c4;--ok:#22c55e}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#05030f;color:var(--t)}
+body{display:flex;justify-content:center;align-items:center}
+#app{width:100%;max-width:430px;height:100%;max-height:932px;background:radial-gradient(120% 60% at 20% 0%,#2a1a6e55,transparent 60%),var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column}
+@media(min-width:500px){#app{border-radius:36px;border:2px solid #3a2f7a;height:min(900px,96vh)}}
+#screen{flex:1;overflow-y:auto;padding:14px 16px 16px;scrollbar-width:none;animation:in .25s}
+#screen::-webkit-scrollbar{display:none}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;min-height:42px}
+.top h2{font-size:19px;font-weight:700}
+.ib{width:42px;height:42px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:#fff;cursor:pointer;position:relative}
+.dot{position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--p)}
+.brand{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800}
+.brand .lg{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#6f4bff,#3b2bb5);display:grid;place-items:center}
+.search{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--m);font-size:14px;margin-bottom:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:700;color:#fff;background:linear-gradient(90deg,#8a5cff,#5b36e8);cursor:pointer;box-shadow:0 6px 22px #6a43ff55}
+.btn.o{background:var(--card);border:1px solid #5a4aa8;box-shadow:none}
+.btn.sm{width:auto;padding:9px 16px;font-size:14px;border-radius:10px}
+.banner{border-radius:18px;background:linear-gradient(120deg,#3a1fa8,#1c1450 70%);border:1px solid var(--line);padding:18px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;overflow:hidden;min-height:140px}
+.banner h3{font-size:21px;margin-bottom:4px}.banner p{color:#cfc8ff;font-size:14px;margin-bottom:12px}
+.bag3d{font-size:78px;filter:drop-shadow(0 10px 18px #7c4dffaa)}
+.dots{display:flex;justify-content:center;gap:5px;margin-bottom:14px}.dots i{width:6px;height:6px;border-radius:50%;background:#4a4285}.dots i.on{background:#fff}
+.cats{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:16px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#ddd;cursor:pointer}
+.cat svg{color:#a78bff;width:26px;height:26px}
+.sec{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sec h3{font-size:18px}.sec a{color:var(--m);font-size:13px;display:flex;align-items:center;gap:2px;cursor:pointer}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ad{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer}
+.ad .im{height:78px;display:grid;place-items:center;position:relative}
+.ad .vf{position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:var(--p);display:grid;place-items:center}
+.ad .vf svg{width:11px;height:11px;stroke-width:3}
+.ad .tx{padding:6px 8px;font-size:11.5px;line-height:1.5;color:#e8e5ff;min-height:46px}
+.ad .pr{display:flex;justify-content:space-between;align-items:center;padding:0 8px 8px;font-size:12px;font-weight:700}
+.ad .pr svg{width:16px;height:16px;color:var(--m)}
+.nav{display:flex;justify-content:space-around;align-items:flex-end;background:#0e0a28;border-top:1px solid var(--line);padding:8px 6px 14px}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--m);cursor:pointer;min-width:56px}
+.nav div.on{color:#a78bff}
+.nav .plus{margin-top:-24px;color:#fff}
+.nav .plus b{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#8a5cff,#5b36e8);display:grid;place-items:center;box-shadow:0 0 20px #7c4dffaa}
+/* splash */
+.splash{display:flex;flex-direction:column;align-items:center;height:100%;padding-top:50px}
+.bigbag{width:120px;height:120px;border-radius:30px;background:linear-gradient(135deg,#7c5cff,#3322a8);display:grid;place-items:center;box-shadow:0 0 40px #7c4dff88;margin-bottom:14px}
+.bigbag svg{width:64px;height:64px;stroke-width:1.4}
+.splash h1{font-size:44px;margin-bottom:8px}.splash p{text-align:center;color:#ddd;line-height:1.7;font-size:16px;margin-bottom:22px}
+.feats{display:flex;gap:26px;margin-bottom:34px}.feats div{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px}
+.feats b{width:56px;height:56px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:#a78bff}
+.splash .btn{margin-bottom:12px}
+.or{display:flex;align-items:center;gap:10px;width:100%;color:var(--m);font-size:13px;margin:6px 0 14px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.soc{display:flex;gap:12px;width:100%}.soc div{flex:1;height:48px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:20px;font-weight:800}
+/* list */
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs span{padding:8px 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13.5px;cursor:pointer}
+.tabs span.on{background:var(--p);border-color:var(--p)}
+.pi{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;cursor:pointer}
+.pi .lg{width:62px;height:62px;border-radius:14px;display:grid;place-items:center;flex:none}
+.pi .in{flex:1}.pi h4{font-size:15.5px;margin-bottom:3px}.pi small{color:var(--m);font-size:12px}
+.pi .rt{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#ddd}.pi .rt b{font-size:16px;color:#fff}
+.star{color:#fbbf24}
+/* detail */
+.hero{height:140px;border-radius:18px;background:linear-gradient(135deg,#2a0f1a,#150f35);border:1px solid var(--line);display:grid;place-items:center;margin-bottom:14px}
+.pd h2{font-size:23px;margin-bottom:4px}.pd .sub{color:var(--m);font-size:13px;margin-bottom:6px}
+.pd .big{font-size:30px;font-weight:800;margin:10px 0 14px}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.badges div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;text-align:center}
+.badges svg{color:#a78bff}
+.pd ul{list-style:none;color:#ddd;font-size:14px;line-height:2;margin-bottom:16px}.pd li:before{content:"• ";color:var(--p)}
+.bar{display:flex;gap:10px;margin-top:auto}.bar .ib{width:54px;height:54px;border-radius:14px}
+/* sheet */
+.sheet{background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:18px}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 16px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 2px;text-align:center;font-size:12.5px;cursor:pointer}.opt b{display:block;font-size:11px;color:#cfc8ff;margin-top:3px}
+.opt.on{border-color:var(--p);background:#2a1f6e}
+.qty{display:flex;align-items:center;justify-content:center;gap:26px;background:var(--card);border-radius:14px;padding:10px;margin:8px 0 16px;font-size:22px}
+.qty button{width:46px;height:42px;border-radius:12px;border:1px solid var(--line);background:#1f1950;color:#fff;font-size:22px;cursor:pointer}
+.lbl{font-size:15px;font-weight:700;margin-top:6px}
+.tot{display:flex;justify-content:space-between;background:var(--card);border-radius:14px;padding:14px;font-size:17px;font-weight:700;margin-bottom:14px}
+/* cart */
+.ci{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.ci .lg{width:60px;height:60px;border-radius:12px;display:grid;place-items:center}.ci .in{flex:1}.ci h4{font-size:15px}.ci small{color:var(--m);font-size:12px}
+.ci .q{display:flex;align-items:center;gap:8px;margin-top:6px}.ci .q button{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:#1f1950;color:#fff;cursor:pointer}
+.ci .tr{color:#ef4444}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:6px 0 16px}
+.sum h4{margin-bottom:10px;font-size:16px}.sum div{display:flex;justify-content:space-between;padding:6px 0;color:#ddd}
+/* checkout */
+.steps{display:flex;justify-content:center;align-items:center;gap:0;margin:6px 0 18px;direction:rtl}
+.steps b{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:13px;background:var(--card)}.steps b.on{border-color:var(--p);background:#2a1f6e}
+.steps i{width:60px;height:2px;background:var(--line)}.steps i.on{background:var(--p)}
+.sl{display:flex;justify-content:space-around;font-size:12px;color:var(--m);margin-top:-10px;margin-bottom:16px}
+.pm{display:flex;align-items:center;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer}
+.pm.on{border-color:var(--p);background:#241a63}.pm .rd{width:22px;height:22px;border-radius:50%;border:2px solid #5a4aa8;display:grid;place-items:center}.pm.on .rd{background:var(--p);border-color:var(--p)}
+.pm .rd svg{width:13px;height:13px;stroke-width:3}.pm span{flex:1;font-size:14.5px}.pm svg.i{color:#a78bff}
+/* success */
+.ok{text-align:center;padding-top:60px}
+.ok .ck{width:110px;height:110px;border-radius:50%;border:3px solid var(--p);margin:0 auto 20px;display:grid;place-items:center;box-shadow:0 0 40px #7c4dff88,inset 0 0 30px #7c4dff55}.ok .ck svg{width:60px;height:60px;stroke-width:2.4}
+.ok h2{font-size:26px;margin-bottom:20px}
+.ordn{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px}.ordn small{color:var(--m)}.ordn b{display:block;font-size:20px;margin-top:2px}
+.ok p{color:#ccc;line-height:1.8;font-size:14px;margin-bottom:26px}
+/* orders */
+.oi{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.oi .lg{width:58px;height:58px;border-radius:12px;display:grid;place-items:center}.oi .in{flex:1}.oi small{color:var(--m);font-size:12px}.oi h4{font-size:15px;margin:2px 0}
+.st1{color:#fbbf24}.st2{color:#a78bff}.st3{color:var(--ok)}
+/* form */
+.types{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:6px}
+.types div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}.types div.on{border-color:var(--p);background:#2a1f6e}
+.fl{font-size:15px;font-weight:700;margin:14px 0 8px}
+.in-f{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px;color:#fff;font-size:14px;outline:none}textarea.in-f{height:96px;resize:none}
+.pr-row{display:flex;gap:10px}.pr-row>div{flex:1}
+.up{border:1.5px dashed var(--line);background:var(--card);border-radius:14px;height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#ddd;font-size:14px;text-align:center}
+.up svg{width:34px;height:34px}
+.sq{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.sq div{aspect-ratio:1;border:1px solid var(--line);background:var(--card);border-radius:10px;display:grid;place-items:center}
+.lgbox{width:100%;height:100%;display:grid;place-items:center}
+.fill{display:flex;flex-direction:column;min-height:100%}
+</style>
+</head>
+<body>
+<div id="app"><div id="screen"></div><div class="nav" id="nav"></div></div>
+<script>
+const CUR="د.ع";
+const ICO={
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+bag:'<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="10" cy="14" r="1"/><circle cx="14" cy="14" r="1"/>',
+cube:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5M3 17l9 5 9-5"/>',
+game:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="14" r=".8"/>',
+grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+heart:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
+back:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+minus:'<path d="M5 12h14"/>',
+trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+store:'<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/>',
+send:'<path d="M21 3L3 11l7 3 3 7z"/><path d="M10 14l11-11"/>',
+image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 5 5"/>',
+chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+cart:'<path d="M3 4h3l2.5 11h10L21 8H7"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/>',
+close:'<path d="M6 6l12 12M18 6L6 18"/>',
+chev:'<path d="M14 6l-6 6 6 6"/>',
+share:'<path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/>',
+bank:'<path d="M3 9l9-5 9 5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>',
+wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',
+card:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M6 15h4"/>',
+rocket:'<path d="M14 4c3 0 6 3 6 6-3 0-6 3-9 6l-3-3c3-3 6-9 6-9zM5 19l3-3M8 21l2-2"/>',
+lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
+};
+const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24"${s?` style="width:${s}px;height:${s}px"`:''}>${ICO[n]}</svg>`;
+const fmt=n=>n.toLocaleString("en-US");
+/* logos */
+const LOGO={
+netflix:(s)=>`<div class="lgbox" style="background:#0a0a0a"><span style="color:#e50914;font:900 ${s*.8}px/1 Impact,Arial Black,sans-serif;transform:scaleX(.8)">N</span></div>`,
+insta:(s)=>`<div class="lgbox" style="background:linear-gradient(45deg,#fdc468,#f5365c 40%,#a42fc2 75%,#4f5bd5)"><svg viewBox="0 0 24 24" style="width:${s*.6}px;fill:none;stroke:#fff;stroke-width:2"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r=".6" fill="#fff"/></svg></div>`,
+pubg:(s)=>`<div class="lgbox" style="background:linear-gradient(160deg,#6b7a8f,#2b3340 60%,#d9a441);font-size:${s*.55}px">🪖</div>`,
+ps:(s)=>`<div class="lgbox" style="background:#001e36"><span style="color:#31a8ff;border:3px solid #31a8ff;border-radius:8px;padding:0 6px;font:700 ${s*.4}px/1.3 Arial">Ps</span></div>`,
+win:(s)=>`<div class="lgbox" style="background:#0b1a33"><svg viewBox="0 0 24 24" style="width:${s*.55}px"><path fill="#2aa4ff" d="M3 5.5l8-1.1v7H3zM12 4.3l9-1.3v8.4h-9zM3 12.6h8v7l-8-1.1zM12 12.6h9V21l-9-1.3z"/></svg></div>`,
+discord:(s)=>`<div class="lgbox" style="background:#5865f2;border-radius:50%"><span style="font-size:${s*.5}px">🎮</span></div>`,
+gplay:(s)=>`<div class="lgbox" style="background:#0f1f2b"><svg viewBox="0 0 24 24" style="width:${s*.55}px"><path fill="#00d2ff" d="M4 2l10 10L4 22z"/><path fill="#00f076" d="M4 2l13 7-3 3z"/><path fill="#ff3a44" d="M4 22l13-7-3-3z"/><path fill="#ffd400" d="M17 9l4 3-4 3-3-3z"/></svg></div>`,
+gpt:(s)=>`<div class="lgbox" style="background:#10a37f"><svg viewBox="0 0 24 24" style="width:${s*.6}px;fill:none;stroke:#fff;stroke-width:1.6"><path d="M12 3l7 4v5M19 12l-7 4-3-1.7M12 21l-7-4v-5M5 12l7-4 3 1.7"/><circle cx="12" cy="12" r="2"/></svg></div>`,
+canva:(s)=>`<div class="lgbox" style="background:linear-gradient(135deg,#00c4cc,#7d2ae8)"><span style="font:italic 700 ${s*.3}px Georgia,serif;color:#fff">Canva</span></div>`
+};
+const lg=(k,s=62)=>`<div style="width:${s}px;height:${s}px;border-radius:${s*.22}px;overflow:hidden;flex:none">${LOGO[k](s)}</div>`;
+const ADS=[
+{k:"netflix",n:"حساب Netflix مشترك",d:"PIN + مضمون",p:10000},
+{k:"insta",n:"حساب Instagram موثق",d:"",p:15000},
+{k:"pubg",n:"حساب ببجي مستوى عالي",d:"",p:25000},
+{k:"ps",n:"اشتراك Photoshop رسمي",d:"",p:12000},
+{k:"win",n:"تفعيل ويندوز 11 رسمي",d:"",p:8000},
+{k:"discord",n:"خدمة إعداد سيرفر ديسكورد",d:"",p:20000}];
+const PRODS=[
+{k:"gplay",n:"Google Play بطاقة",s:"$10 - $100",p:12000,r:"4.9 (231)"},
+{k:"gpt",n:"اشتراك ChatGPT Plus",s:"رسمي - شهر",p:45000,r:"4.9 (128)"},
+{k:"win",n:"تفعيل ويندوز 11",s:"رسمي مدى الحياة",p:8000,r:"4.8 (97)"},
+{k:"canva",n:"اشتراك Canva Pro",s:"سنة كاملة",p:20000,r:"4.9 (301)"}];
+const DUR=[["شهر",10000],["3 أشهر",28000],["6 أشهر",55000],["سنة",100000]];
+let S={screen:"splash",dur:0,qty:1,sel:"netflix",method:0,otype:4,cart:[
+ {k:"netflix",n:"حساب Netflix مشترك",s:"شهر واحد",p:10000,q:1},
+ {k:"gpt",n:"اشتراك ChatGPT Plus",s:"شهر واحد",p:45000,q:1}],tab:0,otab:1};
+const $s=document.getElementById("screen"),$n=document.getElementById("nav");
+const total=()=>S.cart.reduce((a,c)=>a+c.p*c.q,0);
+function go(s){S.screen=s;draw();location.hash=s}
+function hdr(title,back){return `<div class="top"><div class="ib" onclick="go('${back}')">${ic('back')}</div><h2>${title}</h2><div style="width:42px"></div></div>`}
+const NAV={home:1,products:1,orders:1,publish:0};
+function nav(){
+ const on=S.screen;
+ $n.style.display=NAV[on]?"flex":"none";
+ $n.innerHTML=`
+ <div class="${on=='home'?'on':''}" onclick="go('home')">${ic('home')}الرئيسية</div>
+ <div class="${on=='products'?'on':''}" onclick="go('products')">${ic('grid')}الإعلانات</div>
+ <div class="plus" onclick="go('publish')"><b>${ic('plus',28)}</b>نشر</div>
+ <div onclick="go('orders')" class="${on=='orders'?'on':''}">${ic('chat')}الرسائل</div>
+ <div>${ic('user')}صفحتي</div>`;
+}
+const R={
+splash(){return `<div class="splash"><div class="bigbag">${ic('bag')}</div><h1>متجري</h1>
+<p>منصة نشر وبيع الحسابات والخدمات<br>والمنتجات بكل آمان وسهولة</p>
+<div class="feats"><div><b>${ic('store',28)}</b>متجر متكامل</div><div><b>${ic('bolt',28)}</b>نشر سريع</div><div><b>${ic('shield',28)}</b>معاملات آمنة</div></div>
+<div style="width:100%;margin-top:auto;padding-bottom:6px"><button class="btn" onclick="go('home')">إنشاء حساب</button><button class="btn o" onclick="go('home')">تسجيل الدخول</button>
+<div class="or">أو المتابعة عبر</div><div class="soc"><div style="color:#4285f4">G</div><div>${ic('send')}</div><div></div></div></div></div>`},
+home(){return `<div class="top"><div class="ib">${ic('bell')}<span class="dot"></span></div><div class="brand">متجري<span class="lg">${ic('bag',22)}</span></div><div class="ib">${ic('user')}</div></div>
+<div class="search">${ic('search')}ابحث عن حسابات، خدمات، منتجات ...</div>
+<div class="banner"><div><h3>انشر إعلانك الآن</h3><p>ووصل لآلاف العملاء</p><button class="btn sm" onclick="go('publish')">نشر إعلان ${ic('plus',18)}</button></div><div class="bag3d">🛍️</div></div>
+<div class="dots"><i class="on"></i><i></i><i></i></div>
+<div class="cats">${[["user","حسابات"],["game","ألعاب"],["grid","برامج"],["layers","باقات"],["cube","منتجات"]].map(c=>`<div class="cat" onclick="go('products')">${ic(c[0])}${c[1]}</div>`).join("")}</div>
+<div class="sec"><h3>أحدث الإعلانات</h3><a onclick="go('products')">${ic('chev',16)}عرض الكل</a></div>
+<div class="grid3">${ADS.map(a=>`<div class="ad" onclick="S.sel='${a.k}';go('product')"><div class="im" style="background:#0d0a26">${lg(a.k,78).replace('width:78px','width:100%')}<span class="vf">${ic('check')}</span></div><div class="tx">${a.n}${a.d?'<br>'+a.d:''}</div><div class="pr"><span>${fmt(a.p)} ${CUR}</span>${ic('heart')}</div></div>`).join("")}</div>`},
+products(){const t=["الكل","الأحدث","الأكثر مبيعاً"];return `${hdr('المنتجات','home')}
+<div class="tabs">${t.map((x,i)=>`<span class="${S.tab==i?'on':''}" onclick="S.tab=${i};draw()">${x}</span>`).join("")}</div>
+${PRODS.map(p=>`<div class="pi" onclick="S.sel='${p.k}';go('product')">${lg(p.k)}<div class="in"><h4>${p.n}</h4><small>${p.s}</small><div class="rt"><b>${fmt(p.p)} ${CUR}</b><span><span class="star">★</span> ${p.r}</span></div></div></div>`).join("")}`},
+product(){return `<div class="fill pd"><div class="top"><div class="ib" onclick="go('home')">${ic('heart')}</div><div class="ib">${ic('share')}</div></div>
+<div class="hero">${lg('netflix',90)}</div>
+<h2>حساب Netflix مشترك</h2><div class="sub">حساب رسمي - كامل المزايا - مدة شهر</div><div class="sub"><span class="star">★</span> (356) 4.9</div>
+<div class="big">${fmt(10000)} ${CUR}</div>
+<div class="badges"><div>${ic('bolt')}تسليم سريع</div><div>${ic('shield')}100% آمن</div><div>${ic('chat')}ضمان العمل</div></div>
+<h3 style="margin-bottom:6px">تفاصيل المنتج</h3>
+<ul><li>حساب مشترك Netflix رسمي.</li><li>مدة الاشتراك: شهر كامل.</li><li>مشاهدة بجودة عالية (4K).</li><li>يعمل على جميع الأجهزة.</li></ul>
+<div class="bar"><button class="btn" onclick="go('qty')">إضافة إلى السلة</button><div class="ib" onclick="go('cart')">${ic('cart')}</div></div></div>`},
+qty(){const d=DUR[S.dur];return `<div style="height:100%;display:flex;flex-direction:column;justify-content:flex-end"><div class="sheet" style="margin:0">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div class="ib" style="width:34px;height:34px" onclick="go('product')">${ic('close',18)}</div><h3>اختر الكمية والمدة</h3><div style="width:34px"></div></div>
+<div class="ci" style="margin-bottom:10px"><div class="in"><h4>حساب Netflix مشترك</h4><small>حساب رسمي - كامل المزايا</small></div>${lg('netflix',44)}</div>
+<div class="lbl">المدة</div><div class="opts">${DUR.map((x,i)=>`<div class="opt ${S.dur==i?'on':''}" onclick="S.dur=${i};draw()">${x[0]}<b>${fmt(x[1])} ${CUR}</b></div>`).join("")}</div>
+<div class="lbl">الكمية</div><div class="qty"><button onclick="S.qty++;draw()">+</button>${S.qty}<button onclick="S.qty=Math.max(1,S.qty-1);draw()">−</button></div>
+<div class="tot"><span>الإجمالي</span><span>${fmt(d[1]*S.qty)} ${CUR}</span></div>
+<button class="btn" onclick="addCart()">${ic('cart')} إضافة إلى السلة</button></div></div>`},
+cart(){return `${hdr('سلة التسوق','home')}
+${S.cart.map((c,i)=>`<div class="ci"><span class="tr" onclick="S.cart.splice(${i},1);draw()">${ic('trash')}</span><div class="in"><h4>${c.n}</h4><small>${c.s}</small><div class="q"><button onclick="chq(${i},1)">+</button>${c.q}<button onclick="chq(${i},-1)">−</button><b style="margin-right:auto;font-size:14px">${fmt(c.p*c.q)} ${CUR}</b></div></div>${lg(c.k,60)}</div>`).join("")||'<p style="text-align:center;color:var(--m);padding:60px">السلة فارغة</p>'}
+<div class="sum"><h4>ملخص الطلب</h4><div><span>عدد المنتجات</span><span>${S.cart.reduce((a,c)=>a+c.q,0)}</span></div><div style="font-weight:800;font-size:17px;color:#fff"><span>المجموع</span><span>${fmt(total())} ${CUR}</span></div></div>
+<button class="btn" onclick="go('checkout')">${ic('card')} متابعة الدفع</button>`},
+checkout(){const m=[["wallet","الدفع داخل التطبيق (الرصيد)"],["bank","تحويل بنكي"],["card","زين كاش / آسيا حوالة"],["chat","دفع عند التواصل مع البائع"]];return `${hdr('إتمام الطلب','cart')}
+<div class="steps"><b class="on">1</b><i class="on"></i><b>2</b><i></i><b>3</b></div>
+<div class="sl"><span>الدفع</span><span>المراجعة</span><span>التوصيل</span></div>
+<div class="fl" style="margin-top:0">طريقة الدفع</div>
+${m.map((x,i)=>`<div class="pm ${S.method==i?'on':''}" onclick="S.method=${i};draw()"><div class="rd">${S.method==i?ic('check'):''}</div><span>${x[1]}</span>${ic(x[0])}</div>`).join("")}
+<div class="sum"><div style="font-weight:800;color:#fff"><span>المجموع</span><span>${fmt(total())} ${CUR}</span></div></div>
+<button class="btn" onclick="S.cart=[];go('success')">متابعة</button>`},
+success(){return `<div class="ok"><div class="ck">${ic('check')}</div><h2>تم إنشاء طلبك بنجاح</h2>
+<div class="ordn"><small>رقم الطلب</small><b>#ORD-78432</b></div>
+<p>تم إرسال طلبك إلى البائع، ستصلك التفاصيل خلال دقائق في قسم (طلباتي).</p>
+<button class="btn" onclick="go('orders')" style="margin-bottom:12px">متابعة طلباتي</button><button class="btn o" onclick="go('home')">العودة إلى الرئيسية</button></div>`},
+orders(){const t=["الكل","قيد التنفيذ","مكتمل","ملغي"],o=[["netflix","حساب Netflix مشترك","#ORD-7843","قيد التنفيذ","st1"],["gpt","اشتراك ChatGPT Plus","#ORD-7841","تم التسليم","st2"],["win","تفعيل ويندوز 11","#ORD-7839","مكتمل","st3"]];return `${hdr('طلباتي','home')}
+<div class="tabs">${t.map((x,i)=>`<span class="${S.otab==i?'on':''}" onclick="S.otab=${i};draw()">${x}</span>`).join("")}</div>
+${o.map(x=>`<div class="oi"><span style="color:var(--m)">${ic('chev')}</span><div class="in"><small>${x[2]}</small><h4>${x[1]}</h4><small>الحالة: <span class="${x[4]}">${x[3]}</span></small></div>${lg(x[0],58)}</div>`).join("")}`},
+publish(){const t=[["more","أخرى"],["game","ألعاب"],["cube","منتجات"],["layers","خدمات"],["user","حسابات"]];return `${hdr('نشر إعلان جديد','home')}
+<div class="fl" style="margin-top:0">نوع الإعلان</div><div class="types">${t.map((x,i)=>`<div class="${S.otype==i?'on':''}" onclick="S.otype=${i};draw()">${ic(x[0],26)}${x[1]}</div>`).join("")}</div>
+<div class="fl">عنوان الإعلان</div><input class="in-f" placeholder="مثال: حساب ببجي مستوى عالي">
+<div class="fl">وصف الإعلان</div><textarea class="in-f" placeholder="اكتب تفاصيل الإعلان بدقة ..."></textarea>
+<div class="fl">السعر</div><input class="in-f" inputmode="numeric" placeholder="أدخل السعر">
+<div class="fl">إضافة صور</div><div class="up">${ic('image')}اضغط لإضافة صور<br><small style="color:var(--m)">(حتى 5 صور)</small></div>
+<button class="btn" style="margin-top:18px" onclick="go('success')">نشر الإعلان ${ic('send')}</button>`}
+};
+function addCart(){const d=DUR[S.dur];S.cart.push({k:"netflix",n:"حساب Netflix مشترك",s:d[0],p:d[1],q:S.qty});S.qty=1;go('cart')}
+function chq(i,d){S.cart[i].q=Math.max(1,S.cart[i].q+d);draw()}
+function draw(){$s.style.animation="none";$s.offsetHeight;$s.style.animation="";$s.innerHTML=R[S.screen]();nav()}
+const h=location.hash.slice(1);if(R[h])S.screen=h;draw();
+</script>
+</body>
+</html>
