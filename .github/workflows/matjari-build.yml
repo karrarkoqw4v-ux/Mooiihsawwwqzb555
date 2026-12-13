@@ -37,3 +37,30 @@ jobs:
           gh release create matjari-latest Matjari.apk --target "$GITHUB_SHA" \
             --title "متجري (Matjari) APK" \
             --notes "Kotlin + Jetpack Compose. Debug-signed build, ready to install. Commit $GITHUB_SHA"
+
+  screenshots:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: matjari-debug-apk
+          path: matjari/app/build/outputs/apk/debug
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash matjari/ci/shots.sh matjari-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matjari-screenshots
+          path: matjari-shots/*.png

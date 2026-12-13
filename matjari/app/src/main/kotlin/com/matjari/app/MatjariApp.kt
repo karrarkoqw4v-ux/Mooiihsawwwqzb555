@@ -3,217 +3,188 @@ package com.matjari.app
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.Text
 
-class AppState {
-    var screen by mutableStateOf("splash")
-    val stack = mutableListOf<String>()
-    val cart = mutableStateListOf(
-        CartLine("netflix", "حساب Netflix مشترك", "شهر واحد", 10000, 1),
-        CartLine("gpt", "اشتراك ChatGPT Plus", "شهر واحد", 45000, 1),
-    )
-    var dur by mutableIntStateOf(0)
-    var qty by mutableIntStateOf(1)
-    var method by mutableIntStateOf(0)
-    var otype by mutableIntStateOf(0)
-    var tab by mutableIntStateOf(0)
-    var otab by mutableIntStateOf(1)
-    var title by mutableStateOf("")
-    var desc by mutableStateOf("")
-    var price by mutableStateOf("")
-    var user by mutableStateOf<User?>(null)
-    var authMode by mutableStateOf("login")
-    var busy by mutableStateOf(false)
-    var error by mutableStateOf("")
-    lateinit var cfg: AuthConfig
-    lateinit var store: SessionStore
-
-    fun go(s: String) { if (s != screen) { stack.add(screen); screen = s } }
-    fun reset(s: String) { stack.clear(); screen = s }
-    fun back(): Boolean { if (stack.isEmpty()) return false; screen = stack.removeAt(stack.lastIndex); return true }
-    val total get() = cart.sumOf { it.price * it.qty }
-}
+private val NAV = listOf("home", "browse", "orders", "profile", "wallet", "earn")
 
 @Composable
-fun MatjariApp() {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val st = remember { AppState().also { it.cfg = AuthConfig(ctx); it.store = SessionStore(ctx) } }
+fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0) {
+    val ctx = LocalContext.current
+    val st = remember { AppState(ctx) }
     LaunchedEffect(Unit) {
-        // دخول تلقائي إذا في جلسة محفوظة
+        if (demoScreen != null) { st.seedDemo(demoScreen, demoTheme); return@LaunchedEffect }
         st.store.load()?.let { saved ->
-            st.user = saved; st.reset("home")
-            if (st.cfg.ready) runCatching { Auth.refresh(st.cfg, saved) }.onSuccess { st.user = it; st.store.save(it) }
+            st.login(saved); st.reset("home")
+            if (saved.provider != "local" && st.cfg.cloud) runCatching { Auth.refresh(st.cfg, saved) }.onSuccess { st.updateUser(it) }
         }
     }
     BackHandler(enabled = st.stack.isNotEmpty()) { st.back() }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(Modifier.fillMaxSize().background(C.Bg).background(C.Screen).systemBarsPadding().imePadding()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (st.screen) {
-                    "splash" -> SplashScreen(st)
-                    "home" -> HomeScreen(st)
-                    "products" -> ProductsScreen(st)
-                    "product" -> ProductScreen(st)
-                    "qty" -> QtyScreen(st)
-                    "cart" -> CartScreen(st)
-                    "checkout" -> CheckoutScreen(st)
-                    "success" -> SuccessScreen(st)
-                    "orders" -> OrdersScreen(st)
-                    "publish" -> PublishScreen(st)
-                    "auth" -> AuthScreen(st)
-                    "profile" -> ProfileScreen(st)
+        Box(Modifier.fillMaxSize().background(C.Bg).background(C.Screen).systemBarsPadding().imePadding(), Alignment.TopCenter) {
+            Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (st.screen) {
+                        "welcome" -> WelcomeScreen(st)
+                        "login", "signup" -> AuthScreen(st)
+                        "setup" -> SetupScreen(st)
+                        "home" -> HomeScreen(st)
+                        "browse" -> BrowseScreen(st)
+                        "product" -> ProductScreen(st)
+                        "options" -> OptionsScreen(st)
+                        "cart" -> CartScreen(st)
+                        "checkout" -> CheckoutScreen(st)
+                        "success" -> SuccessScreen(st)
+                        "orders" -> OrdersScreen(st)
+                        "publish" -> PublishScreen(st)
+                        "earn" -> EarnScreen(st)
+                        "watch" -> WatchScreen(st)
+                        "wallet" -> WalletScreen(st)
+                        "profile" -> ProfileScreen(st)
+                        "admin" -> AdminScreen(st)
+                    }
                 }
+                if (st.screen in NAV) BottomNav(st.screen) { st.reset(it) }
             }
-            if (st.screen in listOf("home", "products", "orders", "profile")) BottomNav(st.screen) { st.reset(it) }
         }
     }
 }
 
 @Composable
-private fun Page(content: @Composable ColumnScope.() -> Unit) {
+fun Page(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), content = content)
 }
 
-// ---------------- الترحيب ----------------
-@Composable
-fun SplashScreen(st: AppState) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(48.dp))
-        AppLogo(150.dp)
-        Spacer(Modifier.height(4.dp))
-        T("متجري", 52, bold = true)
-        Spacer(Modifier.height(8.dp))
-        T("منصة نشر وبيع الحسابات والخدمات\nوالمنتجات بكل آمان وسهولة", 16, Color(0xFFDDDDDD), align = TextAlign.Center)
-        Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-            for ((ic, l) in listOf("store" to "متجر متكامل", "bolt" to "نشر سريع", "shield" to "معاملات آمنة")) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(56.dp).card(16.dp), Alignment.Center) { Ico(ic, C.PSoft, 28.dp) }
-                    T(l, 13, modifier = Modifier.padding(top = 8.dp))
-                }
-            }
-        }
-        Spacer(Modifier.height(44.dp))
-        PrimaryBtn("إنشاء حساب") { st.authMode = "signup"; st.error = ""; st.go("auth") }
-        Spacer(Modifier.height(12.dp))
-        PrimaryBtn("تسجيل الدخول", outline = true) { st.authMode = "login"; st.error = ""; st.go("auth") }
-        Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).height(1.dp).background(C.Line))
-            T("أو المتابعة عبر", 13, C.Muted, modifier = Modifier.padding(horizontal = 10.dp))
-            Box(Modifier.weight(1f).height(1.dp).background(C.Line))
-        }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-            val scope = rememberCoroutineScope(); val ctx = androidx.compose.ui.platform.LocalContext.current
-            for (s in listOf("G", "send", "")) {
-                Box(Modifier.weight(1f).height(48.dp).card(12.dp).click { if (s == "G") googleLogin(st, scope, ctx) }, Alignment.Center) {
-                    when (s) {
-                        "G" -> Text("G", color = Color(0xFF4285F4), fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                        "send" -> Ico("send", size = 24.dp)
-                        else -> Text("", color = Color.White, fontSize = 22.sp)
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-    }
-}
+fun st0(st: AppState) { if (!st.back()) st.reset("home") }
 
 // ---------------- الرئيسية ----------------
 @Composable
 fun HomeScreen(st: AppState) = Page {
+    val u = st.user
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        IconBtn("user", bg = C.Sel, onClick = { st.go("profile") })
+        Box(Modifier.click { st.go("profile") }) { Avatar(u?.avatar ?: "", u?.name ?: "؟", 42.dp) }
         Row(verticalAlignment = Alignment.CenterVertically) { AppLogo(44.dp); Spacer(Modifier.width(6.dp)); T("متجري", 22, bold = true) }
-        IconBtn("bell", dot = true)
+        IconBtn("bell", dot = st.orders.any { it.status == "قيد التنفيذ" }, onClick = { st.otab = 0; st.go("orders") })
     }
-    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(14.dp).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(14.dp).click { st.go("browse") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Ico("search", C.Muted); Spacer(Modifier.width(10.dp)); T("ابحث عن حسابات، خدمات، منتجات ...", 14, C.Muted)
     }
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF3A1FA8), Color(0xFF1C1450)))).border(1.dp, C.Line, RoundedCornerShape(18.dp)).padding(18.dp),
-        Arrangement.SpaceBetween, Alignment.CenterVertically,
-    ) {
-        Column {
-            T("انشر إعلانك الآن", 21, bold = true)
-            T("ووصل لآلاف العملاء", 14, Color(0xFFCFC8FF), modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-            Row(Modifier.clip(RoundedCornerShape(10.dp)).background(C.P).click { st.go("publish") }.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Ico("plus", size = 18.dp); Spacer(Modifier.width(6.dp)); T("نشر إعلان", 14, bold = true)
-            }
+    val pager = rememberPagerState(pageCount = { 3 })
+    LaunchedEffect(Unit) { while (true) { delay(4500); pager.animateScrollToPage((pager.currentPage + 1) % 3) } }
+    HorizontalPager(pager, Modifier.fillMaxWidth(), pageSpacing = 10.dp) { i ->
+        val (title, sub, btn, target) = when (i) {
+            0 -> listOf("انشر إعلانك الآن", "ووصل لآلاف العملاء", "نشر إعلان", "publish")
+            1 -> listOf("شاهد إعلانات واربح", "$USER_SHARE $CUR عن كل مشاهدة", "ابدأ الربح", "earn")
+            else -> listOf("تسوق بأمان", "حسابات وخدمات موثوقة", "تصفح المتجر", "browse")
         }
-        Bag3D()
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.Banner).border(1.dp, C.Line, RoundedCornerShape(18.dp)).padding(18.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                T(title, 21, Color.White, bold = true); T(sub, 14, Color(0xFFE3DEFF), modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = .2f)).border(1.dp, Color.White.copy(alpha = .35f), RoundedCornerShape(10.dp)).click { st.go(target) }.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    T(btn, 14, Color.White, bold = true)
+                }
+            }
+            if (i == 1) CoinArt() else Bag3D()
+        }
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.Center) {
-        for (i in 0..2) Box(Modifier.padding(horizontal = 3.dp).size(6.dp).clip(CircleShape).background(if (i == 2) Color.White else Color(0xFF4A4285)))
+        for (i in 0..2) Box(Modifier.padding(horizontal = 3.dp).size(6.dp).clip(CircleShape).background(if (i == pager.currentPage) C.Text else C.Muted.copy(alpha = .5f)))
     }
     Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(9.dp)) {
-        for ((ic, l) in listOf("user" to "حسابات", "game" to "ألعاب", "grid" to "برامج", "layers" to "باقات", "cube" to "منتجات")) {
-            Column(Modifier.weight(1f).card(14.dp).click { st.go("products") }.padding(top = 12.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Ico(ic, C.PSoft, 26.dp); T(l, 12, Color(0xFFDDDDDD), modifier = Modifier.padding(top = 6.dp))
+        CATS.forEach { (l, ic) ->
+            Column(Modifier.weight(1f).card(14.dp).click { st.cat = l; st.query = ""; st.go("browse") }.padding(top = 12.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Ico(ic, C.PSoft, 26.dp); T(l, 12, C.Sub, modifier = Modifier.padding(top = 6.dp))
             }
         }
     }
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         T("أحدث الإعلانات", 18, bold = true)
-        Row(Modifier.click { st.go("products") }, verticalAlignment = Alignment.CenterVertically) { Ico("chev", C.Muted, 16.dp); T("عرض الكل", 13, C.Muted) }
+        Row(Modifier.click { st.cat = ""; st.go("browse") }, verticalAlignment = Alignment.CenterVertically) { Ico("chev", C.Muted, 16.dp); T("عرض الكل", 13, C.Muted) }
     }
-    ADS.chunked(3).forEach { row ->
+    val n = cols()
+    st.all.take(n * 3).chunked(n).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
-            row.forEach { ad -> AdCard(ad, Modifier.weight(1f)) { st.go("product") } }
+            row.forEach { p -> ProdCard(st, p, Modifier.weight(1f)) }
+            repeat(n - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
 
 @Composable
-fun AdCard(ad: Ad, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.card(14.dp).click(onClick)) {
+fun CoinArt() {
+    androidx.compose.foundation.Canvas(Modifier.size(110.dp, 90.dp)) {
+        val gold = Color(0xFFFBBF24); val dark = Color(0xFFB45309)
+        for (i in 0..2) { val y = 58f - i * 16f * density / density
+            drawOval(dark, Offset(10f, y * density / 1.6f + 12f), Size(70f * density / 1.6f, 22f * density / 1.6f))
+            drawOval(gold, Offset(10f, y * density / 1.6f + 6f), Size(70f * density / 1.6f, 22f * density / 1.6f)) }
+        drawCircle(gold, 22f * density / 1.6f, Offset(size.width * .72f, size.height * .3f))
+        drawCircle(dark, 15f * density / 1.6f, Offset(size.width * .72f, size.height * .3f), style = androidx.compose.ui.graphics.drawscope.Stroke(3f))
+    }
+}
+
+@Composable
+fun ProdCard(st: AppState, p: Product, modifier: Modifier) {
+    Column(modifier.card(14.dp).click { st.sel = p.id; st.go("product") }) {
         Box(Modifier.fillMaxWidth().height(84.dp)) {
-            Logo(ad.logo, 84.dp, fill = true)
-            Box(Modifier.align(Alignment.TopStart).padding(6.dp).size(18.dp).clip(CircleShape).background(C.P), Alignment.Center) { Ico("check", size = 11.dp, width = 3f) }
+            ProdLogo(p, 84.dp, fill = true)
+            Box(Modifier.align(Alignment.TopStart).padding(6.dp).size(18.dp).clip(CircleShape).background(C.P), Alignment.Center) { Ico("check", Color.White, 11.dp, 3f) }
         }
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-            T(ad.title, 11, Color(0xFFE8E5FF)); T(ad.sub, 11, Color(0xFFE8E5FF), modifier = Modifier.heightIn(min = 30.dp))
+            T(p.name, 11, C.Sub, modifier = Modifier.heightIn(min = 30.dp), align = TextAlign.Start)
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                T(money(ad.price), 12, bold = true); Ico("heart", C.Muted, 16.dp)
+                T((if (p.prices.size > 1) "من " else "") + money(p.from), 12, bold = true)
+                Box(Modifier.click { st.toggleFav(p.id) }) { Ico("heart", if (p.id in st.favs) C.Danger else C.Muted, 16.dp) }
             }
         }
     }
 }
 
-// ---------------- المنتجات ----------------
+// ---------------- تصفح ----------------
 @Composable
-fun ProductsScreen(st: AppState) = Page {
-    Header("المنتجات", { if (!st.back()) st.reset("home") }, right = "filter")
-    Tabs(listOf("الكل", "الأحدث", "الأكثر مبيعاً"), st.tab) { st.tab = it }
-    PRODS.forEach { p ->
-        Box(Modifier.fillMaxWidth().padding(bottom = 12.dp).card().click { st.go("product") }.padding(12.dp)) {
+fun BrowseScreen(st: AppState) = Page {
+    Header("الإعلانات", { st0(st) }, right = "filter")
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).card(14.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Ico("search", C.Muted); Spacer(Modifier.width(10.dp))
+        Box(Modifier.weight(1f)) { androidx.compose.foundation.text.BasicTextField(st.query, { st.query = it }, Modifier.fillMaxWidth().padding(vertical = 14.dp), singleLine = true,
+            textStyle = androidx.compose.ui.text.TextStyle(color = C.Text, fontSize = 15.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(C.P)); if (st.query.isEmpty()) T("ابحث...", 14, C.Muted) }
+        if (st.query.isNotEmpty()) Box(Modifier.click { st.query = "" }) { Ico("close", C.Muted, 18.dp) }
+    }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
+        (listOf("") + CATS.map { it.first }).forEach { c ->
+            val on = st.cat == c
+            Box(Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) C.P else C.Card).border(1.dp, if (on) C.P else C.Line, RoundedCornerShape(99.dp)).click { st.cat = c }.padding(horizontal = 16.dp, vertical = 8.dp)) { T(c.ifEmpty { "الكل" }, 13, if (on) Color.White else C.Text) }
+        }
+    }
+    Tabs(listOf("الكل", "الأحدث", "الأقل سعراً"), st.sort) { st.sort = it }
+    var l = st.all.filter { (st.cat.isEmpty() || it.cat == st.cat) && (st.query.isEmpty() || it.name.contains(st.query, true) || it.sub.contains(st.query, true)) }
+    l = when (st.sort) { 1 -> l.sortedByDescending { it.ts }; 2 -> l.sortedBy { it.from }; else -> l }
+    if (l.isEmpty()) T("لا توجد نتائج", 15, C.Muted, modifier = Modifier.fillMaxWidth().padding(50.dp), align = TextAlign.Center)
+    l.forEach { p ->
+        Box(Modifier.fillMaxWidth().padding(bottom = 12.dp).card().click { st.sel = p.id; st.go("product") }.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Logo(p.logo, 72.dp)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    T(p.name, 16, bold = true); T(p.sub, 12, C.Muted, modifier = Modifier.padding(top = 3.dp))
-                    T(money(p.price), 16, bold = true, modifier = Modifier.padding(top = 8.dp))
-                }
+                ProdLogo(p, 72.dp); Spacer(Modifier.width(12.dp))
+                Column { T(p.name, 16, bold = true); T(p.sub, 12, C.Muted, modifier = Modifier.padding(top = 3.dp)); T((if (p.prices.size > 1) "من " else "") + money(p.from), 16, bold = true, modifier = Modifier.padding(top = 8.dp)) }
             }
-            Ico("heart", C.Muted, 20.dp, modifier = Modifier.align(Alignment.TopStart))
-            Row(Modifier.align(Alignment.BottomStart)) { T("★ ", 12, C.Warn); T(p.rating, 12, Color(0xFFDDDDDD)) }
+            Box(Modifier.align(Alignment.TopStart).click { st.toggleFav(p.id) }) { Ico("heart", if (p.id in st.favs) C.Danger else C.Muted, 20.dp) }
+            Row(Modifier.align(Alignment.BottomStart)) { T("★ ", 12, C.Warn); T(p.rating, 12, C.Sub) }
         }
     }
 }
@@ -221,143 +192,138 @@ fun ProductsScreen(st: AppState) = Page {
 // ---------------- تفاصيل المنتج ----------------
 @Composable
 fun ProductScreen(st: AppState) {
+    val p = st.product(st.sel); val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Box(Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF2A0F1A), Color(0xFF150F35)))).border(1.dp, C.Line, RoundedCornerShape(18.dp)), Alignment.Center) {
-                Logo("netflix", 84.dp)
-                Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { IconBtn("share", 36.dp) }
-                Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { IconBtn("heart", 36.dp) }
+            Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(18.dp)).background(C.Card).border(1.dp, C.Line, RoundedCornerShape(18.dp)), Alignment.Center) {
+                ProdLogo(p, 92.dp, fill = p.img.isNotEmpty())
+                Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { IconBtn("backl", 36.dp, onClick = { st0(st) }) }
+                Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconBtn("heart", 36.dp, tint = if (p.id in st.favs) C.Danger else C.Text, onClick = { st.toggleFav(p.id) })
+                    IconBtn("share", 36.dp, onClick = { ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "${p.name} - ${money(p.from)} على تطبيق متجري"), null)) })
+                } }
             }
-            T("حساب Netflix مشترك", 23, bold = true, modifier = Modifier.padding(top = 14.dp))
-            T("حساب رسمي - كامل المزايا - مدة شهر", 13, C.Muted, modifier = Modifier.padding(top = 4.dp))
-            Row(Modifier.padding(top = 4.dp)) { T("★ ", 13, C.Warn); T("4.9 (356)", 13, C.Muted) }
-            T(money(10000), 30, bold = true, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
+            T(p.name, 23, bold = true, modifier = Modifier.padding(top = 14.dp))
+            T(p.sub, 13, C.Muted, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.padding(top = 4.dp)) { T("★ ", 13, C.Warn); T(p.rating + " • " + p.seller, 13, C.Muted) }
+            T((if (p.prices.size > 1) "ابتداءً من " else "") + money(p.from), 28, bold = true, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
-                for ((ic, l) in listOf("bolt" to "تسليم سريع", "shield" to "100% آمن", "chat" to "ضمان العمل")) {
-                    Column(Modifier.weight(1f).card(12.dp).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Ico(ic, C.PSoft); T(l, 11, modifier = Modifier.padding(top = 5.dp))
-                    }
+                listOf("bolt" to "تسليم سريع", "shield" to "100% آمن", "chat" to "ضمان العمل").forEach { (ic, l) ->
+                    Column(Modifier.weight(1f).card(12.dp).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico(ic, C.PSoft); T(l, 11, modifier = Modifier.padding(top = 5.dp)) }
                 }
             }
             T("تفاصيل المنتج", 17, bold = true, modifier = Modifier.padding(bottom = 6.dp))
-            for (l in listOf("حساب مشترك Netflix رسمي.", "مدة الاشتراك: شهر كامل.", "مشاهدة بجودة عالية (4K).", "يعمل على جميع الأجهزة."))
-                Row(Modifier.padding(vertical = 3.dp)) { T("• ", 14, C.P); T(l, 14, Color(0xFFDDDDDD)) }
+            p.bullets.forEach { Row(Modifier.padding(vertical = 3.dp)) { T("• ", 14, C.P); T(it, 14, C.Sub) } }
         }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            PrimaryBtn("إضافة إلى السلة", modifier = Modifier.weight(1f)) { st.go("qty") }
-            Box(Modifier.size(54.dp).card(14.dp).click { st.go("cart") }, Alignment.Center) { Ico("cart") }
+            PrimaryBtn("إضافة إلى السلة", modifier = Modifier.weight(1f)) { st.dur = 0; st.qty = 1; st.go("options") }
+            Box(Modifier.size(54.dp).card(14.dp).click { st.go("cart") }, Alignment.Center) {
+                Ico("cart"); if (st.cart.isNotEmpty()) Box(Modifier.align(Alignment.TopStart).padding(6.dp).size(16.dp).clip(CircleShape).background(C.P), Alignment.Center) { T(st.cart.size.toString(), 10, Color.White, true) }
+            }
         }
     }
 }
 
-// ---------------- اختيار الكمية والمدة ----------------
 @Composable
-fun QtyScreen(st: AppState) = Page {
+fun OptionsScreen(st: AppState) = Page {
+    val p = st.product(st.sel); val d = p.prices[st.dur.coerceIn(0, p.prices.lastIndex)]
     Column(Modifier.fillMaxWidth().card(22.dp, C.Bg2).padding(16.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Spacer(Modifier.size(34.dp)); T("اختر الكمية والمدة", 17, bold = true)
             Box(Modifier.size(34.dp).click { st.back() }, Alignment.Center) { Ico("close", size = 20.dp) }
         }
         Row(Modifier.fillMaxWidth().card(16.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Logo("netflix", 44.dp); Spacer(Modifier.width(12.dp))
-            Column { T("حساب Netflix مشترك", 15, bold = true); T("حساب رسمي - كامل المزايا", 12, C.Muted) }
+            ProdLogo(p, 44.dp); Spacer(Modifier.width(12.dp)); Column { T(p.name, 15, bold = true); T(p.sub, 12, C.Muted) }
         }
-        SectionLabel("المدة")
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-            DURATIONS.forEachIndexed { i, (l, p) ->
-                val on = st.dur == i
-                Column(Modifier.weight(1f).card(12.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { st.dur = i }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    T(l, 12); T(money(p), 10, Color(0xFFCFC8FF), modifier = Modifier.padding(top = 3.dp))
+        SectionLabel("المدة / الخيار")
+        p.prices.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+                row.forEach { pr ->
+                    val i = p.prices.indexOf(pr); val on = st.dur == i
+                    Column(Modifier.weight(1f).card(12.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { st.dur = i }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        T(pr.first, 12); T(money(pr.second), 10, C.PSoft, modifier = Modifier.padding(top = 3.dp))
+                    }
                 }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        SectionLabel("الكمية", 16)
+        SectionLabel("الكمية", 8)
         Row(Modifier.fillMaxWidth().card(14.dp).padding(10.dp), Arrangement.Center, Alignment.CenterVertically) {
-            StepBtn("+") { st.qty++ }
-            T(st.qty.toString(), 22, modifier = Modifier.padding(horizontal = 26.dp))
-            StepBtn("−") { if (st.qty > 1) st.qty-- }
+            Step("+") { if (st.qty < 20) st.qty++ }; T(st.qty.toString(), 22, modifier = Modifier.padding(horizontal = 26.dp)); Step("−") { if (st.qty > 1) st.qty-- }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp).card(14.dp).padding(14.dp), Arrangement.SpaceBetween) {
-            T("الإجمالي", 17, bold = true); T(money(DURATIONS[st.dur].second * st.qty), 17, bold = true)
-        }
-        PrimaryBtn("إضافة إلى السلة", "cart") {
-            val d = DURATIONS[st.dur]
-            st.cart.add(CartLine("netflix", "حساب Netflix مشترك", d.first, d.second, st.qty)); st.qty = 1
-            st.go("cart")
-        }
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp).card(14.dp).padding(14.dp), Arrangement.SpaceBetween) { T("الإجمالي", 17, bold = true); T(money(d.second * st.qty), 17, bold = true) }
+        PrimaryBtn("إضافة إلى السلة", "cart") { st.addToCart(p, d, st.qty); st.go("cart") }
     }
 }
 
-@Composable
-private fun StepBtn(s: String, onClick: () -> Unit) =
-    Box(Modifier.size(46.dp, 42.dp).card(12.dp, Color(0xFF1F1950)).click(onClick), Alignment.Center) { T(s, 22) }
+@Composable private fun Step(s: String, f: () -> Unit) = Box(Modifier.size(46.dp, 42.dp).card(12.dp, C.Sel).click(f), Alignment.Center) { T(s, 22) }
 
 // ---------------- السلة ----------------
 @Composable
 fun CartScreen(st: AppState) = Page {
-    Header("سلة التسوق", { if (!st.back()) st.reset("home") })
-    if (st.cart.isEmpty()) T("السلة فارغة", 15, C.Muted, modifier = Modifier.fillMaxWidth().padding(60.dp), align = TextAlign.Center)
+    Header("سلة التسوق", { st0(st) })
+    if (st.cart.isEmpty()) {
+        T("السلة فارغة", 16, C.Muted, modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp), align = TextAlign.Center)
+        PrimaryBtn("تصفح المتجر") { st.reset("browse") }
+        return@Page
+    }
     st.cart.toList().forEachIndexed { i, c ->
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).card().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Logo(c.logo, 60.dp); Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 T(c.name, 15, bold = true); T(c.period, 12, C.Muted)
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MiniBtn("+") { st.cart[i] = c.copy(qty = c.qty + 1) }
-                    T(c.qty.toString(), 14, modifier = Modifier.padding(horizontal = 10.dp))
-                    MiniBtn("−") { if (c.qty > 1) st.cart[i] = c.copy(qty = c.qty - 1) }
-                    Spacer(Modifier.weight(1f))
-                    T(money(c.price * c.qty), 14, bold = true)
+                    Mini("+") { st.cart[i] = c.copy(qty = minOf(20, c.qty + 1)) }; T(c.qty.toString(), 14, modifier = Modifier.padding(horizontal = 10.dp)); Mini("−") { if (c.qty > 1) st.cart[i] = c.copy(qty = c.qty - 1) }
+                    Spacer(Modifier.weight(1f)); T(money(c.price * c.qty), 14, bold = true)
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            Box(Modifier.click { st.cart.removeAt(i) }) { Ico("trash", C.Danger) }
+            Spacer(Modifier.width(8.dp)); Box(Modifier.click { st.cart.removeAt(i) }) { Ico("trash", C.Danger) }
         }
     }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 16.dp).card().padding(14.dp)) {
         T("ملخص الطلب", 16, bold = true, modifier = Modifier.padding(bottom = 10.dp))
-        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceBetween) { T("عدد المنتجات", 14, Color(0xFFDDDDDD)); T(st.cart.sumOf { it.qty }.toString(), 14) }
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceBetween) { T("عدد المنتجات", 14, C.Sub); T(st.cart.sumOf { it.qty }.toString(), 14) }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceBetween) { T("المجموع", 17, bold = true); T(money(st.total), 17, bold = true) }
     }
-    PrimaryBtn("متابعة الدفع", "card") { st.go("checkout") }
+    PrimaryBtn("متابعة الدفع", "card") { st.error = ""; st.go("checkout") }
 }
 
-@Composable
-private fun MiniBtn(s: String, onClick: () -> Unit) =
-    Box(Modifier.size(26.dp).card(7.dp, Color(0xFF1F1950)).click(onClick), Alignment.Center) { T(s, 14) }
+@Composable private fun Mini(s: String, f: () -> Unit) = Box(Modifier.size(26.dp).card(7.dp, C.Sel).click(f), Alignment.Center) { T(s, 14) }
 
 // ---------------- إتمام الطلب ----------------
 @Composable
 fun CheckoutScreen(st: AppState) = Page {
-    Header("إتمام الطلب", { st.back() })
+    Header("إتمام الطلب", { st0(st) })
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.Center, Alignment.CenterVertically) {
         for (i in 1..3) {
             Box(Modifier.size(32.dp).clip(CircleShape).background(if (i == 1) C.Sel else C.Card).border(1.5.dp, if (i == 1) C.P else C.Line, CircleShape), Alignment.Center) { T(i.toString(), 13) }
             if (i < 3) Box(Modifier.width(60.dp).height(2.dp).background(if (i == 1) C.P else C.Line))
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 16.dp), Arrangement.SpaceAround) { for (l in listOf("الدفع", "المراجعة", "التوصيل")) T(l, 12, C.Muted) }
-    T("طريقة الدفع", 15, bold = true, modifier = Modifier.padding(bottom = 8.dp))
-    listOf("wallet" to "الدفع داخل التطبيق (الرصيد)", "bank" to "تحويل بنكي", "card" to "زين كاش / آسيا حوالة", "chat" to "دفع عند التواصل مع البائع").forEachIndexed { i, (ic, l) ->
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp), Arrangement.SpaceAround) { listOf("الدفع", "المراجعة", "التوصيل").forEach { T(it, 12, C.Muted) } }
+    T("رقم التواصل", 15, bold = true, modifier = Modifier.padding(bottom = 8.dp))
+    Field(st.phone, "07XXXXXXXXX", kb = androidx.compose.ui.text.input.KeyboardType.Phone) { st.phone = it.filter { c -> c.isDigit() || c == '+' } }
+    T("طريقة الدفع", 15, bold = true, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+    listOf("wallet" to "الدفع من رصيدي (${money(st.balance)})", "bank" to "تحويل بنكي", "card" to "زين كاش / آسيا حوالة", "chat" to "دفع عند التواصل مع البائع").forEachIndexed { i, (ic, l) ->
         val on = st.method == i
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(14.dp, if (on) Color(0xFF241A63) else C.Card, if (on) C.P else C.Line).click { st.method = i }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { st.method = i }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Ico(ic, C.PSoft); Spacer(Modifier.width(12.dp)); T(l, 14, modifier = Modifier.weight(1f))
-            Box(Modifier.size(22.dp).clip(CircleShape).background(if (on) C.P else Color.Transparent).border(2.dp, if (on) C.P else Color(0xFF5A4AA8), CircleShape), Alignment.Center) { if (on) Ico("check", size = 13.dp, width = 3f) }
+            Box(Modifier.size(22.dp).clip(CircleShape).background(if (on) C.P else Color.Transparent).border(2.dp, if (on) C.P else C.Muted, CircleShape), Alignment.Center) { if (on) Ico("check", Color.White, 13.dp, 3f) }
         }
     }
-    Spacer(Modifier.height(10.dp))
-    PrimaryBtn("متابعة") { st.cart.clear(); st.go("success") }
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).card(14.dp).padding(14.dp), Arrangement.SpaceBetween) { T("المجموع", 16, bold = true); T(money(st.total), 16, bold = true) }
+    if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(vertical = 6.dp))
+    PrimaryBtn("تأكيد الطلب") { val e = st.checkout(); if (e == null) { st.error = ""; st.go("success") } else st.error = e }
 }
 
-// ---------------- نجاح ----------------
 @Composable
 fun SuccessScreen(st: AppState) = Page {
     Spacer(Modifier.height(50.dp))
-    Box(Modifier.align(Alignment.CenterHorizontally).size(110.dp).clip(CircleShape).background(Color(0x337C4DFF)).border(3.dp, C.P, CircleShape), Alignment.Center) { Ico("check", size = 60.dp, width = 2.4f) }
-    T("تم إنشاء طلبك بنجاح", 26, bold = true, modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp), align = TextAlign.Center)
-    Column(Modifier.fillMaxWidth().card(14.dp).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) { T("رقم الطلب", 13, C.Muted); T("#ORD-78432", 20, bold = true) }
-    T("تم إرسال طلبك إلى البائع، ستصلك التفاصيل خلال دقائق في قسم (طلباتي).", 14, Color(0xFFCCCCCC), modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp), align = TextAlign.Center)
-    PrimaryBtn("متابعة طلباتي") { st.reset("orders") }
+    Box(Modifier.align(Alignment.CenterHorizontally).size(110.dp).clip(CircleShape).background(C.P.copy(alpha = .2f)).border(3.dp, C.P, CircleShape), Alignment.Center) { Ico("check", C.Text, 60.dp, 2.4f) }
+    T("تمت العملية بنجاح", 26, bold = true, modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp), align = TextAlign.Center)
+    if (st.lastOrder.isNotEmpty()) Column(Modifier.fillMaxWidth().card(14.dp).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) { T("رقم الطلب", 13, C.Muted); T(st.lastOrder, 20, bold = true) }
+    T("ستجد تفاصيل الطلب وحالته في قسم (طلباتي).", 14, C.Sub, modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp), align = TextAlign.Center)
+    PrimaryBtn("متابعة طلباتي") { st.otab = 0; st.reset("orders") }
     Spacer(Modifier.height(12.dp))
     PrimaryBtn("العودة إلى الرئيسية", outline = true) { st.reset("home") }
 }
@@ -367,15 +333,20 @@ fun SuccessScreen(st: AppState) = Page {
 fun OrdersScreen(st: AppState) = Page {
     Header("طلباتي", { st.reset("home") })
     Tabs(listOf("الكل", "قيد التنفيذ", "مكتمل", "ملغي"), st.otab) { st.otab = it }
-    ORDERS.forEach { o ->
-        val col = when (o.kind) { 1 -> C.Warn; 2 -> C.PSoft; else -> C.Ok }
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).card().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Logo(o.logo, 58.dp); Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                T(o.id, 12, C.Muted); T(o.name, 15, bold = true, modifier = Modifier.padding(vertical = 2.dp))
-                Row { T("الحالة: ", 12, C.Muted); T(o.status, 12, col) }
+    val f = listOf("", "قيد التنفيذ", "مكتمل", "ملغي")[st.otab]
+    val l = st.orders.filter { f.isEmpty() || it.status == f || (f == "قيد التنفيذ" && it.status == "بانتظار الدفع") }
+    if (l.isEmpty()) T("لا توجد طلبات", 15, C.Muted, modifier = Modifier.fillMaxWidth().padding(50.dp), align = TextAlign.Center)
+    l.forEach { o ->
+        val col = when (o.status) { "مكتمل" -> C.Ok; "ملغي" -> C.Danger; else -> C.Warn }
+        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).card().padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Logo(o.logo, 58.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    T(o.id, 12, C.Muted); T(o.name, 15, bold = true, modifier = Modifier.padding(vertical = 2.dp))
+                    T("${o.period} × ${o.qty} • ${money(o.total)}", 12, C.Sub); Row { T("الحالة: ", 12, C.Muted); T(o.status, 12, col, true) }
+                }
             }
-            Ico("chev", C.Muted)
+            if (o.status == "بانتظار الدفع") T("إلغاء الطلب", 13, C.Danger, true, Modifier.padding(top = 10.dp).click { st.cancelOrder(o) })
         }
     }
 }
@@ -383,40 +354,32 @@ fun OrdersScreen(st: AppState) = Page {
 // ---------------- نشر إعلان ----------------
 @Composable
 fun PublishScreen(st: AppState) = Page {
-    Header("نشر إعلان جديد", { if (!st.back()) st.reset("home") })
+    val ctx = LocalContext.current; val scope = rememberCoroutineScope()
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { runCatching { imageToBase64(ctx, uri, 480, false) }.onSuccess { st.pImg = it } }
+    }
+    Header("نشر إعلان جديد", { st0(st) })
     T("نوع الإعلان", 15, bold = true, modifier = Modifier.padding(bottom = 8.dp))
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         listOf("user" to "حسابات", "layers" to "خدمات", "cube" to "منتجات", "game" to "ألعاب", "more" to "أخرى").forEachIndexed { i, (ic, l) ->
             val on = st.otype == i
-            Column(Modifier.weight(1f).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { st.otype = i }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Ico(ic, size = 26.dp); T(l, 12, modifier = Modifier.padding(top = 6.dp))
-            }
+            Column(Modifier.weight(1f).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { st.otype = i }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico(ic, size = 26.dp); T(l, 12, modifier = Modifier.padding(top = 6.dp)) }
         }
     }
-    SectionLabel("عنوان الإعلان"); Field(st.title, "مثال: حساب ببجي مستوى عالي") { st.title = it }
-    SectionLabel("وصف الإعلان"); Field(st.desc, "اكتب تفاصيل الإعلان بدقة ...", 96) { st.desc = it }
+    SectionLabel("عنوان الإعلان"); Field(st.pTitle, "مثال: حساب ببجي مستوى عالي") { st.pTitle = it }
+    SectionLabel("وصف الإعلان"); Field(st.pDesc, "اكتب تفاصيل الإعلان بدقة ...", height = 96) { st.pDesc = it }
     SectionLabel("السعر")
     Row(Modifier.fillMaxWidth()) {
-        Box(Modifier.width(60.dp).height(48.dp).card(12.dp), Alignment.Center) { T("د.ع", 13, C.Muted) }
-        Spacer(Modifier.width(8.dp))
-        Box(Modifier.weight(1f)) { Field(st.price, "أدخل السعر", 0, true) { st.price = it.filter(Char::isDigit) } }
+        Box(Modifier.width(60.dp).height(50.dp).card(12.dp), Alignment.Center) { T(CUR, 13, C.Muted) }; Spacer(Modifier.width(8.dp))
+        Box(Modifier.weight(1f)) { Field(st.pPrice, "أدخل السعر", kb = androidx.compose.ui.text.input.KeyboardType.Number) { st.pPrice = it.filter(Char::isDigit).take(9) } }
     }
-    SectionLabel("إضافة صور")
-    Column(Modifier.fillMaxWidth().height(120.dp).card(14.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-        Ico("image", size = 34.dp, width = 1.5f); T("اضغط لإضافة صور", 14, Color(0xFFDDDDDD), modifier = Modifier.padding(top = 8.dp)); T("(حتى 5 صور)", 12, C.Muted)
+    SectionLabel("إضافة صورة")
+    val bmp = remember(st.pImg) { if (st.pImg.isNotEmpty()) base64ToBitmap(st.pImg)?.asImageBitmap() else null }
+    Column(Modifier.fillMaxWidth().height(120.dp).card(14.dp).click { pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Arrangement.Center, Alignment.CenterHorizontally) {
+        if (bmp != null) Image(bmp, null, Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        else { Ico("image", size = 34.dp, width = 1.5f); T("اضغط لإضافة صورة", 14, C.Sub, modifier = Modifier.padding(top = 8.dp)) }
     }
-    Spacer(Modifier.height(18.dp))
-    PrimaryBtn("نشر الإعلان", "send") { st.title = ""; st.desc = ""; st.price = ""; st.go("success") }
-}
-
-@Composable
-private fun Field(value: String, hint: String, height: Int = 0, number: Boolean = false, onChange: (String) -> Unit) {
-    Box(Modifier.fillMaxWidth().then(if (height > 0) Modifier.height(height.dp) else Modifier.height(48.dp)).card(12.dp).padding(13.dp)) {
-        BasicTextField(
-            value, onChange, Modifier.fillMaxWidth(), textStyle = TextStyle(color = Color.White, fontSize = 14.sp), cursorBrush = SolidColor(C.P),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = if (number) androidx.compose.ui.text.input.KeyboardType.Number else androidx.compose.ui.text.input.KeyboardType.Text),
-            singleLine = height == 0,
-        )
-        if (value.isEmpty()) T(hint, 14, C.Muted)
-    }
+    if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(top = 10.dp))
+    Spacer(Modifier.height(16.dp))
+    PrimaryBtn("نشر الإعلان", "send") { val e = st.publish(); if (e == null) { st.error = ""; st.cat = ""; st.sort = 1; st.reset("browse") } else st.error = e }
 }

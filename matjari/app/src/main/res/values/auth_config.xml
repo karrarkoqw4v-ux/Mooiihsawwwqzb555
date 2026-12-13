@@ -6,4 +6,6 @@
     <string name="firebase_api_key" translatable="false"></string>
     <!-- رابط Realtime Database، مثل https://xxxx-default-rtdb.firebaseio.com -->
     <string name="firebase_db_url" translatable="false"></string>
+    <!-- اسم مستخدم المسؤول: يظهر له زر لوحة المسؤول وحصة الأرباح (25%) -->
+    <string name="admin_username" translatable="false">admin</string>
 </resources>

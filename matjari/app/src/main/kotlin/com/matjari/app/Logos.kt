@@ -87,7 +87,8 @@ fun Logo(key: String, size: Dp, fill: Boolean = false, modifier: Modifier = Modi
     val m = if (fill) modifier.fillMaxSize() else modifier.size(size).clip(RoundedCornerShape(size * .22f))
     val unit = if (fill) 84.dp else size
     Box(m.background(logoBg(key)), Alignment.Center) {
-        when (key) {
+        if (key.startsWith("c:")) Text(key.removePrefix("c:"), color = Color.White, fontSize = (unit.value * .45f).sp, fontWeight = FontWeight.Bold)
+        else when (key) {
             "netflix" -> Text("N", color = Color(0xFFE50914), fontSize = (unit.value * .8f).sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.SansSerif)
             "insta" -> Canvas(Modifier.size(unit * .55f)) {
                 val w = this.size.width / 24f * 2f
@@ -136,6 +137,7 @@ fun Logo(key: String, size: Dp, fill: Boolean = false, modifier: Modifier = Modi
                     drawContext.canvas.restore()
                 }
             }
+            "gonly" -> {}
             "canva" -> Text("Canva", color = Color.White, fontSize = (unit.value * .3f).sp, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
         }
     }
@@ -153,5 +155,5 @@ private fun logoBg(k: String): Brush = when (k) {
     "gplay" -> solid(Color(0xFF0F1F2B))
     "gpt" -> solid(Color(0xFF10A37F))
     "canva" -> Brush.linearGradient(listOf(Color(0xFF00C4CC), Color(0xFF7D2AE8)))
-    else -> solid(Color.Black)
+    else -> Brush.linearGradient(listOf(Color(0xFF8A5CFF), Color(0xFF4F35E8)))
 }

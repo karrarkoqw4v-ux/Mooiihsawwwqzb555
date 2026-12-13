@@ -7,6 +7,8 @@ import androidx.activity.compose.setContent
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MatjariApp() }
+        // extras اختيارية لالتقاط لقطات المعاينة فقط
+        val demo = intent.getStringExtra("demo_screen"); val theme = intent.getIntExtra("demo_theme", 0)
+        setContent { MatjariApp(demo, theme) }
     }
 }

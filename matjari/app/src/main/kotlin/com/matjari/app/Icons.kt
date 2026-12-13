@@ -49,7 +49,7 @@ private val PATHS: Map<String, String> = mapOf(
 )
 
 @Composable
-fun Ico(name: String, tint: Color = Color.White, size: Dp = 22.dp, width: Float = 1.7f, modifier: Modifier = Modifier) {
+fun Ico(name: String, tint: Color = C.Text, size: Dp = 22.dp, width: Float = 1.7f, modifier: Modifier = Modifier) {
     val path = PATHS.getValue(name).let { PathParser().parsePathString(it).toPath() }
     Canvas(modifier.size(size)) {
         val k = this.size.width / 24f

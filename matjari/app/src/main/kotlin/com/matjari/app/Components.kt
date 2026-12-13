@@ -6,10 +6,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -23,7 +26,7 @@ fun Modifier.card(r: Dp = 16.dp, bg: Color = C.Card, border: Color = C.Line) =
 fun Modifier.click(f: () -> Unit) = this.clickable(interactionSource = null, indication = null, onClick = f)
 
 @Composable
-fun T(s: String, size: Int = 14, color: Color = Color.White, bold: Boolean = false, modifier: Modifier = Modifier, align: TextAlign? = null) =
+fun T(s: String, size: Int = 14, color: Color = C.Text, bold: Boolean = false, modifier: Modifier = Modifier, align: TextAlign? = null) =
     Text(s, modifier, color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = align)
 
 @Composable
@@ -31,17 +34,18 @@ fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, mod
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier.fillMaxWidth().height(54.dp)
-            .then(if (outline) Modifier.card(14.dp, C.Card, Color(0xFF5A4AA8)) else Modifier.shadow(10.dp, shape, ambientColor = C.P, spotColor = C.P).clip(shape).background(C.Btn))
+            .then(if (outline) Modifier.card(14.dp, C.Card, C.P) else Modifier.shadow(10.dp, shape, ambientColor = C.P, spotColor = C.P).clip(shape).background(C.Btn))
             .click(onClick),
         Arrangement.Center, Alignment.CenterVertically,
     ) {
-        T(text, 17, bold = true)
-        if (icon != null) { Spacer(Modifier.width(8.dp)); Ico(icon, size = 22.dp) }
+        val fg = if (outline) C.Text else Color.White
+        T(text, 17, fg, bold = true)
+        if (icon != null) { Spacer(Modifier.width(8.dp)); Ico(icon, fg, size = 22.dp) }
     }
 }
 
 @Composable
-fun IconBtn(icon: String, size: Dp = 42.dp, hidden: Boolean = false, dot: Boolean = false, tint: Color = Color.White, bg: Color = C.Card, onClick: () -> Unit = {}) {
+fun IconBtn(icon: String, size: Dp = 42.dp, hidden: Boolean = false, dot: Boolean = false, tint: Color = C.Text, bg: Color = C.Card, onClick: () -> Unit = {}) {
     Box(Modifier.size(size).clip(CircleShape).background(if (hidden) Color.Transparent else bg).then(if (hidden) Modifier else Modifier.border(1.dp, C.Line, CircleShape)).click(onClick), Alignment.Center) {
         if (!hidden) Ico(icon, tint, size * .5f)
         if (dot && !hidden) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(8.dp).clip(CircleShape).background(C.P))
@@ -66,14 +70,14 @@ fun Tabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.spacedBy(8.dp)) {
         items.forEachIndexed { i, s ->
             val on = i == selected
-            Box(Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) C.P else C.Card).border(1.dp, if (on) C.P else C.Line, RoundedCornerShape(99.dp)).click { onSelect(i) }.padding(horizontal = 16.dp, vertical = 8.dp)) { T(s, 13) }
+            Box(Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) C.P else C.Card).border(1.dp, if (on) C.P else C.Line, RoundedCornerShape(99.dp)).click { onSelect(i) }.padding(horizontal = 16.dp, vertical = 8.dp)) { T(s, 13, if (on) Color.White else C.Text) }
         }
     }
 }
 
 @Composable
 fun BottomNav(current: String, go: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Color(0xFF0E0A28)).border(1.dp, C.Line).navigationBarsPadding().padding(top = 8.dp, bottom = 6.dp), Arrangement.SpaceAround, Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().background(C.Bg2).border(1.dp, C.Line).navigationBarsPadding().padding(top = 8.dp, bottom = 6.dp), Arrangement.SpaceAround, Alignment.Bottom) {
         @Composable fun Item(icon: String, label: String, on: Boolean, target: String) {
             Column(Modifier.click { go(target) }.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Ico(icon, if (on) C.PSoft else C.Muted)
@@ -83,10 +87,73 @@ fun BottomNav(current: String, go: (String) -> Unit) {
         Item("home", "الرئيسية", current == "home", "home")
         Item("grid", "الإعلانات", current == "products", "products")
         Column(Modifier.click { go("publish") }.width(62.dp).offset(y = (-22).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(54.dp).shadow(14.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn), Alignment.Center) { Ico("plus", size = 28.dp, width = 2f) }
+            Box(Modifier.size(54.dp).shadow(14.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn), Alignment.Center) { Ico("plus", Color.White, size = 28.dp, width = 2f) }
             T("نشر", 11, modifier = Modifier.padding(top = 3.dp))
         }
         Item("chat", "الرسائل", current == "orders", "orders")
         Item("user", "صفحتي", current == "profile", "profile")
     }
 }
+
+/** زر Google الرسمي: خلفية بيضاء، شعار G الملوّن الرسمي، نص بلون #1F1F1F */
+@Composable
+fun GoogleButton(text: String = "المتابعة باستخدام Google", busy: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(99.dp)
+    Row(
+        Modifier.fillMaxWidth().height(52.dp).clip(shape).background(Color.White).border(1.dp, Color(0xFF747775), shape).click { if (!busy) onClick() }.padding(horizontal = 14.dp),
+        Arrangement.Center, Alignment.CenterVertically,
+    ) {
+        GoogleG(22.dp); Spacer(Modifier.width(12.dp))
+        Text(if (busy) "جاري الاتصال..." else text, color = Color(0xFF1F1F1F), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+fun GoogleG(size: Dp) {
+    val parts = remember {
+        listOf(
+            "M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" to Color(0xFF4285F4),
+            "M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" to Color(0xFF34A853),
+            "M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" to Color(0xFFFBBC05),
+            "M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" to Color(0xFFEA4335),
+        ).map { (d, c) -> androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toPath() to c }
+    }
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val k = this.size.width / 24f
+        this.scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) { parts.forEach { (p, c) -> drawPath(p, c) } }
+    }
+}
+
+@Composable
+fun ProdLogo(p: Product, size: Dp, fill: Boolean = false) {
+    val bmp = remember(p.img) { if (p.img.isNotEmpty()) base64ToBitmap(p.img)?.asImageBitmap() else null }
+    if (bmp != null) {
+        val m = if (fill) Modifier.fillMaxSize() else Modifier.size(size).clip(RoundedCornerShape(size * .22f))
+        androidx.compose.foundation.Image(bmp, null, m, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+    } else Logo(p.logo, size, fill)
+}
+
+@Composable
+fun Avatar(b64: String, name: String, size: Dp, ring: Boolean = true) {
+    val bmp = remember(b64) { if (b64.isNotEmpty()) base64ToBitmap(b64)?.asImageBitmap() else null }
+    Box(Modifier.size(size).clip(CircleShape).background(C.Sel).then(if (ring) Modifier.border(2.dp, C.P, CircleShape) else Modifier), Alignment.Center) {
+        if (bmp != null) androidx.compose.foundation.Image(bmp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        else T(name.take(1).uppercase(), (size.value * .4f).toInt(), C.Text, bold = true)
+    }
+}
+
+@Composable
+fun Field(value: String, hint: String, secret: Boolean = false, kb: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Text, height: Int = 0, onChange: (String) -> Unit) {
+    Box(Modifier.fillMaxWidth().height(if (height > 0) height.dp else 50.dp).card(12.dp).padding(13.dp), if (height > 0) Alignment.TopStart else Alignment.CenterStart) {
+        androidx.compose.foundation.text.BasicTextField(
+            value, onChange, Modifier.fillMaxWidth(), singleLine = height == 0,
+            textStyle = androidx.compose.ui.text.TextStyle(color = C.Text, fontSize = 15.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(C.P),
+            visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = kb),
+        )
+        if (value.isEmpty()) T(hint, 14, C.Muted)
+    }
+}
+
+@Composable
+fun cols(): Int = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.coerceAtMost(640) / 118).coerceIn(2, 5)
