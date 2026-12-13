@@ -67,7 +67,7 @@ jobs:
       - name: Commit screenshots to the branch
         if: always()
         run: |
-          mkdir -p matjari/previews && cp matjari-shots/*.png matjari/previews/ || true
+          mkdir -p matjari/previews && cp matjari-shots/* matjari/previews/ || true
           git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
           git add matjari/previews
           git commit -m "CI: update app screenshots" || exit 0
