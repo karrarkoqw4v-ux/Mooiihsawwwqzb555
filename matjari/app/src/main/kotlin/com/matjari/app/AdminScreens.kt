@@ -32,25 +32,26 @@ fun AdminScreen(st: AppState) = Page {
     Header("لوحة التحكم", { st0(st) }, right = "refresh", onRight = { st.reset("admin") })
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.Banner).padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { Ico("shield", Color.White, 30.dp); Spacer(Modifier.width(10.dp)); Column { T("مرحباً أيها المسؤول", 17, Color.White, true); T(ltr("@" + (st.user?.username ?: "")) + " • " + if (st.cfg.cloud) "متصل بالسحابة" else "وضع الجهاز المحلي", 12, Color(0xFFE3DEFF)) } }
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {
-            MiniStat("المستخدمون", users.toString(), Modifier.weight(1f)); MiniStat("طلبات مفتوحة", openOrders.toString(), Modifier.weight(1f)); MiniStat("طلبات الأموال", pending.toString(), Modifier.weight(1f)); MiniStat("أرباحك", money(earn), Modifier.weight(1.3f))
+        Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { HeadStat("users", "المستخدمون", users.toString(), Modifier.weight(1f)); HeadStat("cart", "طلبات مفتوحة", openOrders.toString(), Modifier.weight(1f)) }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { HeadStat("money", "طلبات الأموال", pending.toString(), Modifier.weight(1f)); HeadStat("wallet", "أرباحك", money(earn), Modifier.weight(1f)) }
         }
     }
     val sections = listOf(
         "المال والمدفوعات" to listOf(
             Tile("money", "طلبات الأموال", "قبول / رفض / انتظار", "adm_money", pending), Tile("cart", "الطلبات", "إدارة طلبات الشراء", "adm_orders", openOrders),
             Tile("wallet", "أرباح الإعلانات", "حصتك وسحبها لمحفظتك", "adm_earn"), Tile("chart", "الإحصائيات", "ملخص المتجر كله", "adm_stats"),
-            Tile("tag", "كوبونات الخصم", "أكواد خصم بنسبة وعدد استخدام", "adm_coupons"), Tile("chart", "تقارير المبيعات", "مبيعات آخر 7 أيام وأفضل المنتجات", "adm_reports")),
+            Tile("chart", "تقارير المبيعات", "مبيعات آخر 7 أيام وأفضل المنتجات", "adm_reports"), Tile("tag", "كوبونات الخصم", "أكواد خصم بنسبة وعدد استخدام", "adm_coupons")),
         "المتجر والمحتوى" to listOf(
-            Tile("cube", "المنتجات", "إضافة وتعديل وأسعار النقاط", "adm_products"), Tile("play", "إعلانات المشاهدة", "حملات تدرّ أرباحاً", "adm_campaigns"),
-            Tile("gift", "الهدايا اليومية", "نقاط حسب الإعلانات", "adm_gifts"), Tile("megaphone", "إعلانات للجميع", "صورة / فيديو / تفاصيل + إشعار", "adm_broadcasts"), Tile("bell", "إشعارات فورية", "انشر وسيصل لكل الأجهزة", "adm_broadcasts")),
+            Tile("cube", "المنتجات", "5 أقسام: شحن، رقمية، قنوات، رشق، تطبيقات", "adm_cats"), Tile("play", "إعلانات المشاهدة", "حملات تدرّ أرباحاً", "adm_campaigns"),
+            Tile("gift", "الهدايا اليومية", "نقاط حسب الإعلانات", "adm_gifts"), Tile("megaphone", "إعلانات للجميع", "صورة / فيديو / تفاصيل + إشعار", "adm_broadcasts")),
         "المستخدمون والتواصل" to listOf(
             Tile("users", "المستخدمون", "بحث وإدارة وأرصدة", "adm_users"), Tile("chat", "المحادثات", "رسائل المستخدمين لك", "chats", st.unread),
             Tile("star", "منح جماعي", "نقاط أو رصيد للجميع", "adm_tools"), Tile("ban", "الحظر", "المحظورون", "adm_users")),
         "الإعدادات" to listOf(
             Tile("settings", "إعدادات داخلية", "الأرباح والمحفظة والمتجر", "adm_internal"), Tile("globe", "إعدادات خارجية", "الدفع والدعم والروابط", "adm_external"),
             Tile("refresh", "أدوات الصيانة", "تهيئة وتنظيف البيانات", "adm_tools"), Tile("info", "حالة النظام", "الاتصال والإصدار", "adm_status"),
-            Tile("list", "سجل النشاط", "آخر الطلبات والشحن والمستخدمين", "adm_activity"), Tile("refresh", "التحديثات التلقائية", "انشر نسخة جديدة لكل المستخدمين", "adm_update"), Tile("edit", "التحكم عن بعد", "غيّر نصوص وإعدادات التطبيق بدون تنزيل", "adm_remote")),
+            Tile("list", "سجل النشاط", "آخر الطلبات والشحن والمستخدمين", "adm_activity")),
     )
     sections.forEach { (title, tiles) ->
         T(title, 15, C.PSoft, true, Modifier.padding(top = 16.dp, bottom = 8.dp))
@@ -71,6 +72,10 @@ fun AdminScreen(st: AppState) = Page {
     }
 }
 
+@Composable private fun HeadStat(icon: String, l: String, v: String, m: Modifier) = Row(m.clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = .14f)).padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = .18f)), Alignment.Center) { Ico(icon, Color.White, 20.dp) }; Spacer(Modifier.width(8.dp))
+    Column { T(v, 16, Color.White, true, maxLines = 1); T(l, 11, Color(0xFFE3DEFF), maxLines = 1) }
+}
 @Composable private fun MiniStat(l: String, v: String, m: Modifier) = Column(m.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = .16f)).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) { T(v, 13, Color.White, true, align = TextAlign.Center); T(l, 10, Color(0xFFE3DEFF), align = TextAlign.Center) }
 
 // ---------------- الإحصائيات ----------------
@@ -230,7 +235,7 @@ fun AdmEarnScreen(st: AppState) = Page {
 data class F(val key: String, val label: String, val kind: String = "text", val hint: String = "", val opts: List<Pair<String, String>> = emptyList())
 
 @Composable
-fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: List<F>, defaults: JSONObject, itemTitle: (JSONObject) -> String, itemSub: (JSONObject) -> String, afterSave: Boolean = true) = Page {
+fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: List<F>, defaults: JSONObject, itemTitle: (JSONObject) -> String, itemSub: (JSONObject) -> String, afterSave: Boolean = true, filter: (JSONObject) -> Boolean = { true }) = Page {
     var list by remember { mutableStateOf<List<Pair<String, JSONObject>>?>(null) }; var editKey by remember { mutableStateOf<String?>(null) }; var tick by remember { mutableIntStateOf(0) }
     val form = remember { mutableStateMapOf<String, String>() }; var err by remember { mutableStateOf("") }
     val ctx = androidx.compose.ui.platform.LocalContext.current; var imgKey by remember { mutableStateOf("") }
@@ -246,7 +251,7 @@ fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: 
         Header(title, { st.back() }, right = "plus", onRight = { open(null, defaults) })
         val l = list ?: run { Empty("جاري التحميل..."); return@Page }
         if (l.isEmpty()) Empty("لا توجد عناصر، اضغط + للإضافة")
-        l.forEach { (k, o) ->
+        l.filter { filter(it.second) }.forEach { (k, o) ->
             Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).card().click { open(k, o) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 val tb = remember(k) { o.optString("img").takeIf { it.isNotEmpty() }?.let { base64ToBitmap(it)?.asImageBitmap() } }
                 Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(iconColor(icon).copy(alpha = .18f)), Alignment.Center) { if (tb != null) Image(tb, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) else Ico(icon, iconColor(icon), 26.dp) }; Spacer(Modifier.width(12.dp))
@@ -259,6 +264,7 @@ fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: 
         fields.forEach { f ->
             if (f.kind == "bool") SettingRow("check", f.label, trailing = { Toggle(form[f.key] == "true") { form[f.key] = it.toString() } }, onClick = { form[f.key] = (form[f.key] != "true").toString() })
             else if (f.kind == "choice") { SectionLabel(f.label, 8); f.opts.forEach { (k, l) -> val on = (form[f.key] ?: f.opts.first().first).ifEmpty { f.opts.first().first } == k; Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { form[f.key] = k }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(20.dp).clip(CircleShape).background(if (on) C.P else Color.Transparent).border(2.dp, if (on) C.P else C.Muted, CircleShape)); Spacer(Modifier.width(10.dp)); T(l, 14, bold = on) } } }
+            else if (f.kind == "services") { SectionLabel(f.label, 8); ServicesEditor(form[f.key] ?: "") { form[f.key] = it } }
             else if (f.kind == "video") { SectionLabel(f.label, 8)
                 Row(Modifier.fillMaxWidth().card(14.dp).click { imgKey = f.key; vpicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ico("play", if (!form[f.key].isNullOrEmpty()) C.Ok else C.Muted, 28.dp); Spacer(Modifier.width(10.dp)); T(if (!form[f.key].isNullOrEmpty()) "تم رفع فيديو (اضغط لتغييره)" else "اضغط لرفع فيديو (حتى 3 ميغابايت)", 14, if (!form[f.key].isNullOrEmpty()) C.Ok else C.Sub, true, Modifier.weight(1f))
@@ -287,12 +293,45 @@ fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: 
 }
 
 @Composable
-fun AdmProducts(st: AppState) = CrudScreen(st, "المنتجات", "products", "cube", listOf(
-    F("name", "اسم المنتج"), F("img", "صورة المنتج", "img"), F("cat", "القسم", hint = "حسابات / ألعاب / برامج / باقات / منتجات"), F("sub", "وصف قصير"), F("bullets", "تفاصيل المنتج (سطر لكل نقطة)", "area"),
-    F("prices", "الكميات والأسعار بالدينار (سطر لكل خيار: الاسم|السعر)", "area", "شهر|10000"), F("pts", "السعر بالنقاط (0 = غير متاح بالنقاط)", "num"),
+fun AdmProductCats(st: AppState) = Page {
+    var counts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    LaunchedEffect(Unit) { counts = Db.list("products").groupingBy { it.second.optString("cat") }.eachCount() }
+    Header("المنتجات", { st.back() })
+    T("اختر القسم لإضافة منتج أو تعديل منتجات القسم", 13, C.Sub, modifier = Modifier.padding(bottom = 12.dp))
+    PCATS.forEach { (name, ic) ->
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(18.dp).click { st.admCat = name; st.go("adm_products") }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(52.dp).clip(RoundedCornerShape(15.dp)).background(iconColor(ic).copy(alpha = .18f)), Alignment.Center) { Ico(ic, iconColor(ic), 30.dp) }; Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) { T(name, 17, bold = true); T("${counts[name] ?: 0} منتج", 12, C.Muted, modifier = Modifier.padding(top = 2.dp)) }
+            Box(Modifier.size(34.dp).clip(CircleShape).background(C.P.copy(alpha = .2f)), Alignment.Center) { Ico("plus", C.PSoft, 20.dp, 2.4f) }
+        }
+    }
+}
+
+@Composable
+fun AdmProducts(st: AppState) = CrudScreen(st, st.admCat.ifEmpty { "المنتجات" }, "products", "cube", listOf(
+    F("name", "اسم المنتج"), F("img", "صورة المنتج", "img"), F("sub", "وصف المنتج"), F("bullets", "تفاصيل المنتج (سطر لكل نقطة)", "area"),
+    F("prices", "الخدمات والأسعار بالدينار (اسم الخدمة + السعر + النقاط اختيارياً)", "services"),
     F("delivery", "طريقة الاستلام", "choice", opts = DELIVERY), F("stock", "الكمية المتوفرة (اتركها فارغة = غير محدودة)", "num"),
-    F("items", "عناصر الاستلام الفوري (سطر لكل حساب/كود، تُسلَّم تلقائياً بعد الدفع)", "area"), F("rating", "التقييم", hint = "4.9 (100)"), F("active", "معروض في المتجر", "bool")),
-    JSONObject().put("official", true).put("seller", "المتجر الرسمي").put("active", true), { it.optString("name") }, { "${it.optString("cat")} • ${deliveryLabel(it.optString("delivery")).substringBefore(" (")} • ${it.optInt("pts")} نقطة" })
+    F("items", "عناصر الاستلام الفوري (سطر لكل كود، تُسلَّم تلقائياً بعد الدفع)", "area"), F("rating", "التقييم", hint = "4.9 (100)"), F("active", "معروض في المتجر", "bool")),
+    JSONObject().put("official", true).put("seller", "المتجر الرسمي").put("active", true).put("cat", st.admCat), { it.optString("name") }, { "${parseOptions(it.optString("prices")).size} خدمة • ${deliveryLabel(it.optString("delivery")).substringBefore(" (")}" },
+    filter = { it.optString("cat") == st.admCat })
+
+@Composable
+fun ServicesEditor(value: String, onChange: (String) -> Unit) {
+    val rows = remember { mutableStateListOf<Triple<String, String, String>>().also { l -> parseOptions(value).forEach { l.add(Triple(it.first, it.second.toString(), if (it.third > 0) it.third.toString() else "")) } } }
+    fun push() = onChange(rows.filter { it.first.isNotBlank() && (it.second.toIntOrNull() ?: 0) > 0 }.joinToString("\n") { "${it.first.replace("|", " ")}|${it.second}|${it.third.ifEmpty { "0" }}" })
+    rows.forEachIndexed { i, r ->
+        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).card(14.dp).padding(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Field(r.first, "اسم الخدمة مثل: 360 شدة") { rows[i] = r.copy(first = it.take(40)); push() } }
+                Spacer(Modifier.width(8.dp)); Box(Modifier.size(38.dp).clip(CircleShape).background(C.Danger.copy(alpha = .16f)).click { rows.removeAt(i); push() }, Alignment.Center) { Ico("close", C.Danger, 18.dp, 2.4f) } }
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1.4f)) { AmountField(r.second, "السعر ($CUR)") { rows[i] = r.copy(second = it); push() } }; Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f)) { AmountField(r.third, "نقاط") { rows[i] = r.copy(third = it); push() } }
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.P.copy(alpha = .16f)).click { rows.add(Triple("", "", "")) }.padding(13.dp), Arrangement.Center, Alignment.CenterVertically) { Ico("plus", C.PSoft, 20.dp, 2.4f); Spacer(Modifier.width(6.dp)); T("إضافة خدمة", 14, C.PSoft, true) }
+}
 
 @Composable
 fun AdmCampaigns(st: AppState) = CrudScreen(st, "إعلانات المشاهدة", "campaigns", "play", listOf(F("brand", "اسم المعلن"), F("title", "عنوان الإعلان"), F("text", "نص الإعلان", "area"), F("logo", "الشعار", hint = "netflix / canva / discord"), F("active", "فعّال", "bool")),
@@ -333,6 +372,8 @@ fun ConfigScreen(st: AppState, title: String, groups: List<Pair<String, List<F>>
 fun AdmInternal(st: AppState) = ConfigScreen(st, "الإعدادات الداخلية", listOf(
     "الإعلانات والأرباح" to listOf(F("adGross", "إيراد المشاهدة الواحدة ($CUR)", "num"), F("adminSharePct", "حصة المسؤول %", "num"), F("dailyAdLimit", "الحد اليومي لمشاهدات المستخدم", "num"), F("adSeconds", "مدة الإعلان بالثواني", "num")),
     "المحفظة والعملات" to listOf(F("usdRate", "سعر الدولار بالدينار", "num"), F("pointsPerDollar", "عدد النقاط المعادلة لدولار", "num"), F("minWithdraw", "الحد الأدنى للسحب", "num"), F("allowTransfers", "السماح بتحويل الرصيد بين المستخدمين", "bool")),
+    "الهدايا والمسابقة" to listOf(F("dailyGift", "الهدية اليومية ($CUR)", "num"), F("weeklyGift", "الهدية الأسبوعية ($CUR)", "num"), F("contestOn", "إظهار بطاقة مسابقة أعلى المستخدمين", "bool"), F("contestText", "نص المسابقة", "area")),
+    "إشعاراتي كمسؤول" to listOf(F("adminNotify", "إشعار عند تسجيل مستخدم جديد أو طلب أو شحن أو رسالة", "bool")),
     "المتجر" to listOf(F("maintenance", "وضع الصيانة (يمنع الشراء)", "bool"), F("allowUserAds", "السماح للمستخدمين بنشر إعلانات", "bool"), F("notice", "إشعار أعلى الصفحة الرئيسية", "area", "اتركه فارغاً للإخفاء"))))
 
 @Composable
@@ -418,8 +459,3 @@ fun AdmActivityScreen(st: AppState) = Page {
 }
 
 
-@Composable
-fun AdmRemote(st: AppState) = ConfigScreen(st, "التحكم عن بعد", listOf(
-    "نصوص التطبيق (تتغير فوراً عند الجميع)" to listOf(F("welcomeTitle", "عنوان شاشة الترحيب", hint = "متجري"), F("welcomeSub", "الوصف تحت العنوان", "area"), F("notice", "إشعار أعلى الصفحة الرئيسية", "area", "اتركه فارغاً للإخفاء")),
-    "الهدايا النقدية" to listOf(F("dailyGift", "الهدية اليومية ($CUR)", "num"), F("weeklyGift", "الهدية الأسبوعية ($CUR)", "num"), F("contestOn", "إظهار بطاقة مسابقة أعلى المستخدمين", "bool"), F("contestText", "نص المسابقة", "area")),
-    "التحكم بالتطبيق" to listOf(F("maintenance", "وضع الصيانة (يمنع الشراء)", "bool"), F("allowTransfers", "السماح بالتحويل بين المستخدمين", "bool"), F("adminNotify", "إشعارات تسجيل المستخدمين والدخول لي", "bool"))))

@@ -237,20 +237,24 @@ fun GiftsScreen(st: AppState) = Page {
     Spacer(Modifier.height(14.dp))
     var dReady by remember { mutableStateOf(false) }; var wReady by remember { mutableStateOf(false) }
     LaunchedEffect(st.balance, st.points) { dReady = st.cashReady("daily"); wReady = st.cashReady("weekly") }
-    listOf(Triple("daily", "الهدية اليومية", if (st.config.has("dailyGift")) st.ci("dailyGift") else 10), Triple("weekly", "الهدية الأسبوعية", if (st.config.has("weeklyGift")) st.ci("weeklyGift") else 15)).forEach { (k, title, amt) ->
-        val ready = if (k == "daily") dReady else wReady
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).card().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).clip(CircleShape).background(C.Ok.copy(alpha = .18f)), Alignment.Center) { Ico("gift", C.Ok, 26.dp) }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) { T(title, 16, bold = true); T("${num(amt)} $CUR تُضاف لمحفظتك" + if (k == "daily") " كل يوم" else " كل أسبوع", 12, C.Muted, modifier = Modifier.padding(top = 2.dp)) }
-            Box(Modifier.clip(RoundedCornerShape(10.dp)).background(if (ready) C.Ok else C.Line).click { st.claimCash(k) }.padding(horizontal = 14.dp, vertical = 9.dp)) { T(if (ready) "استلم" else "تم الاستلام", 13, Color.White, true) }
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
+        listOf(Triple("daily", "الهدية اليومية", if (st.hasCfg("dailyGift")) st.ci("dailyGift") else 10), Triple("weekly", "الهدية الأسبوعية", if (st.hasCfg("weeklyGift")) st.ci("weeklyGift") else 15)).forEach { (k, title, amt) ->
+            val ready = if (k == "daily") dReady else wReady
+            Column(Modifier.weight(1f).card(18.dp).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(54.dp).clip(CircleShape).background(C.Ok.copy(alpha = .18f)), Alignment.Center) { Ico("gift", C.Ok, 30.dp) }
+                T(title, 15, bold = true, modifier = Modifier.padding(top = 10.dp), maxLines = 1)
+                T("${num(amt)} $CUR", 20, C.Ok, true, Modifier.padding(top = 4.dp), maxLines = 1)
+                T(if (k == "daily") "كل يوم" else "كل أسبوع", 11, C.Muted, modifier = Modifier.padding(bottom = 10.dp))
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (ready) C.Ok else C.Line).click { st.claimCash(k) }.padding(vertical = 10.dp), Alignment.Center) { T(if (ready) "استلام الهدية" else "تم الاستلام", 13, Color.White, true) }
+            }
         }
     }
-    if (st.config.optBoolean("contestOn", true)) Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFFB45309), Color(0xFFF59E0B)))).padding(16.dp)) {
+    if (st.cbd("contestOn", true)) Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFFB45309), Color(0xFFF59E0B)))).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { Ico("star", Color.White, 30.dp); Spacer(Modifier.width(10.dp)); T("مسابقة أعلى المستخدمين", 17, Color.White, true) }
         T(st.cs("contestText").ifEmpty { "المسابقة تنطلق قريباً! الأكثر نشاطاً وشراءً يفوز بجوائز قيّمة. ترقّب الإعلان." }, 13, Color.White.copy(alpha = .92f), modifier = Modifier.padding(top = 6.dp))
         Box(Modifier.padding(top = 10.dp).clip(RoundedCornerShape(99.dp)).background(Color.Black.copy(alpha = .28f)).padding(horizontal = 12.dp, vertical = 5.dp)) { T("قريباً", 12, Color.White, true) }
     }
+    if (st.gifts.isNotEmpty()) T("هدايا مشاهدة الإعلانات", 15, C.PSoft, true, Modifier.padding(bottom = 8.dp))
     if (st.gifts.isEmpty()) Empty("لا توجد هدايا إعلانية حالياً")
     st.gifts.sortedBy { it.second.optInt("adsRequired") }.forEach { (id, g) ->
         val need = g.optInt("adsRequired"); val done = id in st.claims; val ready = st.adsToday >= need

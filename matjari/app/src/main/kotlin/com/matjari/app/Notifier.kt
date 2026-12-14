@@ -74,7 +74,7 @@ class NotifyService : Service() {
                 if (admin) launch { try { stream(cfg.dbUrl, "adminEvents", u.idToken, true) { _, o ->
                     if (prefs.getBoolean("adminNotify", true)) {
                         val who = o.optString("name").ifEmpty { o.optString("username") }
-                        when (o.optString("type")) {
+                        if (o.optString("title").isNotEmpty()) Notifier.show(this@NotifyService, (o.optLong("ts") % 100000).toInt() + 5000, o.optString("title"), o.optString("text"), null) else when (o.optString("type")) {
                             "signup" -> Notifier.show(this@NotifyService, (o.optLong("ts") % 100000).toInt() + 5000, "مستخدم جديد سجّل", "$who (@${o.optString("username")}) أنشأ حساباً في متجري", null)
                             "login" -> Notifier.show(this@NotifyService, (o.optLong("ts") % 100000).toInt() + 5000, "تسجيل دخول", "$who دخل إلى التطبيق", null)
                             "install" -> Notifier.show(this@NotifyService, (o.optLong("ts") % 100000).toInt() + 5000, "تنزيل جديد", "شخص جديد نزّل التطبيق وفتحه", null)

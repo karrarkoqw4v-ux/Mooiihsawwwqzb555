@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -34,6 +35,10 @@ private val NAV = listOf("home", "browse", "wallet", "profile", "chats")
 fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolean = false, demoArg: String = "") {
     val ctx = LocalContext.current
     val st = remember { AppState(ctx) }
+    LaunchedEffect(Unit) {
+        if (demoScreen == null) { st.remote = Remote.fetch(); val lt = Remote.latest(st.remote); val cur = Updater.currentCode(ctx)
+            if (lt != null && lt.optInt("code") > cur) { st.updateAvail = lt; if (st.prefs.getInt("updNotified", 0) < lt.optInt("code")) { st.prefs.edit().putInt("updNotified", lt.optInt("code")).apply(); Notifier.show(ctx, 9001, "تحديث جديد لمتجري", "نسخة جديدة متاحة. افتح التطبيق ثم الإعدادات ثم التحديثات التلقائية.") } } }
+    }
     LaunchedEffect(Unit) {
         if (demoScreen != null) { st.seedDemo(demoScreen, demoTheme, demoAdmin, demoArg); return@LaunchedEffect }
         if (!st.cfg.cloud) { runCatching { Auth.localAdmin() } }
@@ -75,8 +80,7 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
                         "lastlogin" -> LastLoginScreen(st)
                         "recover" -> RecoverScreen(st)
                         "updates" -> UpdatesScreen(st)
-                        "adm_update" -> AdmUpdateScreen(st)
-                        "adm_remote" -> AdmRemote(st)
+                        "adm_cats" -> AdmProductCats(st)
                         "home" -> HomeScreen(st)
                         "browse" -> BrowseScreen(st)
                         "product" -> ProductScreen(st)
@@ -147,6 +151,7 @@ fun HomeScreen(st: AppState) = Page {
             IconBtn("bell", dot = st.orders.any { it.status == "قيد التنفيذ" } && st.pb("notifOrders"), onClick = { st.otab = 0; st.go("orders") })
         }
     }
+    st.updateAvail?.let { Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(14.dp)).background(C.Banner).click { st.go("updates") }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Ico("refresh", Color.White, 24.dp); Spacer(Modifier.width(10.dp)); Column(Modifier.weight(1f)) { T("تحديث جديد متاح", 14, Color.White, true); T("اضغط لتحميله وتثبيته", 11, Color(0xFFE3DEFF)) } } }
     if (st.cs("notice").isNotEmpty()) T(st.cs("notice"), 13, C.Warn, true, Modifier.fillMaxWidth().padding(bottom = 12.dp).card(12.dp, C.Card, C.Warn).padding(12.dp))
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(14.dp).click { st.go("browse") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Ico("search", Color(0xFF60A5FA)); Spacer(Modifier.width(10.dp)); T("ابحث عن حسابات، خدمات، منتجات ...", 14, C.Muted)
@@ -283,6 +288,23 @@ fun ProductScreen(st: AppState) {
                 Ico(if (p.delivery == "instant") "bolt" else "shield", C.Ok, 22.dp); Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) { T(deliveryLabel(p.delivery), 14, bold = true); T(if (p.stock < 0) "متوفر" else if (p.stock == 0) "نفدت الكمية" else "المتوفر: ${p.stock}", 12, if (p.stock == 0) C.Danger else C.Muted) }
             }
+            T("الخدمات المتوفرة", 17, bold = true, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+            p.prices.forEachIndexed { i, pr ->
+                val pt = p.optPts.getOrNull(i)?.takeIf { it > 0 } ?: p.pts
+                val inCart = st.cart.firstOrNull { it.pid == p.id && it.period == pr.first }?.qty ?: 0
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).card(14.dp, if (inCart > 0) C.Sel else C.Card, if (inCart > 0) C.P else C.Line).click { if (p.stock != 0) { st.addToCart(p, pr, 1); st.say("تمت إضافة " + pr.first + " إلى السلة") } }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        T(pr.first, 15, bold = true, maxLines = 2)
+                        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            T(money(pr.second), 14, C.PSoft, true)
+                            if (pt > 0) Box(Modifier.clip(RoundedCornerShape(7.dp)).background(C.Warn.copy(alpha = .16f)).padding(horizontal = 7.dp, vertical = 2.dp)) { T("${num(pt)} نقطة", 11, C.Warn, true) }
+                        }
+                    }
+                    if (inCart > 0) T("×$inCart", 13, C.Ok, true, Modifier.padding(end = 10.dp))
+                    Box(Modifier.size(38.dp).clip(CircleShape).let { if (p.stock == 0) it.background(C.Line) else it.background(C.Btn) }, Alignment.Center) { Ico("cart", Color.White, 20.dp) }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(14.dp).click { st.go("userinfo", p.sellerUid.ifEmpty { st.adminUid }) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar("", p.seller, 36.dp, ring = false); Spacer(Modifier.width(10.dp)); Column(Modifier.weight(1f)) { T(p.seller, 14, bold = true); T("اضغط لعرض معلومات البائع ومراسلته", 11, C.Muted) }; Ico("chev", C.Muted, 18.dp)
             }
@@ -295,7 +317,7 @@ fun ProductScreen(st: AppState) {
             p.bullets.forEach { Row(Modifier.padding(vertical = 3.dp)) { T("• ", 14, C.P); T(it, 14, C.Sub) } }
         }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            PrimaryBtn(if (p.stock == 0) "نفدت الكمية" else "إضافة إلى السلة", modifier = Modifier.weight(1f)) { if (p.stock != 0) { st.dur = 0; st.qty = 1; st.go("options") } }
+            PrimaryBtn(if (p.stock == 0) "نفدت الكمية" else if (st.cart.isEmpty()) "اختر خدمة لإضافتها للسلة" else "الذهاب إلى السلة (${st.cart.size})", modifier = Modifier.weight(1f)) { if (st.cart.isNotEmpty()) st.go("cart") }
             Box(Modifier.size(54.dp).card(14.dp).click { st.go("cart") }, Alignment.Center) {
                 Ico("cart"); if (st.cart.isNotEmpty()) Box(Modifier.align(Alignment.TopStart).padding(6.dp).size(16.dp).clip(CircleShape).background(C.P), Alignment.Center) { T(st.cart.size.toString(), 10, Color.White, true) }
             }
@@ -387,11 +409,11 @@ fun CheckoutScreen(st: AppState) = Page {
     T("رقم التواصل", 15, bold = true, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
     Field(st.phone, "07XXXXXXXXX", kb = androidx.compose.ui.text.input.KeyboardType.Phone) { st.phone = it.filter { c -> c.isDigit() || c == '+' } }
     T("طريقة الدفع", 15, bold = true, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
-    listOf(Triple("wallet", "الدفع من محفظتي", "رصيدك ${money(st.balance)}"), Triple("star", "الدفع بالنقاط", "نقاطك ${num(st.points)} • المطلوب ${num(st.totalPts)}"), Triple("bank", "دفع خارجي عبر المسؤول", "يُنفَّذ الطلب بعد تأكيد المسؤول للدفع")).forEachIndexed { i, (ic, l, sub) ->
-        val on = st.method == i
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { st.method = i }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    listOf(Triple("wallet", "الدفع من محفظتي", "رصيدك ${money(st.balance)}"), Triple("star", "الدفع بالنقاط", if (st.cart.any { it.pts <= 0 }) "غير متاح لبعض الخدمات • نقاطك ${num(st.points)}" else "نقاطك ${num(st.points)} • المطلوب ${num(st.totalPts)}"), Triple("bank", "دفع خارجي عبر المسؤول", "يُنفَّذ الطلب بعد تأكيد المسؤول للدفع"), Triple("card", "الدفع التلقائي عبر ماستر كي", "قريباً")).forEachIndexed { i, (ic, l, sub) ->
+        val on = st.method == i; val soon = i == 3
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).alpha(if (soon) .45f else 1f).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { if (!soon) st.method = i else st.say("الدفع التلقائي عبر ماستر كي قريباً") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Ico(ic, iconColor(ic), 26.dp); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(l, 15, bold = true); T(sub, 12, C.Muted) }
-            Box(Modifier.size(22.dp).clip(CircleShape).background(if (on) C.P else Color.Transparent).border(2.dp, if (on) C.P else C.Muted, CircleShape), Alignment.Center) { if (on) Ico("check", Color.White, 13.dp, 3f) }
+            if (soon) Box(Modifier.clip(RoundedCornerShape(8.dp)).background(C.Warn.copy(alpha = .25f)).padding(horizontal = 9.dp, vertical = 3.dp)) { T("قريباً", 12, C.Warn, true) } else Box(Modifier.size(22.dp).clip(CircleShape).background(if (on) C.P else Color.Transparent).border(2.dp, if (on) C.P else C.Muted, CircleShape), Alignment.Center) { if (on) Ico("check", Color.White, 13.dp, 3f) }
         }
     }
     if (st.method == 2 && st.cs("payInfo").isNotEmpty()) T(st.cs("payInfo"), 12, C.Sub, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).card(12.dp).padding(12.dp))

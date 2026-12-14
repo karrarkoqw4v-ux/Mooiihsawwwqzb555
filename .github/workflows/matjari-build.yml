@@ -36,7 +36,7 @@ jobs:
           gh release delete matjari-latest --yes --cleanup-tag || true
           gh release create matjari-latest Matjari.apk --target "$GITHUB_SHA" \
             --title "متجري (Matjari) APK" \
-            --notes "Kotlin + Jetpack Compose. Debug-signed build, ready to install. Commit $GITHUB_SHA"
+            --notes "Kotlin + Jetpack Compose. Debug-signed build, ready to install. Commit $GITHUB_SHA versionCode=${{ github.run_number }}"
 
   screenshots:
     runs-on: ubuntu-latest

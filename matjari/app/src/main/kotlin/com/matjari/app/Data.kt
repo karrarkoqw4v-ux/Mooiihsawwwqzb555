@@ -14,20 +14,25 @@ data class Product(
     val id: String, val logo: String, val name: String, val cat: String, val sub: String, val rating: String,
     val seller: String, val sellerUid: String, val bullets: List<String>, val prices: List<Pair<String, Int>>,
     val pts: Int = 0, val img: String = "", val ts: Long = 0, val official: Boolean = false, val active: Boolean = true,
-    val delivery: String = "admin", val stock: Int = -1,
+    val delivery: String = "admin", val stock: Int = -1, val optPts: List<Int> = emptyList(),
 ) { val from get() = prices.minOfOrNull { it.second } ?: 0 }
 
-fun parsePrices(s: String): List<Pair<String, Int>> = s.lines().mapNotNull { l ->
-    val i = l.lastIndexOf('|'); if (i < 0) l.trim().toIntOrNull()?.let { "نسخة واحدة" to it } else l.substring(i + 1).trim().toIntOrNull()?.let { l.substring(0, i).trim() to it }
+/** كل سطر: الاسم|السعر|النقاط (النقاط اختيارية) */
+fun parseOptions(s: String): List<Triple<String, Int, Int>> = s.lines().mapNotNull { l ->
+    val p = l.split('|').map { it.trim() }
+    when { p.size >= 2 -> p[1].toIntOrNull()?.let { Triple(p[0], it, p.getOrNull(2)?.toIntOrNull() ?: 0) }; p.size == 1 -> p[0].toIntOrNull()?.let { Triple("نسخة واحدة", it, 0) }; else -> null }
 }
+fun parsePrices(s: String): List<Pair<String, Int>> = parseOptions(s).map { it.first to it.second }
+
+val PCATS = listOf("منتجات الشحن" to "bolt", "منتجات رقمية" to "cube", "تمويل قنوات وجروبات" to "users", "رشق منصات" to "megaphone", "منتجات تطبيقات" to "game")
 
 fun JSONObject.toProduct(id: String): Product {
-    val prices = parsePrices(optString("prices")).ifEmpty { listOf("نسخة واحدة" to optInt("price", 0)) }
+    val opts = parseOptions(optString("prices")); val prices = opts.map { it.first to it.second }.ifEmpty { listOf("نسخة واحدة" to optInt("price", 0)) }
     val nm = optString("name")
     return Product(id, optString("logo").ifEmpty { "c:" + nm.take(1) }, nm, optString("cat", "منتجات"), optString("sub"), optString("rating", "جديد"),
         optString("seller", "المتجر"), optString("sellerUid"), optString("bullets").lines().filter { it.isNotBlank() }.ifEmpty { listOf(nm) }, prices,
         optInt("pts"), optString("img"), optLong("ts"), optBoolean("official"), optBoolean("active", true),
-        optString("delivery", "admin"), if (optString("delivery") == "instant") optString("items").lines().count { it.isNotBlank() } else (optString("stock").toIntOrNull() ?: -1))
+        optString("delivery", "admin"), if (optString("delivery") == "instant") optString("items").lines().count { it.isNotBlank() } else (optString("stock").toIntOrNull() ?: -1), opts.map { it.third })
 }
 
 data class CartLine(val pid: String, val logo: String, val name: String, val period: String, val price: Int, val pts: Int, val qty: Int, val sellerUid: String = "")

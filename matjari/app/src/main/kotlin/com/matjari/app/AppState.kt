@@ -91,9 +91,15 @@ class AppState(val ctx: Context) {
     val fontScale get() = listOf(0.92f, 1.0f, 1.12f)[pi("font", 1).coerceIn(0, 2)]
 
     // ---- الإعدادات العامة من لوحة المسؤول ----
-    fun ci(k: String): Int = config.optInt(k)
-    fun cs(k: String): String = config.optString(k)
-    fun cb(k: String): Boolean = config.optBoolean(k)
+    var remote by mutableStateOf(JSONObject())          // تعديلات عن بعد من المطوّر (remote.json)
+    var updateAvail by mutableStateOf<JSONObject?>(null)
+    var admCat by mutableStateOf("")
+    private fun rc(k: String): JSONObject? = remote.optJSONObject("config")?.takeIf { it.has(k) }
+    fun hasCfg(k: String) = rc(k) != null || config.has(k)
+    fun ci(k: String): Int = rc(k)?.optInt(k) ?: config.optInt(k)
+    fun cs(k: String): String = rc(k)?.optString(k) ?: config.optString(k)
+    fun cb(k: String): Boolean = rc(k)?.optBoolean(k) ?: config.optBoolean(k)
+    fun cbd(k: String, d: Boolean): Boolean = rc(k)?.optBoolean(k) ?: config.optBoolean(k, d)
     val usdRate get() = ci("usdRate").coerceAtLeast(1)
     fun today(): String = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
 
@@ -158,7 +164,7 @@ class AppState(val ctx: Context) {
     fun toggleFav(id: String) { if (id in favs) favs.remove(id) else favs.add(id); prefs.edit().putStringSet("favs_" + user?.uid, favs.toSet()).apply() }
     fun addToCart(p: Product, period: Pair<String, Int>, q: Int) {
         val i = cart.indexOfFirst { it.pid == p.id && it.period == period.first }
-        if (i >= 0) cart[i] = cart[i].copy(qty = cart[i].qty + q) else cart.add(CartLine(p.id, p.logo, p.name, period.first, period.second, p.pts, q, p.sellerUid))
+        if (i >= 0) cart[i] = cart[i].copy(qty = cart[i].qty + q) else cart.add(CartLine(p.id, p.logo, p.name, period.first, period.second, p.optPts.getOrNull(p.prices.indexOf(period))?.takeIf { it > 0 } ?: p.pts, q, p.sellerUid))
     }
 
     // ---- قفل البطاقة ----
@@ -192,8 +198,9 @@ class AppState(val ctx: Context) {
         if (adminUid.isEmpty()) { done("حساب المسؤول غير مفعّل بعد، حاول لاحقاً"); return@run }
         val iqd = if (unit == "usd") amount * usdRate else amount
         val id = Db.push("requests", JSONObject().put("uid", me.uid).put("username", me.username).put("name", me.name).put("type", "fund").put("amount", amount).put("unit", unit).put("iqd", iqd).put("via", via).put("status", "waiting").put("ts", System.currentTimeMillis()))
-        sendMsg(adminUid, "المسؤول", (if (via == "masterkey") "شحن عبر الماستر كي — " else "شحن عبر الدعم — ") + "طلب إضافة رصيد: " + (if (unit == "usd") "$$amount" else money(amount)) + (if (unit == "usd") " (≈ ${money(iqd)})" else ""), id)
-        if (receipt != null) runCatching { val b64 = imageToBase64(ctx, receipt, 900, false); val mid = Db.newKey(); Db.put("media/$mid", JSONObject().put("t", "image").put("d", b64)); sendMsg(adminUid, "المسؤول", "وصل التحويل", mid = mid, mt = "image") }
+        sendMsg(adminUid, "المسؤول", (if (via == "masterkey") "شحن عبر الماستر كي — " else "شحن عبر الدعم — ") + "طلب إضافة رصيد: " + (if (unit == "usd") "$$amount" else money(amount)) + (if (unit == "usd") " (≈ ${money(iqd)})" else ""), id, notify = false)
+        Auth.logEvent("fund", me.uid, me.name, me.username, "طلب شحن جديد", "${me.name} يطلب إضافة " + (if (unit == "usd") "$$amount" else money(amount)) + (if (via == "masterkey") " (ماستر كي)" else " (عبر الدعم)"))
+        if (receipt != null) runCatching { val b64 = imageToBase64(ctx, receipt, 900, false); val mid = Db.newKey(); Db.put("media/$mid", JSONObject().put("t", "image").put("d", b64)); sendMsg(adminUid, "المسؤول", "وصل التحويل", mid = mid, mt = "image", notify = false) }
         done(null); if (!stay) go("chat", adminUid) else say("تم إرسال طلبك إلى المسؤول")
     }
 
@@ -268,7 +275,8 @@ class AppState(val ctx: Context) {
         }
         if (method == 0) credit(me.uid, -t, "iqd", "شراء من المتجر")
         if (method == 1) credit(me.uid, -tp, "pts", "شراء بالنقاط")
-        if (adminNote.isNotEmpty()) { if (adminUid.isEmpty()) adminUid = Db.str("meta/adminUid") ?: ""; if (adminUid.isNotEmpty() && adminUid != me.uid) runCatching { sendMsg(adminUid, "المسؤول", "طلب استلام عبر المسؤول ($last)\nالمستلم: ${receiver.trim()}\n$adminNote".trim()) } }
+        if (adminNote.isNotEmpty()) { if (adminUid.isEmpty()) adminUid = Db.str("meta/adminUid") ?: ""; if (adminUid.isNotEmpty() && adminUid != me.uid) runCatching { sendMsg(adminUid, "المسؤول", "طلب استلام عبر المسؤول ($last)\nالمستلم: ${receiver.trim()}\n$adminNote".trim(), notify = false) } }
+        Auth.logEvent("order", me.uid, me.name, me.username, "طلب جديد $last", "${me.name} طلب: " + cart.joinToString("، ") { it.name + " (" + it.period + ") ×" + it.qty } + " — " + (if (method == 1) "${num(tp)} نقطة" else money(t)))
         if (couponId.isNotEmpty()) Db.inc("coupons/$couponId/used", 1)
         clearCoupon(); cart.clear(); lastOrder = last; refreshAll(); done(null)
     }
@@ -314,10 +322,10 @@ class AppState(val ctx: Context) {
         val gap = if (weekly) 7L * 86400000 else 86400000L
         val now = System.currentTimeMillis()
         if (now - last < gap) { say(if (weekly) "استلمت هديتك الأسبوعية، عد لاحقاً" else "استلمت هديتك اليوم، عد غداً"); return@run }
-        val amt = (if (weekly) (if (config.has("weeklyGift")) ci("weeklyGift") else 15) else (if (config.has("dailyGift")) ci("dailyGift") else 10))
+        val amt = (if (weekly) (if (hasCfg("weeklyGift")) ci("weeklyGift") else 15) else (if (hasCfg("dailyGift")) ci("dailyGift") else 10))
         Db.put("users/${me.uid}/$key", now)
         credit(me.uid, amt, "iqd", if (weekly) "الهدية الأسبوعية" else "الهدية اليومية")
-        loadProfile(); tick++; say("تم إضافة ${num(amt)} $CUR إلى محفظتك")
+        loadProfile(); tick++; say("تم إضافة ${num(amt)} $CUR إلى محفظتك"); Notifier.show(ctx, now.toInt(), if (weekly) "تم حصولك على الهدية الأسبوعية" else "تم حصولك على الهدية اليومية", "أُضيف ${num(amt)} $CUR إلى رصيد محفظتك")
     }
     suspend fun cashReady(kind: String): Boolean {
         val me = user ?: return false
@@ -341,13 +349,14 @@ class AppState(val ctx: Context) {
         if (adsToday < g.optInt("adsRequired")) { say("شاهد ${g.optInt("adsRequired") - adsToday} إعلانات إضافية"); return@run }
         Db.put("claims/${me.uid}/${today()}/$id", true)
         credit(me.uid, g.optInt("points"), "pts", "هدية: " + g.optString("title"))
-        claims = claims + id; say("تم استلام ${g.optInt("points")} نقطة")
+        claims = claims + id; say("تم استلام ${g.optInt("points")} نقطة"); Notifier.show(ctx, id.hashCode(), "تم حصولك على هدية: " + g.optString("title"), "أُضيف ${g.optInt("points")} نقطة إلى حسابك")
     }
 
     // ---- الرسائل ----
-    suspend fun sendMsg(peer: String, peerName: String, text: String, req: String = "", mid: String = "", mt: String = "") {
+    suspend fun sendMsg(peer: String, peerName: String, text: String, req: String = "", mid: String = "", mt: String = "", notify: Boolean = true) {
         val me = user ?: return; val now = System.currentTimeMillis()
         if (peer != adminUid && !isAdmin && Db.obj("users/$peer")?.optBoolean("allowMsgs", true) == false) throw AuthException("هذا المستخدم أوقف استقبال الرسائل")
+        if (notify && peer == adminUid && !isAdmin) Auth.logEvent("msg", me.uid, me.name, me.username, "رسالة جديدة من ${me.name}", text.ifEmpty { if (mt == "video") "أرسل فيديو" else "أرسل صورة" }.take(90))
         Db.push("chats/${pair(me.uid, peer)}", JSONObject().put("from", me.uid).put("text", text).put("ts", now).put("req", req).put("mid", mid).put("mt", mt))
         val prev = Db.int("inbox/$peer/${me.uid}/unread")
         Db.put("inbox/${me.uid}/$peer", JSONObject().put("name", peerName).put("last", text.ifEmpty { if (mt == "video") "فيديو" else "صورة" }.take(60)).put("ts", now).put("unread", 0))

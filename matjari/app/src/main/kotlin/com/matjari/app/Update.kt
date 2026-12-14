@@ -24,11 +24,31 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
 const val RELEASE_URL = "https://github.com/karrarkoqw4v-ux/Mooiihsawwwqzb555/releases/download/matjari-latest/Matjari.apk"
+
+/** التعديلات والتحديثات عن بعد: يتحكم بها المطوّر فقط عبر ملف remote.json وإصدارات GitHub، ولا تظهر في لوحة المسؤول */
+object Remote {
+    private const val REF = "claude/gallant-bohr-47vb21"
+    private fun get(url: String): String? = runCatching {
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection; c.connectTimeout = 8000; c.readTimeout = 8000; c.setRequestProperty("Accept", "application/json")
+        if (c.responseCode == 200) c.inputStream.bufferedReader().readText() else null
+    }.getOrNull()
+    suspend fun fetch(): JSONObject = withContext(Dispatchers.IO) { runCatching { JSONObject(get("https://raw.githubusercontent.com/karrarkoqw4v-ux/Mooiihsawwwqzb555/$REF/matjari/remote.json") ?: "{}") }.getOrDefault(JSONObject()) }
+    /** آخر إصدار منشور: code, name, url, size, notes (أو null) */
+    suspend fun latest(remote: JSONObject): JSONObject? = withContext(Dispatchers.IO) {
+        val j = runCatching { JSONObject(get("https://api.github.com/repos/karrarkoqw4v-ux/Mooiihsawwwqzb555/releases/tags/matjari-latest") ?: return@runCatching null) }.getOrNull() ?: return@withContext null
+        val code = Regex("versionCode=(\\d+)").find(j.optString("body"))?.groupValues?.get(1)?.toIntOrNull() ?: return@withContext null
+        val a = j.optJSONArray("assets")?.optJSONObject(0)
+        JSONObject().put("code", code).put("name", "1.0.$code").put("url", a?.optString("browser_download_url").orEmpty().ifEmpty { RELEASE_URL })
+            .put("size", if (a != null) "${a.optLong("size") / 1048576} ميغابايت" else "").put("notes", remote.optJSONObject("update")?.optString("notes").orEmpty())
+    }
+}
 
 object Updater {
     fun currentCode(ctx: Context): Int = runCatching { androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0)).toInt() }.getOrDefault(1)
@@ -97,9 +117,9 @@ fun UpdatesScreen(st: AppState) = Page {
     LaunchedEffect(phase) {
         if (phase == "checking") {
             val t0 = System.currentTimeMillis()
-            val o = runCatching { Db.obj("config/update") }.getOrNull()
+            val o = runCatching { Remote.latest(st.remote) }.getOrNull()
             val wait = 1800 - (System.currentTimeMillis() - t0); if (wait > 0) delay(wait)
-            if (o != null && o.optInt("code") > cur && o.optString("url").isNotEmpty()) { info = o; phase = "found" } else phase = "none"
+            if (o != null && o.optInt("code") > cur) { info = o; phase = "found" } else phase = "none"
         }
         if (phase == "down") while (phase == "down") {
             val (s, d, tot) = Updater.progress(ctx, dlId)
@@ -139,31 +159,3 @@ fun UpdatesScreen(st: AppState) = Page {
     }
 }
 
-/** لوحة المسؤول: نشر تحديث */
-@Composable
-fun AdmUpdateScreen(st: AppState) = Page {
-    val ctx = LocalContext.current
-    var code by remember { mutableStateOf("") }; var name by remember { mutableStateOf("") }; var url by remember { mutableStateOf(RELEASE_URL) }
-    var notes by remember { mutableStateOf("") }; var size by remember { mutableStateOf("") }; var notify by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { Db.obj("config/update")?.let { code = it.optInt("code").toString(); name = it.optString("name"); url = it.optString("url").ifEmpty { RELEASE_URL }; notes = it.optString("notes"); size = it.optString("size") } }
-    Header("التحديثات التلقائية", { st.back() })
-    T("رقم الإصدار الحالي المثبّت عندك: ${Updater.currentCode(ctx)}. ارفع نسخة جديدة إلى الرابط، وضع رقماً أكبر من رقم المستخدمين، فيظهر لهم التحديث عند الضغط على زر التحديثات (أو تلقائياً بإشعار).", 12, C.Muted, modifier = Modifier.padding(bottom = 8.dp))
-    Labeled("رقم الإصدار (أكبر من الحالي)", code, "مثال: ${Updater.currentCode(ctx) + 1}", KeyboardType.Number) { code = it.filter(Char::isDigit).take(6) }
-    Labeled("اسم الإصدار", name, "مثال: 1.1.0") { name = it }
-    Labeled("رابط ملف APK", url, "https://...") { url = it }
-    Labeled("حجم الملف (اختياري)", size, "مثال: 12 ميغابايت") { size = it }
-    Labeled("ما الجديد؟", notes, "اكتب مميزات النسخة") { notes = it }
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).click { notify = !notify }, verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.Switch(notify, { notify = it }); Spacer(Modifier.width(10.dp)); T("إرسال إشعار للمستخدمين بوجود التحديث", 14)
-    }
-    PrimaryBtn("نشر التحديث") {
-        val c = code.toIntOrNull() ?: 0
-        if (c <= 0 || !url.startsWith("http")) { st.say("أدخل رقم الإصدار والرابط بشكل صحيح"); return@PrimaryBtn }
-        st.run {
-            Db.put("config/update", JSONObject().put("code", c).put("name", name).put("url", url).put("notes", notes).put("size", size).put("ts", System.currentTimeMillis()))
-            if (notify) Db.push("broadcasts", JSONObject().put("title", "تحديث جديد لمتجري").put("text", notes.ifEmpty { "نسخة جديدة متاحة. افتح الإعدادات ثم التحديثات التلقائية." }).put("details", "").put("active", true).put("notify", true).put("ts", System.currentTimeMillis()))
-            st.say("تم نشر التحديث"); st.back()
-        }
-    }
-    SmallBtn("إلغاء التحديث الحالي", C.Danger, Modifier.fillMaxWidth().padding(top = 8.dp)) { st.run { Db.delete("config/update"); st.say("تم الإلغاء"); st.back() } }
-}

@@ -207,8 +207,8 @@ object Auth {
     }
 
     /** إشعار للمسؤول: type = signup | login | install */
-    suspend fun logEvent(type: String, uid: String = "", name: String = "", username: String = "") {
-        runCatching { Db.push("adminEvents", JSONObject().put("type", type).put("uid", uid).put("name", name).put("username", username).put("ts", System.currentTimeMillis())) }
+    suspend fun logEvent(type: String, uid: String = "", name: String = "", username: String = "", title: String = "", text: String = "") {
+        runCatching { Db.push("adminEvents", JSONObject().put("type", type).put("uid", uid).put("name", name).put("username", username).put("title", title).put("text", text).put("ts", System.currentTimeMillis())) }
     }
 
     /** استرجاع الحساب بعد التحقق: رمز الجهاز المحفوظ يدخل ثم تُحدَّث كلمة السر */
