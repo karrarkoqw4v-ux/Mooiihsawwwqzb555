@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.shadow
 import kotlinx.coroutines.delay
+import androidx.compose.animation.togetherWith
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.sp
@@ -45,12 +46,13 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
     val dens = androidx.compose.ui.platform.LocalDensity.current
     CompositionLocalProvider(
         LocalLayoutDirection provides LayoutDirection.Rtl,
-        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, dens.fontScale * 1.12f * st.fontScale),
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, st.fontScale),
     ) {
         Box(Modifier.fillMaxSize().background(C.Bg).background(C.Screen).systemBarsPadding().imePadding(), Alignment.TopCenter) {
             Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    when (st.screen) {
+                    androidx.compose.animation.AnimatedContent(st.screen, transitionSpec = { (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(240)) { it / 14 }) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) }, label = "screens") { scr ->
+                    when (scr) {
                         "welcome" -> WelcomeScreen(st)
                         "login", "signup" -> AuthScreen(st)
                         "email" -> EmailScreen(st)
@@ -93,7 +95,7 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
                         "adm_external" -> AdmExternal(st)
                         "adm_tools" -> AdmToolsScreen(st)
                         "adm_status" -> AdmStatusScreen(st)
-                    }
+                    } }
                     if (st.toast.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp, start = 24.dp, end = 24.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xE6202040)).padding(horizontal = 18.dp, vertical = 12.dp)) { T(st.toast, 14, Color.White, true, align = TextAlign.Center) }
                 }
                 if (st.screen in NAV) BottomNav(st.screen) { st.reset(it) }
@@ -161,7 +163,7 @@ fun HomeScreen(st: AppState) = Page {
     Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(9.dp)) {
         CATS.forEach { (l, ic) ->
             Column(Modifier.weight(1f).card(14.dp).click { st.cat = l; st.query = ""; st.go("browse") }.padding(top = 12.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Ico(ic, iconColor(ic), 26.dp); T(l, 12, C.Sub, modifier = Modifier.padding(top = 6.dp))
+                Ico(ic, iconColor(ic), 26.dp); T(l, 11, C.Sub, modifier = Modifier.padding(top = 6.dp), maxLines = 1)
             }
         }
     }
@@ -169,6 +171,7 @@ fun HomeScreen(st: AppState) = Page {
         T("أحدث الإعلانات", 18, bold = true)
         Row(Modifier.click { st.cat = ""; st.go("browse") }, verticalAlignment = Alignment.CenterVertically) { Ico("chev", C.Muted, 16.dp); T("عرض الكل", 13, C.Muted) }
     }
+    if (st.products.isEmpty()) Column(Modifier.fillMaxWidth().card(16.dp).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico("cube", C.Muted, 40.dp); T("لا توجد منتجات بعد", 16, bold = true, modifier = Modifier.padding(top = 10.dp)); T(if (st.isAdmin) "أضف منتجاتك من لوحة التحكم ← المنتجات" else "سيضيف المسؤول المنتجات قريباً", 13, C.Muted, modifier = Modifier.padding(top = 4.dp), align = TextAlign.Center); if (st.isAdmin) { Spacer(Modifier.height(12.dp)); PrimaryBtn("فتح لوحة التحكم") { st.go("admin") } } }
     val n = cols()
     st.products.take(n * 3).chunked(n).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
@@ -247,7 +250,7 @@ fun ProductScreen(st: AppState) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(18.dp)).background(C.Card).border(1.dp, C.Line, RoundedCornerShape(18.dp)), Alignment.Center) {
                 ProdLogo(p, 92.dp, fill = p.img.isNotEmpty())
-                Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { IconBtn("heart", 38.dp, tint = if (p.id in st.favs) C.Danger else C.Text, onClick = { st.toggleFav(p.id) }) }
+                Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { IconBtn("heart", 38.dp, tint = if (p.id in st.favs) C.Danger else C.Text, onClick = { st.toggleFav(p.id) }); IconBtn("backl", 38.dp, onClick = { st0(st) }) } }
                 Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconBtn("share", 38.dp, onClick = { ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "${p.name} - ${money(p.from)} على تطبيق متجري"), null)) })
                 } }

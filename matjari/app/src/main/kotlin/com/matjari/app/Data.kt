@@ -42,7 +42,7 @@ val ORDER_STATUS = listOf("بانتظار الدفع", "قيد التنفيذ", 
 private fun p(id: String, logo: String, name: String, cat: String, sub: String, rating: String, bullets: String, prices: String, pts: Int = 0) =
     id to JSONObject().put("logo", logo).put("name", name).put("cat", cat).put("sub", sub).put("rating", rating).put("bullets", bullets).put("prices", prices).put("pts", pts).put("official", true).put("active", true).put("seller", "المتجر الرسمي")
 
-val SEED_PRODUCTS = listOf(
+val DEMO_PRODUCTS = listOf(
     p("netflix", "netflix", "حساب Netflix مشترك", "حسابات", "رسمي - كامل المزايا", "4.9 (356)", "حساب مشترك Netflix رسمي.\nمدة الاشتراك حسب الباقة المختارة.\nمشاهدة بجودة عالية (4K).\nيعمل على جميع الأجهزة.", "شهر|10000\n3 أشهر|28000\n6 أشهر|55000\nسنة|100000", 120),
     p("insta", "insta", "حساب Instagram موثق", "حسابات", "حساب موثق بشارة زرقاء", "4.8 (112)", "حساب موثق جاهز للاستخدام.\nتسليم البيانات كاملة.\nضمان الاسترجاع خلال 24 ساعة.", "نسخة واحدة|15000", 180),
     p("pubg", "pubg", "حساب ببجي مستوى عالي", "ألعاب", "مستوى 70+ وعتاد نادر", "4.7 (89)", "حساب مستوى عالٍ بعتاد نادر.\nربط آمن بالبريد.\nتسليم فوري بعد الدفع.", "نسخة واحدة|25000", 300),
@@ -54,13 +54,13 @@ val SEED_PRODUCTS = listOf(
     p("canva", "canva", "اشتراك Canva Pro", "باقات", "سنة كاملة", "4.9 (301)", "جميع القوالب والعناصر.\nإزالة الخلفية بنقرة.\nاشتراك سنة كاملة.", "نسخة واحدة|20000", 260),
 )
 
-val SEED_CAMPAIGNS = listOf(
+val DEMO_CAMPAIGNS = listOf(
     JSONObject().put("brand", "Netflix").put("title", "شاهد أحدث المسلسلات").put("text", "اشتراك بجودة 4K على جميع أجهزتك.").put("logo", "netflix").put("active", true),
     JSONObject().put("brand", "Canva").put("title", "صمّم مثل المحترفين").put("text", "آلاف القوالب الجاهزة بنقرة واحدة.").put("logo", "canva").put("active", true),
     JSONObject().put("brand", "Discord").put("title", "مجتمعك في مكان واحد").put("text", "أنشئ سيرفرك الخاص وتواصل مع أصدقائك.").put("logo", "discord").put("active", true),
     JSONObject().put("brand", "Photoshop").put("title", "إبداع بلا حدود").put("text", "أقوى أدوات التصميم والتعديل.").put("logo", "ps").put("active", true),
 )
-val SEED_GIFTS = listOf(
+val DEMO_GIFTS = listOf(
     JSONObject().put("title", "هدية المشاهد").put("adsRequired", 3).put("points", 10).put("active", true),
     JSONObject().put("title", "هدية المتابع").put("adsRequired", 6).put("points", 25).put("active", true),
     JSONObject().put("title", "هدية المحترف").put("adsRequired", 10).put("points", 60).put("active", true),

@@ -328,7 +328,6 @@ fun AdmToolsScreen(st: AppState) = Page {
     Group("صيانة")
     SettingRow("refresh", "تصفير عدّاد مشاهدات اليوم", "يسمح للجميع بمشاهدة إعلانات جديدة") { st.run { Db.list("users").forEach { Db.put("users/${it.first}/adsCount", 0) }; st.refreshAll(); st.say("تم التصفير") } }
     SettingRow("trash", "حذف الطلبات الملغية", "تنظيف سجل الطلبات", tint = C.Danger) { st.run { Db.list("orders").filter { it.second.optString("status") == ORDER_STATUS[3] }.forEach { Db.delete("orders/${it.first}"); Db.delete("userOrders/${it.second.optString("uid")}/${it.first}") }; st.say("تم الحذف") } }
-    SettingRow("cube", "زرع بيانات المتجر الأولية", "يضيف منتجات وهدايا افتراضية إن كان المتجر فارغاً") { st.run { Auth.seedStore(); st.refreshAll(); st.say("تمت التهيئة") } }
     SettingRow("bell", "إرسال إعلان للجميع", "إنشاء إعلان يظهر في رئيسية الجميع") { st.go("adm_broadcasts") }
 }
 

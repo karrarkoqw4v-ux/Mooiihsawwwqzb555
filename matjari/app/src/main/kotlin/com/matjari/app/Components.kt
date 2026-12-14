@@ -7,6 +7,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,11 +27,16 @@ import androidx.compose.ui.unit.sp
 fun Modifier.card(r: Dp = 16.dp, bg: Color = C.Card, border: Color = C.Line) =
     this.clip(RoundedCornerShape(r)).background(bg).border(1.dp, border, RoundedCornerShape(r))
 
-fun Modifier.click(f: () -> Unit) = this.clickable(interactionSource = null, indication = null, onClick = f)
+fun Modifier.click(f: () -> Unit): Modifier = composed {
+    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val down by src.collectIsPressedAsState()
+    val k by androidx.compose.animation.core.animateFloatAsState(if (down) .96f else 1f, androidx.compose.animation.core.tween(90), label = "press")
+    this.graphicsLayer { scaleX = k; scaleY = k }.clickable(interactionSource = src, indication = null, onClick = f)
+}
 
 @Composable
-fun T(s: String, size: Int = 14, color: Color = C.Text, bold: Boolean = false, modifier: Modifier = Modifier, align: TextAlign? = null) =
-    Text(s, modifier, color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold, textAlign = align)
+fun T(s: String, size: Int = 14, color: Color = C.Text, bold: Boolean = false, modifier: Modifier = Modifier, align: TextAlign? = null, maxLines: Int = Int.MAX_VALUE) =
+    Text(s, modifier, color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold, textAlign = align, maxLines = maxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 
 @Composable
 fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -84,9 +93,9 @@ fun BottomNav(current: String, go: (String) -> Unit) {
             Arrangement.SpaceAround, Alignment.CenterVertically,
         ) {
             @Composable fun Item(icon: String, label: String, on: Boolean, target: String) {
-                Column(Modifier.click { go(target) }.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.click { go(target) }.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Ico(icon, if (on) iconColor(icon) else C.Muted, 26.dp, if (on) 2.8f else 2.4f)
-                    T(label, 11, if (on) C.Text else C.Muted, bold = on, modifier = Modifier.padding(top = 3.dp))
+                    T(label, 10, if (on) C.Text else C.Muted, bold = on, modifier = Modifier.padding(top = 3.dp), maxLines = 1)
                 }
             }
             Item("home", "الرئيسية", current == "home", "home")

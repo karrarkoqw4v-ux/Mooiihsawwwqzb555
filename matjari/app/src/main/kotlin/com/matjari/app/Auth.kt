@@ -107,18 +107,21 @@ object Auth {
         return u.copy(name = o.optString("name").ifEmpty { u.name }, email = o.optString("email"), avatar = o.optString("avatar"), cover = o.optString("cover"))
     }
 
-    /** يزرع بيانات المتجر الأولية إن كانت فارغة */
-    suspend fun seedStore() {
-        if (Db.get("products") == null) SEED_PRODUCTS.forEach { (id, o) -> Db.put("products/$id", o.put("ts", System.currentTimeMillis())) }
-        if (Db.get("campaigns") == null) SEED_CAMPAIGNS.forEachIndexed { i, o -> Db.put("campaigns/c$i", o) }
-        if (Db.get("gifts") == null) SEED_GIFTS.forEachIndexed { i, o -> Db.put("gifts/g$i", o) }
-        if (Db.get("config") == null) Db.put("config", DEFAULT_CONFIG)
+    /** إعدادات المتجر الافتراضية فقط (بدون أي منتجات أو إعلانات تجريبية) */
+    suspend fun seedStore() { if (Db.get("config") == null) Db.put("config", DEFAULT_CONFIG) }
+
+    /** يحذف أي بيانات تجريبية زُرعت في نسخ سابقة (مرة واحدة) */
+    suspend fun purgeSeed() {
+        if (Db.str("meta/seedPurged") != null) return
+        listOf("netflix", "insta", "pubg", "discord", "win", "ps", "gplay", "gpt", "canva").forEach { Db.delete("products/$it") }
+        (0..3).forEach { Db.delete("campaigns/c$it") }; (0..2).forEach { Db.delete("gifts/g$it") }
+        Db.put("meta/seedPurged", true)
     }
 
     private fun localUser(username: String, name: String = username) = User("local_" + username.lowercase(), username, name, "", "", "", "", "", "local")
 
     /** حساب المسؤول المحلي (يُنشأ تلقائياً في وضع الجهاز) */
-    suspend fun localAdmin(): User = ensureProfile(localUser(ADMIN_NAME, "المسؤول"), true).also { seedStore() }
+    suspend fun localAdmin(): User = ensureProfile(localUser(ADMIN_NAME, "المسؤول"), true).also { seedStore(); purgeSeed() }
 
     suspend fun signUp(cfg: AuthConfig, ctx: Context, username: String, pass: String): User {
         if (isAdminName(username) || !usernameFree(username)) throw AuthException("اسم المستخدم مستخدم مسبقاً، اختر اسماً آخر")
@@ -149,7 +152,7 @@ object Auth {
         }
         Db.token = j.getString("idToken")
         val u = ensureProfile(User(j.getString("localId"), username, if (admin) "المسؤول" else username, "", "", "", j.getString("idToken"), j.getString("refreshToken"), "password"), admin)
-        if (admin) seedStore()
+        if (admin) { seedStore(); runCatching { purgeSeed() } }
         return u
     }
 

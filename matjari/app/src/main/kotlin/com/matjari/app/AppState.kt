@@ -83,7 +83,7 @@ class AppState(val ctx: Context) {
     var themeIdx by mutableIntStateOf(prefs.getInt("theme", 0).coerceIn(0, PALS.lastIndex))
     init { C.pal = PALS[themeIdx] }
     fun setTheme(i: Int) { themeIdx = i; C.pal = PALS[i]; prefs.edit().putInt("theme", i).apply() }
-    val fontScale get() = listOf(1.0f, 1.12f, 1.25f)[pi("font", 1).coerceIn(0, 2)]
+    val fontScale get() = listOf(0.92f, 1.0f, 1.12f)[pi("font", 1).coerceIn(0, 2)]
 
     // ---- الإعدادات العامة من لوحة المسؤول ----
     fun ci(k: String): Int = config.optInt(k)
@@ -298,6 +298,7 @@ class AppState(val ctx: Context) {
         setTheme(theme)
         Auth.seedStore()
         val a = Auth.localAdmin()
+        if (Db.get("products") == null) { DEMO_PRODUCTS.forEach { (id, o) -> Db.put("products/$id", o.put("ts", System.currentTimeMillis())) }; DEMO_CAMPAIGNS.forEachIndexed { i, o -> Db.put("campaigns/c$i", o) }; DEMO_GIFTS.forEachIndexed { i, o -> Db.put("gifts/g$i", o) } }
         val d = Auth.ensureProfile(User("local_rayan", "rayan", "ريان", "", "", "", "", "", "local"))
         if (Db.get("meta/demo") == null) {
             val now = System.currentTimeMillis(); val ms = Calendar.getInstance().also { it.set(Calendar.DAY_OF_MONTH, 1); it.set(Calendar.HOUR_OF_DAY, 0) }.timeInMillis
