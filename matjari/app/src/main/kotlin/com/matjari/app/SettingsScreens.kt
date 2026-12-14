@@ -1,0 +1,155 @@
+package com.matjari.app
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+
+// ---------------- صفحتي ----------------
+@Composable
+fun ProfileScreen(st: AppState) {
+    val u = st.user ?: return
+    val cb = remember(u.cover) { if (u.cover.isNotEmpty()) base64ToBitmap(u.cover)?.asImageBitmap() else null }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Box(Modifier.fillMaxWidth().height(150.dp).background(Brush.linearGradient(listOf(C.P, C.P2)))) {
+            if (cb != null) Image(cb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.align(Alignment.TopStart).padding(12.dp)) { IconBtn("settings", bg = Color.Black.copy(alpha = .35f), tint = Color.White) { st.go("settings") } }
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.offset(y = (-48).dp).click { st.go("settings") }) { Avatar(u.avatar, u.name, 100.dp) }
+            Row(Modifier.offset(y = (-38).dp), verticalAlignment = Alignment.CenterVertically) { T(u.name, 22, bold = true); if (st.isAdmin) { Spacer(Modifier.width(8.dp)); Badge("مسؤول") } }
+            T(ltr("@" + u.username), 13, C.Muted, modifier = Modifier.offset(y = (-36).dp))
+            Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
+                StatBox("الرصيد", money(st.balance), "wallet", Modifier.weight(1f)); StatBox("النقاط", num(st.points), "star", Modifier.weight(1f)); StatBox("الطلبات", st.orders.size.toString(), "cart", Modifier.weight(1f))
+            }
+            if (st.isAdmin) SettingRow("shield", "لوحة التحكم", "إدارة المتجر والمستخدمين والأموال") { st.go("admin") }
+            SettingRow("settings", "الإعدادات", "الحساب، الأمان، المظهر، الإشعارات والمزيد") { st.go("settings") }
+            SettingRow("cart", "طلباتي", "${st.orders.size} طلب") { st.otab = 0; st.go("orders") }
+            SettingRow("chat", "الرسائل", if (st.unread > 0) "${st.unread} رسائل جديدة" else "محادثاتك الخاصة") { st.go("chats") }
+            SettingRow("gift", "الهدايا اليومية", "نقاط مجانية مقابل مشاهدة الإعلانات") { st.go("gifts") }
+            SettingRow("bolt", "اربح من الإعلانات", "شاهد واربح رصيداً") { st.go("earn") }
+            SettingRow("heart", "المفضلة", "${st.favs.size} منتج") { st.cat = ""; st.query = ""; st.go("favs") }
+            SettingRow("logout", "تسجيل الخروج", tint = C.Danger) { st.logout() }
+            T(if (u.provider == "local") "الحساب محفوظ على هذا الجهاز" else "حساب سحابي • " + (if (u.provider == "google") "Google" else "اسم مستخدم"), 11, C.Muted, modifier = Modifier.padding(vertical = 14.dp))
+        }
+    }
+}
+
+@Composable
+fun FavsScreen(st: AppState) = Page {
+    Header("المفضلة", { st.back() })
+    val l = st.products.filter { it.id in st.favs }
+    if (l.isEmpty()) Empty("لا توجد منتجات في المفضلة")
+    val n = cols()
+    l.chunked(n).forEach { row -> Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) { row.forEach { p -> ProdCard(st, p, Modifier.weight(1f)) }; repeat(n - row.size) { Spacer(Modifier.weight(1f)) } } }
+}
+
+// ---------------- الإعدادات ----------------
+@Composable
+fun SettingsScreen(st: AppState) = Page {
+    val u = st.user ?: return@Page; val ctx = LocalContext.current
+    var confirm by remember { mutableStateOf("") }
+    Header("الإعدادات", { st.back() })
+    Row(Modifier.fillMaxWidth().card(16.dp).click { st.go("editprofile") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Avatar(u.avatar, u.name, 56.dp); Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) { T(u.name, 17, bold = true); T(ltr("@" + u.username), 12, C.Muted); T(u.email.ifEmpty { "لم تضف بريداً إلكترونياً" }, 12, C.Sub) }
+        Ico("edit", C.PSoft, 22.dp)
+    }
+    Group("الحساب")
+    SettingRow("user", "تعديل الاسم والبريد", "غيّر اسمك الظاهر وأضف بريدك") { st.go("editprofile") }
+    SettingRow("camera", "الصورة الشخصية والخلفية", "غيّر صورتك وغلاف صفحتك") { st.editImages = true; st.go("setup") }
+    SettingRow("lock", "تغيير كلمة المرور", "حدّث كلمة مرورك بشكل دوري") { st.error = ""; st.go("password") }
+    SettingRow("card", "بطاقة المحفظة", "رقم البطاقة والباركود وتاريخ الانتهاء") { st.go("wallet") }
+    Group("المظهر والعرض")
+    T("نمط الألوان", 13, C.Muted, modifier = Modifier.padding(bottom = 8.dp))
+    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
+        PALS.forEachIndexed { i, p ->
+            val on = st.themeIdx == i
+            Column(Modifier.weight(1f).card(14.dp, C.Card, if (on) C.P else C.Line).click { st.setTheme(i) }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { listOf(p.bg, p.p, p.card).forEach { Box(Modifier.size(16.dp).clip(CircleShape).background(it).border(1.dp, C.Line, CircleShape)) } }
+                T(p.name, 11, modifier = Modifier.padding(top = 6.dp), bold = on)
+            }
+        }
+    }
+    T("حجم الخط", 13, C.Muted, modifier = Modifier.padding(bottom = 8.dp))
+    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) { listOf("صغير", "متوسط", "كبير").forEachIndexed { i, l -> Box(Modifier.weight(1f)) { Chip(l, st.pi("font", 1) == i) { st.setPi("font", i) } } } }
+    ToggleRow(st, "showUsd", "money", "عرض الرصيد بالدولار أيضاً", "يظهر تحت رصيدك في المحفظة")
+    ToggleRow(st, "hideBalance", "eye", "إخفاء الرصيد", "تظهر النجوم بدل الأرقام في المحفظة", false)
+    Group("الإشعارات والعروض")
+    ToggleRow(st, "showBroadcast", "megaphone", "عرض إعلانات الإدارة", "تظهر في الصفحة الرئيسية ويمكنك إغلاقها")
+    ToggleRow(st, "notifOrders", "bell", "تنبيهات الطلبات", "نقطة على الجرس عند وجود طلب قيد التنفيذ")
+    ToggleRow(st, "notifChat", "chat", "تنبيهات الرسائل", "نقطة على أيقونة الرسائل عند وصول جديد")
+    ToggleRow(st, "giftTip", "gift", "تذكير الهدايا اليومية", "بطاقة الهدايا في الصفحة الرئيسية")
+    Group("الدفع والتسوق")
+    T("طريقة الدفع الافتراضية", 13, C.Muted, modifier = Modifier.padding(bottom = 8.dp))
+    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { listOf("المحفظة", "النقاط", "دفع خارجي").forEachIndexed { i, l -> Chip(l, st.pi("pay", 0) == i) { st.setPi("pay", i); st.method = i } } }
+    ToggleRow(st, "confirmBuy", "shield", "تأكيد قبل الشراء", "رسالة تأكيد عند إتمام الطلب")
+    SettingRow("phone", "رقم التواصل المحفوظ", st.prefs.getString("phone", "")!!.ifEmpty { "يُحفظ تلقائياً عند أول طلب" }) { st.go("editprofile") }
+    Group("الخصوصية")
+    var allow by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { allow = Db.obj("users/${u.uid}")?.optBoolean("allowMsgs", true) ?: true }
+    SettingRow("chat", "السماح بالرسائل الخاصة", "يمنع الآخرين من مراسلتك عند الإيقاف", trailing = { Toggle(allow) { allow = it; st.run { Db.put("users/${u.uid}/allowMsgs", it) } } }, onClick = { allow = !allow; st.run { Db.put("users/${u.uid}/allowMsgs", allow) } })
+    SettingRow("lock", "رقم بطاقتك", "لا يراه إلا المسؤول، ولا يظهر لبقية المستخدمين")
+    Group("البيانات والتخزين")
+    SettingRow("heart", "مسح المفضلة", "${st.favs.size} منتج") { st.favs.clear(); st.prefs.edit().putStringSet("favs_" + u.uid, emptySet()).apply(); st.say("تم مسح المفضلة") }
+    SettingRow("cart", "تفريغ السلة", "${st.cart.size} عنصر") { st.cart.clear(); st.say("تم تفريغ السلة") }
+    SettingRow("megaphone", "إظهار إعلانات الإدارة المغلقة", "إعادة عرض ما أغلقته") { st.prefs.edit().remove("dismissed").apply(); st.setPb("showBroadcast", true); st.say("تمت الإعادة") }
+    SettingRow("refresh", "تحديث البيانات الآن", "مزامنة كل شيء من الخادم") { st.run { st.refreshAll(); st.say("تم التحديث") } }
+    Group("عن التطبيق")
+    SettingRow("chat", "تواصل مع الدعم", "محادثة مباشرة مع المسؤول") { if (st.adminUid.isNotEmpty()) st.go("chat", st.adminUid) else st.say("المسؤول غير متاح الآن") }
+    SettingRow("info", "عن متجري", "الإصدار 1.0 • " + if (st.cfg.cloud) "متصل بالسحابة" else "وضع الجهاز المحلي")
+    SettingRow("globe", "اللغة", "العربية (الاتجاه من اليمين لليسار)")
+    Group("منطقة الخطر")
+    SettingRow("logout", "تسجيل الخروج", tint = C.Danger) { st.logout() }
+    SettingRow("trash", "حذف بياناتي المحلية", "يمسح التفضيلات والمفضلة من الجهاز", tint = C.Danger) { if (confirm == "x") { st.prefs.edit().clear().apply(); st.favs.clear(); st.cart.clear(); st.say("تم المسح"); confirm = "" } else { confirm = "x"; st.say("اضغط مرة أخرى للتأكيد") } }
+}
+
+@Composable
+fun EditProfileScreen(st: AppState) = Page {
+    val u = st.user ?: return@Page
+    var name by remember { mutableStateOf(u.name) }; var email by remember { mutableStateOf(u.email) }; var phone by remember { mutableStateOf(st.phone) }
+    Header("تعديل الحساب", { st.back() })
+    Labeled("الاسم الظاهر", name) { name = it.take(30) }
+    Labeled("البريد الإلكتروني (اختياري)", email, "name@example.com", KeyboardType.Email) { email = it.trim() }
+    Labeled("رقم التواصل", phone, "07XXXXXXXXX", KeyboardType.Phone) { phone = it.filter { c -> c.isDigit() || c == '+' } }
+    if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(top = 8.dp))
+    Spacer(Modifier.height(16.dp))
+    PrimaryBtn("حفظ التغييرات") {
+        if (name.trim().length < 2) { st.error = "أدخل اسماً صحيحاً"; return@PrimaryBtn }
+        if (email.isNotEmpty() && !Auth.validEmail(email)) { st.error = "بريد إلكتروني غير صحيح"; return@PrimaryBtn }
+        st.error = ""; st.phone = phone; st.prefs.edit().putString("phone", phone).apply(); st.saveProfile(name.trim(), email); st.back()
+    }
+}
+
+@Composable
+fun PasswordScreen(st: AppState) = Page {
+    val u = st.user ?: return@Page; val ctx = LocalContext.current
+    var old by remember { mutableStateOf("") }; var n1 by remember { mutableStateOf("") }; var n2 by remember { mutableStateOf("") }
+    Header("تغيير كلمة المرور", { st.back() })
+    Labeled("كلمة المرور الحالية", old, "••••••", KeyboardType.Password, true) { old = it }
+    Labeled("كلمة المرور الجديدة", n1, "6 أحرف على الأقل", KeyboardType.Password, true) { n1 = it }
+    Labeled("تأكيد كلمة المرور الجديدة", n2, "أعدها مرة أخرى", KeyboardType.Password, true) { n2 = it }
+    if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(top = 8.dp))
+    Spacer(Modifier.height(16.dp))
+    PrimaryBtn("تحديث كلمة المرور") {
+        if (n1.length < 6) { st.error = "كلمة المرور 6 أحرف على الأقل"; return@PrimaryBtn }
+        if (n1 != n2) { st.error = "كلمتا المرور غير متطابقتين"; return@PrimaryBtn }
+        st.run { try { Auth.changePassword(st.cfg, ctx, u, old, n1); st.say("تم تغيير كلمة المرور"); st.back() } catch (e: Exception) { st.error = e.message ?: "خطأ" } }
+    }
+}

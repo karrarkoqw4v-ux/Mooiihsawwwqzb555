@@ -9,6 +9,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // extras اختيارية لالتقاط لقطات المعاينة فقط
         val demo = intent.getStringExtra("demo_screen"); val theme = intent.getIntExtra("demo_theme", 0)
-        setContent { MatjariApp(demo, theme) }
+        setContent { MatjariApp(demo, theme, intent.getBooleanExtra("demo_admin", false), intent.getStringExtra("demo_arg") ?: "") }
     }
 }

@@ -2,29 +2,56 @@ package com.matjari.app
 
 import android.content.Context
 import androidx.compose.runtime.*
+import kotlinx.coroutines.*
+import org.json.JSONObject
 import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.util.*
 
 class AppState(val ctx: Context) {
     val cfg = AuthConfig(ctx)
     val store = SessionStore(ctx)
-    private val settings = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    val prefs = ctx.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    init { Db.init(ctx, cfg) }
 
+    // ---- التنقل ----
     var screen by mutableStateOf("welcome")
-    val stack = mutableListOf<String>()
-    var user by mutableStateOf<User?>(null)
-    private var repo: Repo? = null
+    var arg by mutableStateOf("")
+    private val stack = mutableListOf<Pair<String, String>>()
+    val canBack get() = stack.isNotEmpty()
+    fun go(s: String, a: String = "") { if (s != screen || a != arg) { stack.add(screen to arg); screen = s; arg = a } }
+    fun reset(s: String, a: String = "") { stack.clear(); screen = s; arg = a }
+    fun back(): Boolean { if (stack.isEmpty()) return false; val p = stack.removeAt(stack.lastIndex); screen = p.first; arg = p.second; return true }
 
-    val myAds = mutableStateListOf<Product>()
+    // ---- المستخدم ----
+    var user by mutableStateOf<User?>(null)
+    var role by mutableStateOf("user")
+    var balance by mutableIntStateOf(0)
+    var points by mutableIntStateOf(0)
+    var cardId by mutableStateOf("")
+    var cardExp by mutableStateOf("")
+    var adsToday by mutableIntStateOf(0)
+    var totalViews by mutableIntStateOf(0)
+    var createdAt by mutableLongStateOf(0L)
+    val isAdmin get() = role == "admin"
+
+    // ---- بيانات ----
+    var config by mutableStateOf(JSONObject(DEFAULT_CONFIG.toString()))
+    val products = mutableStateListOf<Product>()
+    var campaigns by mutableStateOf(listOf<Pair<String, JSONObject>>())
+    var gifts by mutableStateOf(listOf<Pair<String, JSONObject>>())
+    var broadcasts by mutableStateOf(listOf<Pair<String, JSONObject>>())
+    var claims by mutableStateOf(setOf<String>())
+    var inbox by mutableStateOf(listOf<Pair<String, JSONObject>>())
+    var adminUid by mutableStateOf("")
     val cart = mutableStateListOf<CartLine>()
     val orders = mutableStateListOf<Order>()
     val favs = mutableStateListOf<String>()
     val ledger = mutableStateListOf<Entry>()
-    var balance by mutableIntStateOf(0)
-    var adsToday by mutableIntStateOf(0)
-    var totalViews by mutableIntStateOf(0)
+    val messages = mutableStateListOf<Pair<String, JSONObject>>()
+    val reqStatus = mutableStateMapOf<String, String>()
 
+    // ---- حالة الواجهة ----
     var sel by mutableStateOf("netflix")
     var dur by mutableIntStateOf(0)
     var qty by mutableIntStateOf(1)
@@ -36,110 +63,274 @@ class AppState(val ctx: Context) {
     var otab by mutableIntStateOf(0)
     var otype by mutableIntStateOf(0)
     var pTitle by mutableStateOf(""); var pDesc by mutableStateOf(""); var pPrice by mutableStateOf(""); var pImg by mutableStateOf("")
-    var watchIdx by mutableIntStateOf(0)
+    var watchId by mutableStateOf("")
     var authMode by mutableStateOf("login")
     var busy by mutableStateOf(false)
     var error by mutableStateOf("")
     var lastOrder by mutableStateOf("")
     var editImages by mutableStateOf(false)
+    var toast by mutableStateOf("")
+    var flipCard by mutableStateOf(false)
+    fun say(s: String) { toast = s; scope.launch { delay(2600); if (toast == s) toast = "" } }
+    fun run(block: suspend () -> Unit) = scope.launch { try { block() } catch (e: Exception) { say(e.message ?: "خطأ") } }
 
-    var themeIdx by mutableIntStateOf(settings.getInt("theme", 0).coerceIn(0, PALS.lastIndex))
+    // ---- الإعدادات (تفضيلات حقيقية محفوظة) ----
+    private var tick by mutableIntStateOf(0)
+    fun pb(k: String, d: Boolean = true): Boolean { tick; return prefs.getBoolean(k, d) }
+    fun setPb(k: String, v: Boolean) { prefs.edit().putBoolean(k, v).apply(); tick++ }
+    fun pi(k: String, d: Int = 0): Int { tick; return prefs.getInt(k, d) }
+    fun setPi(k: String, v: Int) { prefs.edit().putInt(k, v).apply(); tick++ }
+    var themeIdx by mutableIntStateOf(prefs.getInt("theme", 0).coerceIn(0, PALS.lastIndex))
     init { C.pal = PALS[themeIdx] }
-    fun setTheme(i: Int) { themeIdx = i; C.pal = PALS[i]; settings.edit().putInt("theme", i).apply() }
+    fun setTheme(i: Int) { themeIdx = i; C.pal = PALS[i]; prefs.edit().putInt("theme", i).apply() }
+    val fontScale get() = listOf(1.0f, 1.12f, 1.25f)[pi("font", 1).coerceIn(0, 2)]
 
-    val all: List<Product> get() = myAds.toList() + CATALOG
-    fun product(id: String) = all.firstOrNull { it.id == id } ?: CATALOG[0]
-    val isAdmin get() = user?.username?.lowercase() == cfg.adminUsername && cfg.adminUsername.isNotEmpty()
+    // ---- الإعدادات العامة من لوحة المسؤول ----
+    fun ci(k: String): Int = config.optInt(k)
+    fun cs(k: String): String = config.optString(k)
+    fun cb(k: String): Boolean = config.optBoolean(k)
+    val usdRate get() = ci("usdRate").coerceAtLeast(1)
+    fun today(): String = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+
+    val unread get() = inbox.sumOf { it.second.optInt("unread") }
+    fun product(id: String) = products.firstOrNull { it.id == id } ?: products.firstOrNull()
+        ?: Product("none", "c:؟", "—", "", "", "", "", "", listOf("—"), listOf("—" to 0))
     val total get() = cart.sumOf { it.price * it.qty }
-    private fun today() = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+    val totalPts get() = cart.sumOf { it.pts * it.qty }
+    fun pair(a: String, b: String) = listOf(a, b).sorted().joinToString("_")
 
-    fun go(s: String) { if (s != screen) { stack.add(screen); screen = s } }
-    fun reset(s: String) { stack.clear(); screen = s }
-    fun back(): Boolean { if (stack.isEmpty()) return false; screen = stack.removeAt(stack.lastIndex); return true }
-
+    // ---- الدخول والخروج ----
     fun login(u: User) {
-        user = u; store.save(u)
-        val r = Repo(ctx, u.uid); repo = r
-        myAds.clear(); myAds.addAll(r.ads()); orders.clear(); orders.addAll(r.orders())
-        favs.clear(); favs.addAll(r.favs()); ledger.clear(); ledger.addAll(r.ledger())
-        balance = r.balance; totalViews = r.totalViews
-        if (r.adsDay != today()) { r.adsDay = today(); r.adsCount = 0 }
-        adsToday = r.adsCount; cart.clear()
+        user = u; store.save(u); Db.token = u.idToken
+        Db.refresher = { val c = user; if (c == null || c.provider == "local") false else runCatching { val n = Auth.refresh(cfg, c); user = n; store.save(n); Db.token = n.idToken }.isSuccess }
+        favs.clear(); favs.addAll(prefs.getStringSet("favs_" + u.uid, emptySet())!!)
+        phone = prefs.getString("phone", "") ?: ""; method = pi("pay", 0)
+        cart.clear()
+        run { refreshAll() }
+    }
+    fun updateUser(u: User) { user = u; store.save(u) }
+    fun logout() { store.clear(); user = null; Db.token = ""; role = "user"; balance = 0; points = 0; cart.clear(); orders.clear(); ledger.clear(); inbox = emptyList(); reset("welcome") }
+
+    suspend fun loadProfile() {
+        val u = user ?: return
+        val o = Db.obj("users/${u.uid}") ?: return
+        if (o.optBoolean("banned")) { say("تم إيقاف حسابك من قبل الإدارة"); logout(); return }
+        balance = o.optInt("balance"); points = o.optInt("points"); cardId = o.optString("cardId"); cardExp = o.optString("cardExp")
+        role = o.optString("role", "user"); totalViews = o.optInt("totalViews"); createdAt = o.optLong("createdAt")
+        adsToday = if (o.optString("adsDay") == today()) o.optInt("adsCount") else 0
+        val nu = u.copy(name = o.optString("name", u.name), email = o.optString("email"), avatar = o.optString("avatar"), cover = o.optString("cover"))
+        if (nu != u) updateUser(nu)
     }
 
-    fun updateUser(u: User) { user = u; store.save(u) }
+    suspend fun refreshAll() {
+        val u = user ?: return
+        runCatching { loadProfile() }
+        runCatching { Db.obj("config")?.let { c -> val m = JSONObject(DEFAULT_CONFIG.toString()); c.keys().forEach { m.put(it, c.get(it)) }; config = m } }
+        runCatching { val l = Db.list("products").map { it.second.toProduct(it.first) }.filter { it.active }.sortedByDescending { it.ts }; products.clear(); products.addAll(l) }
+        runCatching { campaigns = Db.list("campaigns").filter { it.second.optBoolean("active", true) } }
+        runCatching { gifts = Db.list("gifts").filter { it.second.optBoolean("active", true) } }
+        runCatching { broadcasts = Db.list("broadcasts").filter { it.second.optBoolean("active", true) }.sortedByDescending { it.second.optLong("ts") } }
+        runCatching { claims = Db.obj("claims/${u.uid}/${today()}")?.keys()?.asSequence()?.toSet() ?: emptySet() }
+        runCatching { val l = Db.list("userOrders/${u.uid}").map { it.second.toOrder(it.first) }.sortedByDescending { it.ts }; orders.clear(); orders.addAll(l) }
+        runCatching { val l = Db.list("ledger/${u.uid}").map { it.second.toEntry(it.first) }.sortedByDescending { it.ts }; ledger.clear(); ledger.addAll(l) }
+        runCatching { inbox = Db.list("inbox/${u.uid}").sortedByDescending { it.second.optLong("ts") } }
+        runCatching { adminUid = Db.str("meta/adminUid") ?: "" }
+    }
 
-    fun logout() { store.clear(); user = null; repo = null; cart.clear(); orders.clear(); myAds.clear(); reset("welcome") }
-
-    fun toggleFav(id: String) { if (id in favs) favs.remove(id) else favs.add(id); repo?.saveFavs(favs.toSet()) }
-
+    // ---- المفضلة والسلة ----
+    fun toggleFav(id: String) { if (id in favs) favs.remove(id) else favs.add(id); prefs.edit().putStringSet("favs_" + user?.uid, favs.toSet()).apply() }
     fun addToCart(p: Product, period: Pair<String, Int>, q: Int) {
         val i = cart.indexOfFirst { it.pid == p.id && it.period == period.first }
-        if (i >= 0) cart[i] = cart[i].copy(qty = cart[i].qty + q) else cart.add(CartLine(p.id, p.logo, p.name, period.first, period.second, q))
+        if (i >= 0) cart[i] = cart[i].copy(qty = cart[i].qty + q) else cart.add(CartLine(p.id, p.logo, p.name, period.first, period.second, p.pts, q, p.sellerUid))
     }
 
-    /** يُرجع رسالة خطأ أو null عند النجاح */
-    fun checkout(): String? {
-        if (cart.isEmpty()) return "السلة فارغة"
-        if (phone.filter(Char::isDigit).length < 8) return "أدخل رقم تواصل صحيح"
-        val t = total
-        if (method == 0 && balance < t) return "رصيدك ${money(balance)} فقط، اربح المزيد من الإعلانات أو اختر طريقة دفع أخرى"
-        val now = System.currentTimeMillis()
-        val status = if (method == 0) "قيد التنفيذ" else "بانتظار الدفع"
-        var last = ""
-        cart.forEach { c ->
-            last = "#ORD-" + (10000 + (Math.random() * 89999).toInt())
-            orders.add(0, Order(last, c.logo, c.name, c.period, c.qty, c.price * c.qty, status, 1, now))
+    // ---- المحفظة ----
+    suspend fun addLedger(uid: String, kind: String, amount: Int, unit: String, note: String) {
+        Db.push("ledger/$uid", JSONObject().put("kind", kind).put("amount", amount).put("unit", unit).put("ts", System.currentTimeMillis()).put("note", note))
+    }
+    /** إضافة (أو خصم) من رصيد مستخدم مع تسجيل العملية */
+    suspend fun credit(uid: String, amount: Int, unit: String, note: String) {
+        Db.inc("users/$uid/" + if (unit == "pts") "points" else "balance", amount.toLong())
+        addLedger(uid, if (amount >= 0) "in" else "out", amount, unit, note)
+        if (uid == user?.uid) { loadProfile(); runCatching { val l = Db.list("ledger/$uid").map { it.second.toEntry(it.first) }.sortedByDescending { it.ts }; ledger.clear(); ledger.addAll(l) } }
+    }
+
+    fun submitFund(amount: Int, unit: String, done: (String?) -> Unit) = run {
+        val me = user ?: return@run
+        if (amount <= 0) { done("أدخل مبلغاً صحيحاً"); return@run }
+        if (adminUid.isEmpty()) adminUid = Db.str("meta/adminUid") ?: ""
+        if (adminUid.isEmpty()) { done("حساب المسؤول غير مفعّل بعد، حاول لاحقاً"); return@run }
+        val iqd = if (unit == "usd") amount * usdRate else amount
+        val id = Db.push("requests", JSONObject().put("uid", me.uid).put("username", me.username).put("name", me.name).put("type", "fund").put("amount", amount).put("unit", unit).put("iqd", iqd).put("status", "waiting").put("ts", System.currentTimeMillis()))
+        sendMsg(adminUid, "المسؤول", "طلب إضافة رصيد: " + (if (unit == "usd") "$$amount" else money(amount)) + (if (unit == "usd") " (≈ ${money(iqd)})" else ""), id)
+        done(null); go("chat", adminUid)
+    }
+
+    fun decideRequest(id: String, status: String) = run {
+        val r = Db.obj("requests/$id") ?: return@run
+        val old = r.optString("status")
+        if (old == "approved") { say("تمت الموافقة مسبقاً"); return@run }
+        Db.put("requests/$id/status", status); reqStatus[id] = status
+        val uid = r.optString("uid"); val nm = r.optString("name", r.optString("username"))
+        if (status == "approved" && r.optString("type") == "fund") credit(uid, r.optInt("iqd"), "iqd", "إضافة رصيد (موافقة المسؤول)")
+        val msg = when (status) { "approved" -> "تمت الموافقة على طلبك وأُضيف ${money(r.optInt("iqd"))} إلى محفظتك"; "rejected" -> "تم رفض طلبك"; else -> "طلبك قيد الانتظار، سنراجعه قريباً" }
+        sendMsg(uid, nm, msg)
+        say(when (status) { "approved" -> "تمت الموافقة"; "rejected" -> "تم الرفض"; else -> "وُضع في الانتظار" })
+    }
+
+    fun transfer(cardNo: String, amount: Int, done: (String?) -> Unit) = run {
+        val me = user ?: return@run
+        if (!cb("allowTransfers") && !isAdmin) { done("التحويل متوقف حالياً من الإدارة"); return@run }
+        val id = cardNo.filter(Char::isDigit)
+        if (id.length != 16) { done("رقم البطاقة 16 رقماً"); return@run }
+        if (amount <= 0) { done("أدخل مبلغاً صحيحاً"); return@run }
+        val to = Db.str("cards/$id"); if (to == null) { done("رقم البطاقة غير موجود"); return@run }
+        if (to == me.uid) { done("لا يمكن التحويل لنفسك"); return@run }
+        loadProfile()
+        if (balance < amount) { done("رصيدك ${money(balance)} لا يكفي"); return@run }
+        val toName = Db.str("users/$to/name") ?: "مستخدم"
+        credit(me.uid, -amount, "iqd", "تحويل إلى $toName")
+        credit(to, amount, "iqd", "تحويل من ${me.name}")
+        done(null)
+    }
+
+    // ---- الشراء ----
+    fun checkout(done: (String?) -> Unit) = run {
+        val me = user ?: return@run
+        if (cart.isEmpty()) { done("السلة فارغة"); return@run }
+        if (cb("maintenance") && !isAdmin) { done("المتجر في وضع الصيانة حالياً"); return@run }
+        if (phone.filter(Char::isDigit).length < 8) { done("أدخل رقم تواصل صحيح"); return@run }
+        loadProfile()
+        val t = total; val tp = totalPts
+        if (method == 0 && balance < t) { done("رصيد محفظتك ${money(balance)} فقط. أضف رصيداً أو اختر طريقة أخرى"); return@run }
+        if (method == 1) {
+            if (cart.any { it.pts <= 0 }) { done("بعض المنتجات لا تدعم الشراء بالنقاط"); return@run }
+            if (points < tp) { done("نقاطك $points فقط والمطلوب $tp"); return@run }
         }
-        if (method == 0) { balance -= t; ledger.add(Entry("buy", -t, now, "شراء من المتجر")) }
-        cart.clear(); lastOrder = last; persist(); return null
+        prefs.edit().putString("phone", phone).putInt("pay", method).apply()
+        val now = System.currentTimeMillis(); var last = ""
+        val status = if (method == 2) ORDER_STATUS[0] else ORDER_STATUS[1]
+        cart.toList().forEach { c ->
+            val key = Db.newKey(); last = "#ORD-" + (10000 + Random().nextInt(89999))
+            val o = JSONObject().put("uid", me.uid).put("userName", me.name).put("phone", phone).put("logo", c.logo).put("name", c.name).put("period", c.period).put("qty", c.qty)
+                .put("total", c.price * c.qty).put("pts", c.pts * c.qty).put("method", method).put("status", status).put("ts", now).put("code", last)
+            Db.put("orders/$key", o); Db.put("userOrders/${me.uid}/$key", o)
+        }
+        if (method == 0) credit(me.uid, -t, "iqd", "شراء من المتجر")
+        if (method == 1) credit(me.uid, -tp, "pts", "شراء بالنقاط")
+        cart.clear(); lastOrder = last; refreshAll(); done(null)
     }
 
-    fun cancelOrder(o: Order) {
-        val i = orders.indexOf(o); if (i < 0 || o.status != "بانتظار الدفع") return
-        orders[i] = o.copy(status = "ملغي", kind = 0); persist()
+    fun cancelOrder(o: Order) = run {
+        if (o.status != ORDER_STATUS[0]) return@run
+        Db.put("orders/${o.id}/status", ORDER_STATUS[3]); Db.put("userOrders/${o.uid}/${o.id}/status", ORDER_STATUS[3]); refreshAll()
     }
+    fun setOrderStatus(o: Order, s: String) = run { Db.put("orders/${o.id}/status", s); Db.put("userOrders/${o.uid}/${o.id}/status", s); say("تم تحديث الطلب") }
 
     fun publish(): String? {
         val price = pPrice.toIntOrNull() ?: return "أدخل سعراً صحيحاً"
         if (pTitle.trim().length < 3) return "أدخل عنواناً للإعلان"
         val u = user ?: return "سجّل الدخول أولاً"
+        if (!cb("allowUserAds") && !isAdmin) return "نشر إعلانات المستخدمين متوقف حالياً"
         val cats = listOf("حسابات", "باقات", "منتجات", "ألعاب", "منتجات")
-        val now = System.currentTimeMillis()
-        myAds.add(0, Product("my_$now", "c:" + pTitle.trim().take(1), pTitle.trim(), cats[otype], pDesc.trim().take(40).ifEmpty { "إعلان جديد" }, "جديد", u.name, listOf(pDesc.trim().ifEmpty { pTitle.trim() }), listOf("نسخة واحدة" to price), true, pDesc.trim(), pImg, now))
-        pTitle = ""; pDesc = ""; pPrice = ""; pImg = ""; persist(); return null
+        val o = JSONObject().put("logo", "c:" + pTitle.trim().take(1)).put("name", pTitle.trim()).put("cat", cats[otype]).put("sub", pDesc.trim().take(40).ifEmpty { "إعلان جديد" })
+            .put("rating", "جديد").put("seller", u.name).put("sellerUid", u.uid).put("bullets", pDesc.trim().ifEmpty { pTitle.trim() }).put("prices", "نسخة واحدة|$price").put("img", pImg)
+            .put("ts", System.currentTimeMillis()).put("official", false).put("active", true).put("pts", 0)
+        pTitle = ""; pDesc = ""; pPrice = ""; pImg = ""
+        run { Db.push("products", o); refreshAll() }
+        return null
     }
 
-    fun canWatch() = adsToday < DAILY_LIMIT
-
-    fun creditAd() {
-        val now = System.currentTimeMillis()
-        balance += USER_SHARE; adsToday++; totalViews++
-        ledger.add(Entry("ad", USER_SHARE, now, "مشاهدة إعلان"))
-        persist()
+    // ---- الإعلانات والهدايا ----
+    fun canWatch() = adsToday < ci("dailyAdLimit")
+    fun creditAd() = run {
+        val me = user ?: return@run
+        val gross = ci("adGross"); val adm = gross * ci("adminSharePct") / 100; val usr = gross - adm
+        val day = today()
+        val cnt = if (Db.str("users/${me.uid}/adsDay") == day) Db.int("users/${me.uid}/adsCount") else 0
+        Db.patch("users/${me.uid}", JSONObject().put("adsDay", day).put("adsCount", cnt + 1))
+        Db.inc("users/${me.uid}/totalViews", 1)
+        Db.inc("meta/adminEarn", adm.toLong())
+        Db.push("adViews", JSONObject().put("uid", me.uid).put("gross", gross).put("admin", adm).put("user", usr).put("ts", System.currentTimeMillis()))
+        credit(me.uid, usr, "iqd", "مشاهدة إعلان")
+    }
+    fun claimGift(id: String, g: JSONObject) = run {
+        val me = user ?: return@run
+        if (id in claims) { say("استلمتها اليوم"); return@run }
+        if (adsToday < g.optInt("adsRequired")) { say("شاهد ${g.optInt("adsRequired") - adsToday} إعلانات إضافية"); return@run }
+        Db.put("claims/${me.uid}/${today()}/$id", true)
+        credit(me.uid, g.optInt("points"), "pts", "هدية: " + g.optString("title"))
+        claims = claims + id; say("تم استلام ${g.optInt("points")} نقطة")
     }
 
-    fun withdraw(): String? {
-        if (balance < MIN_WITHDRAW) return "الحد الأدنى للسحب ${money(MIN_WITHDRAW)}"
-        ledger.add(Entry("withdraw", -balance, System.currentTimeMillis(), "طلب سحب قيد المراجعة")); balance = 0; persist(); return null
+    // ---- الرسائل ----
+    suspend fun sendMsg(peer: String, peerName: String, text: String, req: String = "") {
+        val me = user ?: return; val now = System.currentTimeMillis()
+        if (peer != adminUid && !isAdmin && Db.obj("users/$peer")?.optBoolean("allowMsgs", true) == false) throw AuthException("هذا المستخدم أوقف استقبال الرسائل")
+        Db.push("chats/${pair(me.uid, peer)}", JSONObject().put("from", me.uid).put("text", text).put("ts", now).put("req", req))
+        val prev = Db.int("inbox/$peer/${me.uid}/unread")
+        Db.put("inbox/${me.uid}/$peer", JSONObject().put("name", peerName).put("last", text.take(60)).put("ts", now).put("unread", 0))
+        Db.put("inbox/$peer/${me.uid}", JSONObject().put("name", me.name).put("username", me.username).put("last", text.take(60)).put("ts", now).put("unread", prev + 1))
+    }
+    suspend fun loadMessages(peer: String) {
+        val me = user ?: return
+        val l = Db.list("chats/${pair(me.uid, peer)}").sortedBy { it.second.optLong("ts") }
+        if (l.size != messages.size || l.lastOrNull()?.first != messages.lastOrNull()?.first) { messages.clear(); messages.addAll(l) }
+        l.mapNotNull { it.second.optString("req").takeIf { r -> r.isNotEmpty() } }.distinct().forEach { r -> Db.str("requests/$r/status")?.let { reqStatus[r] = it } }
+        if (Db.int("inbox/${me.uid}/$peer/unread") > 0) { Db.put("inbox/${me.uid}/$peer/unread", 0); runCatching { inbox = Db.list("inbox/${me.uid}").sortedByDescending { it.second.optLong("ts") } } }
     }
 
-    fun persist() {
-        val r = repo ?: return
-        r.saveAds(myAds.toList()); r.saveOrders(orders.toList()); r.saveLedger(ledger.toList())
-        r.balance = balance; r.adsCount = adsToday; r.adsDay = today(); r.totalViews = totalViews
+    // ---- الحساب ----
+    fun saveProfile(name: String, email: String) = run {
+        val u = user ?: return@run
+        Db.patch("users/${u.uid}", JSONObject().put("name", name).put("email", email))
+        updateUser(u.copy(name = name, email = email)); say("تم الحفظ")
+    }
+    fun deleteBroadcastLocal(id: String) { prefs.edit().putStringSet("dismissed", (prefs.getStringSet("dismissed", emptySet())!! + id)).apply(); tick++ }
+    fun visibleBroadcast(): Pair<String, JSONObject>? {
+        tick; if (!pb("showBroadcast")) return null
+        val d = prefs.getStringSet("dismissed", emptySet())!!
+        return broadcasts.firstOrNull { it.first !in d }
     }
 
-    /** وضع المعاينة: يُفعَّل فقط عبر intent extra للتقاط الصور */
-    fun seedDemo(screenName: String, theme: Int) {
+    // ---- وضع المعاينة (لالتقاط الصور فقط) ----
+    fun seedDemo(screenName: String, theme: Int, admin: Boolean, arg: String = "") = scope.launch {
         setTheme(theme)
-        login(User("demo", "rayan", "ريان", "", "", "", "", "", "local"))
-        balance = 1275; adsToday = 7; totalViews = 17
-        val t = System.currentTimeMillis()
-        ledger.clear(); ledger.addAll(listOf(Entry("ad", 75, t - 9000000, "مشاهدة إعلان"), Entry("ad", 75, t - 5000000, "مشاهدة إعلان"), Entry("buy", -10000, t - 3000000, "شراء من المتجر"), Entry("ad", 75, t - 1000000, "مشاهدة إعلان")))
-        orders.clear(); orders.addAll(listOf(Order("#ORD-78432", "netflix", "حساب Netflix مشترك", "شهر", 1, 10000, "قيد التنفيذ", 1, t), Order("#ORD-78410", "gpt", "اشتراك ChatGPT Plus", "شهر", 1, 45000, "مكتمل", 3, t - 86400000), Order("#ORD-78377", "win", "تفعيل ويندوز 11", "نسخة واحدة", 1, 8000, "بانتظار الدفع", 1, t - 172800000)))
-        cart.clear(); cart.add(CartLine("netflix", "netflix", "حساب Netflix مشترك", "شهر", 10000, 1)); cart.add(CartLine("gpt", "gpt", "اشتراك ChatGPT Plus", "شهر", 45000, 1))
-        favs.clear(); favs.add("netflix"); phone = "07701234567"
-        reset(screenName)
+        Auth.seedStore()
+        val a = Auth.localAdmin()
+        val d = Auth.ensureProfile(User("local_rayan", "rayan", "ريان", "", "", "", "", "", "local"))
+        if (Db.get("meta/demo") == null) {
+            val now = System.currentTimeMillis(); val ms = Calendar.getInstance().also { it.set(Calendar.DAY_OF_MONTH, 1); it.set(Calendar.HOUR_OF_DAY, 0) }.timeInMillis
+            val mid = ms + (now - ms) / 2
+            val others = listOf("sara" to "سارة", "ali" to "علي", "mustafa" to "مصطفى", "zainab" to "زينب")
+            others.forEachIndexed { i, (un, nm) -> Auth.ensureProfile(User("local_$un", un, nm, "", "", "", "", "", "local")); Db.put("users/local_$un/balance", 5000 * (i + 1)); Db.put("users/local_$un/points", 40 * i) }
+            Db.put("users/${d.uid}/balance", 112500); Db.put("users/${d.uid}/points", 340); Db.put("users/${d.uid}/adsDay", today()); Db.put("users/${d.uid}/adsCount", 7); Db.put("users/${d.uid}/totalViews", 41)
+            suspend fun e(k: String, kind: String, amt: Int, unit: String, ts: Long, note: String) = Db.put("ledger/${d.uid}/$k", JSONObject().put("kind", kind).put("amount", amt).put("unit", unit).put("ts", ts).put("note", note))
+            e("l1", "in", 150000, "iqd", mid, "إضافة رصيد (موافقة المسؤول)"); e("l2", "out", -45000, "iqd", mid + 3600000, "شراء من المتجر"); e("l3", "in", 75, "iqd", now - 7200000, "مشاهدة إعلان")
+            e("l4", "out", -10000, "iqd", now - 3600000, "شراء من المتجر"); e("l5", "in", 25, "pts", now - 5400000, "هدية: هدية المتابع"); e("l6", "in", 75, "iqd", now - 1800000, "مشاهدة إعلان")
+            e("l7", "out", -8000, "iqd", now - 900000, "تحويل إلى سارة"); e("l8", "in", 2500, "iqd", mid + 7200000, "تحويل من علي")
+            suspend fun o(k: String, logo: String, nm: String, per: String, t: Int, st: String, m: Int, ts: Long, uid: String = d.uid, un: String = "ريان") { val j = JSONObject().put("uid", uid).put("userName", un).put("logo", logo).put("name", nm).put("period", per).put("qty", 1).put("total", t).put("pts", 0).put("method", m).put("status", st).put("ts", ts).put("code", "#ORD-" + (78000 + k.hashCode() % 900).toString().takeLast(5)); Db.put("orders/$k", j); Db.put("userOrders/$uid/$k", j) }
+            o("o1", "netflix", "حساب Netflix مشترك", "شهر", 10000, ORDER_STATUS[1], 0, now - 3600000); o("o2", "gpt", "اشتراك ChatGPT Plus", "شهر", 45000, ORDER_STATUS[2], 0, now - 86400000)
+            o("o3", "win", "تفعيل ويندوز 11", "نسخة واحدة", 8000, ORDER_STATUS[0], 2, now - 172800000); o("o4", "canva", "اشتراك Canva Pro", "نسخة واحدة", 20000, ORDER_STATUS[1], 0, now - 7200000, "local_sara", "سارة")
+            o("o5", "pubg", "حساب ببجي مستوى عالي", "نسخة واحدة", 25000, ORDER_STATUS[0], 2, now - 1800000, "local_ali", "علي")
+            suspend fun r(k: String, uid: String, un: String, nm: String, amt: Int, unit: String, st: String, ts: Long) {
+                Db.put("requests/$k", JSONObject().put("uid", uid).put("username", un).put("name", nm).put("type", "fund").put("amount", amt).put("unit", unit).put("iqd", if (unit == "usd") amt * 1500 else amt).put("status", st).put("ts", ts))
+                val txt = "طلب إضافة رصيد: " + (if (unit == "usd") "$$amt" else money(amt))
+                Db.push("chats/${pair(uid, a.uid)}", JSONObject().put("from", uid).put("text", txt).put("ts", ts).put("req", k))
+                Db.put("inbox/${a.uid}/$uid", JSONObject().put("name", nm).put("username", un).put("last", txt).put("ts", ts).put("unread", if (st == "waiting") 1 else 0))
+                Db.put("inbox/$uid/${a.uid}", JSONObject().put("name", "المسؤول").put("last", txt).put("ts", ts).put("unread", 0))
+            }
+            r("q1", d.uid, "rayan", "ريان", 50, "usd", "waiting", now - 600000); r("q2", "local_sara", "sara", "سارة", 75000, "iqd", "waiting", now - 1500000)
+            r("q3", "local_ali", "ali", "علي", 25, "usd", "approved", now - 86400000); r("q4", "local_mustafa", "mustafa", "مصطفى", 30000, "iqd", "rejected", now - 90000000)
+            Db.put("chats/${pair(d.uid, a.uid)}/z1", JSONObject().put("from", a.uid).put("text", "أهلاً ريان، استلمنا طلبك وسنراجعه خلال دقائق").put("ts", now - 300000).put("req", ""))
+            Db.put("broadcasts/b1", JSONObject().put("title", "عرض اليوم: خصم 20% على اشتراكات Netflix").put("text", "العرض ساري حتى نهاية الأسبوع، اطلب الآن من المتجر.").put("logo", "netflix").put("active", true).put("ts", now))
+            Db.put("meta/adminEarn", 18750)
+            for (i in 1..12) Db.put("adViews/v$i", JSONObject().put("uid", d.uid).put("gross", 100).put("admin", 25).put("user", 75).put("ts", now - i * 100000L))
+            Db.put("meta/demo", true)
+        }
+        login(if (admin) a else d)
+        refreshAll()
+        flipCard = arg == "flip"
+        reset(screenName, if (arg == "flip") "" else arg)
     }
 }

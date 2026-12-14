@@ -25,25 +25,27 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.sp
 
-private val NAV = listOf("home", "browse", "orders", "profile", "wallet", "earn")
+private val NAV = listOf("home", "browse", "wallet", "profile")
 
 @Composable
-fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0) {
+fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolean = false, demoArg: String = "") {
     val ctx = LocalContext.current
     val st = remember { AppState(ctx) }
     LaunchedEffect(Unit) {
-        if (demoScreen != null) { st.seedDemo(demoScreen, demoTheme); return@LaunchedEffect }
+        if (demoScreen != null) { st.seedDemo(demoScreen, demoTheme, demoAdmin, demoArg); return@LaunchedEffect }
+        if (!st.cfg.cloud) { runCatching { Auth.localAdmin() } }
         st.store.load()?.let { saved ->
+            Db.token = saved.idToken
             st.login(saved); st.reset("home")
-            if (saved.provider != "local" && st.cfg.cloud) runCatching { Auth.refresh(st.cfg, saved) }.onSuccess { st.updateUser(it) }
+            if (saved.provider != "local" && st.cfg.cloud) runCatching { Auth.refresh(st.cfg, saved) }.onSuccess { st.updateUser(it); Db.token = it.idToken; st.run { st.refreshAll() } }
         }
     }
-    BackHandler(enabled = st.stack.isNotEmpty()) { st.back() }
+    LaunchedEffect(st.user?.uid) { while (st.user != null && st.cfg.cloud) { kotlinx.coroutines.delay(15000); runCatching { st.refreshAll() } } }
+    BackHandler(enabled = st.canBack) { st.back() }
     val dens = androidx.compose.ui.platform.LocalDensity.current
     CompositionLocalProvider(
         LocalLayoutDirection provides LayoutDirection.Rtl,
-        // خطوط أكبر قليلاً لتطابق التصميم (مع احترام إعدادات خط الجهاز)
-        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, dens.fontScale * 1.12f),
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, dens.fontScale * 1.12f * st.fontScale),
     ) {
         Box(Modifier.fillMaxSize().background(C.Bg).background(C.Screen).systemBarsPadding().imePadding(), Alignment.TopCenter) {
             Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth()) {
@@ -51,6 +53,7 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0) {
                     when (st.screen) {
                         "welcome" -> WelcomeScreen(st)
                         "login", "signup" -> AuthScreen(st)
+                        "email" -> EmailScreen(st)
                         "setup" -> SetupScreen(st)
                         "home" -> HomeScreen(st)
                         "browse" -> BrowseScreen(st)
@@ -63,10 +66,35 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0) {
                         "publish" -> PublishScreen(st)
                         "earn" -> EarnScreen(st)
                         "watch" -> WatchScreen(st)
+                        "gifts" -> GiftsScreen(st)
                         "wallet" -> WalletScreen(st)
+                        "addfunds" -> AddFundsScreen(st)
+                        "transfer" -> TransferScreen(st)
                         "profile" -> ProfileScreen(st)
+                        "favs" -> FavsScreen(st)
+                        "settings" -> SettingsScreen(st)
+                        "editprofile" -> EditProfileScreen(st)
+                        "password" -> PasswordScreen(st)
+                        "chats" -> ChatsScreen(st)
+                        "chat" -> ChatScreen(st)
+                        "userinfo" -> UserInfoScreen(st)
                         "admin" -> AdminScreen(st)
+                        "adm_stats" -> AdmStatsScreen(st)
+                        "adm_users" -> AdmUsersScreen(st)
+                        "adm_user" -> AdmUserScreen(st)
+                        "adm_money" -> AdmMoneyScreen(st)
+                        "adm_orders" -> AdmOrdersScreen(st)
+                        "adm_earn" -> AdmEarnScreen(st)
+                        "adm_products" -> AdmProducts(st)
+                        "adm_campaigns" -> AdmCampaigns(st)
+                        "adm_gifts" -> AdmGifts(st)
+                        "adm_broadcasts" -> AdmBroadcasts(st)
+                        "adm_internal" -> AdmInternal(st)
+                        "adm_external" -> AdmExternal(st)
+                        "adm_tools" -> AdmToolsScreen(st)
+                        "adm_status" -> AdmStatusScreen(st)
                     }
+                    if (st.toast.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp, start = 24.dp, end = 24.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xE6202040)).padding(horizontal = 18.dp, vertical = 12.dp)) { T(st.toast, 14, Color.White, true, align = TextAlign.Center) }
                 }
                 if (st.screen in NAV) BottomNav(st.screen) { st.reset(it) }
             }
@@ -88,8 +116,20 @@ fun HomeScreen(st: AppState) = Page {
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Box(Modifier.click { st.go("profile") }) { Avatar(u?.avatar ?: "", u?.name ?: "؟", 42.dp) }
         Row(verticalAlignment = Alignment.CenterVertically) { AppLogo(44.dp); Spacer(Modifier.width(6.dp)); T("متجري", 22, bold = true) }
-        IconBtn("bell", dot = st.orders.any { it.status == "قيد التنفيذ" }, onClick = { st.otab = 0; st.go("orders") })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconBtn("chat", dot = st.unread > 0 && st.pb("notifChat"), onClick = { st.go("chats") })
+            IconBtn("bell", dot = st.orders.any { it.status == "قيد التنفيذ" } && st.pb("notifOrders"), onClick = { st.otab = 0; st.go("orders") })
+        }
     }
+    st.visibleBroadcast()?.let { (bid, b) ->
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(16.dp)).background(C.Banner).border(1.dp, C.PSoft, RoundedCornerShape(16.dp)).padding(12.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = .3f)).click { st.deleteBroadcastLocal(bid) }, Alignment.Center) { Ico("close", Color.White, 16.dp, 3f) }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) { Row(verticalAlignment = Alignment.CenterVertically) { Ico("megaphone", Color.White, 18.dp); Spacer(Modifier.width(6.dp)); T("إعلان من الإدارة", 11, Color(0xFFE3DEFF), true) }; T(b.optString("title"), 15, Color.White, true, Modifier.padding(top = 4.dp)); T(b.optString("text"), 12, Color(0xFFE3DEFF), modifier = Modifier.padding(top = 2.dp)) }
+            Logo(b.optString("logo", "c:!"), 48.dp)
+        }
+    }
+    if (st.cs("notice").isNotEmpty()) T(st.cs("notice"), 13, C.Warn, true, Modifier.fillMaxWidth().padding(bottom = 12.dp).card(12.dp, C.Card, C.Warn).padding(12.dp))
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(14.dp).click { st.go("browse") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Ico("search", Color(0xFF60A5FA)); Spacer(Modifier.width(10.dp)); T("ابحث عن حسابات، خدمات، منتجات ...", 14, C.Muted)
     }
@@ -98,7 +138,7 @@ fun HomeScreen(st: AppState) = Page {
     HorizontalPager(pager, Modifier.fillMaxWidth(), pageSpacing = 10.dp) { i ->
         val (title, sub, btn, target) = when (i) {
             0 -> listOf("انشر إعلانك الآن", "ووصل لآلاف العملاء", "نشر إعلان", "publish")
-            1 -> listOf("شاهد إعلانات واربح", "$USER_SHARE $CUR عن كل مشاهدة", "ابدأ الربح", "earn")
+            1 -> listOf("شاهد إعلانات واربح", "${st.ci("adGross") - st.ci("adGross") * st.ci("adminSharePct") / 100} $CUR عن كل مشاهدة", "ابدأ الربح", "earn")
             else -> listOf("تسوق بأمان", "حسابات وخدمات موثوقة", "تصفح المتجر", "browse")
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.Banner).border(1.dp, C.Line, RoundedCornerShape(18.dp)).padding(18.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -114,6 +154,10 @@ fun HomeScreen(st: AppState) = Page {
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.Center) {
         for (i in 0..2) Box(Modifier.padding(horizontal = 3.dp).size(6.dp).clip(CircleShape).background(if (i == pager.currentPage) C.Text else C.Muted.copy(alpha = .5f)))
     }
+    if (st.pb("giftTip")) Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(14.dp).click { st.go("gifts") }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(C.Warn.copy(alpha = .18f)), Alignment.Center) { Ico("gift", C.Warn, 24.dp) }; Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) { T("الهدايا اليومية", 15, bold = true); T("شاهدت ${st.adsToday} إعلاناً اليوم • نقاطك ${num(st.points)}", 12, C.Muted) }; Ico("chev", C.Muted, 18.dp)
+    }
     Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(9.dp)) {
         CATS.forEach { (l, ic) ->
             Column(Modifier.weight(1f).card(14.dp).click { st.cat = l; st.query = ""; st.go("browse") }.padding(top = 12.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -126,7 +170,7 @@ fun HomeScreen(st: AppState) = Page {
         Row(Modifier.click { st.cat = ""; st.go("browse") }, verticalAlignment = Alignment.CenterVertically) { Ico("chev", C.Muted, 16.dp); T("عرض الكل", 13, C.Muted) }
     }
     val n = cols()
-    st.all.take(n * 3).chunked(n).forEach { row ->
+    st.products.take(n * 3).chunked(n).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
             row.forEach { p -> ProdCard(st, p, Modifier.weight(1f)) }
             repeat(n - row.size) { Spacer(Modifier.weight(1f)) }
@@ -180,7 +224,7 @@ fun BrowseScreen(st: AppState) = Page {
         }
     }
     Tabs(listOf("الافتراضي", "الأحدث", "الأقل سعراً"), st.sort) { st.sort = it }
-    var l = st.all.filter { (st.cat.isEmpty() || it.cat == st.cat) && (st.query.isEmpty() || it.name.contains(st.query, true) || it.sub.contains(st.query, true)) }
+    var l = st.products.filter { (st.cat.isEmpty() || it.cat == st.cat) && (st.query.isEmpty() || it.name.contains(st.query, true) || it.sub.contains(st.query, true)) }
     l = when (st.sort) { 1 -> l.sortedByDescending { it.ts }; 2 -> l.sortedBy { it.from }; else -> l }
     if (l.isEmpty()) T("لا توجد نتائج", 15, C.Muted, modifier = Modifier.fillMaxWidth().padding(50.dp), align = TextAlign.Center)
     l.forEach { p ->
@@ -211,7 +255,14 @@ fun ProductScreen(st: AppState) {
             T(p.name, 23, bold = true, modifier = Modifier.padding(top = 14.dp))
             T(p.sub, 13, C.Muted, modifier = Modifier.padding(top = 4.dp))
             Row(Modifier.padding(top = 4.dp)) { T("★ ", 13, C.Warn); T(p.rating + " • " + p.seller, 13, C.Muted) }
-            T((if (p.prices.size > 1) "ابتداءً من " else "") + money(p.from), 28, bold = true, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
+            T((if (p.prices.size > 1) "ابتداءً من " else "") + money(p.from), 28, bold = true, modifier = Modifier.padding(top = 10.dp))
+            Row(Modifier.padding(top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (st.pb("showUsd", true)) Box(Modifier.clip(RoundedCornerShape(8.dp)).background(C.Ok.copy(alpha = .16f)).padding(horizontal = 9.dp, vertical = 4.dp)) { T("≈ $" + String.format("%.2f", p.from.toDouble() / st.usdRate), 12, C.Ok, true) }
+                if (p.pts > 0) Box(Modifier.clip(RoundedCornerShape(8.dp)).background(C.Warn.copy(alpha = .16f)).padding(horizontal = 9.dp, vertical = 4.dp)) { T("أو ${num(p.pts)} نقطة", 12, C.Warn, true) }
+            }
+            Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(14.dp).click { st.go("userinfo", p.sellerUid.ifEmpty { st.adminUid }) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Avatar("", p.seller, 36.dp, ring = false); Spacer(Modifier.width(10.dp)); Column(Modifier.weight(1f)) { T(p.seller, 14, bold = true); T("اضغط لعرض معلومات البائع ومراسلته", 11, C.Muted) }; Ico("chev", C.Muted, 18.dp)
+            }
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
                 listOf("bolt" to "تسليم سريع", "shield" to "100% آمن", "chat" to "ضمان العمل").forEach { (ic, l) ->
                     Column(Modifier.weight(1f).card(12.dp).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico(ic, iconColor(ic), 26.dp); T(l, 13, modifier = Modifier.padding(top = 6.dp)) }
@@ -290,7 +341,7 @@ fun CartScreen(st: AppState) = Page {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceBetween) { T("عدد المنتجات", 14, C.Sub); T(st.cart.sumOf { it.qty }.toString(), 14) }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceBetween) { T("المجموع", 17, bold = true); T(money(st.total), 17, bold = true) }
     }
-    PrimaryBtn("متابعة الدفع", "card") { st.error = ""; st.go("checkout") }
+    PrimaryBtn("متابعة الدفع", "card") { st.error = ""; st.method = st.pi("pay", 0); st.go("checkout") }
 }
 
 @Composable private fun Mini(s: String, f: () -> Unit) = Box(Modifier.size(26.dp).card(7.dp, C.Sel).click(f), Alignment.Center) { T(s, 14) }
@@ -298,6 +349,7 @@ fun CartScreen(st: AppState) = Page {
 // ---------------- إتمام الطلب ----------------
 @Composable
 fun CheckoutScreen(st: AppState) = Page {
+    var confirm by remember { mutableStateOf(false) }
     Header("إتمام الطلب", { st0(st) })
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.Center, Alignment.CenterVertically) {
         for (i in 1..3) {
@@ -309,16 +361,21 @@ fun CheckoutScreen(st: AppState) = Page {
     T("رقم التواصل", 15, bold = true, modifier = Modifier.padding(bottom = 8.dp))
     Field(st.phone, "07XXXXXXXXX", kb = androidx.compose.ui.text.input.KeyboardType.Phone) { st.phone = it.filter { c -> c.isDigit() || c == '+' } }
     T("طريقة الدفع", 15, bold = true, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
-    listOf("wallet" to "الدفع من رصيدي (${money(st.balance)})", "bank" to "تحويل بنكي", "card" to "زين كاش / آسيا حوالة", "chat" to "دفع عند التواصل مع البائع").forEachIndexed { i, (ic, l) ->
+    listOf(Triple("wallet", "الدفع من محفظتي", "رصيدك ${money(st.balance)}"), Triple("star", "الدفع بالنقاط", "نقاطك ${num(st.points)} • المطلوب ${num(st.totalPts)}"), Triple("bank", "دفع خارجي عبر المسؤول", "يُنفَّذ الطلب بعد تأكيد المسؤول للدفع")).forEachIndexed { i, (ic, l, sub) ->
         val on = st.method == i
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { st.method = i }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Ico(ic, iconColor(ic)); Spacer(Modifier.width(12.dp)); T(l, 14, modifier = Modifier.weight(1f))
+            Ico(ic, iconColor(ic), 26.dp); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(l, 15, bold = true); T(sub, 12, C.Muted) }
             Box(Modifier.size(22.dp).clip(CircleShape).background(if (on) C.P else Color.Transparent).border(2.dp, if (on) C.P else C.Muted, CircleShape), Alignment.Center) { if (on) Ico("check", Color.White, 13.dp, 3f) }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).card(14.dp).padding(14.dp), Arrangement.SpaceBetween) { T("المجموع", 16, bold = true); T(money(st.total), 16, bold = true) }
+    if (st.method == 2 && st.cs("payInfo").isNotEmpty()) T(st.cs("payInfo"), 12, C.Sub, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).card(12.dp).padding(12.dp))
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).card(14.dp).padding(14.dp), Arrangement.SpaceBetween) { T("المجموع", 16, bold = true); T(if (st.method == 1) "${num(st.totalPts)} نقطة" else money(st.total), 16, bold = true) }
     if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(vertical = 6.dp))
-    PrimaryBtn("تأكيد الطلب") { val e = st.checkout(); if (e == null) { st.error = ""; st.go("success") } else st.error = e }
+    PrimaryBtn(if (st.busy) "جاري التنفيذ..." else if (confirm) "اضغط مرة أخرى للتأكيد" else "تأكيد الطلب") {
+        if (st.busy) return@PrimaryBtn
+        if (st.pb("confirmBuy") && !confirm) { confirm = true; return@PrimaryBtn }
+        st.busy = true; st.checkout { e -> st.busy = false; confirm = false; if (e == null) { st.error = ""; st.go("success") } else st.error = e }
+    }
 }
 
 @Composable

@@ -1,0 +1,8 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "usernames": { ".read": true, ".write": "auth != null" },
+    "$other": { ".read": "auth != null", ".write": "auth != null" }
+  }
+}

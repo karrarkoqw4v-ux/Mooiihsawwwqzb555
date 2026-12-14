@@ -1,0 +1,342 @@
+package com.matjari.app
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import org.json.JSONObject
+
+private data class Tile(val icon: String, val title: String, val sub: String, val target: String, val badge: Int = 0)
+
+// ---------------- لوحة التحكم الرئيسية ----------------
+@Composable
+fun AdminScreen(st: AppState) = Page {
+    var pending by remember { mutableIntStateOf(0) }; var users by remember { mutableIntStateOf(0) }; var openOrders by remember { mutableIntStateOf(0) }; var earn by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        runCatching { pending = Db.list("requests").count { it.second.optString("status") == "waiting" || it.second.optString("status") == "hold" } }
+        runCatching { users = Db.obj("users")?.length() ?: 0 }
+        runCatching { openOrders = Db.list("orders").count { it.second.optString("status") in listOf(ORDER_STATUS[0], ORDER_STATUS[1]) } }
+        runCatching { earn = Db.int("meta/adminEarn") }
+    }
+    Header("لوحة التحكم", { st0(st) }, right = "refresh", onRight = { st.reset("admin") })
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.Banner).padding(18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) { Ico("shield", Color.White, 30.dp); Spacer(Modifier.width(10.dp)); Column { T("مرحباً أيها المسؤول", 17, Color.White, true); T(ltr("@" + (st.user?.username ?: "")) + " • " + if (st.cfg.cloud) "متصل بالسحابة" else "وضع الجهاز المحلي", 12, Color(0xFFE3DEFF)) } }
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {
+            MiniStat("المستخدمون", users.toString(), Modifier.weight(1f)); MiniStat("طلبات مفتوحة", openOrders.toString(), Modifier.weight(1f)); MiniStat("طلبات الأموال", pending.toString(), Modifier.weight(1f)); MiniStat("أرباحك", money(earn), Modifier.weight(1.3f))
+        }
+    }
+    val sections = listOf(
+        "المال والمدفوعات" to listOf(
+            Tile("money", "طلبات الأموال", "قبول / رفض / انتظار", "adm_money", pending), Tile("cart", "الطلبات", "إدارة طلبات الشراء", "adm_orders", openOrders),
+            Tile("wallet", "أرباح الإعلانات", "حصتك وسحبها لمحفظتك", "adm_earn"), Tile("chart", "الإحصائيات", "ملخص المتجر كله", "adm_stats")),
+        "المتجر والمحتوى" to listOf(
+            Tile("cube", "المنتجات", "إضافة وتعديل وأسعار النقاط", "adm_products"), Tile("play", "إعلانات المشاهدة", "حملات تدرّ أرباحاً", "adm_campaigns"),
+            Tile("gift", "الهدايا اليومية", "نقاط حسب الإعلانات", "adm_gifts"), Tile("megaphone", "إعلانات للجميع", "تظهر في رئيسية كل مستخدم", "adm_broadcasts")),
+        "المستخدمون والتواصل" to listOf(
+            Tile("users", "المستخدمون", "بحث وإدارة وأرصدة", "adm_users"), Tile("chat", "المحادثات", "رسائل المستخدمين لك", "chats", st.unread),
+            Tile("star", "منح جماعي", "نقاط أو رصيد للجميع", "adm_tools"), Tile("ban", "الحظر", "المحظورون", "adm_users")),
+        "الإعدادات" to listOf(
+            Tile("settings", "إعدادات داخلية", "الأرباح والمحفظة والمتجر", "adm_internal"), Tile("globe", "إعدادات خارجية", "الدفع والدعم والروابط", "adm_external"),
+            Tile("refresh", "أدوات الصيانة", "تهيئة وتنظيف البيانات", "adm_tools"), Tile("info", "حالة النظام", "الاتصال والإصدار", "adm_status")),
+    )
+    sections.forEach { (title, tiles) ->
+        T(title, 15, C.PSoft, true, Modifier.padding(top = 16.dp, bottom = 8.dp))
+        tiles.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 9.dp), Arrangement.spacedBy(9.dp)) {
+                row.forEach { t ->
+                    Column(Modifier.weight(1f).card(16.dp).click { st.go(t.target) }.padding(14.dp)) {
+                        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                            Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(iconColor(t.icon).copy(alpha = .18f)), Alignment.Center) { Ico(t.icon, iconColor(t.icon), 26.dp) }
+                            if (t.badge > 0) Box(Modifier.clip(CircleShape).background(C.Danger).padding(horizontal = 8.dp, vertical = 2.dp)) { T(t.badge.toString(), 11, Color.White, true) }
+                        }
+                        T(t.title, 15, bold = true, modifier = Modifier.padding(top = 10.dp)); T(t.sub, 11, C.Muted, modifier = Modifier.padding(top = 2.dp))
+                    }
+                }
+                repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable private fun MiniStat(l: String, v: String, m: Modifier) = Column(m.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = .16f)).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) { T(v, 13, Color.White, true, align = TextAlign.Center); T(l, 10, Color(0xFFE3DEFF), align = TextAlign.Center) }
+
+// ---------------- الإحصائيات ----------------
+@Composable
+fun AdmStatsScreen(st: AppState) = Page {
+    var m by remember { mutableStateOf<Map<String, String>?>(null) }
+    LaunchedEffect(Unit) {
+        val users = Db.list("users"); val orders = Db.list("orders"); val views = Db.list("adViews"); val reqs = Db.list("requests")
+        val done = orders.filter { it.second.optString("status") == ORDER_STATUS[2] }
+        m = linkedMapOf(
+            "عدد المستخدمين" to users.size.toString(), "مجموع أرصدة المستخدمين" to money(users.sumOf { it.second.optInt("balance") }), "مجموع النقاط" to num(users.sumOf { it.second.optInt("points") }),
+            "عدد الطلبات" to orders.size.toString(), "طلبات مكتملة" to done.size.toString(), "مبيعات مكتملة" to money(done.sumOf { it.second.optInt("total") }),
+            "طلبات بانتظار الدفع" to orders.count { it.second.optString("status") == ORDER_STATUS[0] }.toString(), "مشاهدات الإعلانات" to views.size.toString(),
+            "إيراد الإعلانات الكلي" to money(views.sumOf { it.second.optInt("gross") }), "حصتك من الإعلانات" to money(views.sumOf { it.second.optInt("admin") }),
+            "طلبات أموال معلقة" to reqs.count { it.second.optString("status") in listOf("waiting", "hold") }.toString(), "طلبات أموال مقبولة" to reqs.count { it.second.optString("status") == "approved" }.toString(),
+            "مجموع الأموال المضافة" to money(reqs.filter { it.second.optString("status") == "approved" }.sumOf { it.second.optInt("iqd") }), "عدد المنتجات" to (Db.obj("products")?.length() ?: 0).toString())
+    }
+    Header("الإحصائيات", { st.back() })
+    val mm = m ?: run { Empty("جاري التحميل..."); return@Page }
+    mm.forEach { (l, v) -> Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).card(14.dp).padding(15.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { T(l, 14, C.Sub); T(v, 15, bold = true) } }
+}
+
+// ---------------- المستخدمون ----------------
+@Composable
+fun AdmUsersScreen(st: AppState) = Page {
+    var list by remember { mutableStateOf<List<Pair<String, JSONObject>>?>(null) }; var q by remember { mutableStateOf("") }; var banned by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { list = Db.list("users").sortedByDescending { it.second.optLong("createdAt") } }
+    Header("المستخدمون", { st.back() })
+    Field(q, "ابحث بالاسم أو اسم المستخدم") { q = it }
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Chip("الكل", !banned) { banned = false }; Chip("المحظورون", banned) { banned = true } }
+    Spacer(Modifier.height(12.dp))
+    val l = list ?: run { Empty("جاري التحميل..."); return@Page }
+    T("${l.size} مستخدم", 12, C.Muted, modifier = Modifier.padding(bottom = 8.dp))
+    l.filter { (!banned || it.second.optBoolean("banned")) && (q.isEmpty() || it.second.optString("username").contains(q, true) || it.second.optString("name").contains(q, true)) }.forEach { (uid, o) ->
+        Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).card().click { st.go("adm_user", uid) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(o.optString("avatar"), o.optString("name", "؟"), 46.dp, ring = false); Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) { T(o.optString("name"), 15, bold = true); if (o.optString("role") == "admin") { Spacer(Modifier.width(6.dp)); Badge("مسؤول") }; if (o.optBoolean("banned")) { Spacer(Modifier.width(6.dp)); Badge("محظور", C.Danger) } }
+                T(ltr("@" + o.optString("username")), 12, C.Muted)
+            }
+            Column(horizontalAlignment = Alignment.End) { T(money(o.optInt("balance")), 12, C.Ok, true); T(num(o.optInt("points")) + " نقطة", 11, C.Warn) }
+        }
+    }
+}
+
+@Composable
+fun AdmUserScreen(st: AppState) = Page {
+    val uid = st.arg; var o by remember { mutableStateOf<JSONObject?>(null) }; var amt by remember { mutableStateOf("") }; var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(uid, tick) { o = Db.obj("users/$uid") }
+    Header("إدارة مستخدم", { st.back() })
+    val u = o ?: run { Empty("جاري التحميل..."); return@Page }
+    Row(Modifier.fillMaxWidth().card(16.dp).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Avatar(u.optString("avatar"), u.optString("name", "؟"), 62.dp); Spacer(Modifier.width(12.dp))
+        Column { T(u.optString("name"), 18, bold = true); T(ltr("@" + u.optString("username")), 12, C.Muted); T(u.optString("email").ifEmpty { "بدون بريد" }, 12, C.Sub) }
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp).card(14.dp, C.Card, C.Warn).padding(14.dp)) {
+        T("رقم البطاقة (للمسؤول فقط)", 12, C.Warn, true); T(ltr(cardGroups(u.optString("cardId"))), 19, bold = true, modifier = Modifier.padding(top = 4.dp))
+        T("الانتهاء: " + ltr(u.optString("cardExp")), 12, C.Muted, modifier = Modifier.padding(top = 4.dp))
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(10.dp)) { StatBox("الرصيد", money(u.optInt("balance")), "wallet", Modifier.weight(1f)); StatBox("النقاط", num(u.optInt("points")), "star", Modifier.weight(1f)) }
+    Labeled("المبلغ / عدد النقاط", amt, "0", KeyboardType.Number) { amt = it.filter(Char::isDigit).take(9) }
+    val n = amt.toIntOrNull() ?: 0
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        SmallBtn("+ رصيد", C.Ok, Modifier.weight(1f)) { if (n > 0) st.run { st.credit(uid, n, "iqd", "إضافة من الإدارة"); tick++; st.say("تمت الإضافة") } }
+        SmallBtn("− رصيد", C.Danger, Modifier.weight(1f)) { if (n > 0) st.run { st.credit(uid, -n, "iqd", "خصم من الإدارة"); tick++; st.say("تم الخصم") } }
+    }
+    Spacer(Modifier.height(8.dp))
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        SmallBtn("+ نقاط", C.Ok, Modifier.weight(1f)) { if (n > 0) st.run { st.credit(uid, n, "pts", "نقاط من الإدارة"); tick++; st.say("تمت الإضافة") } }
+        SmallBtn("− نقاط", C.Danger, Modifier.weight(1f)) { if (n > 0) st.run { st.credit(uid, -n, "pts", "خصم نقاط من الإدارة"); tick++; st.say("تم الخصم") } }
+    }
+    Spacer(Modifier.height(14.dp))
+    SettingRow("chat", "مراسلة المستخدم", "فتح محادثة خاصة") { st.go("chat", uid) }
+    val b = u.optBoolean("banned")
+    if (u.optString("role") != "admin") SettingRow(if (b) "check" else "ban", if (b) "رفع الحظر" else "حظر المستخدم", if (b) "السماح له بالدخول مجدداً" else "يمنعه من استخدام التطبيق", tint = if (b) C.Ok else C.Danger) { st.run { Db.put("users/$uid/banned", !b); tick++; st.say(if (b) "تم رفع الحظر" else "تم الحظر") } }
+    SettingRow("cart", "طلبات المستخدم", "عرض في قائمة الطلبات") { st.go("adm_orders", uid) }
+}
+
+// ---------------- طلبات الأموال ----------------
+@Composable
+fun AdmMoneyScreen(st: AppState) = Page {
+    var list by remember { mutableStateOf<List<Pair<String, JSONObject>>?>(null) }; var tab by remember { mutableIntStateOf(0) }; var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tick) { list = Db.list("requests").sortedByDescending { it.second.optLong("ts") } }
+    Header("طلبات الأموال", { st.back() })
+    Tabs(listOf("بانتظار القرار", "المقبولة", "المرفوضة", "الكل"), tab) { tab = it }
+    val l = (list ?: run { Empty("جاري التحميل..."); return@Page }).filter { val s = it.second.optString("status"); when (tab) { 0 -> s == "waiting" || s == "hold"; 1 -> s == "approved"; 2 -> s == "rejected"; else -> true } }
+    if (l.isEmpty()) Empty("لا توجد طلبات")
+    l.forEach { (id, r) ->
+        val s = r.optString("status"); val col = when (s) { "approved" -> C.Ok; "rejected" -> C.Danger; "hold" -> C.Warn; else -> C.PSoft }
+        Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).card().padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(CircleShape).background(col.copy(alpha = .18f)), Alignment.Center) { Ico("money", col, 26.dp) }; Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) { T(r.optString("name", r.optString("username")), 15, bold = true); T(ltr("@" + r.optString("username")) + " • " + fmtDate(r.optLong("ts")), 11, C.Muted) }
+                Badge(when (s) { "approved" -> "مقبول"; "rejected" -> "مرفوض"; "hold" -> "انتظار"; else -> "جديد" }, col)
+            }
+            T((if (r.optString("unit") == "usd") "$" + r.optInt("amount") + "  ≈  " else "") + money(r.optInt("iqd")), 20, bold = true, modifier = Modifier.padding(top = 10.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(6.dp)) {
+                if (s != "approved") { SmallBtn("موافقة", C.Ok, Modifier.weight(1f)) { st.decideRequest(id, "approved"); tick++ }; SmallBtn("رفض", C.Danger, Modifier.weight(1f)) { st.decideRequest(id, "rejected"); tick++ }; SmallBtn("انتظار", C.Warn, Modifier.weight(1f)) { st.decideRequest(id, "hold"); tick++ } }
+                SmallBtn("المحادثة", C.P2, Modifier.weight(1f)) { st.go("chat", r.optString("uid")) }
+            }
+        }
+    }
+}
+
+// ---------------- الطلبات ----------------
+@Composable
+fun AdmOrdersScreen(st: AppState) = Page {
+    var list by remember { mutableStateOf<List<Order>?>(null) }; var tab by remember { mutableIntStateOf(0) }; var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tick) { list = Db.list("orders").map { it.second.toOrder(it.first) }.sortedByDescending { it.ts } }
+    Header("إدارة الطلبات", { st.back() })
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp), Arrangement.spacedBy(8.dp)) { (listOf("الكل") + ORDER_STATUS).forEachIndexed { i, s -> Chip(s, tab == i) { tab = i } } }
+    val l = (list ?: run { Empty("جاري التحميل..."); return@Page }).filter { (tab == 0 || it.status == ORDER_STATUS[tab - 1]) && (st.arg.isEmpty() || it.uid == st.arg) }
+    if (l.isEmpty()) Empty("لا توجد طلبات")
+    l.forEach { o ->
+        Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).card().padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Logo(o.logo, 50.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) { T(o.name, 15, bold = true); T("${o.userName} • ${o.period} × ${o.qty}", 12, C.Sub); T(METHODS[o.method.coerceIn(0, 2)] + " • " + fmtDate(o.ts), 11, C.Muted) }
+                T(if (o.pts > 0 && o.method == 1) "${o.pts} نقطة" else money(o.total), 13, bold = true)
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
+                ORDER_STATUS.forEach { s -> val on = o.status == s; Box(Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) C.P else C.Sel).click { st.setOrderStatus(o, s); tick++ }.padding(horizontal = 12.dp, vertical = 6.dp)) { T(s, 12, if (on) Color.White else C.Sub, on) } }
+                Box(Modifier.clip(RoundedCornerShape(99.dp)).background(C.Sel).click { st.go("chat", o.uid) }.padding(horizontal = 12.dp, vertical = 6.dp)) { T("مراسلة", 12, C.Sub) }
+            }
+        }
+    }
+}
+
+// ---------------- أرباح الإعلانات ----------------
+@Composable
+fun AdmEarnScreen(st: AppState) = Page {
+    var earn by remember { mutableIntStateOf(0) }; var views by remember { mutableStateOf<List<Pair<String, JSONObject>>>(emptyList()) }; var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tick) { earn = Db.int("meta/adminEarn"); views = Db.list("adViews").sortedByDescending { it.second.optLong("ts") } }
+    Header("أرباح الإعلانات", { st.back() })
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.Banner).padding(20.dp)) {
+        T("أرباحك المتاحة (${st.ci("adminSharePct")}% من كل مشاهدة)", 13, Color(0xFFE3DEFF)); T(money(earn), 32, Color.White, true)
+        T("من ${views.size} مشاهدة إعلان", 12, Color(0xFFE3DEFF), modifier = Modifier.padding(top = 4.dp))
+    }
+    Spacer(Modifier.height(12.dp))
+    PrimaryBtn("تحويل الأرباح إلى محفظتي", "wallet") {
+        if (earn <= 0) { st.say("لا توجد أرباح للتحويل"); return@PrimaryBtn }
+        val e = earn; st.run { Db.put("meta/adminEarn", 0); st.credit(st.user!!.uid, e, "iqd", "أرباح الإعلانات (حصة المسؤول)"); tick++; st.say("تم تحويل ${money(e)} إلى محفظتك") }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
+        StatBox("إيراد المشاهدات", money(views.sumOf { it.second.optInt("gross") }), "chart", Modifier.weight(1f)); StatBox("حصة المستخدمين", money(views.sumOf { it.second.optInt("user") }), "users", Modifier.weight(1f))
+    }
+    SettingRow("play", "إدارة إعلانات المشاهدة", "أضف معلومات الإعلانات التي تدرّ أرباحاً") { st.go("adm_campaigns") }
+    SettingRow("settings", "نسبة وأرباح الإعلان", "تعديل الإيراد والنسبة والحد اليومي") { st.go("adm_internal") }
+    T("آخر المشاهدات", 15, bold = true, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
+    if (views.isEmpty()) Empty("لا توجد مشاهدات بعد")
+    views.take(15).forEach { (_, v) -> Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).card(12.dp).padding(12.dp), Arrangement.SpaceBetween) { T(fmtDate(v.optLong("ts")), 12, C.Muted); T("+" + money(v.optInt("admin")), 13, C.Ok, true) } }
+}
+
+// ---------------- CRUD عام ----------------
+data class F(val key: String, val label: String, val kind: String = "text", val hint: String = "")
+
+@Composable
+fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: List<F>, defaults: JSONObject, itemTitle: (JSONObject) -> String, itemSub: (JSONObject) -> String, afterSave: Boolean = true) = Page {
+    var list by remember { mutableStateOf<List<Pair<String, JSONObject>>?>(null) }; var editKey by remember { mutableStateOf<String?>(null) }; var tick by remember { mutableIntStateOf(0) }
+    val form = remember { mutableStateMapOf<String, String>() }; var err by remember { mutableStateOf("") }
+    LaunchedEffect(tick) { list = Db.list(path).sortedByDescending { it.second.optLong("ts") } }
+    fun open(k: String?, o: JSONObject) { editKey = k ?: "new"; err = ""; form.clear(); fields.forEach { f -> form[f.key] = if (f.kind == "bool") o.optBoolean(f.key, true).toString() else o.opt(f.key)?.toString()?.takeIf { it != "null" } ?: "" } }
+    if (editKey == null) {
+        Header(title, { st.back() }, right = "plus", onRight = { open(null, defaults) })
+        val l = list ?: run { Empty("جاري التحميل..."); return@Page }
+        if (l.isEmpty()) Empty("لا توجد عناصر، اضغط + للإضافة")
+        l.forEach { (k, o) ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).card().click { open(k, o) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(iconColor(icon).copy(alpha = .18f)), Alignment.Center) { Ico(icon, iconColor(icon), 26.dp) }; Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) { T(itemTitle(o), 15, bold = true); T(itemSub(o), 12, C.Muted, modifier = Modifier.padding(top = 2.dp)) }
+                Badge(if (o.optBoolean("active", true)) "فعّال" else "متوقف", if (o.optBoolean("active", true)) C.Ok else C.Warn)
+            }
+        }
+    } else {
+        Header(if (editKey == "new") "إضافة" else "تعديل", { editKey = null })
+        fields.forEach { f ->
+            if (f.kind == "bool") SettingRow("check", f.label, trailing = { Toggle(form[f.key] == "true") { form[f.key] = it.toString() } }, onClick = { form[f.key] = (form[f.key] != "true").toString() })
+            else Labeled(f.label, form[f.key] ?: "", f.hint, if (f.kind == "num") KeyboardType.Number else KeyboardType.Text, height = if (f.kind == "area") 110 else 0) { form[f.key] = if (f.kind == "num") it.filter { c -> c.isDigit() }.take(9) else it }
+        }
+        if (err.isNotEmpty()) T(err, 13, C.Danger, modifier = Modifier.padding(top = 8.dp))
+        Spacer(Modifier.height(16.dp))
+        PrimaryBtn("حفظ") {
+            val o = JSONObject(); val k = editKey!!
+            fields.forEach { f -> val v = form[f.key] ?: ""; when (f.kind) { "num" -> o.put(f.key, v.toIntOrNull() ?: 0); "bool" -> o.put(f.key, v == "true"); else -> o.put(f.key, v) } }
+            if (fields.first().let { (form[it.key] ?: "").isBlank() }) { err = "املأ الحقل الأول"; return@PrimaryBtn }
+            st.run {
+                if (k == "new") { defaults.keys().forEach { d -> if (!o.has(d)) o.put(d, defaults.get(d)) }; o.put("ts", System.currentTimeMillis()); Db.push(path, o) } else Db.patch("$path/$k", o)
+                if (afterSave) st.refreshAll(); st.say("تم الحفظ"); editKey = null; tick++
+            }
+        }
+        if (editKey != "new") { Spacer(Modifier.height(10.dp)); PrimaryBtn("حذف", outline = true) { val k = editKey!!; st.run { Db.delete("$path/$k"); st.refreshAll(); st.say("تم الحذف"); editKey = null; tick++ } } }
+    }
+}
+
+@Composable
+fun AdmProducts(st: AppState) = CrudScreen(st, "المنتجات", "products", "cube", listOf(
+    F("name", "اسم المنتج"), F("cat", "القسم", hint = "حسابات / ألعاب / برامج / باقات / منتجات"), F("sub", "وصف قصير"), F("bullets", "التفاصيل (سطر لكل نقطة)", "area"),
+    F("prices", "الأسعار بالدينار (سطر لكل خيار: الاسم|السعر)", "area", "شهر|10000"), F("pts", "السعر بالنقاط (0 = غير متاح بالنقاط)", "num"), F("logo", "الشعار", hint = "netflix / canva / gpt ..."), F("rating", "التقييم", hint = "4.9 (100)"), F("active", "معروض في المتجر", "bool")),
+    JSONObject().put("official", true).put("seller", "المتجر الرسمي").put("active", true), { it.optString("name") }, { "${it.optString("cat")} • ${it.optInt("pts")} نقطة" })
+
+@Composable
+fun AdmCampaigns(st: AppState) = CrudScreen(st, "إعلانات المشاهدة", "campaigns", "play", listOf(F("brand", "اسم المعلن"), F("title", "عنوان الإعلان"), F("text", "نص الإعلان", "area"), F("logo", "الشعار", hint = "netflix / canva / discord"), F("active", "فعّال", "bool")),
+    JSONObject().put("active", true), { it.optString("title") }, { it.optString("brand") })
+
+@Composable
+fun AdmGifts(st: AppState) = CrudScreen(st, "الهدايا اليومية", "gifts", "gift", listOf(F("title", "اسم الهدية"), F("adsRequired", "عدد الإعلانات المطلوبة", "num"), F("points", "النقاط الممنوحة", "num"), F("active", "فعّالة", "bool")),
+    JSONObject().put("active", true), { it.optString("title") }, { "شاهد ${it.optInt("adsRequired")} إعلانات = ${it.optInt("points")} نقطة" })
+
+@Composable
+fun AdmBroadcasts(st: AppState) = CrudScreen(st, "إعلانات للجميع", "broadcasts", "megaphone", listOf(F("title", "عنوان الإعلان"), F("text", "النص", "area"), F("logo", "الشعار", hint = "netflix / canva ..."), F("active", "ظاهر للجميع", "bool")),
+    JSONObject().put("active", true), { it.optString("title") }, { fmtDate(it.optLong("ts")) })
+
+// ---------------- الإعدادات ----------------
+@Composable
+fun ConfigScreen(st: AppState, title: String, groups: List<Pair<String, List<F>>>) = Page {
+    val form = remember { mutableStateMapOf<String, String>() }; var loaded by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { groups.forEach { g -> g.second.forEach { f -> form[f.key] = if (f.kind == "bool") st.cb(f.key).toString() else st.config.opt(f.key)?.toString() ?: "" } }; loaded = true }
+    Header(title, { st.back() })
+    if (!loaded) return@Page
+    groups.forEach { (g, fs) ->
+        Group(g)
+        fs.forEach { f ->
+            if (f.kind == "bool") SettingRow("settings", f.label, f.hint, trailing = { Toggle(form[f.key] == "true") { form[f.key] = it.toString() } }, onClick = { form[f.key] = (form[f.key] != "true").toString() })
+            else Labeled(f.label, form[f.key] ?: "", f.hint, if (f.kind == "num") KeyboardType.Number else KeyboardType.Text, height = if (f.kind == "area") 100 else 0) { form[f.key] = if (f.kind == "num") it.filter(Char::isDigit).take(9) else it }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    PrimaryBtn("حفظ الإعدادات") {
+        val o = JSONObject()
+        groups.forEach { g -> g.second.forEach { f -> val v = form[f.key] ?: ""; when (f.kind) { "num" -> o.put(f.key, v.toIntOrNull() ?: 0); "bool" -> o.put(f.key, v == "true"); else -> o.put(f.key, v) } } }
+        if (o.optInt("adminSharePct", 0) !in 0..100) { st.say("النسبة من 0 إلى 100"); return@PrimaryBtn }
+        st.run { Db.patch("config", o); st.refreshAll(); st.say("تم حفظ الإعدادات"); st.back() }
+    }
+}
+
+@Composable
+fun AdmInternal(st: AppState) = ConfigScreen(st, "الإعدادات الداخلية", listOf(
+    "الإعلانات والأرباح" to listOf(F("adGross", "إيراد المشاهدة الواحدة ($CUR)", "num"), F("adminSharePct", "حصة المسؤول %", "num"), F("dailyAdLimit", "الحد اليومي لمشاهدات المستخدم", "num"), F("adSeconds", "مدة الإعلان بالثواني", "num")),
+    "المحفظة والعملات" to listOf(F("usdRate", "سعر الدولار بالدينار", "num"), F("pointsPerDollar", "عدد النقاط المعادلة لدولار", "num"), F("minWithdraw", "الحد الأدنى للسحب", "num"), F("allowTransfers", "السماح بتحويل الرصيد بين المستخدمين", "bool")),
+    "المتجر" to listOf(F("maintenance", "وضع الصيانة (يمنع الشراء)", "bool"), F("allowUserAds", "السماح للمستخدمين بنشر إعلانات", "bool"), F("notice", "إشعار أعلى الصفحة الرئيسية", "area", "اتركه فارغاً للإخفاء"))))
+
+@Composable
+fun AdmExternal(st: AppState) = ConfigScreen(st, "الإعدادات الخارجية", listOf(
+    "الدفع الخارجي" to listOf(F("payInfo", "معلومات الدفع التي تظهر للمستخدمين", "area", "زين كاش / آسيا حوالة / رقم الحساب")),
+    "التواصل والدعم" to listOf(F("supportPhone", "رقم الدعم", hint = "07XXXXXXXXX"), F("supportTelegram", "حساب تيليجرام"), F("supportEmail", "بريد الدعم")),
+    "نصوص التطبيق" to listOf(F("terms", "الشروط والسياسة", "area"), F("about", "نبذة عن المتجر", "area"))))
+
+// ---------------- أدوات ----------------
+@Composable
+fun AdmToolsScreen(st: AppState) = Page {
+    var amt by remember { mutableStateOf("") }; var pts by remember { mutableStateOf("") }
+    Header("الأدوات والمنح الجماعية", { st.back() })
+    Group("منح جماعي لكل المستخدمين")
+    Labeled("رصيد ($CUR) لكل مستخدم", amt, "0", KeyboardType.Number) { amt = it.filter(Char::isDigit).take(8) }
+    Spacer(Modifier.height(8.dp)); SmallBtn("منح الرصيد للجميع", C.Ok, Modifier.fillMaxWidth()) { val n = amt.toIntOrNull() ?: 0; if (n > 0) st.run { Db.list("users").forEach { st.credit(it.first, n, "iqd", "منحة من الإدارة") }; st.say("تم المنح للجميع") } }
+    Labeled("نقاط لكل مستخدم", pts, "0", KeyboardType.Number) { pts = it.filter(Char::isDigit).take(8) }
+    Spacer(Modifier.height(8.dp)); SmallBtn("منح النقاط للجميع", C.Ok, Modifier.fillMaxWidth()) { val n = pts.toIntOrNull() ?: 0; if (n > 0) st.run { Db.list("users").forEach { st.credit(it.first, n, "pts", "منحة نقاط من الإدارة") }; st.say("تم المنح للجميع") } }
+    Group("صيانة")
+    SettingRow("refresh", "تصفير عدّاد مشاهدات اليوم", "يسمح للجميع بمشاهدة إعلانات جديدة") { st.run { Db.list("users").forEach { Db.put("users/${it.first}/adsCount", 0) }; st.refreshAll(); st.say("تم التصفير") } }
+    SettingRow("trash", "حذف الطلبات الملغية", "تنظيف سجل الطلبات", tint = C.Danger) { st.run { Db.list("orders").filter { it.second.optString("status") == ORDER_STATUS[3] }.forEach { Db.delete("orders/${it.first}"); Db.delete("userOrders/${it.second.optString("uid")}/${it.first}") }; st.say("تم الحذف") } }
+    SettingRow("cube", "زرع بيانات المتجر الأولية", "يضيف منتجات وهدايا افتراضية إن كان المتجر فارغاً") { st.run { Auth.seedStore(); st.refreshAll(); st.say("تمت التهيئة") } }
+    SettingRow("bell", "إرسال إعلان للجميع", "إنشاء إعلان يظهر في رئيسية الجميع") { st.go("adm_broadcasts") }
+}
+
+@Composable
+fun AdmStatusScreen(st: AppState) = Page {
+    Header("حالة النظام", { st.back() })
+    listOf("وضع التخزين" to if (st.cfg.cloud) "سحابي (Firebase)" else "محلي على هذا الجهاز", "تسجيل جوجل" to if (st.cfg.googleReady) "مفعّل" else "غير مفعّل", "معرّف المسؤول" to st.adminUid.takeLast(10).ifEmpty { "-" }, "إصدار التطبيق" to "1.0", "سعر الدولار" to num(st.usdRate) + " " + CUR, "وضع الصيانة" to if (st.cb("maintenance")) "مفعّل" else "متوقف").forEach { (l, v) ->
+        Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).card(14.dp).padding(15.dp), Arrangement.SpaceBetween) { T(l, 14, C.Sub); T(v, 14, bold = true) }
+    }
+    if (!st.cfg.cloud) T("في الوضع المحلي كل البيانات على هذا الجهاز فقط. لتعمل المحادثات وموافقات الأموال بين أجهزة مختلفة، اضبط قيم Firebase في res/values/auth_config.xml.", 12, C.Warn, modifier = Modifier.padding(top = 8.dp))
+}

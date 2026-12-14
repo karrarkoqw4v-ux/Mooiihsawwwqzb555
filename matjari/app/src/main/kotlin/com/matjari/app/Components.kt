@@ -27,7 +27,7 @@ fun Modifier.click(f: () -> Unit) = this.clickable(interactionSource = null, ind
 
 @Composable
 fun T(s: String, size: Int = 14, color: Color = C.Text, bold: Boolean = false, modifier: Modifier = Modifier, align: TextAlign? = null) =
-    Text(s, modifier, color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = align)
+    Text(s, modifier, color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold, textAlign = align)
 
 @Composable
 fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -54,9 +54,9 @@ fun IconBtn(icon: String, size: Dp = 42.dp, hidden: Boolean = false, dot: Boolea
 
 /** عنوان الشاشة: زر الرجوع يسار، العنوان بالوسط */
 @Composable
-fun Header(title: String, onBack: () -> Unit, right: String? = null) {
+fun Header(title: String, onBack: () -> Unit, right: String? = null, onRight: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        IconBtn(right ?: "plus", hidden = right == null)
+        IconBtn(right ?: "plus", hidden = right == null, onClick = onRight)
         T(title, 19, bold = true)
         IconBtn("backl", onClick = onBack)
     }
@@ -85,14 +85,14 @@ fun BottomNav(current: String, go: (String) -> Unit) {
         ) {
             @Composable fun Item(icon: String, label: String, on: Boolean, target: String) {
                 Column(Modifier.click { go(target) }.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Ico(icon, if (on) iconColor(icon) else C.Muted, 26.dp, if (on) 2.2f else 1.9f)
+                    Ico(icon, if (on) iconColor(icon) else C.Muted, 26.dp, if (on) 2.8f else 2.4f)
                     T(label, 11, if (on) C.Text else C.Muted, bold = on, modifier = Modifier.padding(top = 3.dp))
                 }
             }
             Item("home", "الرئيسية", current == "home", "home")
             Item("grid", "الإعلانات", current == "browse", "browse")
-            Box(Modifier.size(52.dp).shadow(12.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn).click { go("publish") }, Alignment.Center) { Ico("plus", Color.White, 28.dp, 2.4f) }
-            Item("chat", "الرسائل", current == "orders", "orders")
+            Box(Modifier.size(52.dp).shadow(12.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn).click { go("publish") }, Alignment.Center) { Ico("plus", Color.White, 28.dp, 3f) }
+            Item("wallet", "المحفظة", current == "wallet", "wallet")
             Item("user", "صفحتي", current == "profile", "profile")
         }
     }

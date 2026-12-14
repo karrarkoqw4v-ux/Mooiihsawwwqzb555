@@ -18,6 +18,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.Calendar
 
 class AuthException(msg: String) : Exception(msg)
 
@@ -30,17 +31,26 @@ class AuthConfig(ctx: Context) {
     val webClientId = ctx.getString(R.string.web_client_id).trim()
     val apiKey = ctx.getString(R.string.firebase_api_key).trim()
     val dbUrl = ctx.getString(R.string.firebase_db_url).trim().trimEnd('/')
-    val adminUsername = ctx.getString(R.string.admin_username).trim().lowercase()
     /** true = حسابات حقيقية على Firebase. false = حسابات محفوظة على هذا الجهاز فقط */
-    val cloud get() = apiKey.isNotEmpty()
+    val cloud get() = apiKey.isNotEmpty() && dbUrl.isNotEmpty()
     val googleReady get() = cloud && webClientId.isNotEmpty()
 }
 
+const val ADMIN_NAME = "nnnnyl"
+/** بصمة كلمة سر المسؤول (SHA-256 مملّحة). لا تُخزَّن كلمة السر نفسها. */
+private const val ADMIN_HASH = "59ab72c362124e1e9471e977e0b96eb33b8b500d1d324b249ac159cca8bbb035"
+
 object Auth {
+    private fun sha(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+    fun isAdminName(u: String) = u.trim().lowercase() == ADMIN_NAME
+    fun isAdminPass(p: String) = sha("mtj_v1:" + p) == ADMIN_HASH
+    /** كلمة المرور المرسلة إلى Firebase (لتجاوز حد الـ6 أحرف الأدنى) */
+    private fun fb(p: String) = p + ".mj"
+
     private fun arabic(code: String): String = when {
         code.startsWith("EMAIL_EXISTS") -> "اسم المستخدم مستخدم مسبقاً، اختر اسماً آخر"
         code.startsWith("INVALID_LOGIN_CREDENTIALS") || code.startsWith("INVALID_PASSWORD") || code.startsWith("EMAIL_NOT_FOUND") -> "اسم المستخدم أو كلمة المرور غير صحيحة"
-        code.startsWith("WEAK_PASSWORD") -> "كلمة المرور ضعيفة (6 أحرف على الأقل)"
+        code.startsWith("WEAK_PASSWORD") -> "كلمة المرور ضعيفة"
         code.startsWith("TOO_MANY_ATTEMPTS") -> "محاولات كثيرة، حاول لاحقاً"
         code.startsWith("OPERATION_NOT_ALLOWED") -> "طريقة الدخول غير مفعّلة في Firebase"
         code.contains("API key", true) || code.startsWith("API_KEY") -> "مفتاح Firebase غير صحيح"
@@ -48,17 +58,13 @@ object Auth {
         else -> code
     }
 
-    private suspend fun http(method: String, url: String, body: JSONObject?, form: String? = null): String = withContext(Dispatchers.IO) {
+    private suspend fun http(url: String, body: JSONObject?, form: String? = null): String = withContext(Dispatchers.IO) {
         try {
             val c = URL(url).openConnection() as HttpURLConnection
-            c.requestMethod = if (method == "PATCH") "POST" else method
-            if (method == "PATCH") c.setRequestProperty("X-HTTP-Method-Override", "PATCH")
-            c.connectTimeout = 15000; c.readTimeout = 15000
-            if (body != null || form != null) {
-                c.doOutput = true
-                c.setRequestProperty("Content-Type", if (form != null) "application/x-www-form-urlencoded" else "application/json")
-                c.outputStream.use { it.write((form ?: body.toString()).toByteArray()) }
-            }
+            c.requestMethod = "POST"; c.connectTimeout = 15000; c.readTimeout = 15000
+            c.doOutput = true
+            c.setRequestProperty("Content-Type", if (form != null) "application/x-www-form-urlencoded" else "application/json")
+            c.outputStream.use { it.write((form ?: body.toString()).toByteArray()) }
             val ok = c.responseCode in 200..299
             val text = (if (ok) c.inputStream else c.errorStream)?.bufferedReader()?.readText().orEmpty()
             if (!ok) throw AuthException(arabic(runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrDefault("HTTP ${c.responseCode}")))
@@ -68,42 +74,83 @@ object Auth {
 
     private const val IDT = "https://identitytoolkit.googleapis.com/v1/accounts"
     private fun email(username: String) = "${username.lowercase()}@matjari.app"
-
     fun validUsername(u: String) = Regex("^[A-Za-z0-9_.]{3,20}$").matches(u)
+    fun validEmail(e: String) = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(e.trim())
 
-    // ---- حسابات محلية (عند عدم ضبط Firebase) ----
-    private fun hash(salt: String, pass: String) = MessageDigest.getInstance("SHA-256").digest((salt + pass).toByteArray()).joinToString("") { "%02x".format(it) }
-    private fun accounts(ctx: Context) = ctx.getSharedPreferences("local_accounts", Context.MODE_PRIVATE)
-
-    private fun local(ctx: Context, username: String, name: String = username): User {
-        val s = ctx.getSharedPreferences("local_profile_" + username.lowercase(), Context.MODE_PRIVATE)
-        return User("local_" + username.lowercase(), username, s.getString("name", name)!!, "", s.getString("avatar", "")!!, s.getString("cover", "")!!, "", "", "local")
+    /** هل اسم المستخدم متاح؟ */
+    suspend fun usernameFree(name: String): Boolean {
+        if (isAdminName(name)) return false
+        return Db.str("usernames/${name.lowercase()}") == null
     }
 
+    // ---- حسابات محلية (عند عدم ضبط Firebase) ----
+    private fun hash(salt: String, pass: String) = sha(salt + pass)
+    private fun accounts(ctx: Context) = ctx.getSharedPreferences("local_accounts", Context.MODE_PRIVATE)
+
+    private fun newCard(): String = "9" + (1..15).map { SecureRandom().nextInt(10) }.joinToString("")
+    private fun cardExp(): String { val c = Calendar.getInstance(); c.add(Calendar.YEAR, 5); return "%02d/%02d".format(c.get(Calendar.MONTH) + 1, c.get(Calendar.YEAR) % 100) }
+
+    /** ينشئ ملف المستخدم في قاعدة البيانات إن لم يكن موجوداً ويعيد بياناته */
+    suspend fun ensureProfile(u: User, admin: Boolean = false): User {
+        var o = Db.obj("users/${u.uid}")
+        if (o == null) {
+            var card = newCard(); var n = 0
+            while (Db.str("cards/$card") != null && n++ < 20) card = newCard()
+            o = JSONObject().put("username", u.username).put("name", u.name).put("email", u.email).put("avatar", u.avatar).put("cover", u.cover)
+                .put("cardId", card).put("cardExp", cardExp()).put("balance", 0).put("points", 0).put("role", if (admin) "admin" else "user").put("banned", false)
+                .put("createdAt", System.currentTimeMillis()).put("adsDay", "").put("adsCount", 0).put("totalViews", 0).put("provider", u.provider).put("allowMsgs", true)
+            Db.put("users/${u.uid}", o)
+            Db.put("cards/$card", u.uid)
+            Db.put("usernames/${u.username.lowercase()}", u.uid)
+        } else if (admin && o.optString("role") != "admin") { Db.put("users/${u.uid}/role", "admin"); o.put("role", "admin") }
+        if (admin) Db.put("meta/adminUid", u.uid)
+        return u.copy(name = o.optString("name").ifEmpty { u.name }, email = o.optString("email"), avatar = o.optString("avatar"), cover = o.optString("cover"))
+    }
+
+    /** يزرع بيانات المتجر الأولية إن كانت فارغة */
+    suspend fun seedStore() {
+        if (Db.get("products") == null) SEED_PRODUCTS.forEach { (id, o) -> Db.put("products/$id", o.put("ts", System.currentTimeMillis())) }
+        if (Db.get("campaigns") == null) SEED_CAMPAIGNS.forEachIndexed { i, o -> Db.put("campaigns/c$i", o) }
+        if (Db.get("gifts") == null) SEED_GIFTS.forEachIndexed { i, o -> Db.put("gifts/g$i", o) }
+        if (Db.get("config") == null) Db.put("config", DEFAULT_CONFIG)
+    }
+
+    private fun localUser(username: String, name: String = username) = User("local_" + username.lowercase(), username, name, "", "", "", "", "", "local")
+
+    /** حساب المسؤول المحلي (يُنشأ تلقائياً في وضع الجهاز) */
+    suspend fun localAdmin(): User = ensureProfile(localUser(ADMIN_NAME, "المسؤول"), true).also { seedStore() }
+
     suspend fun signUp(cfg: AuthConfig, ctx: Context, username: String, pass: String): User {
+        if (isAdminName(username) || !usernameFree(username)) throw AuthException("اسم المستخدم مستخدم مسبقاً، اختر اسماً آخر")
         if (!cfg.cloud) {
-            val a = accounts(ctx); val key = username.lowercase()
-            if (a.contains(key)) throw AuthException("اسم المستخدم مستخدم مسبقاً، اختر اسماً آخر")
             val salt = ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
-            a.edit().putString(key, "$salt:${hash(salt, pass)}").apply()
-            return local(ctx, username)
+            accounts(ctx).edit().putString(username.lowercase(), "$salt:${hash(salt, pass)}").apply()
+            return ensureProfile(localUser(username))
         }
-        val j = JSONObject(http("POST", "$IDT:signUp?key=${cfg.apiKey}", JSONObject().put("email", email(username)).put("password", pass).put("returnSecureToken", true)))
-        val u = User(j.getString("localId"), username, username, email(username), "", "", j.getString("idToken"), j.getString("refreshToken"), "password")
-        runCatching { saveProfile(cfg, u) }
-        return u
+        val j = JSONObject(http("$IDT:signUp?key=${cfg.apiKey}", JSONObject().put("email", email(username)).put("password", fb(pass)).put("returnSecureToken", true)))
+        Db.token = j.getString("idToken")
+        return ensureProfile(User(j.getString("localId"), username, username, "", "", "", j.getString("idToken"), j.getString("refreshToken"), "password"))
     }
 
     suspend fun signIn(cfg: AuthConfig, ctx: Context, username: String, pass: String): User {
+        val admin = isAdminName(username)
+        if (admin && !isAdminPass(pass)) throw AuthException("اسم المستخدم أو كلمة المرور غير صحيحة")
         if (!cfg.cloud) {
+            if (admin) return localAdmin()
             val rec = accounts(ctx).getString(username.lowercase(), null) ?: throw AuthException("اسم المستخدم أو كلمة المرور غير صحيحة")
             val (salt, h) = rec.split(":")
             if (hash(salt, pass) != h) throw AuthException("اسم المستخدم أو كلمة المرور غير صحيحة")
-            return local(ctx, username)
+            return ensureProfile(localUser(username))
         }
-        val j = JSONObject(http("POST", "$IDT:signInWithPassword?key=${cfg.apiKey}", JSONObject().put("email", email(username)).put("password", pass).put("returnSecureToken", true)))
-        val u = User(j.getString("localId"), username, username, email(username), "", "", j.getString("idToken"), j.getString("refreshToken"), "password")
-        return loadProfile(cfg, u)
+        val body = JSONObject().put("email", email(username)).put("password", fb(pass)).put("returnSecureToken", true)
+        val j = try { JSONObject(http("$IDT:signInWithPassword?key=${cfg.apiKey}", body)) }
+        catch (e: AuthException) {
+            if (admin) JSONObject(http("$IDT:signUp?key=${cfg.apiKey}", body)) else throw e   // أول دخول للمسؤول ينشئ حسابه
+        }
+        Db.token = j.getString("idToken")
+        val u = ensureProfile(User(j.getString("localId"), username, if (admin) "المسؤول" else username, "", "", "", j.getString("idToken"), j.getString("refreshToken"), "password"), admin)
+        if (admin) seedStore()
+        return u
     }
 
     suspend fun google(cfg: AuthConfig, ctx: Context): User? {
@@ -114,51 +161,36 @@ object Auth {
             else throw AuthException("نوع حساب غير مدعوم")
         } catch (e: GetCredentialCancellationException) { return null }
         catch (e: GetCredentialException) { throw AuthException("تعذّر تسجيل الدخول بجوجل: ${e.message ?: e.type}") }
-        val j = JSONObject(http("POST", "$IDT:signInWithIdp?key=${cfg.apiKey}", JSONObject()
+        val j = JSONObject(http("$IDT:signInWithIdp?key=${cfg.apiKey}", JSONObject()
             .put("postBody", "id_token=$idToken&providerId=google.com").put("requestUri", "http://localhost").put("returnIdpResponse", true).put("returnSecureToken", true)))
+        Db.token = j.getString("idToken")
         val em = j.optString("email")
-        val u = User(j.getString("localId"), em.substringBefore("@"), j.optString("fullName").ifEmpty { em.substringBefore("@") }, em, "", "", j.getString("idToken"), j.getString("refreshToken"), "google")
-        return loadProfile(cfg, u)
+        val existing = Db.obj("users/${j.getString("localId")}")
+        var uname = existing?.optString("username").orEmpty()
+        if (uname.isEmpty()) {
+            uname = em.substringBefore("@").filter { it.isLetterOrDigit() || it == '_' || it == '.' }.take(16).ifEmpty { "user" }
+            var n = 0; while (!usernameFree(uname) && n++ < 30) uname = uname.take(14) + (10..99).random()
+        }
+        return ensureProfile(User(j.getString("localId"), uname, j.optString("fullName").ifEmpty { uname }, em, "", "", j.getString("idToken"), j.getString("refreshToken"), "google"))
     }
 
     suspend fun refresh(cfg: AuthConfig, old: User): User {
-        val j = JSONObject(http("POST", "https://securetoken.googleapis.com/v1/token?key=${cfg.apiKey}", null, "grant_type=refresh_token&refresh_token=${old.refreshToken}"))
+        val j = JSONObject(http("https://securetoken.googleapis.com/v1/token?key=${cfg.apiKey}", null, "grant_type=refresh_token&refresh_token=${old.refreshToken}"))
         return old.copy(idToken = j.getString("id_token"), refreshToken = j.getString("refresh_token"))
     }
 
-    private suspend fun loadProfile(cfg: AuthConfig, u: User): User {
-        if (cfg.dbUrl.isEmpty()) return u
-        val t = runCatching { http("GET", "${cfg.dbUrl}/users/${u.uid}.json?auth=${u.idToken}", null) }.getOrNull() ?: return u
-        val o = runCatching { JSONObject(t) }.getOrNull() ?: run { runCatching { saveProfile(cfg, u) }; return u }
-        return u.copy(name = o.optString("name").ifEmpty { u.name }, avatar = o.optString("avatar"), cover = o.optString("cover")).also { runCatching { saveProfile(cfg, it, false) } }
-    }
-
-    suspend fun saveProfile(cfg: AuthConfig, u: User, withImages: Boolean = true) {
-        if (!cfg.cloud || cfg.dbUrl.isEmpty()) return
-        val body = JSONObject().put("name", u.name).put("username", u.username).put("provider", u.provider).put("lastLogin", System.currentTimeMillis())
-        if (withImages) body.put("avatar", u.avatar).put("cover", u.cover)
-        http("PATCH", "${cfg.dbUrl}/users/${u.uid}.json?auth=${u.idToken}", body)
-    }
-
-    /** يحفظ الصورة الشخصية والخلفية */
-    suspend fun saveImages(cfg: AuthConfig, ctx: Context, u: User) {
-        if (u.provider == "local") ctx.getSharedPreferences("local_profile_" + u.username.lowercase(), Context.MODE_PRIVATE).edit().putString("avatar", u.avatar).putString("cover", u.cover).putString("name", u.name).apply()
-        else saveProfile(cfg, u)
-    }
-
-    suspend fun logAdView(cfg: AuthConfig, u: User) {
-        if (!cfg.cloud || cfg.dbUrl.isEmpty() || u.idToken.isEmpty()) return
-        http("POST", "${cfg.dbUrl}/adViews.json?auth=${u.idToken}", JSONObject().put("uid", u.uid).put("gross", GROSS_PER_VIEW).put("admin", ADMIN_SHARE).put("user", USER_SHARE).put("ts", System.currentTimeMillis()))
-    }
-
-    /** إحصائيات الإعلانات لكل المستخدمين (للمسؤول) */
-    suspend fun adStats(cfg: AuthConfig, u: User): Triple<Int, Int, Int>? {
-        if (!cfg.cloud || cfg.dbUrl.isEmpty()) return null
-        val t = http("GET", "${cfg.dbUrl}/adViews.json?auth=${u.idToken}", null)
-        val o = runCatching { JSONObject(t) }.getOrNull() ?: return Triple(0, 0, 0)
-        var n = 0; var g = 0; var a = 0
-        o.keys().forEach { k -> val v = o.getJSONObject(k); n++; g += v.optInt("gross"); a += v.optInt("admin") }
-        return Triple(n, g, a)
+    /** تغيير كلمة المرور */
+    suspend fun changePassword(cfg: AuthConfig, ctx: Context, u: User, old: String, new: String) {
+        if (isAdminName(u.username)) throw AuthException("كلمة مرور المسؤول ثابتة داخل التطبيق ولا تُغيَّر من هنا")
+        if (u.provider == "google") throw AuthException("حسابك عبر Google، كلمة المرور تُدار من جوجل")
+        if (!cfg.cloud) {
+            val a = accounts(ctx); val rec = a.getString(u.username.lowercase(), null) ?: throw AuthException("الحساب غير موجود")
+            val (salt, h) = rec.split(":"); if (hash(salt, old) != h) throw AuthException("كلمة المرور الحالية غير صحيحة")
+            val ns = ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+            a.edit().putString(u.username.lowercase(), "$ns:${hash(ns, new)}").apply(); return
+        }
+        http("$IDT:signInWithPassword?key=${cfg.apiKey}", JSONObject().put("email", email(u.username)).put("password", fb(old)).put("returnSecureToken", true))
+        http("$IDT:update?key=${cfg.apiKey}", JSONObject().put("idToken", Db.token).put("password", fb(new)).put("returnSecureToken", false))
     }
 }
 
