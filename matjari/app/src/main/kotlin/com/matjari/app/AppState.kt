@@ -33,6 +33,7 @@ class AppState(val ctx: Context) {
     var adsToday by mutableIntStateOf(0)
     var totalViews by mutableIntStateOf(0)
     var createdAt by mutableLongStateOf(0L)
+    var lastDevice by mutableStateOf<JSONObject?>(null)
     var cardLocked by mutableStateOf(false)
     var hideCard by mutableStateOf(false)
     val isAdmin get() = role == "admin"
@@ -133,6 +134,7 @@ class AppState(val ctx: Context) {
         balance = o.optInt("balance"); points = o.optInt("points"); cardId = o.optString("cardId"); cardExp = o.optString("cardExp")
         cardLocked = o.optBoolean("cardLocked"); role = o.optString("role", "user"); totalViews = o.optInt("totalViews"); createdAt = o.optLong("createdAt")
         adsToday = if (o.optString("adsDay") == today()) o.optInt("adsCount") else 0
+        run { DeviceTrust.save(ctx, user ?: u, o.optInt("balance")) }
         val nu = u.copy(name = o.optString("name", u.name), email = o.optString("email"), avatar = o.optString("avatar"), cover = o.optString("cover"))
         if (nu != u) updateUser(nu)
     }

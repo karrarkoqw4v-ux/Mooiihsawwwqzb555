@@ -72,6 +72,8 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
                         "email" -> EmailScreen(st)
                         "setup" -> SetupScreen(st)
                         "gsetup" -> GoogleSetupScreen(st)
+                        "lastlogin" -> LastLoginScreen(st)
+                        "recover" -> RecoverScreen(st)
                         "updates" -> UpdatesScreen(st)
                         "adm_update" -> AdmUpdateScreen(st)
                         "adm_remote" -> AdmRemote(st)

@@ -27,7 +27,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private fun googleLogin(st: AppState, scope: CoroutineScope, ctx: Context) {
+fun googleLogin(st: AppState, scope: CoroutineScope, ctx: Context) {
     if (st.busy) return
     if (!st.cfg.googleReady) { st.error = "تسجيل جوجل غير مفعّل في هذه النسخة."; return }
     st.busy = true; st.error = ""
@@ -52,6 +52,7 @@ fun WelcomeScreen(st: AppState) {
             }
         } }
         Spacer(Modifier.height(52.dp))
+        LastLoginCard(st)
         Appear(450) { Column { PrimaryBtn("إنشاء حساب") { st.authMode = "signup"; st.error = ""; st.go("signup") }
         Spacer(Modifier.height(12.dp))
         PrimaryBtn("تسجيل الدخول", outline = true) { st.authMode = "login"; st.error = ""; st.go("login") } } }

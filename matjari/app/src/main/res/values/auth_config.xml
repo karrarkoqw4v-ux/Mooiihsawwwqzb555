@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Google Cloud / Firebase: Web client ID (OAuth client من نوع Web) -->
-    <string name="web_client_id" translatable="false">243958943928-v5ir71s2jn61lscda6319m37ndb2uo4d.apps.googleusercontent.com</string>
+    <string name="web_client_id" translatable="false">165127146964-aukov756m9drtll2395eujri14m2s1d3.apps.googleusercontent.com</string>
     <!-- Firebase Web API key (إعدادات المشروع > General) -->
     <string name="firebase_api_key" translatable="false">AIzaSyBDmGpVEYltnsqs0e4K9cbWd_3grJ_qvlI</string>
     <!-- رابط Realtime Database، مثل https://xxxx-default-rtdb.firebaseio.com -->

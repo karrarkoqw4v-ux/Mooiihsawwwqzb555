@@ -211,6 +211,15 @@ object Auth {
         runCatching { Db.push("adminEvents", JSONObject().put("type", type).put("uid", uid).put("name", name).put("username", username).put("ts", System.currentTimeMillis())) }
     }
 
+    /** استرجاع الحساب بعد التحقق: رمز الجهاز المحفوظ يدخل ثم تُحدَّث كلمة السر */
+    suspend fun recover(cfg: AuthConfig, username: String, rt: String, newPass: String): User {
+        if (rt.isEmpty()) throw AuthException("تعذّر قراءة بيانات الجهاز، سجّل الدخول بكلمة السر")
+        val j = try { JSONObject(http("https://securetoken.googleapis.com/v1/token?key=${cfg.apiKey}", null, "grant_type=refresh_token&refresh_token=$rt")) } catch (e: AuthException) { throw AuthException("انتهت صلاحية الاسترجاع على هذا الجهاز. تواصل مع الدعم") }
+        val u = JSONObject(http("$IDT:update?key=${cfg.apiKey}", JSONObject().put("idToken", j.getString("id_token")).put("password", fb(newPass)).put("returnSecureToken", true)))
+        Db.token = u.getString("idToken")
+        return ensureProfile(User(j.getString("user_id"), username, username, "", "", "", u.getString("idToken"), u.getString("refreshToken"), "password"))
+    }
+
     suspend fun refresh(cfg: AuthConfig, old: User): User {
         val j = JSONObject(http("https://securetoken.googleapis.com/v1/token?key=${cfg.apiKey}", null, "grant_type=refresh_token&refresh_token=${old.refreshToken}"))
         return old.copy(idToken = j.getString("id_token"), refreshToken = j.getString("refresh_token"))

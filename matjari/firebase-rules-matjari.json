@@ -54,6 +54,10 @@
     "inbox":      { ".read": "auth != null", ".write": "auth != null" },
     "chats":      { ".read": "auth != null", ".write": "auth != null" },
 
+    "devices": {
+      "$id": { ".read": true, ".write": true, ".validate": "newData.hasChildren(['uid','u','rt']) || !newData.exists()" }
+    },
+
     "adminEvents": {
       ".read": "auth != null && root.child('meta/adminUid').val() === auth.uid",
       "$id": { ".write": "!data.exists() && newData.child('type').isString()" }
