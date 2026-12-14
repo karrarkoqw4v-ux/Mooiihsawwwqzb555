@@ -1,5 +1,6 @@
 package com.matjari.app
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -21,13 +22,14 @@ import java.net.URL
 
 /** إشعارات التطبيق: باسم التطبيق وبصورته */
 object Notifier {
-    const val CH = "matjari_news"; const val CH_SVC = "matjari_service"
+    const val CH = "matjari_news"; const val CH_SVC = "matjari_service_quiet"
 
     fun channels(ctx: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH, "إعلانات وإشعارات متجري", NotificationManager.IMPORTANCE_HIGH).apply { description = "إعلانات الإدارة والرسائل والطلبات" })
-        nm.createNotificationChannel(NotificationChannel(CH_SVC, "خدمة الإشعارات الفورية", NotificationManager.IMPORTANCE_MIN))
+        runCatching { nm.deleteNotificationChannel("matjari_service") }
+        nm.createNotificationChannel(NotificationChannel(CH_SVC, "الاتصال بالخلفية (يمكن إخفاؤه)", NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false); lockscreenVisibility = Notification.VISIBILITY_SECRET; setSound(null, null); enableVibration(false) })
     }
 
     fun appIcon(ctx: Context): Bitmap? = runCatching {
@@ -55,7 +57,7 @@ class NotifyService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Notifier.channels(this)
-        val n = NotificationCompat.Builder(this, Notifier.CH_SVC).setSmallIcon(R.drawable.ic_notif).setContentTitle("متجري").setContentText("الإشعارات الفورية مفعّلة").setPriority(NotificationCompat.PRIORITY_MIN).setOngoing(true).build()
+        val n = NotificationCompat.Builder(this, Notifier.CH_SVC).setSmallIcon(R.drawable.ic_notif).setContentTitle("متجري").setPriority(NotificationCompat.PRIORITY_MIN).setSilent(true).setShowWhen(false).setVisibility(NotificationCompat.VISIBILITY_SECRET).setOngoing(false).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(77, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(77, n)
         if (job == null) job = CoroutineScope(Dispatchers.IO + SupervisorJob()).launch { loop() }
         return START_STICKY
