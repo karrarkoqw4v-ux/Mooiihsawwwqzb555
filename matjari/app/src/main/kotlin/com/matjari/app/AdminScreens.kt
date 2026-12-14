@@ -50,7 +50,7 @@ fun AdminScreen(st: AppState) = Page {
         "الإعدادات" to listOf(
             Tile("settings", "إعدادات داخلية", "الأرباح والمحفظة والمتجر", "adm_internal"), Tile("globe", "إعدادات خارجية", "الدفع والدعم والروابط", "adm_external"),
             Tile("refresh", "أدوات الصيانة", "تهيئة وتنظيف البيانات", "adm_tools"), Tile("info", "حالة النظام", "الاتصال والإصدار", "adm_status"),
-            Tile("list", "سجل النشاط", "آخر الطلبات والشحن والمستخدمين", "adm_activity")),
+            Tile("list", "سجل النشاط", "آخر الطلبات والشحن والمستخدمين", "adm_activity"), Tile("refresh", "التحديثات التلقائية", "انشر نسخة جديدة لكل المستخدمين", "adm_update"), Tile("edit", "التحكم عن بعد", "غيّر نصوص وإعدادات التطبيق بدون تنزيل", "adm_remote")),
     )
     sections.forEach { (title, tiles) ->
         T(title, 15, C.PSoft, true, Modifier.padding(top = 16.dp, bottom = 8.dp))
@@ -310,7 +310,7 @@ fun AdmBroadcasts(st: AppState) = CrudScreen(st, "إعلانات للجميع", 
 @Composable
 fun ConfigScreen(st: AppState, title: String, groups: List<Pair<String, List<F>>>) = Page {
     val form = remember { mutableStateMapOf<String, String>() }; var loaded by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { groups.forEach { g -> g.second.forEach { f -> form[f.key] = if (f.kind == "bool") st.cb(f.key).toString() else st.config.opt(f.key)?.toString() ?: "" } }; loaded = true }
+    LaunchedEffect(Unit) { groups.forEach { g -> g.second.forEach { f -> form[f.key] = if (f.kind == "bool") (if (st.config.has(f.key)) st.cb(f.key) else f.key in setOf("adminNotify", "contestOn", "allowTransfers")).toString() else st.config.opt(f.key)?.toString() ?: (mapOf("dailyGift" to "10", "weeklyGift" to "15")[f.key] ?: "") } }; loaded = true }
     Header(title, { st.back() })
     if (!loaded) return@Page
     groups.forEach { (g, fs) ->
@@ -416,3 +416,10 @@ fun AdmActivityScreen(st: AppState) = Page {
         Box(Modifier.size(38.dp).clip(CircleShape).background(iconColor(ic).copy(alpha = .18f)), Alignment.Center) { Ico(ic, iconColor(ic), 22.dp) }; Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) { T(t, 13, bold = true); T(fmtDate(ts), 11, C.Muted) } } }
 }
+
+
+@Composable
+fun AdmRemote(st: AppState) = ConfigScreen(st, "التحكم عن بعد", listOf(
+    "نصوص التطبيق (تتغير فوراً عند الجميع)" to listOf(F("welcomeTitle", "عنوان شاشة الترحيب", hint = "متجري"), F("welcomeSub", "الوصف تحت العنوان", "area"), F("notice", "إشعار أعلى الصفحة الرئيسية", "area", "اتركه فارغاً للإخفاء")),
+    "الهدايا النقدية" to listOf(F("dailyGift", "الهدية اليومية ($CUR)", "num"), F("weeklyGift", "الهدية الأسبوعية ($CUR)", "num"), F("contestOn", "إظهار بطاقة مسابقة أعلى المستخدمين", "bool"), F("contestText", "نص المسابقة", "area")),
+    "التحكم بالتطبيق" to listOf(F("maintenance", "وضع الصيانة (يمنع الشراء)", "bool"), F("allowTransfers", "السماح بالتحويل بين المستخدمين", "bool"), F("adminNotify", "إشعارات تسجيل المستخدمين والدخول لي", "bool"))))

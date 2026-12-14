@@ -24,6 +24,7 @@ shot adm_money adm_money 0 true; shot adm_users adm_users 0 true; shot adm_user 
 shot adm_orders adm_orders 0 true; shot adm_products adm_products 0 true; shot adm_internal adm_internal 0 true; shot adm_external adm_external 0 true
 shot adm_earn adm_earn 0 true; shot adm_stats adm_stats 0 true; shot adm_tools adm_tools 0 true; shot adm_gifts adm_gifts 0 true
 shot adm_coupons adm_coupons 0 true; shot adm_reports adm_reports 0 true; shot adm_activity adm_activity 0 true; shot addfunds addfunds 0 false; shot admin_home admin 0 true
+shot updates updates 0 false; shot gifts gifts 0 false; shot adm_update adm_update 0 true; shot adm_remote adm_remote 0 true
 shot admin_chats chats 0 true; shot admin_chat chat 0 true local_rayan; shot admin_home home 1 true; shot admin_theme2 admin 2 true
 adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt" || true
 ls "$OUT"

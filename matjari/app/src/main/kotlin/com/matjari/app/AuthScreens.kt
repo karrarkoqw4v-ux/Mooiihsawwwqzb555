@@ -32,7 +32,7 @@ private fun googleLogin(st: AppState, scope: CoroutineScope, ctx: Context) {
     if (!st.cfg.googleReady) { st.error = "تسجيل جوجل غير مفعّل في هذه النسخة."; return }
     st.busy = true; st.error = ""
     scope.launch {
-        try { Auth.google(st.cfg, ctx)?.let { st.login(it); st.reset("home") } }
+        try { Auth.google(st.cfg, ctx)?.let { st.login(it); st.reset(if (it.isNew) "gsetup" else "home") } }
         catch (e: Exception) { st.error = e.message ?: "خطأ غير معروف" } finally { st.busy = false }
     }
 }
@@ -43,8 +43,8 @@ fun WelcomeScreen(st: AppState) {
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(52.dp)); Appear(0) { Column(horizontalAlignment = Alignment.CenterHorizontally) { AppLogo(160.dp); Spacer(Modifier.height(4.dp))
-        T("متجري", 52, bold = true); Spacer(Modifier.height(8.dp))
-        T("منصة بيع وشراء الحسابات والخدمات\nوالمنتجات بكل آمان وسهولة", 16, C.Sub, align = TextAlign.Center) } }
+        T(st.cs("welcomeTitle").ifEmpty { "متجري" }, 52, bold = true); Spacer(Modifier.height(8.dp))
+        T(st.cs("welcomeSub").ifEmpty { "منصة بيع وشراء الحسابات والخدمات\nوالمنتجات بكل آمان وسهولة" }, 16, C.Sub, align = TextAlign.Center) } }
         Spacer(Modifier.height(24.dp))
         Appear(250) { Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
             listOf("store" to "متجر متكامل", "bolt" to "شراء سريع", "shield" to "معاملات آمنة").forEach { (ic, l) ->
@@ -166,6 +166,49 @@ fun EmailScreen(st: AppState) {
         PrimaryBtn("حفظ ومتابعة") {
             if (!Auth.validEmail(email)) { st.error = "أدخل بريداً إلكترونياً صحيحاً أو اضغط تخطي"; return@PrimaryBtn }
             st.error = ""; st.saveProfile(u.name, email); st.reset("setup")
+        }
+    }
+}
+
+
+// ---------------- إكمال حساب جوجل الجديد ----------------
+@Composable
+fun GoogleSetupScreen(st: AppState) {
+    val ctx = LocalContext.current; val scope = rememberCoroutineScope(); val u = st.user ?: return
+    var avatar by remember { mutableStateOf(u.avatar) }; var name by remember { mutableStateOf(u.name) }; var uname by remember { mutableStateOf(u.username) }
+    var free by remember { mutableStateOf<Boolean?>(true) }; var err by remember { mutableStateOf("") }; var welcome by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) scope.launch { runCatching { imageToBase64(ctx, uri, 360, true) }.onSuccess { avatar = it }.onFailure { err = "تعذّر قراءة الصورة" } } }
+    LaunchedEffect(uname) {
+        if (uname.equals(u.username, true)) { free = true; return@LaunchedEffect }
+        free = null; if (!Auth.validUsername(uname)) { free = false; return@LaunchedEffect }
+        delay(400); free = runCatching { Auth.usernameFree(uname) }.getOrDefault(true)
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(30.dp))
+        Appear(0) { T("أكمل حسابك", 26, bold = true, align = TextAlign.Center) }
+        T("هذه بيانات حساب جوجل، تقدر تعدّلها قبل الدخول", 14, C.Sub, modifier = Modifier.padding(top = 6.dp, bottom = 22.dp), align = TextAlign.Center)
+        Appear(150) { Box(Modifier.click { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+            Avatar(avatar, name, 120.dp)
+            Box(Modifier.align(Alignment.BottomEnd).size(36.dp).clip(CircleShape).background(C.P).border(2.dp, C.Bg, CircleShape), Alignment.Center) { Ico("edit", Color.White, 18.dp, 2.2f) }
+        } }
+        Spacer(Modifier.height(20.dp))
+        Labeled("الاسم", name, "اسمك الظاهر") { name = it.take(30) }
+        Labeled("اسم المستخدم", uname, "مثال: ahmed_99") { uname = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(20) }
+        when (free) { null -> T("جاري التحقق...", 12, C.Muted, modifier = Modifier.fillMaxWidth()); true -> T("اسم المستخدم متاح", 12, C.Ok, modifier = Modifier.fillMaxWidth()); else -> T("اسم غير صالح أو مستخدم", 12, C.Danger, modifier = Modifier.fillMaxWidth()) }
+        if (err.isNotEmpty()) T(err, 13, C.Danger, modifier = Modifier.padding(top = 6.dp))
+        Spacer(Modifier.height(20.dp))
+        PrimaryBtn("دخول", loading = st.busy) {
+            if (st.busy || free != true) return@PrimaryBtn
+            st.busy = true; err = ""
+            scope.launch { try { st.finishGoogle(name.trim(), uname, avatar); welcome = true } catch (e: Exception) { err = e.message ?: "خطأ" } finally { st.busy = false } }
+        }
+    }
+    if (welcome) androidx.compose.ui.window.Dialog(onDismissRequest = {}) {
+        Column(Modifier.clip(RoundedCornerShape(24.dp)).background(C.Card).padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(76.dp).clip(CircleShape).background(C.Ok.copy(alpha = .2f)), Alignment.Center) { Ico("check", C.Ok, 44.dp, 3.5f) }
+            T("تم إنشاء حسابك بنجاح", 20, bold = true, modifier = Modifier.padding(top = 14.dp), align = TextAlign.Center)
+            T("جهّزنا لك محفظة جديدة تلقائياً، تقدر تشحنها وتشتري منها فوراً.", 13, C.Sub, modifier = Modifier.padding(top = 6.dp, bottom = 16.dp), align = TextAlign.Center)
+            PrimaryBtn("ابدأ الآن") { welcome = false; st.reset("home") }
         }
     }
 }

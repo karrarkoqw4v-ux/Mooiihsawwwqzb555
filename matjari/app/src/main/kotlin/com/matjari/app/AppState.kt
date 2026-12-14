@@ -120,8 +120,9 @@ class AppState(val ctx: Context) {
         favs.clear(); favs.addAll(prefs.getStringSet("favs_" + u.uid, emptySet())!!)
         phone = prefs.getString("phone", "") ?: ""; method = pi("pay", 0)
         cart.clear()
-        run { refreshAll() }
+        run { refreshAll(); if (!u.isNew && !isAdminUser(u)) Auth.logEvent("login", u.uid, u.name, u.username) }
     }
+    private fun isAdminUser(u: User) = Auth.isAdminName(u.username)
     fun updateUser(u: User) { user = u; store.save(u) }
     fun logout() { store.clear(); user = null; Db.token = ""; role = "user"; balance = 0; points = 0; cart.clear(); orders.clear(); ledger.clear(); inbox = emptyList(); reset("welcome") }
 
@@ -302,6 +303,35 @@ class AppState(val ctx: Context) {
         Db.inc("meta/adminEarn", adm.toLong())
         Db.push("adViews", JSONObject().put("uid", me.uid).put("gross", gross).put("admin", adm).put("user", usr).put("ts", System.currentTimeMillis()))
         credit(me.uid, usr, "iqd", "مشاهدة إعلان")
+    }
+    /** هدية نقدية: يومية أو أسبوعية (المبالغ يحددها المسؤول، افتراضياً 10 و15) */
+    fun claimCash(kind: String) = run {
+        val me = user ?: return@run
+        val weekly = kind == "weekly"; val key = if (weekly) "lastWeekly" else "lastDaily"
+        val last = Db.obj("users/${me.uid}")?.optLong(key) ?: 0L
+        val gap = if (weekly) 7L * 86400000 else 86400000L
+        val now = System.currentTimeMillis()
+        if (now - last < gap) { say(if (weekly) "استلمت هديتك الأسبوعية، عد لاحقاً" else "استلمت هديتك اليوم، عد غداً"); return@run }
+        val amt = (if (weekly) (if (config.has("weeklyGift")) ci("weeklyGift") else 15) else (if (config.has("dailyGift")) ci("dailyGift") else 10))
+        Db.put("users/${me.uid}/$key", now)
+        credit(me.uid, amt, "iqd", if (weekly) "الهدية الأسبوعية" else "الهدية اليومية")
+        loadProfile(); tick++; say("تم إضافة ${num(amt)} $CUR إلى محفظتك")
+    }
+    suspend fun cashReady(kind: String): Boolean {
+        val me = user ?: return false
+        val last = Db.obj("users/${me.uid}")?.optLong(if (kind == "weekly") "lastWeekly" else "lastDaily") ?: 0L
+        return System.currentTimeMillis() - last >= (if (kind == "weekly") 7L * 86400000 else 86400000L)
+    }
+    /** إكمال حساب جوجل الجديد: الاسم واسم المستخدم والصورة */
+    suspend fun finishGoogle(name: String, username: String, avatar: String) {
+        val u = user ?: return
+        if (!Auth.validUsername(username)) throw AuthException("اسم المستخدم 3-20 حرفاً إنجليزياً أو أرقاماً أو _ .")
+        if (!username.equals(u.username, true)) {
+            if (!Auth.usernameFree(username)) throw AuthException("اسم المستخدم مستخدم مسبقاً")
+            Db.delete("usernames/${u.username.lowercase()}"); Db.put("usernames/${username.lowercase()}", u.uid)
+        }
+        Db.patch("users/${u.uid}", JSONObject().put("name", name.ifBlank { username }).put("username", username).put("avatar", avatar))
+        updateUser(u.copy(name = name.ifBlank { username }, username = username, avatar = avatar, isNew = false))
     }
     fun claimGift(id: String, g: JSONObject) = run {
         val me = user ?: return@run

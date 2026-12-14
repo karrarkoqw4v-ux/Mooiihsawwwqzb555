@@ -24,7 +24,7 @@ class AuthException(msg: String) : Exception(msg)
 
 data class User(
     val uid: String, val username: String, val name: String, val email: String,
-    val avatar: String, val cover: String, val idToken: String, val refreshToken: String, val provider: String,
+    val avatar: String, val cover: String, val idToken: String, val refreshToken: String, val provider: String, val isNew: Boolean = false,
 )
 
 class AuthConfig(ctx: Context) {
@@ -54,6 +54,7 @@ object Auth {
         code.startsWith("TOO_MANY_ATTEMPTS") -> "محاولات كثيرة، حاول لاحقاً"
         code.startsWith("OPERATION_NOT_ALLOWED") -> "طريقة الدخول غير مفعّلة في Firebase"
         code.contains("API key", true) || code.startsWith("API_KEY") -> "مفتاح Firebase غير صحيح"
+        code.startsWith("CONFIGURATION_NOT_FOUND") -> "خدمة تسجيل الدخول غير مفعّلة بعد في Firebase.\nفعّل Authentication ثم Email/Password من لوحة Firebase"
         code.startsWith("USER_DISABLED") -> "الحساب موقوف"
         else -> code
     }
@@ -102,6 +103,7 @@ object Auth {
             Db.put("users/${u.uid}", o)
             Db.put("cards/$card", u.uid)
             Db.put("usernames/${u.username.lowercase()}", u.uid)
+            if (!admin) logEvent("signup", u.uid, u.name, u.username)
         } else if (admin && o.optString("role") != "admin") { Db.put("users/${u.uid}/role", "admin"); o.put("role", "admin") }
         if (admin) Db.put("meta/adminUid", u.uid)
         return u.copy(name = o.optString("name").ifEmpty { u.name }, email = o.optString("email"), avatar = o.optString("avatar"), cover = o.optString("cover"))
@@ -157,14 +159,17 @@ object Auth {
     }
 
     suspend fun google(cfg: AuthConfig, ctx: Context): User? {
-        var gEmail = ""; var gName = ""
+        var gEmail = ""; var gName = ""; var gPic = ""
         val idToken = try {
             val req = GetCredentialRequest.Builder().addCredentialOption(GetSignInWithGoogleOption.Builder(cfg.webClientId).build()).build()
             val cred = CredentialManager.create(ctx).getCredential(ctx, req).credential
-            if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) GoogleIdTokenCredential.createFrom(cred.data).also { gEmail = it.id; gName = it.displayName.orEmpty() }.idToken
+            if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) GoogleIdTokenCredential.createFrom(cred.data).also { gEmail = it.id; gName = it.displayName.orEmpty(); gPic = it.profilePictureUri?.toString().orEmpty() }.idToken
             else throw AuthException("نوع حساب غير مدعوم")
         } catch (e: GetCredentialCancellationException) { return null }
-        catch (e: GetCredentialException) { throw AuthException("تعذّر تسجيل الدخول بجوجل: ${e.message ?: e.type}") }
+        catch (e: GetCredentialException) {
+            val m = e.message ?: e.type
+            throw AuthException(if (m.contains("28444") || m.contains("Developer console", true)) "معرّف جوجل (Web client ID) غير مضبوط بشكل صحيح في Google Cloud / Firebase" else "تعذّر تسجيل الدخول بجوجل: $m")
+        }
         if (!cfg.cloud) {   // بدون Firebase: حساب محلي مرتبط ببريد جوجل
             val uid = "g_" + java.security.MessageDigest.getInstance("SHA-256").digest(gEmail.lowercase().toByteArray()).joinToString("") { "%02x".format(it) }.take(24)
             val ex = Db.obj("users/$uid")
@@ -172,7 +177,8 @@ object Auth {
             if (un.isEmpty()) { un = gEmail.substringBefore("@").filter { it.isLetterOrDigit() || it == '_' || it == '.' }.take(16).ifEmpty { "user" }
                 var n = 0; while (!usernameFree(un) && n++ < 30) un = un.take(14) + (10..99).random() }
             seedStore()
-            return ensureProfile(User(uid, un, gName.ifEmpty { un }, gEmail, "", "", "", "", "google"))
+            val av = if (ex == null) fetchPhoto(gPic) else ""
+            return ensureProfile(User(uid, un, gName.ifEmpty { un }, gEmail, av, "", "", "", "google")).copy(isNew = ex == null)
         }
         val j = JSONObject(http("$IDT:signInWithIdp?key=${cfg.apiKey}", JSONObject()
             .put("postBody", "id_token=$idToken&providerId=google.com").put("requestUri", "http://localhost").put("returnIdpResponse", true).put("returnSecureToken", true)))
@@ -184,7 +190,25 @@ object Auth {
             uname = em.substringBefore("@").filter { it.isLetterOrDigit() || it == '_' || it == '.' }.take(16).ifEmpty { "user" }
             var n = 0; while (!usernameFree(uname) && n++ < 30) uname = uname.take(14) + (10..99).random()
         }
-        return ensureProfile(User(j.getString("localId"), uname, j.optString("fullName").ifEmpty { uname }, em, "", "", j.getString("idToken"), j.getString("refreshToken"), "google"))
+        val av = if (existing == null) fetchPhoto(gPic) else ""
+        return ensureProfile(User(j.getString("localId"), uname, gName.ifEmpty { j.optString("fullName").ifEmpty { uname } }, em, av, "", j.getString("idToken"), j.getString("refreshToken"), "google")).copy(isNew = existing == null)
+    }
+
+    /** صورة حساب جوجل كنص Base64 (فارغ عند الفشل) */
+    suspend fun fetchPhoto(url: String): String = withContext(Dispatchers.IO) {
+        if (url.isEmpty()) return@withContext ""
+        runCatching {
+            val c = java.net.URL(url.replace(Regex("=s\\d+-c"), "=s400-c")).openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 8000; c.readTimeout = 8000
+            val bmp = c.inputStream.use { BitmapFactory.decodeStream(it) } ?: return@runCatching ""
+            val out = ByteArrayOutputStream(); bmp.compress(Bitmap.CompressFormat.JPEG, 80, out)
+            Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        }.getOrDefault("")
+    }
+
+    /** إشعار للمسؤول: type = signup | login | install */
+    suspend fun logEvent(type: String, uid: String = "", name: String = "", username: String = "") {
+        runCatching { Db.push("adminEvents", JSONObject().put("type", type).put("uid", uid).put("name", name).put("username", username).put("ts", System.currentTimeMillis())) }
     }
 
     suspend fun refresh(cfg: AuthConfig, old: User): User {

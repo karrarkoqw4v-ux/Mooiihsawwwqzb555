@@ -54,6 +54,11 @@
     "inbox":      { ".read": "auth != null", ".write": "auth != null" },
     "chats":      { ".read": "auth != null", ".write": "auth != null" },
 
+    "adminEvents": {
+      ".read": "auth != null && root.child('meta/adminUid').val() === auth.uid",
+      "$id": { ".write": "!data.exists() && newData.child('type').isString()" }
+    },
+
     "media": {
       ".read": "auth != null",
       "$id": { ".write": "auth != null && !data.exists()", ".validate": "newData.hasChildren() && newData.child('d').isString() && newData.child('d').val().length < 6000000" }

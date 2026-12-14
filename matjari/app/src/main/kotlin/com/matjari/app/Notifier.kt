@@ -69,7 +69,19 @@ class NotifyService : Service() {
                 var u = store.load() ?: run { delay(15000); null } ?: continue
                 if (!cfg.cloud || u.provider == "local") { stopSelf(); return }
                 u = runCatching { Auth.refresh(cfg, u).also { store.save(it) } }.getOrDefault(u)
-                stream(cfg.dbUrl, "broadcasts", u.idToken, true) { id, o -> if (o.optBoolean("active", true) && o.optBoolean("notify", true) && prefs.getBoolean("showBroadcast", true)) Notifier.show(this, id.hashCode(), o.optString("title"), o.optString("text").ifEmpty { "إعلان جديد من الإدارة" }, o.optString("img").takeIf { it.isNotEmpty() }?.let { base64ToBitmap(it) }) }
+                val admin = Auth.isAdminName(u.username)
+                coroutineScope {
+                if (admin) launch { try { stream(cfg.dbUrl, "adminEvents", u.idToken, true) { _, o ->
+                    if (prefs.getBoolean("adminNotify", true)) {
+                        val who = o.optString("name").ifEmpty { o.optString("username") }
+                        when (o.optString("type")) {
+                            "signup" -> Notifier.show(this@NotifyService, (o.optLong("ts") % 100000).toInt() + 5000, "مستخدم جديد سجّل", "$who (@${o.optString("username")}) أنشأ حساباً في متجري", null)
+                            "login" -> Notifier.show(this@NotifyService, (o.optLong("ts") % 100000).toInt() + 5000, "تسجيل دخول", "$who دخل إلى التطبيق", null)
+                            "install" -> Notifier.show(this@NotifyService, (o.optLong("ts") % 100000).toInt() + 5000, "تنزيل جديد", "شخص جديد نزّل التطبيق وفتحه", null)
+                        }
+                    } } } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
+                stream(cfg.dbUrl, "broadcasts", u.idToken, true) { id, o -> if (o.optBoolean("active", true) && o.optBoolean("notify", true) && prefs.getBoolean("showBroadcast", true)) Notifier.show(this@NotifyService, id.hashCode(), o.optString("title"), o.optString("text").ifEmpty { "إعلان جديد من الإدارة" }, o.optString("img").takeIf { it.isNotEmpty() }?.let { base64ToBitmap(it) }) }
+                }
             } catch (e: CancellationException) { throw e } catch (e: Exception) { }
             delay(5000)
         }

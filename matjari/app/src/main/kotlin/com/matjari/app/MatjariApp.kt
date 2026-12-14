@@ -37,6 +37,7 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
     LaunchedEffect(Unit) {
         if (demoScreen != null) { st.seedDemo(demoScreen, demoTheme, demoAdmin, demoArg); return@LaunchedEffect }
         if (!st.cfg.cloud) { runCatching { Auth.localAdmin() } }
+        else if (!st.prefs.getBoolean("installSent", false)) { Auth.logEvent("install"); st.prefs.edit().putBoolean("installSent", true).apply() }
         st.store.load()?.let { saved ->
             Db.token = saved.idToken
             st.login(saved); st.reset("home")
@@ -70,6 +71,10 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
                         "login", "signup" -> AuthScreen(st)
                         "email" -> EmailScreen(st)
                         "setup" -> SetupScreen(st)
+                        "gsetup" -> GoogleSetupScreen(st)
+                        "updates" -> UpdatesScreen(st)
+                        "adm_update" -> AdmUpdateScreen(st)
+                        "adm_remote" -> AdmRemote(st)
                         "home" -> HomeScreen(st)
                         "browse" -> BrowseScreen(st)
                         "product" -> ProductScreen(st)

@@ -11,7 +11,7 @@ android {
         applicationId = "com.matjari.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
+        versionCode = (project.findProperty("vcode") as String?)?.toIntOrNull() ?: 1
         versionName = "1.0.0"
     }
     signingConfigs {

@@ -71,6 +71,7 @@ fun SettingsScreen(st: AppState) = Page {
         Column(Modifier.weight(1f)) { T(u.name, 17, bold = true); T(ltr("@" + u.username), 12, C.Muted); T(u.email.ifEmpty { "لم تضف بريداً إلكترونياً" }, 12, C.Sub) }
         Ico("edit", C.PSoft, 22.dp)
     }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(C.Banner).click { st.go("updates") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Ico("refresh", Color.White, 28.dp); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T("التحديثات التلقائية", 16, Color.White, true); T("تحقق من وجود نسخة جديدة وحمّلها بالخلفية", 12, Color(0xFFE3DEFF)) } }
     Group("الحساب")
     SettingRow("user", "تعديل الاسم والبريد", "غيّر اسمك الظاهر وأضف بريدك") { st.go("editprofile") }
     SettingRow("camera", "الصورة الشخصية والخلفية", "غيّر صورتك وغلاف صفحتك") { st.editImages = true; st.go("setup") }
