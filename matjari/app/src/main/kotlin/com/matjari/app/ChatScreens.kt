@@ -17,6 +17,15 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 import org.json.JSONObject
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 // ---------------- صندوق الرسائل ----------------
 @Composable
@@ -45,10 +54,32 @@ fun ChatsScreen(st: AppState) = Page {
 fun Badge(s: String, color: Color = C.P) = Box(Modifier.clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = .22f)).padding(horizontal = 7.dp, vertical = 2.dp)) { T(s, 10, color, true) }
 
 // ---------------- محادثة ----------------
+/** نص الرسالة: الروابط تُفتح، و@اسم_مستخدم يفتح الملف الشخصي */
+@Composable
+fun MsgText(text: String, color: Color, linkColor: Color, onUser: (String) -> Unit, onLink: (String) -> Unit, modifier: Modifier = Modifier) {
+    val ann = remember(text, color, linkColor) {
+        buildAnnotatedString {
+            val rx = Regex("(https?://\\S+|www\\.\\S+|@[A-Za-z0-9_.]{3,20})"); var last = 0
+            rx.findAll(text).forEach { m ->
+                append(text.substring(last, m.range.first)); val v = m.value
+                val style = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline, fontWeight = FontWeight.ExtraBold))
+                if (v.startsWith("@")) withLink(LinkAnnotation.Clickable("u", style) { onUser(v.drop(1)) }) { append(v) }
+                else withLink(LinkAnnotation.Clickable("l", style) { onLink(v) }) { append(v) }
+                last = m.range.last + 1
+            }
+            append(text.substring(last))
+        }
+    }
+    Text(ann, modifier, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChatScreen(st: AppState) {
     val peer = st.arg; val me = st.user ?: return; val ctx = LocalContext.current
     var text by remember { mutableStateOf("") }; var pname by remember { mutableStateOf("") }; var pavatar by remember { mutableStateOf("") }
+    var menu by remember { mutableStateOf<Pair<String, JSONObject>?>(null) }; var editKey by remember { mutableStateOf<String?>(null) }
+    val clip = androidx.compose.ui.platform.LocalClipboardManager.current
     var panel by remember { mutableStateOf(false) }; var usd by remember { mutableStateOf(false) }; var amt by remember { mutableStateOf("") }; var preview by remember { mutableStateOf<Pair<String, String>?>(null) }
     val scroll = rememberScrollState()
     val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) st.sendMedia(peer, pname, uri) }
@@ -74,16 +105,19 @@ fun ChatScreen(st: AppState) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (st.messages.isEmpty()) Empty("ابدأ المحادثة بإرسال رسالة أو صورة")
             var lastDay = ""
-            st.messages.toList().forEach { (_, m) ->
+            st.messages.toList().forEach { (mkey, m) ->
                 val day = fmtDate(m.optLong("ts"), "yyyy/MM/dd")
                 if (day != lastDay) { lastDay = day; Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), Alignment.Center) { Box(Modifier.clip(RoundedCornerShape(99.dp)).background(C.Card).padding(horizontal = 12.dp, vertical = 4.dp)) { T(day, 11, C.Muted) } } }
                 val mine = m.optString("from") == me.uid; val req = m.optString("req"); val mid = m.optString("mid")
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.Start else Alignment.End) {
                     if (req.isNotEmpty()) RequestCard(st, req, m, mine)
-                    else Column(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(18.dp, 18.dp, if (mine) 4.dp else 18.dp, if (mine) 18.dp else 4.dp)).then(if (mine) Modifier.background(C.Btn) else Modifier.background(C.Card).border(1.dp, C.Line, RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp))).padding(if (mid.isNotEmpty()) 4.dp else 12.dp)) {
+                    else Column(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(18.dp, 18.dp, if (mine) 4.dp else 18.dp, if (mine) 18.dp else 4.dp)).then(if (mine) Modifier.background(C.Btn) else Modifier.background(C.Card).border(1.dp, C.Line, RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp))).combinedClickable(onClick = {}, onLongClick = { menu = mkey to m }).padding(if (mid.isNotEmpty()) 4.dp else 12.dp)) {
                         if (mid.isNotEmpty()) MediaBubble(mid, m.optString("mt")) { preview = it }
-                        if (m.optString("text").isNotEmpty()) T(m.optString("text"), 14, if (mine) Color.White else C.Text, modifier = Modifier.padding(if (mid.isNotEmpty()) 8.dp else 0.dp))
-                        T(fmtDate(m.optLong("ts"), "HH:mm"), 10, if (mine) Color.White.copy(alpha = .75f) else C.Muted, modifier = Modifier.padding(top = 3.dp, start = if (mid.isNotEmpty()) 8.dp else 0.dp, bottom = if (mid.isNotEmpty()) 4.dp else 0.dp))
+                        if (m.optString("text").isNotEmpty()) MsgText(m.optString("text"), if (mine) Color.White else C.Text, if (mine) Color(0xFFFDE68A) else C.PSoft,
+                            onUser = { un -> st.run { val uid = Db.str("usernames/${un.lowercase()}"); if (uid != null) st.go("userinfo", uid) else st.say("المستخدم @$un غير موجود") } },
+                            onLink = { l -> runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(if (l.startsWith("http")) l else "https://$l")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                            modifier = Modifier.padding(if (mid.isNotEmpty()) 8.dp else 0.dp))
+                        T((if (m.optBoolean("edited")) "معدّلة • " else "") + fmtDate(m.optLong("ts"), "HH:mm"), 10, if (mine) Color.White.copy(alpha = .75f) else C.Muted, modifier = Modifier.padding(top = 3.dp, start = if (mid.isNotEmpty()) 8.dp else 0.dp, bottom = if (mid.isNotEmpty()) 4.dp else 0.dp))
                     }
                 }
             }
@@ -99,6 +133,9 @@ fun ChatScreen(st: AppState) {
             }
         }
         // شريط الكتابة
+        if (editKey != null) Row(Modifier.fillMaxWidth().background(C.Sel).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Ico("edit", C.PSoft, 18.dp); Spacer(Modifier.width(8.dp)); T("تعديل الرسالة", 13, C.PSoft, true, Modifier.weight(1f)); Box(Modifier.click { editKey = null; text = "" }) { Ico("close", C.Muted, 18.dp) }
+        }
         Row(Modifier.fillMaxWidth().background(C.Card).border(1.dp, C.Line).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("camera", 42.dp, tint = iconColor("camera")) { pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }
             Spacer(Modifier.width(8.dp))
@@ -106,11 +143,25 @@ fun ChatScreen(st: AppState) {
             Spacer(Modifier.width(8.dp))
             Box(Modifier.size(46.dp).clip(CircleShape).background(C.Btn).click {
                 val t = text.trim(); if (t.isEmpty()) return@click; text = ""
-                st.run { st.sendMsg(peer, pname, t); st.loadMessages(peer) }
+                val ek = editKey; editKey = null
+                if (ek != null) st.run { Db.patch("chats/${st.pair(me.uid, peer)}/$ek", JSONObject().put("text", t).put("edited", true)); st.loadMessages(peer) }
+                else st.run { st.sendMsg(peer, pname, t); st.loadMessages(peer) }
             }, Alignment.Center) { Ico("send", Color.White, 22.dp) }
         }
     }
     preview?.let { (kind, b64) -> MediaDialog(kind, b64) { preview = null } }
+    menu?.let { (key, m) ->
+        val mineM = m.optString("from") == me.uid; val txt = m.optString("text"); val plain = m.optString("req").isEmpty() && m.optString("mid").isEmpty()
+        androidx.compose.ui.window.Dialog(onDismissRequest = { menu = null }) {
+            Column(Modifier.clip(RoundedCornerShape(20.dp)).background(C.Card).padding(8.dp).widthIn(min = 240.dp)) {
+                @Composable fun Act(icon: String, label: String, col: Color = C.Text, f: () -> Unit) = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).click { menu = null; f() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Ico(icon, col, 22.dp); Spacer(Modifier.width(12.dp)); T(label, 15, col, true) }
+                if (txt.isNotEmpty()) Act("share", "نسخ الرسالة") { clip.setText(androidx.compose.ui.text.AnnotatedString(txt)); st.say("تم النسخ") }
+                Regex("(https?://\\S+|www\\.\\S+)").find(txt)?.let { lm -> Act("globe", "نسخ الرابط") { clip.setText(androidx.compose.ui.text.AnnotatedString(lm.value)); st.say("تم نسخ الرابط") } }
+                if (mineM && plain && txt.isNotEmpty()) Act("edit", "تعديل") { editKey = key; text = txt }
+                if (mineM && plain) Act("trash", "حذف", C.Danger) { st.run { Db.delete("chats/${st.pair(me.uid, peer)}/$key"); st.loadMessages(peer) } }
+            }
+        }
+    }
 }
 
 @Composable

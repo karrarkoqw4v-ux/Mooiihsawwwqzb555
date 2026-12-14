@@ -14,33 +14,35 @@ data class Product(
     val id: String, val logo: String, val name: String, val cat: String, val sub: String, val rating: String,
     val seller: String, val sellerUid: String, val bullets: List<String>, val prices: List<Pair<String, Int>>,
     val pts: Int = 0, val img: String = "", val ts: Long = 0, val official: Boolean = false, val active: Boolean = true,
-    val delivery: String = "admin", val stock: Int = -1, val optPts: List<Int> = emptyList(),
+    val delivery: String = "admin", val stock: Int = -1, val opts: List<Opt> = emptyList(), val file: String = "",
 ) { val from get() = prices.minOfOrNull { it.second } ?: 0 }
 
-/** كل سطر: الاسم|السعر|النقاط (النقاط اختيارية) */
-fun parseOptions(s: String): List<Triple<String, Int, Int>> = s.lines().mapNotNull { l ->
+/** خدمة: الاسم|السعر|النقاط|الكمية|الحد الأدنى|الحد الأقصى|نوع الرابط */
+data class Opt(val name: String, val price: Int, val pts: Int = 0, val unit: Int = 0, val min: Int = 0, val max: Int = 0, val hint: String = "") { val boost get() = min > 0 || max > 0 }
+fun parseOptions(s: String): List<Opt> = s.lines().mapNotNull { l ->
     val p = l.split('|').map { it.trim() }
-    when { p.size >= 2 -> p[1].toIntOrNull()?.let { Triple(p[0], it, p.getOrNull(2)?.toIntOrNull() ?: 0) }; p.size == 1 -> p[0].toIntOrNull()?.let { Triple("نسخة واحدة", it, 0) }; else -> null }
+    when { p.size >= 2 -> p[1].toIntOrNull()?.let { Opt(p[0], it, p.getOrNull(2)?.toIntOrNull() ?: 0, p.getOrNull(3)?.toIntOrNull() ?: 0, p.getOrNull(4)?.toIntOrNull() ?: 0, p.getOrNull(5)?.toIntOrNull() ?: 0, p.getOrNull(6).orEmpty()) }
+        p.size == 1 -> p[0].toIntOrNull()?.let { Opt("نسخة واحدة", it) }; else -> null }
 }
-fun parsePrices(s: String): List<Pair<String, Int>> = parseOptions(s).map { it.first to it.second }
+fun parsePrices(s: String): List<Pair<String, Int>> = parseOptions(s).map { it.name to it.price }
 
 val PCATS = listOf("منتجات الشحن" to "bolt", "منتجات رقمية" to "cube", "تمويل قنوات وجروبات" to "users", "رشق منصات" to "megaphone", "منتجات تطبيقات" to "game")
 
 fun JSONObject.toProduct(id: String): Product {
-    val opts = parseOptions(optString("prices")); val prices = opts.map { it.first to it.second }.ifEmpty { listOf("نسخة واحدة" to optInt("price", 0)) }
+    val opts = parseOptions(optString("prices")); val prices = opts.map { it.name to it.price }.ifEmpty { listOf("نسخة واحدة" to optInt("price", 0)) }
     val nm = optString("name")
     return Product(id, optString("logo").ifEmpty { "c:" + nm.take(1) }, nm, optString("cat", "منتجات"), optString("sub"), optString("rating", "جديد"),
         optString("seller", "المتجر"), optString("sellerUid"), optString("bullets").lines().filter { it.isNotBlank() }.ifEmpty { listOf(nm) }, prices,
         optInt("pts"), optString("img"), optLong("ts"), optBoolean("official"), optBoolean("active", true),
-        optString("delivery", "admin"), if (optString("delivery") == "instant") optString("items").lines().count { it.isNotBlank() } else (optString("stock").toIntOrNull() ?: -1), opts.map { it.third })
+        optString("delivery", "admin"), if (optString("delivery") == "instant") optString("items").lines().count { it.isNotBlank() } else (optString("stock").toIntOrNull() ?: -1), opts, optString("file"))
 }
 
-data class CartLine(val pid: String, val logo: String, val name: String, val period: String, val price: Int, val pts: Int, val qty: Int, val sellerUid: String = "")
+data class CartLine(val pid: String, val logo: String, val name: String, val period: String, val price: Int, val pts: Int, val qty: Int, val sellerUid: String = "", val link: String = "")
 data class Order(val id: String, val uid: String, val userName: String, val logo: String, val name: String, val period: String, val qty: Int, val total: Int, val pts: Int, val method: Int, val status: String, val ts: Long,
-    val pid: String = "", val receiver: String = "", val delivered: String = "", val delivery: String = "", val code: String = "")
+    val pid: String = "", val receiver: String = "", val delivered: String = "", val delivery: String = "", val code: String = "", val link: String = "")
 data class Entry(val key: String, val kind: String, val amount: Int, val unit: String, val ts: Long, val note: String)
 
-fun JSONObject.toOrder(id: String) = Order(id, optString("uid"), optString("userName"), optString("logo"), optString("name"), optString("period"), optInt("qty", 1), optInt("total"), optInt("pts"), optInt("method"), optString("status"), optLong("ts"), optString("pid"), optString("receiver"), optString("delivered"), optString("delivery"), optString("code"))
+fun JSONObject.toOrder(id: String) = Order(id, optString("uid"), optString("userName"), optString("logo"), optString("name"), optString("period"), optInt("qty", 1), optInt("total"), optInt("pts"), optInt("method"), optString("status"), optLong("ts"), optString("pid"), optString("receiver"), optString("delivered"), optString("delivery"), optString("code"), optString("link"))
 fun JSONObject.toEntry(id: String) = Entry(id, optString("kind"), optInt("amount"), optString("unit", "iqd"), optLong("ts"), optString("note"))
 
 val METHODS = listOf("محفظتي (دينار)", "النقاط", "دفع خارجي عبر المسؤول")

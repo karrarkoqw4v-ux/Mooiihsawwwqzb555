@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import org.json.JSONObject
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -94,6 +95,8 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
                         "gifts" -> GiftsScreen(st)
                         "wallet" -> WalletScreen(st)
                         "receipt" -> ReceiptScreen(st)
+                        "orderreceipt" -> OrderReceiptScreen(st)
+                        "boost" -> BoostScreen(st)
                         "addfunds" -> AddFundsScreen(st)
                         "transfer" -> TransferScreen(st)
                         "profile" -> ProfileScreen(st)
@@ -290,9 +293,9 @@ fun ProductScreen(st: AppState) {
             }
             T("الخدمات المتوفرة", 17, bold = true, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
             p.prices.forEachIndexed { i, pr ->
-                val pt = p.optPts.getOrNull(i)?.takeIf { it > 0 } ?: p.pts
+                val pt = p.opts.getOrNull(i)?.pts?.takeIf { it > 0 } ?: p.pts
                 val inCart = st.cart.firstOrNull { it.pid == p.id && it.period == pr.first }?.qty ?: 0
-                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).card(14.dp, if (inCart > 0) C.Sel else C.Card, if (inCart > 0) C.P else C.Line).click { if (p.stock != 0) { st.addToCart(p, pr, 1); st.say("تمت إضافة " + pr.first + " إلى السلة") } }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).card(14.dp, if (inCart > 0) C.Sel else C.Card, if (inCart > 0) C.P else C.Line).click { if (p.stock != 0) { val op = p.opts.getOrNull(i); if (op != null && op.boost) { st.boostIdx = i; st.go("boost") } else { st.addToCart(p, pr, 1); st.say("تمت إضافة " + pr.first + " إلى السلة") } } }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         T(pr.first, 15, bold = true, maxLines = 2)
                         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -373,6 +376,7 @@ fun CartScreen(st: AppState) = Page {
             Logo(c.logo, 60.dp); Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 T(c.name, 15, bold = true); T(c.period, 12, C.Muted)
+                if (c.link.isNotEmpty()) T(c.link, 11, C.PSoft, maxLines = 1)
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Mini("+") { st.cart[i] = c.copy(qty = minOf(20, c.qty + 1)) }; T(c.qty.toString(), 14, modifier = Modifier.padding(horizontal = 10.dp)); Mini("−") { if (c.qty > 1) st.cart[i] = c.copy(qty = c.qty - 1) }
                     Spacer(Modifier.weight(1f)); T(money(c.price * c.qty), 14, bold = true)
@@ -429,7 +433,7 @@ fun CheckoutScreen(st: AppState) = Page {
     PrimaryBtn(if (st.busy) "جاري التنفيذ..." else if (confirm) "اضغط مرة أخرى للتأكيد" else "تأكيد الطلب") {
         if (st.busy) return@PrimaryBtn
         if (st.pb("confirmBuy") && !confirm) { confirm = true; return@PrimaryBtn }
-        st.busy = true; st.checkout { e -> st.busy = false; confirm = false; if (e == null) { st.error = ""; st.go("success") } else st.error = e }
+        st.busy = true; st.checkout { e -> st.busy = false; confirm = false; if (e == null) { st.error = ""; st.go("orderreceipt") } else st.error = e }
     }
 }
 
@@ -464,7 +468,15 @@ fun OrdersScreen(st: AppState) = Page {
                 }
             }
             if (o.receiver.isNotEmpty()) Row(Modifier.padding(top = 8.dp)) { Ico("user", C.Muted, 16.dp); Spacer(Modifier.width(6.dp)); T("المستلم: " + o.receiver, 12, C.Sub); Spacer(Modifier.width(10.dp)); T(deliveryLabel(o.delivery).substringBefore(" ("), 12, C.PSoft) }
-            if (o.delivered.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(10.dp)).background(C.Sel).padding(10.dp)) { T("بيانات الاستلام", 11, C.Muted); Text(o.delivered, color = C.Text, fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
+            if (o.delivered.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(10.dp)).background(C.Sel).padding(10.dp)) {
+                T("بيانات الاستلام", 11, C.Muted)
+                val txt = o.delivered.lines().filter { !it.startsWith("FILE:") }.joinToString("\n"); val fl = o.delivered.lines().firstOrNull { it.startsWith("FILE:") }?.removePrefix("FILE:")
+                if (txt.isNotEmpty()) Text(txt, color = C.Text, fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                if (fl != null) { val ctx = LocalContext.current
+                    Row(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(C.Btn).click { st.run { runCatching { openDeliveredFile(ctx, fl) }.onFailure { st.say("تعذّر فتح الملف") } } }.padding(11.dp), Arrangement.Center, Alignment.CenterVertically) { Ico("dwn", Color.White, 20.dp); Spacer(Modifier.width(8.dp)); T("تحميل: " + fl.substringAfter("|"), 13, Color.White, true, maxLines = 1) } }
+            }
+            if (o.link.isNotEmpty()) Row(Modifier.padding(top = 8.dp)) { Ico("globe", C.Muted, 16.dp); Spacer(Modifier.width(6.dp)); T(o.link, 12, C.PSoft, maxLines = 1) }
+            T("عرض الإيصال", 13, C.PSoft, true, Modifier.padding(top = 10.dp).click { st.lastReceipt = JSONObject().put("code", o.code.ifEmpty { o.id }).put("ts", o.ts).put("total", o.total).put("pts", o.pts).put("method", o.method).put("receiver", o.receiver).put("name", st.user?.name ?: "").put("lines", org.json.JSONArray().put(JSONObject().put("name", o.name).put("period", o.period).put("qty", o.qty).put("link", o.link))); st.go("orderreceipt") })
             if (o.status == "بانتظار الدفع") T("إلغاء الطلب", 13, C.Danger, true, Modifier.padding(top = 10.dp).click { st.cancelOrder(o) })
         }
     }
@@ -530,4 +542,81 @@ fun BroadcastOverlay(st: AppState, id: String, b: org.json.JSONObject) {
 fun OrderThumb(st: AppState, o: Order, size: androidx.compose.ui.unit.Dp) {
     val p = st.products.firstOrNull { it.id == o.pid }
     if (p != null) ProdLogo(p, size) else Logo(o.logo, size)
+}
+
+/** تنزيل الملف المرفق بالمنتج (مثل APK) من التخزين السحابي ثم فتحه */
+suspend fun openDeliveredFile(ctx: android.content.Context, ref: String) {
+    val mid = ref.substringBefore("|"); val name = ref.substringAfter("|").ifEmpty { "file" }.replace(Regex("[^A-Za-z0-9._-]"), "_")
+    val d = Db.obj("media/$mid")?.optString("d").orEmpty(); if (d.isEmpty()) throw AuthException("الملف غير موجود")
+    val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { val dir = ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)!!; java.io.File(dir, name).also { it.writeBytes(android.util.Base64.decode(d, android.util.Base64.DEFAULT)) } }
+    val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".fp", f)
+    val mime = if (name.endsWith(".apk", true)) "application/vnd.android.package-archive" else (android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "*/*")
+    if (mime.contains("android.package") && !ctx.packageManager.canRequestPackageInstalls()) { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return }
+    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** شاشة خدمة الرشق: الرابط والكمية والسعر المباشر */
+@Composable
+fun BoostScreen(st: AppState) = Page {
+    val p = st.product(st.sel); val o = p.opts.getOrNull(st.boostIdx) ?: run { st.back(); return@Page }
+    var link by remember { mutableStateOf("") }; var qty by remember { mutableStateOf(if (o.min > 0) o.min.toString() else "") }; var err by remember { mutableStateOf("") }
+    val q = qty.toIntOrNull() ?: 0
+    val price = if (q > 0) (o.price.toLong() * q / o.unit.coerceAtLeast(1)).coerceAtMost(2_000_000_000L).toInt() else 0
+    Header(p.name, { st.back() })
+    Column(Modifier.fillMaxWidth().card(18.dp).padding(14.dp)) {
+        T(o.name, 18, bold = true)
+        T("السعر: ${money(o.price)}" + if (o.unit > 0) " لكل ${num(o.unit)}" else "", 13, C.PSoft, true, Modifier.padding(top = 4.dp))
+        if (o.min > 0 || o.max > 0) T("الحد الأدنى ${num(o.min)} • الحد الأقصى ${num(o.max)}", 12, C.Muted, modifier = Modifier.padding(top = 4.dp))
+    }
+    SectionLabel(o.hint.ifEmpty { "رابط المنشور / الستوري / الفيديو" }, 14)
+    Field(link, "https://...", kb = androidx.compose.ui.text.input.KeyboardType.Uri) { link = it.trim() }
+    SectionLabel("الكمية المطلوبة", 12)
+    Field(qty, "مثال: " + num(maxOf(o.min, 100)), kb = androidx.compose.ui.text.input.KeyboardType.Number) { qty = it.filter(Char::isDigit).take(9) }
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp).card(14.dp).padding(14.dp), Arrangement.SpaceBetween) { T("المجموع", 16, bold = true); T(if (price > 0) money(price) else "—", 16, C.Ok, true) }
+    if (err.isNotEmpty()) T(err, 13, C.Danger, modifier = Modifier.padding(top = 8.dp))
+    Spacer(Modifier.height(14.dp))
+    PrimaryBtn("إضافة إلى السلة", "cart") {
+        if (link.length < 5) { err = "أدخل الرابط المطلوب"; return@PrimaryBtn }
+        if (q <= 0 || (o.min > 0 && q < o.min) || (o.max > 0 && q > o.max)) { err = "الكمية يجب أن تكون بين ${num(o.min)} و ${num(o.max)}"; return@PrimaryBtn }
+        st.addBoost(p, o, q, link); st.say("تمت إضافة الخدمة إلى السلة"); st.back()
+    }
+}
+
+/** إيصال الاشتراك مباشرة بعد الشراء */
+@Composable
+fun OrderReceiptScreen(st: AppState) = Page {
+    val r = st.lastReceipt ?: run { st.reset("home"); return@Page }
+    val ctx = LocalContext.current
+    val method = r.optInt("method"); val lines = r.optJSONArray("lines") ?: org.json.JSONArray()
+    val amountTxt = if (method == 1) "${num(r.optInt("pts"))} نقطة" else money(r.optInt("total"))
+    fun shareText(): String = buildString {
+        append("إيصال اشتراك — متجري\nرقم الطلب: ${r.optString("code")}\n")
+        for (i in 0 until lines.length()) { val l = lines.getJSONObject(i); append("الخدمة: ${l.optString("name")} — ${l.optString("period")}" + (if (l.optInt("qty") > 1) " ×${l.optInt("qty")}" else "") + "\n"); if (l.optString("link").isNotEmpty()) append("الرابط: ${l.optString("link")}\n") }
+        append("المبلغ: $amountTxt\nالتاريخ: ${fmtDate(r.optLong("ts"))}")
+    }
+    Header("إيصال الاشتراك", { st.reset("home") })
+    Column(Modifier.fillMaxWidth().card(22.dp).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(72.dp).clip(CircleShape).background(C.Ok.copy(alpha = .18f)), Alignment.Center) { Box(Modifier.size(52.dp).clip(CircleShape).background(C.Ok), Alignment.Center) { Ico("check", Color.White, 30.dp, 3.2f) } }
+        T("تم الاشتراك بنجاح", 16, C.Ok, true, Modifier.padding(top = 12.dp))
+        T(amountTxt, 30, bold = true, modifier = Modifier.padding(top = 4.dp))
+        Box(Modifier.fillMaxWidth().padding(vertical = 14.dp).height(1.dp).background(C.Line))
+        for (i in 0 until lines.length()) { val l = lines.getJSONObject(i)
+            ReceiptRow("المنتج", l.optString("name")); ReceiptRow("الخدمة", l.optString("period") + if (l.optInt("qty") > 1) " ×${l.optInt("qty")}" else "")
+            if (l.optString("link").isNotEmpty()) ReceiptRow("الرابط", l.optString("link"), true) }
+        if (r.optString("receiver").isNotEmpty()) ReceiptRow("المستلم", r.optString("receiver"))
+        ReceiptRow("طريقة الدفع", listOf("الرصيد", "النقاط", "دفع خارجي")[method.coerceIn(0, 2)])
+        ReceiptRow("التاريخ والوقت", fmtDate(r.optLong("ts")))
+        ReceiptRow("اسم الحساب", r.optString("name"))
+        ReceiptRow("الرقم المرجعي", ltr(r.optString("code")), true)
+        Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).height(1.dp).background(C.Line))
+        Barcode(r.optString("code").filter(Char::isDigit).padEnd(12, '0').take(12), Modifier.fillMaxWidth().height(44.dp), C.Text)
+    }
+    Spacer(Modifier.height(14.dp))
+    if (!st.isAdmin) PrimaryBtn("مشاركة للمسؤول", "chat") {
+        st.run { if (st.adminUid.isEmpty()) st.adminUid = Db.str("meta/adminUid") ?: ""
+            if (st.adminUid.isEmpty()) { st.say("حساب المسؤول غير متاح"); return@run }
+            st.sendMsg(st.adminUid, "المسؤول", shareText(), notify = true); st.go("chat", st.adminUid) }
+    }
+    Spacer(Modifier.height(10.dp))
+    PrimaryBtn("مشاركة الإيصال", "share", outline = true) { ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, shareText()), null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

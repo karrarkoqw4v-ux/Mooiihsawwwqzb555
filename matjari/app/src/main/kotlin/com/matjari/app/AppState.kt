@@ -164,7 +164,16 @@ class AppState(val ctx: Context) {
     fun toggleFav(id: String) { if (id in favs) favs.remove(id) else favs.add(id); prefs.edit().putStringSet("favs_" + user?.uid, favs.toSet()).apply() }
     fun addToCart(p: Product, period: Pair<String, Int>, q: Int) {
         val i = cart.indexOfFirst { it.pid == p.id && it.period == period.first }
-        if (i >= 0) cart[i] = cart[i].copy(qty = cart[i].qty + q) else cart.add(CartLine(p.id, p.logo, p.name, period.first, period.second, p.optPts.getOrNull(p.prices.indexOf(period))?.takeIf { it > 0 } ?: p.pts, q, p.sellerUid))
+        if (i >= 0) cart[i] = cart[i].copy(qty = cart[i].qty + q) else cart.add(CartLine(p.id, p.logo, p.name, period.first, period.second, p.opts.getOrNull(p.prices.indexOf(period))?.pts?.takeIf { it > 0 } ?: p.pts, q, p.sellerUid))
+    }
+
+    var boostIdx by mutableIntStateOf(0)
+    var lastReceipt by mutableStateOf<JSONObject?>(null)
+    /** خدمة رشق: السعر يُحسب حسب الكمية والرابط يُحفظ مع الطلب */
+    fun addBoost(p: Product, o: Opt, qty: Int, link: String) {
+        val price = (o.price.toLong() * qty / o.unit.coerceAtLeast(1)).coerceIn(1L, 2_000_000_000L).toInt()
+        val pts = if (o.pts > 0) (o.pts.toLong() * qty / o.unit.coerceAtLeast(1)).coerceAtMost(2_000_000_000L).toInt() else 0
+        cart.add(CartLine(p.id, p.logo, p.name, o.name + " × " + num(qty), price, pts, 1, p.sellerUid, link))
     }
 
     // ---- قفل البطاقة ----
@@ -266,11 +275,12 @@ class AppState(val ctx: Context) {
             if (pr.delivery == "instant" && method != 2) {
                 val lines = p.optString("items").lines().filter { it.isNotBlank() }
                 delivered = lines.take(c.qty).joinToString("\n"); status = ORDER_STATUS[2]
+                if (pr.file.isNotEmpty()) delivered = (if (delivered.isNotEmpty()) delivered + "\n" else "") + "FILE:" + pr.file
                 Db.put("products/${c.pid}/items", lines.drop(c.qty).joinToString("\n"))
             } else if (pr.stock >= 0) Db.put("products/${c.pid}/stock", pr.stock - c.qty)
             if (pr.delivery == "admin") adminNote += "• ${c.name} × ${c.qty}\n"
             val o = JSONObject().put("uid", me.uid).put("userName", me.name).put("phone", phone).put("receiver", receiver.trim()).put("pid", c.pid).put("logo", c.logo).put("name", c.name).put("period", c.period).put("qty", c.qty)
-                .put("total", c.price * c.qty * (100 - couponPct) / 100).put("pts", c.pts * c.qty).put("method", method).put("status", status).put("ts", now).put("code", last).put("delivery", pr.delivery).put("delivered", delivered)
+                .put("total", c.price * c.qty * (100 - couponPct) / 100).put("pts", c.pts * c.qty).put("method", method).put("status", status).put("ts", now).put("code", last).put("delivery", pr.delivery).put("delivered", delivered).put("link", c.link)
             Db.put("orders/$key", o); Db.put("userOrders/${me.uid}/$key", o)
         }
         if (method == 0) credit(me.uid, -t, "iqd", "شراء من المتجر")
@@ -278,6 +288,8 @@ class AppState(val ctx: Context) {
         if (adminNote.isNotEmpty()) { if (adminUid.isEmpty()) adminUid = Db.str("meta/adminUid") ?: ""; if (adminUid.isNotEmpty() && adminUid != me.uid) runCatching { sendMsg(adminUid, "المسؤول", "طلب استلام عبر المسؤول ($last)\nالمستلم: ${receiver.trim()}\n$adminNote".trim(), notify = false) } }
         Auth.logEvent("order", me.uid, me.name, me.username, "طلب جديد $last", "${me.name} طلب: " + cart.joinToString("، ") { it.name + " (" + it.period + ") ×" + it.qty } + " — " + (if (method == 1) "${num(tp)} نقطة" else money(t)))
         if (couponId.isNotEmpty()) Db.inc("coupons/$couponId/used", 1)
+        lastReceipt = JSONObject().put("code", last).put("ts", now).put("total", t).put("pts", tp).put("method", method).put("receiver", receiver.trim()).put("name", me.name)
+            .put("lines", org.json.JSONArray().also { a -> cart.forEach { c -> a.put(JSONObject().put("name", c.name).put("period", c.period).put("qty", c.qty).put("link", c.link)) } })
         clearCoupon(); cart.clear(); lastOrder = last; refreshAll(); done(null)
     }
 
@@ -373,10 +385,12 @@ class AppState(val ctx: Context) {
         Db.put("media/$mid", JSONObject().put("t", mt).put("d", b64))
         sendMsg(peer, peerName, "", mid = mid, mt = mt); loadMessages(peer)
     }
+    private var msgSig = ""
     suspend fun loadMessages(peer: String) {
         val me = user ?: return
         val l = Db.list("chats/${pair(me.uid, peer)}").sortedBy { it.second.optLong("ts") }
-        if (l.size != messages.size || l.lastOrNull()?.first != messages.lastOrNull()?.first) { messages.clear(); messages.addAll(l) }
+        val sig = l.joinToString { it.first + it.second.optString("text").hashCode() }
+        if (l.size != messages.size || sig != msgSig) { msgSig = sig; messages.clear(); messages.addAll(l) }
         l.mapNotNull { it.second.optString("req").takeIf { r -> r.isNotEmpty() } }.distinct().forEach { r -> Db.obj("requests/$r")?.let { reqStatus[r] = it.optString("status"); reqInfo[r] = it } }
         if (Db.int("inbox/${me.uid}/$peer/unread") > 0) { Db.put("inbox/${me.uid}/$peer/unread", 0); runCatching { inbox = Db.list("inbox/${me.uid}").sortedByDescending { it.second.optLong("ts") } } }
     }

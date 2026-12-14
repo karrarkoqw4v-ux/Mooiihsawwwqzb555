@@ -96,7 +96,7 @@ fun ReceiptScreen(st: AppState) = Page {
     val e = st.ledger.firstOrNull { it.key == st.arg }
     Header("إيصال العملية", { st.back() })
     if (e == null) { Empty("العملية غير موجودة"); return@Page }
-    val pos = e.amount > 0; val col = if (pos) C.Ok else C.Danger
+    val pos = e.amount > 0; val col = if (pos || e.note.contains("شراء")) C.Ok else C.Danger
     Column(Modifier.fillMaxWidth().card(22.dp).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(72.dp).clip(CircleShape).background(col.copy(alpha = .18f)), Alignment.Center) { Box(Modifier.size(52.dp).clip(CircleShape).background(col), Alignment.Center) { Ico("check", Color.White, 30.dp, 3.2f) } }
         T("عملية ناجحة", 16, col, true, Modifier.padding(top = 12.dp))
