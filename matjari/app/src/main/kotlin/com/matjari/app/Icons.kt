@@ -18,6 +18,7 @@ private fun circ(cx: Float, cy: Float, r: Float) =
     "M${cx - r},$cy a$r,$r 0 1,0 ${2 * r},0 a$r,$r 0 1,0 ${-2 * r},0z"
 
 private val PATHS: Map<String, String> = mapOf(
+    "download" to "M12 3v12M7 10.5l5 5 5-5M5 20h14",
     "user" to circ(12f, 8f, 4f) + "M4 21c0-4 4-6 8-6s8 2 8 6",
     "cube" to "M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5M12 12v9M12 12L4 7.5",
     "layers" to "M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5M3 17l9 5 9-5",
@@ -77,7 +78,7 @@ private val PATHS: Map<String, String> = mapOf(
 
 @Composable
 fun Ico(name: String, tint: Color = C.Text, size: Dp = 22.dp, width: Float = 2.5f, modifier: Modifier = Modifier) {
-    val path = PATHS.getValue(name).let { PathParser().parsePathString(it).toPath() }
+    val path = (PATHS[name] ?: PATHS.getValue("info")).let { PathParser().parsePathString(it).toPath() }
     Canvas(modifier.size(size)) {
         val k = this.size.width / 24f
         scale(k, k, pivot = Offset.Zero) {

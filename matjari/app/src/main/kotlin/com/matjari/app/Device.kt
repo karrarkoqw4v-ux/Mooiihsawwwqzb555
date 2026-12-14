@@ -78,7 +78,7 @@ fun LastLoginCard(st: AppState) {
     Appear(350) { Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(18.dp).click { st.error = ""; st.go("lastlogin") }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Avatar(r.optString("av"), r.optString("n"), 52.dp); Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) { T("آخر تسجيل دخول", 11, C.Muted); T(r.optString("n"), 16, bold = true, maxLines = 1); T(ltr("@" + r.optString("u")), 12, C.Sub) }
-        Ico("back", C.PSoft, 22.dp)
+        Ico("backl", C.PSoft, 22.dp)
     } }
 }
 
