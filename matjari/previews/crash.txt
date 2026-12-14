@@ -1,690 +1,690 @@
 --------- beginning of crash
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: Process: com.matjari.app, PID: 3480
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:02:50.642  3480  3480 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@10de9ea, Dispatchers.Main]
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: Process: com.matjari.app, PID: 4147
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:02:59.672  4147  4147 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@2c8bdd5, Dispatchers.Main]
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: Process: com.matjari.app, PID: 4693
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:03:09.523  4693  4693 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@2c8bdd5, Dispatchers.Main]
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: Process: com.matjari.app, PID: 4925
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:03:18.626  4925  4925 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: Process: com.matjari.app, PID: 5206
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:03:29.429  5206  5206 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: Process: com.matjari.app, PID: 5416
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:03:38.662  5416  5416 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: Process: com.matjari.app, PID: 5918
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:03:48.327  5918  5918 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@da128c, Dispatchers.Main]
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: Process: com.matjari.app, PID: 6118
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:03:57.977  6118  6118 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@8c89190, Dispatchers.Main]
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: Process: com.matjari.app, PID: 6249
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:04:08.368  6249  6249 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@b08d2af, Dispatchers.Main]
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: Process: com.matjari.app, PID: 6337
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:04:16.887  6337  6337 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@8c89190, Dispatchers.Main]
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: Process: com.matjari.app, PID: 6405
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:04:27.297  6405  6405 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: Process: com.matjari.app, PID: 6461
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:04:36.630  6461  6461 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: Process: com.matjari.app, PID: 6513
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:04:47.287  6513  6513 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: Process: com.matjari.app, PID: 6651
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:04:56.128  6651  6651 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@da128c, Dispatchers.Main]
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: Process: com.matjari.app, PID: 6737
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:05:05.663  6737  6737 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@da128c, Dispatchers.Main]
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: Process: com.matjari.app, PID: 6793
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:05:15.272  6793  6793 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: Process: com.matjari.app, PID: 6847
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:05:24.872  6847  6847 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@8c89190, Dispatchers.Main]
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: Process: com.matjari.app, PID: 6903
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:05:34.770  6903  6903 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@b08d2af, Dispatchers.Main]
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: Process: com.matjari.app, PID: 6963
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:05:45.777  6963  6963 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: Process: com.matjari.app, PID: 7030
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:05:55.267  7030  7030 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: Process: com.matjari.app, PID: 7080
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:06:04.915  7080  7080 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@da128c, Dispatchers.Main]
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: Process: com.matjari.app, PID: 7141
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:06:14.597  7141  7141 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: Process: com.matjari.app, PID: 7191
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:06:24.616  7191  7191 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: Process: com.matjari.app, PID: 7244
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:06:34.081  7244  7244 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: Process: com.matjari.app, PID: 7296
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:06:43.668  7296  7296 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: Process: com.matjari.app, PID: 7352
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:06:53.077  7352  7352 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@da128c, Dispatchers.Main]
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: Process: com.matjari.app, PID: 7415
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:07:02.828  7415  7415 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@da128c, Dispatchers.Main]
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: Process: com.matjari.app, PID: 7473
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:07:12.621  7473  7473 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@da128c, Dispatchers.Main]
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: Process: com.matjari.app, PID: 7535
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:07:22.492  7535  7535 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: Process: com.matjari.app, PID: 7596
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:07:32.113  7596  7596 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: Process: com.matjari.app, PID: 7657
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:07:43.342  7657  7657 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: Process: com.matjari.app, PID: 7727
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:07:56.068  7727  7727 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: Process: com.matjari.app, PID: 7778
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:08:05.635  7778  7778 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: Process: com.matjari.app, PID: 7837
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:08:16.599  7837  7837 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@da128c, Dispatchers.Main]
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: Process: com.matjari.app, PID: 7887
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:08:26.219  7887  7887 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@da128c, Dispatchers.Main]
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: Process: com.matjari.app, PID: 8049
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:08:35.960  8049  8049 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: Process: com.matjari.app, PID: 8124
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:08:45.864  8124  8124 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: Process: com.matjari.app, PID: 8178
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:08:55.662  8178  8178 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: Process: com.matjari.app, PID: 8236
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:09:05.236  8236  8236 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: Process: com.matjari.app, PID: 8287
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:09:14.631  8287  8287 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: Process: com.matjari.app, PID: 8343
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:09:24.336  8343  8343 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: Process: com.matjari.app, PID: 8394
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:09:34.110  8394  8394 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: Process: com.matjari.app, PID: 8445
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:09:43.664  8445  8445 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: Process: com.matjari.app, PID: 8495
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:09:53.500  8495  8495 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: Process: com.matjari.app, PID: 8546
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:10:03.246  8546  8546 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: Process: com.matjari.app, PID: 8599
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:10:12.828  8599  8599 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: Process: com.matjari.app, PID: 8651
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:10:22.422  8651  8651 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: Process: com.matjari.app, PID: 8712
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:10:32.128  8712  8712 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: Process: com.matjari.app, PID: 8767
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:10:41.529  8767  8767 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@52e14db, Dispatchers.Main]
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: Process: com.matjari.app, PID: 8818
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:10:51.094  8818  8818 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@da128c, Dispatchers.Main]
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: Process: com.matjari.app, PID: 8868
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:11:00.664  8868  8868 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@da128c, Dispatchers.Main]
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: Process: com.matjari.app, PID: 8935
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:11:10.532  8935  8935 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@b08d2af, Dispatchers.Main]
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: FATAL EXCEPTION: main
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: Process: com.matjari.app, PID: 8989
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
-12-14 09:11:20.301  8989  8989 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@b08d2af, Dispatchers.Main]
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: Process: com.matjari.app, PID: 2721
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:03:49.742  2721  2721 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@8559ff6, Dispatchers.Main]
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: Process: com.matjari.app, PID: 3451
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:04:00.843  3451  3451 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@1763ff7, Dispatchers.Main]
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: Process: com.matjari.app, PID: 4099
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:04:10.597  4099  4099 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@8559ff6, Dispatchers.Main]
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: Process: com.matjari.app, PID: 4603
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:04:21.593  4603  4603 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@8559ff6, Dispatchers.Main]
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: Process: com.matjari.app, PID: 4792
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:04:33.301  4792  4792 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: Process: com.matjari.app, PID: 4999
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:04:42.424  4999  4999 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: Process: com.matjari.app, PID: 5188
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:04:53.102  5188  5188 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: Process: com.matjari.app, PID: 5635
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:05:05.727  5635  5635 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@58114e7, Dispatchers.Main]
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: Process: com.matjari.app, PID: 5873
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:05:16.938  5873  5873 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@58114e7, Dispatchers.Main]
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: Process: com.matjari.app, PID: 6322
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:05:25.896  6322  6322 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@94ce5e8, Dispatchers.Main]
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: Process: com.matjari.app, PID: 6470
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:05:36.385  6470  6470 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: Process: com.matjari.app, PID: 6775
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:05:47.986  6775  6775 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: Process: com.matjari.app, PID: 6889
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:05:57.092  6889  6889 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: Process: com.matjari.app, PID: 6958
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:06:06.935  6958  6958 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: Process: com.matjari.app, PID: 7043
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:06:16.999  7043  7043 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: Process: com.matjari.app, PID: 7113
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:06:27.148  7113  7113 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: Process: com.matjari.app, PID: 7172
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:06:37.443  7172  7172 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@94ce5e8, Dispatchers.Main]
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: Process: com.matjari.app, PID: 7221
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:06:47.625  7221  7221 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@94ce5e8, Dispatchers.Main]
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: Process: com.matjari.app, PID: 7292
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:06:59.109  7292  7292 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: Process: com.matjari.app, PID: 7346
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:07:09.266  7346  7346 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: Process: com.matjari.app, PID: 7407
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:07:18.594  7407  7407 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: Process: com.matjari.app, PID: 7464
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:07:28.125  7464  7464 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: Process: com.matjari.app, PID: 7518
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:07:37.921  7518  7518 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: Process: com.matjari.app, PID: 7584
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:07:47.314  7584  7584 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: Process: com.matjari.app, PID: 7641
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:07:57.024  7641  7641 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: Process: com.matjari.app, PID: 7694
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:08:06.672  7694  7694 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: Process: com.matjari.app, PID: 7752
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:08:16.301  7752  7752 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: Process: com.matjari.app, PID: 7819
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:08:26.154  7819  7819 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: Process: com.matjari.app, PID: 7891
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:08:35.833  7891  7891 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: Process: com.matjari.app, PID: 7947
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:08:45.159  7947  7947 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: Process: com.matjari.app, PID: 8004
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:08:56.420  8004  8004 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: Process: com.matjari.app, PID: 8069
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:09:09.115  8069  8069 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: Process: com.matjari.app, PID: 8125
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:09:18.625  8125  8125 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: Process: com.matjari.app, PID: 8186
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:09:29.899  8186  8186 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: Process: com.matjari.app, PID: 8238
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:09:39.508  8238  8238 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: Process: com.matjari.app, PID: 8288
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:09:49.057  8288  8288 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: Process: com.matjari.app, PID: 8342
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:09:58.744  8342  8342 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: Process: com.matjari.app, PID: 8406
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:10:08.688  8406  8406 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: Process: com.matjari.app, PID: 8488
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:10:18.151  8488  8488 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: Process: com.matjari.app, PID: 8549
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:10:27.568  8549  8549 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: Process: com.matjari.app, PID: 8602
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:10:37.219  8602  8602 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: Process: com.matjari.app, PID: 8655
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:10:46.954  8655  8655 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: Process: com.matjari.app, PID: 8709
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:10:56.348  8709  8709 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: Process: com.matjari.app, PID: 8763
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:11:06.061  8763  8763 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: Process: com.matjari.app, PID: 8813
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:11:15.712  8813  8813 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: Process: com.matjari.app, PID: 8870
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:11:25.337  8870  8870 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: Process: com.matjari.app, PID: 8926
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:11:34.958  8926  8926 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: Process: com.matjari.app, PID: 8978
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:11:44.588  8978  8978 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: Process: com.matjari.app, PID: 9030
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:11:54.169  9030  9030 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: Process: com.matjari.app, PID: 9082
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:12:03.870  9082  9082 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@ac4e493, Dispatchers.Main]
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: Process: com.matjari.app, PID: 9136
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:12:13.468  9136  9136 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@6e0ae64, Dispatchers.Main]
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: Process: com.matjari.app, PID: 9203
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:12:22.896  9203  9203 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@94ce5e8, Dispatchers.Main]
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: FATAL EXCEPTION: main
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: Process: com.matjari.app, PID: 9263
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: com.matjari.app.AuthException: خطأ في قاعدة البيانات (401)
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: 	at com.matjari.app.Db$http$2.invokeSuspend(Db.kt:55)
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+12-14 09:12:32.629  9263  9263 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@58114e7, Dispatchers.Main]
