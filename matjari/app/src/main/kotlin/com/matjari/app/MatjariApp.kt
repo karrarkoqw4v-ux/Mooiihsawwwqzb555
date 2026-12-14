@@ -76,7 +76,7 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0) {
 
 @Composable
 fun Page(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), content = content)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 30.dp), content = content)
 }
 
 fun st0(st: AppState) { if (!st.back()) st.reset("home") }

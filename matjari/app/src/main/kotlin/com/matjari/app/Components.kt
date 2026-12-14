@@ -77,18 +77,28 @@ fun Tabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 fun BottomNav(current: String, go: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(C.Bg2).border(1.dp, C.Line).navigationBarsPadding().padding(top = 8.dp, bottom = 6.dp), Arrangement.SpaceAround, Alignment.Bottom) {
+    val shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(C.Bg2).border(1.dp, C.Line, shape).navigationBarsPadding().padding(top = 12.dp, bottom = 8.dp),
+        Arrangement.SpaceAround, Alignment.Top,
+    ) {
         @Composable fun Item(icon: String, label: String, on: Boolean, target: String) {
-            Column(Modifier.click { go(target) }.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Ico(icon, if (on) C.PSoft else C.Muted)
-                T(label, 11, if (on) C.PSoft else C.Muted, modifier = Modifier.padding(top = 3.dp))
+            Column(Modifier.click { go(target) }.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Ico(icon, if (on) C.PSoft else C.Muted, 26.dp)
+                T(label, 11, if (on) C.PSoft else C.Muted, bold = on, modifier = Modifier.padding(top = 4.dp))
             }
         }
         Item("home", "الرئيسية", current == "home", "home")
-        Item("grid", "الإعلانات", current == "products", "products")
-        Column(Modifier.click { go("publish") }.width(62.dp).offset(y = (-22).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(54.dp).shadow(14.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn), Alignment.Center) { Ico("plus", Color.White, size = 28.dp, width = 2f) }
-            T("نشر", 11, modifier = Modifier.padding(top = 3.dp))
+        Item("grid", "الإعلانات", current == "browse", "browse")
+        Column(Modifier.click { go("publish") }.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(26.dp), Alignment.Center) {
+                Box(
+                    Modifier.requiredSize(58.dp).offset(y = (-20).dp).shadow(16.dp, CircleShape, ambientColor = C.P, spotColor = C.P)
+                        .clip(CircleShape).background(C.Btn).border(4.dp, C.Bg2, CircleShape),
+                    Alignment.Center,
+                ) { Ico("plus", Color.White, size = 30.dp, width = 2.2f) }
+            }
+            T("نشر", 11, modifier = Modifier.padding(top = 4.dp))
         }
         Item("chat", "الرسائل", current == "orders", "orders")
         Item("user", "صفحتي", current == "profile", "profile")
