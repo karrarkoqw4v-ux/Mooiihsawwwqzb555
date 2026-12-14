@@ -25,16 +25,21 @@ fun WalletScreen(st: AppState) = Page {
     WalletCard(st, st.cardId.ifEmpty { "9000000000000000" }, u.name, st.cardExp.ifEmpty { "--/--" }, st.flipCard) { st.flipCard = !st.flipCard }
     T("اضغط على البطاقة لعرض الباركود", 11, C.Muted, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), align = TextAlign.Center)
     val hide = st.pb("hideBalance", false)
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
-        Column(Modifier.weight(1f).card(16.dp).padding(14.dp)) {
-            T("الرصيد", 12, C.Muted); T(if (hide) "••••••" else money(st.balance), 20, bold = true, modifier = Modifier.padding(top = 4.dp))
-            if (st.pb("showUsd", true) && !hide) T("≈ $" + String.format("%.2f", st.balance.toDouble() / st.usdRate), 12, C.PSoft, modifier = Modifier.padding(top = 2.dp))
+    // الرصيد
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).card(18.dp).padding(16.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Column { T("الرصيد المتاح", 12, C.Muted); T(if (hide) "••••••" else money(st.balance), 26, bold = true, modifier = Modifier.padding(top = 2.dp)); if (st.pb("showUsd", true) && !hide) T("≈ $" + String.format("%.2f", st.balance.toDouble() / st.usdRate), 12, C.PSoft) }
+            Column(horizontalAlignment = Alignment.End) { T("النقاط", 12, C.Muted); Row(verticalAlignment = Alignment.CenterVertically) { Ico("star", C.Warn, 20.dp); Spacer(Modifier.width(4.dp)); T(if (hide) "••••" else num(st.points), 22, C.Warn, true) } }
         }
-        Column(Modifier.weight(1f).card(16.dp).padding(14.dp)) { T("النقاط", 12, C.Muted); T(if (hide) "••••" else num(st.points), 20, C.Warn, true, Modifier.padding(top = 4.dp)); T("نقطة", 12, C.Muted, modifier = Modifier.padding(top = 2.dp)) }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
-        PrimaryBtn("إضافة رصيد", "plus", modifier = Modifier.weight(1f)) { st.error = ""; st.go("addfunds") }
-        PrimaryBtn("تحويل رصيد", "send", outline = true, modifier = Modifier.weight(1f)) { st.error = ""; st.go("transfer") }
+    // أزرار سريعة
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
+        listOf(Triple("plus", "إضافة رصيد", "addfunds"), Triple("send", "تحويل", "transfer"), Triple("chat", "المسؤول", "chat_admin"), Triple("gift", "الهدايا", "gifts")).forEach { (ic, l, t) ->
+            Column(Modifier.weight(1f).card(16.dp).click { st.error = ""; if (t == "chat_admin") { if (st.adminUid.isNotEmpty()) st.go("chat", st.adminUid) else st.say("المسؤول غير متاح") } else st.go(t) }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(iconColor(ic).copy(alpha = .18f)), Alignment.Center) { Ico(ic, iconColor(ic), 24.dp) }
+                T(l, 11, modifier = Modifier.padding(top = 6.dp), bold = true, maxLines = 1)
+            }
+        }
     }
     // إحصائيات
     val cal = Calendar.getInstance(); cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); val dayStart = cal.timeInMillis
@@ -48,17 +53,60 @@ fun WalletScreen(st: AppState) = Page {
         StatBox("إنفاق الشهر", money(monthSpend), "chart", Modifier.weight(1f), C.Warn)
         StatBox("إجمالي الوارد", money(income), "up", Modifier.weight(1f), C.Ok)
     }
+    // مخطط الإنفاق لآخر 6 أشهر
+    val months = (5 downTo 0).map { k -> val c = Calendar.getInstance(); c.set(Calendar.DAY_OF_MONTH, 1); c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.add(Calendar.MONTH, -k); val s = c.timeInMillis; c.add(Calendar.MONTH, 1); Triple(c.also { it.add(Calendar.MONTH, -1) }.get(Calendar.MONTH) + 1, s, s + 31L * 86400000) }
+    val vals = months.map { (_, s, e) -> val ms = Calendar.getInstance().apply { timeInMillis = s; add(Calendar.MONTH, 1) }.timeInMillis; -iq.filter { it.amount < 0 && it.ts >= s && it.ts < ms }.sumOf { it.amount } }
+    val mx = (vals.maxOrNull() ?: 0).coerceAtLeast(1)
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).card(18.dp).padding(16.dp)) {
+        T("الإنفاق خلال 6 أشهر", 14, bold = true)
+        Row(Modifier.fillMaxWidth().height(110.dp).padding(top = 10.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
+            months.forEachIndexed { i, (mo, _, _) ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                    Box(Modifier.width(22.dp).height((8 + 70f * vals[i] / mx).dp).clip(RoundedCornerShape(6.dp)).background(if (i == 5) C.Btn else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(C.PSoft.copy(alpha = .55f), C.PSoft.copy(alpha = .25f)))))
+                    T(mo.toString(), 11, C.Muted, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+    }
     Spacer(Modifier.height(14.dp))
     Tabs(listOf("الكل", "الوارد (الإيصالات)", "الصرف (المشتريات)"), tab) { tab = it }
     val l = st.ledger.filter { tab == 0 || (tab == 1 && it.amount > 0) || (tab == 2 && it.amount < 0) }
     if (l.isEmpty()) Empty("لا توجد عمليات بعد")
     l.take(80).forEach { e ->
         val pos = e.amount > 0
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).card(14.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background((if (pos) C.Ok else C.Danger).copy(alpha = .18f)), Alignment.Center) { Ico(if (pos) "down" else "up", if (pos) C.Ok else C.Danger, 22.dp) }
-            Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(e.note, 14, bold = true); T(fmtDate(e.ts), 11, C.Muted, modifier = Modifier.padding(top = 2.dp)) }
-            T((if (pos) "+" else "") + (if (e.unit == "pts") "${num(e.amount)} نقطة" else money(e.amount)), 14, if (pos) C.Ok else C.Danger, true)
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).card(16.dp).click { st.go("receipt", e.key) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).clip(CircleShape).background((if (pos) C.Ok else C.Danger).copy(alpha = .18f)), Alignment.Center) { Ico(if (pos) "down" else "up", if (pos) C.Ok else C.Danger, 22.dp) }
+            Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(e.note, 14, bold = true, maxLines = 1); T(fmtDate(e.ts), 11, C.Muted, modifier = Modifier.padding(top = 2.dp)) }
+            Column(horizontalAlignment = Alignment.End) { T((if (pos) "+" else "") + (if (e.unit == "pts") "${num(e.amount)} نقطة" else money(e.amount)), 14, if (pos) C.Ok else C.Danger, true); T("ناجحة", 10, C.Ok) }
         }
+    }
+}
+
+// ---------------- إيصال عملية ----------------
+@Composable
+fun ReceiptScreen(st: AppState) = Page {
+    val e = st.ledger.firstOrNull { it.key == st.arg }
+    Header("إيصال العملية", { st.back() })
+    if (e == null) { Empty("العملية غير موجودة"); return@Page }
+    val pos = e.amount > 0; val col = if (pos) C.Ok else C.Danger
+    Column(Modifier.fillMaxWidth().card(22.dp).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(72.dp).clip(CircleShape).background(col.copy(alpha = .18f)), Alignment.Center) { Box(Modifier.size(52.dp).clip(CircleShape).background(col), Alignment.Center) { Ico("check", Color.White, 30.dp, 3.2f) } }
+        T("عملية ناجحة", 16, col, true, Modifier.padding(top = 12.dp))
+        T((if (pos) "+" else "-") + (if (e.unit == "pts") "${num(kotlin.math.abs(e.amount))} نقطة" else money(kotlin.math.abs(e.amount))), 30, bold = true, modifier = Modifier.padding(top = 4.dp))
+        Box(Modifier.fillMaxWidth().padding(vertical = 14.dp).height(1.dp).background(C.Line))
+        ReceiptRow("نوع العملية", if (pos) "إيداع / وارد" else "سحب / صرف")
+        ReceiptRow("الوصف", e.note)
+        ReceiptRow("التاريخ والوقت", fmtDate(e.ts))
+        ReceiptRow("اسم الحساب", st.user?.name ?: "")
+        ReceiptRow("رقم البطاقة", ltr("•••• " + st.cardId.takeLast(4)))
+        ReceiptRow("الرقم المرجعي", ltr(e.key.takeLast(10).uppercase()), true)
+        Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).height(1.dp).background(C.Line))
+        Barcode(e.key.filter(Char::isDigit).padEnd(12, '0').take(12), Modifier.fillMaxWidth().height(44.dp), C.Text)
+    }
+    Spacer(Modifier.height(14.dp))
+    PrimaryBtn("مشاركة الإيصال", "share", outline = true) {
+        val t = "إيصال متجري\n${e.note}\n${if (e.unit == "pts") num(e.amount) + " نقطة" else money(e.amount)}\n${fmtDate(e.ts)}\nالمرجع: ${e.key.takeLast(10).uppercase()}"
+        st.ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, t), null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
 

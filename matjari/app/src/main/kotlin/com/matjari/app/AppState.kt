@@ -50,6 +50,8 @@ class AppState(val ctx: Context) {
     val ledger = mutableStateListOf<Entry>()
     val messages = mutableStateListOf<Pair<String, JSONObject>>()
     val reqStatus = mutableStateMapOf<String, String>()
+    val reqInfo = mutableStateMapOf<String, JSONObject>()
+    var receiver by mutableStateOf("")
 
     // ---- حالة الواجهة ----
     var sel by mutableStateOf("netflix")
@@ -101,6 +103,7 @@ class AppState(val ctx: Context) {
 
     // ---- الدخول والخروج ----
     fun login(u: User) {
+        receiver = prefs.getString("receiver", "") ?: ""
         user = u; store.save(u); Db.token = u.idToken
         Db.refresher = { val c = user; if (c == null || c.provider == "local") false else runCatching { val n = Auth.refresh(cfg, c); user = n; store.save(n); Db.token = n.idToken }.isSuccess }
         favs.clear(); favs.addAll(prefs.getStringSet("favs_" + u.uid, emptySet())!!)
@@ -155,7 +158,7 @@ class AppState(val ctx: Context) {
         if (uid == user?.uid) { loadProfile(); runCatching { val l = Db.list("ledger/$uid").map { it.second.toEntry(it.first) }.sortedByDescending { it.ts }; ledger.clear(); ledger.addAll(l) } }
     }
 
-    fun submitFund(amount: Int, unit: String, done: (String?) -> Unit) = run {
+    fun submitFund(amount: Int, unit: String, stay: Boolean = false, done: (String?) -> Unit) = run {
         val me = user ?: return@run
         if (amount <= 0) { done("أدخل مبلغاً صحيحاً"); return@run }
         if (adminUid.isEmpty()) adminUid = Db.str("meta/adminUid") ?: ""
@@ -163,14 +166,14 @@ class AppState(val ctx: Context) {
         val iqd = if (unit == "usd") amount * usdRate else amount
         val id = Db.push("requests", JSONObject().put("uid", me.uid).put("username", me.username).put("name", me.name).put("type", "fund").put("amount", amount).put("unit", unit).put("iqd", iqd).put("status", "waiting").put("ts", System.currentTimeMillis()))
         sendMsg(adminUid, "المسؤول", "طلب إضافة رصيد: " + (if (unit == "usd") "$$amount" else money(amount)) + (if (unit == "usd") " (≈ ${money(iqd)})" else ""), id)
-        done(null); go("chat", adminUid)
+        done(null); if (!stay) go("chat", adminUid) else say("تم إرسال طلبك إلى المسؤول")
     }
 
     fun decideRequest(id: String, status: String) = run {
         val r = Db.obj("requests/$id") ?: return@run
         val old = r.optString("status")
         if (old == "approved") { say("تمت الموافقة مسبقاً"); return@run }
-        Db.put("requests/$id/status", status); reqStatus[id] = status
+        Db.put("requests/$id/status", status); reqStatus[id] = status; reqInfo[id] = r.put("status", status)
         val uid = r.optString("uid"); val nm = r.optString("name", r.optString("username"))
         if (status == "approved" && r.optString("type") == "fund") credit(uid, r.optInt("iqd"), "iqd", "إضافة رصيد (موافقة المسؤول)")
         val msg = when (status) { "approved" -> "تمت الموافقة على طلبك وأُضيف ${money(r.optInt("iqd"))} إلى محفظتك"; "rejected" -> "تم رفض طلبك"; else -> "طلبك قيد الانتظار، سنراجعه قريباً" }
@@ -200,6 +203,7 @@ class AppState(val ctx: Context) {
         if (cart.isEmpty()) { done("السلة فارغة"); return@run }
         if (cb("maintenance") && !isAdmin) { done("المتجر في وضع الصيانة حالياً"); return@run }
         if (phone.filter(Char::isDigit).length < 8) { done("أدخل رقم تواصل صحيح"); return@run }
+        if (receiver.trim().length < 2) { done("أدخل اسم المستلم"); return@run }
         loadProfile()
         val t = total; val tp = totalPts
         if (method == 0 && balance < t) { done("رصيد محفظتك ${money(balance)} فقط. أضف رصيداً أو اختر طريقة أخرى"); return@run }
@@ -207,17 +211,33 @@ class AppState(val ctx: Context) {
             if (cart.any { it.pts <= 0 }) { done("بعض المنتجات لا تدعم الشراء بالنقاط"); return@run }
             if (points < tp) { done("نقاطك $points فقط والمطلوب $tp"); return@run }
         }
-        prefs.edit().putString("phone", phone).putInt("pay", method).apply()
+        // فحص المخزون
+        val fresh = cart.map { c -> c to Db.obj("products/${c.pid}") }
+        fresh.forEach { (c, p) ->
+            if (p == null) { done("المنتج «${c.name}» لم يعد متوفراً"); return@run }
+            val pr = p.toProduct(c.pid)
+            if (pr.stock in 0 until c.qty) { done(if (pr.stock == 0) "«${c.name}» نفدت كميته" else "المتوفر من «${c.name}» ${pr.stock} فقط"); return@run }
+        }
+        prefs.edit().putString("phone", phone).putString("receiver", receiver.trim()).putInt("pay", method).apply()
         val now = System.currentTimeMillis(); var last = ""
-        val status = if (method == 2) ORDER_STATUS[0] else ORDER_STATUS[1]
-        cart.toList().forEach { c ->
+        var adminNote = ""
+        fresh.forEach { (c, p) ->
+            val pr = p!!.toProduct(c.pid)
             val key = Db.newKey(); last = "#ORD-" + (10000 + Random().nextInt(89999))
-            val o = JSONObject().put("uid", me.uid).put("userName", me.name).put("phone", phone).put("logo", c.logo).put("name", c.name).put("period", c.period).put("qty", c.qty)
-                .put("total", c.price * c.qty).put("pts", c.pts * c.qty).put("method", method).put("status", status).put("ts", now).put("code", last)
+            var status = if (method == 2) ORDER_STATUS[0] else ORDER_STATUS[1]; var delivered = ""
+            if (pr.delivery == "instant" && method != 2) {
+                val lines = p.optString("items").lines().filter { it.isNotBlank() }
+                delivered = lines.take(c.qty).joinToString("\n"); status = ORDER_STATUS[2]
+                Db.put("products/${c.pid}/items", lines.drop(c.qty).joinToString("\n"))
+            } else if (pr.stock >= 0) Db.put("products/${c.pid}/stock", pr.stock - c.qty)
+            if (pr.delivery == "admin") adminNote += "• ${c.name} × ${c.qty}\n"
+            val o = JSONObject().put("uid", me.uid).put("userName", me.name).put("phone", phone).put("receiver", receiver.trim()).put("pid", c.pid).put("logo", c.logo).put("name", c.name).put("period", c.period).put("qty", c.qty)
+                .put("total", c.price * c.qty).put("pts", c.pts * c.qty).put("method", method).put("status", status).put("ts", now).put("code", last).put("delivery", pr.delivery).put("delivered", delivered)
             Db.put("orders/$key", o); Db.put("userOrders/${me.uid}/$key", o)
         }
         if (method == 0) credit(me.uid, -t, "iqd", "شراء من المتجر")
         if (method == 1) credit(me.uid, -tp, "pts", "شراء بالنقاط")
+        if (adminNote.isNotEmpty()) { if (adminUid.isEmpty()) adminUid = Db.str("meta/adminUid") ?: ""; if (adminUid.isNotEmpty() && adminUid != me.uid) runCatching { sendMsg(adminUid, "المسؤول", "طلب استلام عبر المسؤول ($last)\nالمستلم: ${receiver.trim()}\n$adminNote".trim()) } }
         cart.clear(); lastOrder = last; refreshAll(); done(null)
     }
 
@@ -264,19 +284,30 @@ class AppState(val ctx: Context) {
     }
 
     // ---- الرسائل ----
-    suspend fun sendMsg(peer: String, peerName: String, text: String, req: String = "") {
+    suspend fun sendMsg(peer: String, peerName: String, text: String, req: String = "", mid: String = "", mt: String = "") {
         val me = user ?: return; val now = System.currentTimeMillis()
         if (peer != adminUid && !isAdmin && Db.obj("users/$peer")?.optBoolean("allowMsgs", true) == false) throw AuthException("هذا المستخدم أوقف استقبال الرسائل")
-        Db.push("chats/${pair(me.uid, peer)}", JSONObject().put("from", me.uid).put("text", text).put("ts", now).put("req", req))
+        Db.push("chats/${pair(me.uid, peer)}", JSONObject().put("from", me.uid).put("text", text).put("ts", now).put("req", req).put("mid", mid).put("mt", mt))
         val prev = Db.int("inbox/$peer/${me.uid}/unread")
-        Db.put("inbox/${me.uid}/$peer", JSONObject().put("name", peerName).put("last", text.take(60)).put("ts", now).put("unread", 0))
-        Db.put("inbox/$peer/${me.uid}", JSONObject().put("name", me.name).put("username", me.username).put("last", text.take(60)).put("ts", now).put("unread", prev + 1))
+        Db.put("inbox/${me.uid}/$peer", JSONObject().put("name", peerName).put("last", text.ifEmpty { if (mt == "video") "فيديو" else "صورة" }.take(60)).put("ts", now).put("unread", 0))
+        Db.put("inbox/$peer/${me.uid}", JSONObject().put("name", me.name).put("username", me.username).put("last", text.ifEmpty { if (mt == "video") "فيديو" else "صورة" }.take(60)).put("ts", now).put("unread", prev + 1))
+    }
+    fun sendMedia(peer: String, peerName: String, uri: android.net.Uri) = run {
+        val video = (ctx.contentResolver.getType(uri) ?: "").startsWith("video")
+        val b64 = if (video) withContext(Dispatchers.IO) {
+            val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw AuthException("تعذّر قراءة الفيديو")
+            if (bytes.size > 3_000_000) throw AuthException("الفيديو كبير، الحد الأقصى 3 ميغابايت")
+            android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+        } else imageToBase64(ctx, uri, 900, false)
+        val mid = Db.newKey(); val mt = if (video) "video" else "image"
+        Db.put("media/$mid", JSONObject().put("t", mt).put("d", b64))
+        sendMsg(peer, peerName, "", mid = mid, mt = mt); loadMessages(peer)
     }
     suspend fun loadMessages(peer: String) {
         val me = user ?: return
         val l = Db.list("chats/${pair(me.uid, peer)}").sortedBy { it.second.optLong("ts") }
         if (l.size != messages.size || l.lastOrNull()?.first != messages.lastOrNull()?.first) { messages.clear(); messages.addAll(l) }
-        l.mapNotNull { it.second.optString("req").takeIf { r -> r.isNotEmpty() } }.distinct().forEach { r -> Db.str("requests/$r/status")?.let { reqStatus[r] = it } }
+        l.mapNotNull { it.second.optString("req").takeIf { r -> r.isNotEmpty() } }.distinct().forEach { r -> Db.obj("requests/$r")?.let { reqStatus[r] = it.optString("status"); reqInfo[r] = it } }
         if (Db.int("inbox/${me.uid}/$peer/unread") > 0) { Db.put("inbox/${me.uid}/$peer/unread", 0); runCatching { inbox = Db.list("inbox/${me.uid}").sortedByDescending { it.second.optLong("ts") } } }
     }
 
@@ -311,8 +342,8 @@ class AppState(val ctx: Context) {
             e("l4", "out", -10000, "iqd", now - 3600000, "شراء من المتجر"); e("l5", "in", 25, "pts", now - 5400000, "هدية: هدية المتابع"); e("l6", "in", 75, "iqd", now - 1800000, "مشاهدة إعلان")
             e("l7", "out", -8000, "iqd", now - 900000, "تحويل إلى سارة"); e("l8", "in", 2500, "iqd", mid + 7200000, "تحويل من علي")
             suspend fun o(k: String, logo: String, nm: String, per: String, t: Int, st: String, m: Int, ts: Long, uid: String = d.uid, un: String = "ريان") { val j = JSONObject().put("uid", uid).put("userName", un).put("logo", logo).put("name", nm).put("period", per).put("qty", 1).put("total", t).put("pts", 0).put("method", m).put("status", st).put("ts", ts).put("code", "#ORD-" + (78000 + k.hashCode() % 900).toString().takeLast(5)); Db.put("orders/$k", j); Db.put("userOrders/$uid/$k", j) }
-            o("o1", "netflix", "حساب Netflix مشترك", "شهر", 10000, ORDER_STATUS[1], 0, now - 3600000); o("o2", "gpt", "اشتراك ChatGPT Plus", "شهر", 45000, ORDER_STATUS[2], 0, now - 86400000)
-            o("o3", "win", "تفعيل ويندوز 11", "نسخة واحدة", 8000, ORDER_STATUS[0], 2, now - 172800000); o("o4", "canva", "اشتراك Canva Pro", "نسخة واحدة", 20000, ORDER_STATUS[1], 0, now - 7200000, "local_sara", "سارة")
+            o("o1", "netflix", "حساب Netflix مشترك", "شهر", 10000, ORDER_STATUS[2], 0, now - 3600000); Db.patch("orders/o1", JSONObject().put("pid", "netflix").put("receiver", "ريان أحمد").put("delivery", "instant").put("delivered", "user1@mail.com : pass-123")); Db.patch("userOrders/${d.uid}/o1", JSONObject().put("pid", "netflix").put("receiver", "ريان أحمد").put("delivery", "instant").put("delivered", "user1@mail.com : pass-123")); o("o2", "gpt", "اشتراك ChatGPT Plus", "شهر", 45000, ORDER_STATUS[2], 0, now - 86400000)
+            o("o3", "win", "تفعيل ويندوز 11", "نسخة واحدة", 8000, ORDER_STATUS[0], 2, now - 172800000); o("o4", "canva", "اشتراك Canva Pro", "نسخة واحدة", 20000, ORDER_STATUS[1], 0, now - 7200000, "local_sara", "سارة"); Db.patch("orders/o4", JSONObject().put("pid", "canva").put("receiver", "سارة محمد").put("delivery", "manual"))
             o("o5", "pubg", "حساب ببجي مستوى عالي", "نسخة واحدة", 25000, ORDER_STATUS[0], 2, now - 1800000, "local_ali", "علي")
             suspend fun r(k: String, uid: String, un: String, nm: String, amt: Int, unit: String, st: String, ts: Long) {
                 Db.put("requests/$k", JSONObject().put("uid", uid).put("username", un).put("name", nm).put("type", "fund").put("amount", amt).put("unit", unit).put("iqd", if (unit == "usd") amt * 1500 else amt).put("status", st).put("ts", ts))
@@ -324,14 +355,28 @@ class AppState(val ctx: Context) {
             r("q1", d.uid, "rayan", "ريان", 50, "usd", "waiting", now - 600000); r("q2", "local_sara", "sara", "سارة", 75000, "iqd", "waiting", now - 1500000)
             r("q3", "local_ali", "ali", "علي", 25, "usd", "approved", now - 86400000); r("q4", "local_mustafa", "mustafa", "مصطفى", 30000, "iqd", "rejected", now - 90000000)
             Db.put("chats/${pair(d.uid, a.uid)}/z1", JSONObject().put("from", a.uid).put("text", "أهلاً ريان، استلمنا طلبك وسنراجعه خلال دقائق").put("ts", now - 300000).put("req", ""))
-            Db.put("broadcasts/b1", JSONObject().put("title", "عرض اليوم: خصم 20% على اشتراكات Netflix").put("text", "العرض ساري حتى نهاية الأسبوع، اطلب الآن من المتجر.").put("logo", "netflix").put("active", true).put("ts", now))
+            fun bmp(w: Int, h: Int, c1: Int, c2: Int, label: String): String {
+                val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888); val cv = android.graphics.Canvas(b)
+                val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); p.shader = android.graphics.LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), c1, c2, android.graphics.Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+                p.shader = null; p.color = 0x33FFFFFF; cv.drawCircle(w * .8f, h * .2f, h * .35f, p); cv.drawCircle(w * .15f, h * .85f, h * .3f, p)
+                p.color = android.graphics.Color.WHITE; p.textSize = h * .16f; p.isFakeBoldText = true; p.textAlign = android.graphics.Paint.Align.CENTER; cv.drawText(label, w / 2f, h * .55f, p)
+                val o = java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, o); return android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)
+            }
+            Db.put("broadcasts/b1", JSONObject().put("title", "عرض اليوم: خصم 20% على الاشتراكات").put("text", "العرض ساري حتى نهاية الأسبوع، اطلب الآن من المتجر.").put("img", bmp(720, 1280, 0xFF3A1FA8.toInt(), 0xFFE11D74.toInt(), "SALE 20%")).put("active", true).put("ts", now))
+            Db.put("products/netflix/img", bmp(480, 360, 0xFFB91C1C.toInt(), 0xFF111827.toInt(), "NETFLIX")); Db.put("products/netflix/delivery", "instant"); Db.put("products/netflix/items", "user1@mail.com : pass-123\nuser2@mail.com : pass-456\nuser3@mail.com : pass-789")
+            Db.put("products/canva/img", bmp(480, 360, 0xFF06B6D4.toInt(), 0xFF7C3AED.toInt(), "CANVA PRO")); Db.put("products/canva/delivery", "manual"); Db.put("products/canva/stock", "5")
+            Db.put("products/gpt/img", bmp(480, 360, 0xFF10B981.toInt(), 0xFF065F46.toInt(), "ChatGPT")); Db.put("products/gpt/delivery", "admin")
+            Db.put("media/m1", JSONObject().put("t", "image").put("d", bmp(640, 480, 0xFF0EA5E9.toInt(), 0xFF6D28D9.toInt(), "Transfer receipt")))
+            Db.put("chats/${pair(d.uid, a.uid)}/z2", JSONObject().put("from", d.uid).put("text", "").put("ts", now - 200000).put("req", "").put("mid", "m1").put("mt", "image"))
+            Db.put("chats/${pair(d.uid, a.uid)}/z3", JSONObject().put("from", d.uid).put("text", "هذا وصل التحويل").put("ts", now - 190000).put("req", ""))
             Db.put("meta/adminEarn", 18750)
             for (i in 1..12) Db.put("adViews/v$i", JSONObject().put("uid", d.uid).put("gross", 100).put("admin", 25).put("user", 75).put("ts", now - i * 100000L))
             Db.put("meta/demo", true)
         }
         login(if (admin) a else d)
+        if (screenName == "home" && arg == "ad") prefs.edit().remove("dismissed").apply() else prefs.edit().putStringSet("dismissed", setOf("b1")).apply(); tick++
         refreshAll()
         flipCard = arg == "flip"
-        reset(screenName, if (arg == "flip") "" else arg)
+        reset(screenName, if (arg == "flip" || arg == "ad") "" else arg)
     }
 }

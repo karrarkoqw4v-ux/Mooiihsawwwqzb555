@@ -11,13 +11,13 @@ shot() { # name screen theme admin arg scroll
   adb exec-out screencap -p > "$OUT/$1.png"
 }
 for s in welcome login signup email setup; do shot $s $s 0; done
-shot home_0 home 0; shot home_1 home 1; shot home_2 home 2
+shot broadcast home 0 false ad; shot home_0 home 0; shot home_1 home 1; shot home_2 home 2
 shot browse browse 0; shot product product 0; shot cart cart 0; shot checkout checkout 0; shot orders orders 0
 shot wallet_0 wallet 0 false; shot wallet_flip wallet 0 false flip; shot wallet_2 wallet 2
 shot wallet_scroll wallet 0 false - 1
 shot addfunds addfunds 0; shot transfer transfer 0; shot gifts gifts 0; shot earn earn 0
 shot chat_admin chat 0 false local_nnnnyl; shot userinfo userinfo 0 false local_nnnnyl; shot chats chats 0
-shot profile profile 0; shot settings settings 0; shot settings2 settings 0 false - 1; shot settings3 settings 0 false - 2
+shot receipt receipt 0 false l1; shot adm_broadcasts adm_broadcasts 0 true; shot profile profile 0; shot settings settings 0; shot settings2 settings 0 false - 1; shot settings3 settings 0 false - 2
 # لوحة المسؤول
 shot admin admin 0 true; shot admin2 admin 0 true - 1
 shot adm_money adm_money 0 true; shot adm_users adm_users 0 true; shot adm_user adm_user 0 true local_rayan

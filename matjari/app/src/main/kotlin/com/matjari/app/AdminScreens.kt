@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -184,8 +186,8 @@ fun AdmOrdersScreen(st: AppState) = Page {
     l.forEach { o ->
         Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).card().padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Logo(o.logo, 50.dp); Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) { T(o.name, 15, bold = true); T("${o.userName} • ${o.period} × ${o.qty}", 12, C.Sub); T(METHODS[o.method.coerceIn(0, 2)] + " • " + fmtDate(o.ts), 11, C.Muted) }
+                OrderThumb(st, o, 50.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) { T(o.name, 15, bold = true); T("المشتري: ${o.userName} • ${o.period} × ${o.qty}", 12, C.Sub); if (o.receiver.isNotEmpty()) T("المستلم: ${o.receiver} • ${deliveryLabel(o.delivery).substringBefore(" (")}", 12, C.PSoft); T(METHODS[o.method.coerceIn(0, 2)] + " • " + fmtDate(o.ts), 11, C.Muted) }
                 T(if (o.pts > 0 && o.method == 1) "${o.pts} نقطة" else money(o.total), 13, bold = true)
             }
             Row(Modifier.fillMaxWidth().padding(top = 10.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
@@ -222,12 +224,14 @@ fun AdmEarnScreen(st: AppState) = Page {
 }
 
 // ---------------- CRUD عام ----------------
-data class F(val key: String, val label: String, val kind: String = "text", val hint: String = "")
+data class F(val key: String, val label: String, val kind: String = "text", val hint: String = "", val opts: List<Pair<String, String>> = emptyList())
 
 @Composable
 fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: List<F>, defaults: JSONObject, itemTitle: (JSONObject) -> String, itemSub: (JSONObject) -> String, afterSave: Boolean = true) = Page {
     var list by remember { mutableStateOf<List<Pair<String, JSONObject>>?>(null) }; var editKey by remember { mutableStateOf<String?>(null) }; var tick by remember { mutableIntStateOf(0) }
     val form = remember { mutableStateMapOf<String, String>() }; var err by remember { mutableStateOf("") }
+    val ctx = androidx.compose.ui.platform.LocalContext.current; var imgKey by remember { mutableStateOf("") }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) st.run { form[imgKey] = imageToBase64(ctx, uri, if (path == "broadcasts") 1100 else 600, false) } }
     LaunchedEffect(tick) { list = Db.list(path).sortedByDescending { it.second.optLong("ts") } }
     fun open(k: String?, o: JSONObject) { editKey = k ?: "new"; err = ""; form.clear(); fields.forEach { f -> form[f.key] = if (f.kind == "bool") o.optBoolean(f.key, true).toString() else o.opt(f.key)?.toString()?.takeIf { it != "null" } ?: "" } }
     if (editKey == null) {
@@ -236,7 +240,8 @@ fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: 
         if (l.isEmpty()) Empty("لا توجد عناصر، اضغط + للإضافة")
         l.forEach { (k, o) ->
             Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).card().click { open(k, o) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(iconColor(icon).copy(alpha = .18f)), Alignment.Center) { Ico(icon, iconColor(icon), 26.dp) }; Spacer(Modifier.width(12.dp))
+                val tb = remember(k) { o.optString("img").takeIf { it.isNotEmpty() }?.let { base64ToBitmap(it)?.asImageBitmap() } }
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(iconColor(icon).copy(alpha = .18f)), Alignment.Center) { if (tb != null) Image(tb, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) else Ico(icon, iconColor(icon), 26.dp) }; Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) { T(itemTitle(o), 15, bold = true); T(itemSub(o), 12, C.Muted, modifier = Modifier.padding(top = 2.dp)) }
                 Badge(if (o.optBoolean("active", true)) "فعّال" else "متوقف", if (o.optBoolean("active", true)) C.Ok else C.Warn)
             }
@@ -245,13 +250,19 @@ fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: 
         Header(if (editKey == "new") "إضافة" else "تعديل", { editKey = null })
         fields.forEach { f ->
             if (f.kind == "bool") SettingRow("check", f.label, trailing = { Toggle(form[f.key] == "true") { form[f.key] = it.toString() } }, onClick = { form[f.key] = (form[f.key] != "true").toString() })
+            else if (f.kind == "choice") { SectionLabel(f.label, 8); f.opts.forEach { (k, l) -> val on = (form[f.key] ?: f.opts.first().first).ifEmpty { f.opts.first().first } == k; Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { form[f.key] = k }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(20.dp).clip(CircleShape).background(if (on) C.P else Color.Transparent).border(2.dp, if (on) C.P else C.Muted, CircleShape)); Spacer(Modifier.width(10.dp)); T(l, 14, bold = on) } } }
+            else if (f.kind == "img") { SectionLabel(f.label, 8); val bm = remember(form[f.key]) { form[f.key]?.takeIf { it.isNotEmpty() }?.let { base64ToBitmap(it)?.asImageBitmap() } }
+                Box(Modifier.fillMaxWidth().height(150.dp).card(14.dp).click { imgKey = f.key; picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Alignment.Center) {
+                    if (bm != null) Image(bm, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) else Column(horizontalAlignment = Alignment.CenterHorizontally) { Ico("image", C.Muted, 34.dp); T("اضغط لرفع صورة", 13, C.Muted, modifier = Modifier.padding(top = 6.dp)) }
+                }
+                if (!form[f.key].isNullOrEmpty()) T("إزالة الصورة", 12, C.Danger, true, Modifier.padding(top = 6.dp).click { form[f.key] = "" }) }
             else Labeled(f.label, form[f.key] ?: "", f.hint, if (f.kind == "num") KeyboardType.Number else KeyboardType.Text, height = if (f.kind == "area") 110 else 0) { form[f.key] = if (f.kind == "num") it.filter { c -> c.isDigit() }.take(9) else it }
         }
         if (err.isNotEmpty()) T(err, 13, C.Danger, modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(16.dp))
         PrimaryBtn("حفظ") {
             val o = JSONObject(); val k = editKey!!
-            fields.forEach { f -> val v = form[f.key] ?: ""; when (f.kind) { "num" -> o.put(f.key, v.toIntOrNull() ?: 0); "bool" -> o.put(f.key, v == "true"); else -> o.put(f.key, v) } }
+            fields.forEach { f -> val v = form[f.key] ?: ""; when (f.kind) { "num" -> o.put(f.key, v.toIntOrNull() ?: 0); "bool" -> o.put(f.key, v == "true"); "choice" -> o.put(f.key, v.ifEmpty { f.opts.first().first }); else -> o.put(f.key, v) } }
             if (fields.first().let { (form[it.key] ?: "").isBlank() }) { err = "املأ الحقل الأول"; return@PrimaryBtn }
             st.run {
                 if (k == "new") { defaults.keys().forEach { d -> if (!o.has(d)) o.put(d, defaults.get(d)) }; o.put("ts", System.currentTimeMillis()); Db.push(path, o) } else Db.patch("$path/$k", o)
@@ -264,9 +275,11 @@ fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: 
 
 @Composable
 fun AdmProducts(st: AppState) = CrudScreen(st, "المنتجات", "products", "cube", listOf(
-    F("name", "اسم المنتج"), F("cat", "القسم", hint = "حسابات / ألعاب / برامج / باقات / منتجات"), F("sub", "وصف قصير"), F("bullets", "التفاصيل (سطر لكل نقطة)", "area"),
-    F("prices", "الأسعار بالدينار (سطر لكل خيار: الاسم|السعر)", "area", "شهر|10000"), F("pts", "السعر بالنقاط (0 = غير متاح بالنقاط)", "num"), F("logo", "الشعار", hint = "netflix / canva / gpt ..."), F("rating", "التقييم", hint = "4.9 (100)"), F("active", "معروض في المتجر", "bool")),
-    JSONObject().put("official", true).put("seller", "المتجر الرسمي").put("active", true), { it.optString("name") }, { "${it.optString("cat")} • ${it.optInt("pts")} نقطة" })
+    F("name", "اسم المنتج"), F("img", "صورة المنتج", "img"), F("cat", "القسم", hint = "حسابات / ألعاب / برامج / باقات / منتجات"), F("sub", "وصف قصير"), F("bullets", "تفاصيل المنتج (سطر لكل نقطة)", "area"),
+    F("prices", "الكميات والأسعار بالدينار (سطر لكل خيار: الاسم|السعر)", "area", "شهر|10000"), F("pts", "السعر بالنقاط (0 = غير متاح بالنقاط)", "num"),
+    F("delivery", "طريقة الاستلام", "choice", opts = DELIVERY), F("stock", "الكمية المتوفرة (اتركها فارغة = غير محدودة)", "num"),
+    F("items", "عناصر الاستلام الفوري (سطر لكل حساب/كود، تُسلَّم تلقائياً بعد الدفع)", "area"), F("rating", "التقييم", hint = "4.9 (100)"), F("active", "معروض في المتجر", "bool")),
+    JSONObject().put("official", true).put("seller", "المتجر الرسمي").put("active", true), { it.optString("name") }, { "${it.optString("cat")} • ${deliveryLabel(it.optString("delivery")).substringBefore(" (")} • ${it.optInt("pts")} نقطة" })
 
 @Composable
 fun AdmCampaigns(st: AppState) = CrudScreen(st, "إعلانات المشاهدة", "campaigns", "play", listOf(F("brand", "اسم المعلن"), F("title", "عنوان الإعلان"), F("text", "نص الإعلان", "area"), F("logo", "الشعار", hint = "netflix / canva / discord"), F("active", "فعّال", "bool")),
@@ -277,7 +290,7 @@ fun AdmGifts(st: AppState) = CrudScreen(st, "الهدايا اليومية", "gi
     JSONObject().put("active", true), { it.optString("title") }, { "شاهد ${it.optInt("adsRequired")} إعلانات = ${it.optInt("points")} نقطة" })
 
 @Composable
-fun AdmBroadcasts(st: AppState) = CrudScreen(st, "إعلانات للجميع", "broadcasts", "megaphone", listOf(F("title", "عنوان الإعلان"), F("text", "النص", "area"), F("logo", "الشعار", hint = "netflix / canva ..."), F("active", "ظاهر للجميع", "bool")),
+fun AdmBroadcasts(st: AppState) = CrudScreen(st, "إعلانات للجميع", "broadcasts", "megaphone", listOf(F("title", "عنوان الإعلان"), F("text", "النص", "area"), F("img", "صورة الإعلان (تملأ الشاشة)", "img"), F("active", "ظاهر للجميع", "bool")),
     JSONObject().put("active", true), { it.optString("title") }, { fmtDate(it.optLong("ts")) })
 
 // ---------------- الإعدادات ----------------

@@ -14,6 +14,7 @@ data class Product(
     val id: String, val logo: String, val name: String, val cat: String, val sub: String, val rating: String,
     val seller: String, val sellerUid: String, val bullets: List<String>, val prices: List<Pair<String, Int>>,
     val pts: Int = 0, val img: String = "", val ts: Long = 0, val official: Boolean = false, val active: Boolean = true,
+    val delivery: String = "admin", val stock: Int = -1,
 ) { val from get() = prices.minOfOrNull { it.second } ?: 0 }
 
 fun parsePrices(s: String): List<Pair<String, Int>> = s.lines().mapNotNull { l ->
@@ -25,14 +26,16 @@ fun JSONObject.toProduct(id: String): Product {
     val nm = optString("name")
     return Product(id, optString("logo").ifEmpty { "c:" + nm.take(1) }, nm, optString("cat", "منتجات"), optString("sub"), optString("rating", "جديد"),
         optString("seller", "المتجر"), optString("sellerUid"), optString("bullets").lines().filter { it.isNotBlank() }.ifEmpty { listOf(nm) }, prices,
-        optInt("pts"), optString("img"), optLong("ts"), optBoolean("official"), optBoolean("active", true))
+        optInt("pts"), optString("img"), optLong("ts"), optBoolean("official"), optBoolean("active", true),
+        optString("delivery", "admin"), if (optString("delivery") == "instant") optString("items").lines().count { it.isNotBlank() } else (optString("stock").toIntOrNull() ?: -1))
 }
 
 data class CartLine(val pid: String, val logo: String, val name: String, val period: String, val price: Int, val pts: Int, val qty: Int, val sellerUid: String = "")
-data class Order(val id: String, val uid: String, val userName: String, val logo: String, val name: String, val period: String, val qty: Int, val total: Int, val pts: Int, val method: Int, val status: String, val ts: Long)
+data class Order(val id: String, val uid: String, val userName: String, val logo: String, val name: String, val period: String, val qty: Int, val total: Int, val pts: Int, val method: Int, val status: String, val ts: Long,
+    val pid: String = "", val receiver: String = "", val delivered: String = "", val delivery: String = "", val code: String = "")
 data class Entry(val key: String, val kind: String, val amount: Int, val unit: String, val ts: Long, val note: String)
 
-fun JSONObject.toOrder(id: String) = Order(id, optString("uid"), optString("userName"), optString("logo"), optString("name"), optString("period"), optInt("qty", 1), optInt("total"), optInt("pts"), optInt("method"), optString("status"), optLong("ts"))
+fun JSONObject.toOrder(id: String) = Order(id, optString("uid"), optString("userName"), optString("logo"), optString("name"), optString("period"), optInt("qty", 1), optInt("total"), optInt("pts"), optInt("method"), optString("status"), optLong("ts"), optString("pid"), optString("receiver"), optString("delivered"), optString("delivery"), optString("code"))
 fun JSONObject.toEntry(id: String) = Entry(id, optString("kind"), optInt("amount"), optString("unit", "iqd"), optLong("ts"), optString("note"))
 
 val METHODS = listOf("محفظتي (دينار)", "النقاط", "دفع خارجي عبر المسؤول")
@@ -69,3 +72,6 @@ val DEFAULT_CONFIG = JSONObject()
     .put("adGross", 100).put("adminSharePct", 25).put("dailyAdLimit", 20).put("adSeconds", 10).put("minWithdraw", 5000)
     .put("usdRate", 1500).put("maintenance", false).put("notice", "").put("payInfo", "للدفع الخارجي تواصل مع المسؤول عبر المحادثة وسيزودك بطرق التحويل المتاحة.")
     .put("pointsPerDollar", 100).put("allowUserAds", true).put("allowTransfers", true)
+
+val DELIVERY = listOf("instant" to "استلام فوري (تسليم تلقائي بعد الدفع)", "manual" to "استلام عادي (يسلّمه البائع)", "admin" to "استلام عبر المسؤول")
+fun deliveryLabel(k: String) = DELIVERY.firstOrNull { it.first == k }?.second ?: "استلام عبر المسؤول"

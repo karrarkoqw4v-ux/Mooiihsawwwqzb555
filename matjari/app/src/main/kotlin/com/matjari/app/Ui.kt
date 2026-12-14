@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -14,6 +16,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.shadow
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -94,30 +98,54 @@ fun Barcode(digits: String, modifier: Modifier = Modifier, color: Color = Color.
     }
 }
 
-/** بطاقة المحفظة */
+/** بطاقة المحفظة: تصميم دفع احترافي (شريحة، لمس لاسلكي، دائرتان للشعار، رقم بخط ثابت) */
 @Composable
 fun WalletCard(st: AppState, number: String, name: String, exp: String, flipped: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
-    Box(modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(C.pal.bannerA, C.P, C.pal.bannerB))).border(1.dp, Color.White.copy(alpha = .25f), RoundedCornerShape(22.dp)).click(onClick).padding(18.dp)) {
+    val shape = RoundedCornerShape(24.dp)
+    Box(modifier.fillMaxWidth().aspectRatio(1.62f).shadow(18.dp, shape, ambientColor = C.P, spotColor = C.P).clip(shape)
+        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1B1464), C.P2, C.P, Color(0xFF2A1F8F)))).border(1.dp, Color.White.copy(alpha = .28f), shape).click(onClick)) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(Color.White.copy(alpha = .07f), size.height * .75f, Offset(size.width * .95f, -size.height * .1f))
+            drawCircle(Color.White.copy(alpha = .06f), size.height * .55f, Offset(size.width * .1f, size.height * 1.05f))
+            drawCircle(Color.White.copy(alpha = .05f), size.height * .3f, Offset(size.width * .55f, size.height * .45f))
+        }
         if (!flipped) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { T("بطاقة المحفظة", 14, Color.White, true); AppLogo(38.dp) }
-            Box(Modifier.padding(top = 46.dp).size(40.dp, 30.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFFFBBF24)))
-            Column(Modifier.align(Alignment.BottomStart)) {
-                T(ltr(cardGroups(number)), 22, Color.White, true)
-                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                    Column { T("صاحب البطاقة", 10, Color.White.copy(alpha = .7f)); T(name, 14, Color.White, true) }
-                    Column { T("صالحة حتى", 10, Color.White.copy(alpha = .7f)); T(ltr(exp), 14, Color.White, true) }
+            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { AppLogo(34.dp); Spacer(Modifier.width(6.dp)); T("متجري Pay", 15, Color.White, true) }
+                    Canvas(Modifier.size(26.dp)) {
+                        for (i in 1..3) drawArc(Color.White.copy(alpha = .9f), -50f, 100f, false, Offset(size.width * (.1f - i * .08f) + size.width * .05f, size.height * (.5f - i * .16f)), Size(size.width * (i * .32f), size.height * (i * .32f)), style = androidx.compose.ui.graphics.drawscope.Stroke(3.2f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(46.dp, 34.dp).clip(RoundedCornerShape(7.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFDE68A), Color(0xFFD99B1E))))) {
+                        Canvas(Modifier.fillMaxSize()) { val c = Color(0x66000000); drawLine(c, Offset(0f, size.height / 3), Offset(size.width, size.height / 3), 2f); drawLine(c, Offset(0f, size.height * 2 / 3), Offset(size.width, size.height * 2 / 3), 2f); drawLine(c, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 2f) }
+                    }
+                }
+                Text(ltr(cardGroups(number)), color = Color.White, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, letterSpacing = 1.sp, maxLines = 1)
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                        Column { T("صاحب البطاقة", 9, Color.White.copy(alpha = .7f)); T(name, 14, Color.White, true, maxLines = 1) }
+                        Column { T("صالحة حتى", 9, Color.White.copy(alpha = .7f)); Text(ltr(exp), color = Color.White, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace) }
+                    }
+                    Box(Modifier.size(52.dp, 32.dp)) { Box(Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFFF5F6D).copy(alpha = .9f))); Box(Modifier.offset(x = 20.dp).size(32.dp).clip(CircleShape).background(Color(0xFFFFC371).copy(alpha = .85f))) }
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).padding(12.dp)) {
+            Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).padding(12.dp)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                        Barcode(number, Modifier.fillMaxWidth().height(78.dp))
-                        T(ltr(cardGroups(number)), 14, Color.Black, true, Modifier.padding(top = 8.dp))
+                        Barcode(number, Modifier.fillMaxWidth().height(70.dp))
+                        Text(ltr(cardGroups(number)), color = Color.Black, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
-                T("اضغط للعودة إلى البطاقة", 11, Color.White.copy(alpha = .8f), modifier = Modifier.padding(top = 10.dp))
+                T("اضغط للعودة إلى البطاقة", 11, Color.White.copy(alpha = .85f), modifier = Modifier.padding(top = 10.dp))
             }
         }
     }
 }
+
+/** بطاقة إيصال/عملية بتصميم دفع */
+@Composable
+fun ReceiptRow(title: String, value: String, strong: Boolean = false) =
+    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { T(title, 13, C.Muted); T(value, 14, bold = strong, modifier = Modifier.weight(1f, false).padding(start = 12.dp), align = androidx.compose.ui.text.style.TextAlign.End) }
