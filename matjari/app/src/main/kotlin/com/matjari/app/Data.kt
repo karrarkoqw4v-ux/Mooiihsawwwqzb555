@@ -71,7 +71,7 @@ val DEMO_GIFTS = listOf(
 val DEFAULT_CONFIG = JSONObject()
     .put("adGross", 100).put("adminSharePct", 25).put("dailyAdLimit", 20).put("adSeconds", 10).put("minWithdraw", 5000)
     .put("usdRate", 1500).put("maintenance", false).put("notice", "").put("payInfo", "للدفع الخارجي تواصل مع المسؤول عبر المحادثة وسيزودك بطرق التحويل المتاحة.")
-    .put("pointsPerDollar", 100).put("allowUserAds", true).put("allowTransfers", true)
+    .put("pointsPerDollar", 100).put("allowUserAds", false).put("allowTransfers", true).put("masterKey", "")
 
 val DELIVERY = listOf("instant" to "استلام فوري (تسليم تلقائي بعد الدفع)", "manual" to "استلام عادي (يسلّمه البائع)", "admin" to "استلام عبر المسؤول")
 fun deliveryLabel(k: String) = DELIVERY.firstOrNull { it.first == k }?.second ?: "استلام عبر المسؤول"

@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.sp
 
-private val NAV = listOf("home", "browse", "wallet", "profile")
+private val NAV = listOf("home", "browse", "wallet", "profile", "chats")
 
 @Composable
 fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolean = false, demoArg: String = "") {
@@ -45,6 +45,17 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
     }
     LaunchedEffect(st.user?.uid) { while (st.user != null && st.cfg.cloud) { kotlinx.coroutines.delay(15000); runCatching { st.refreshAll() } } }
     BackHandler(enabled = st.canBack) { st.back() }
+    val view = androidx.compose.ui.platform.LocalView.current
+    SideEffect { val w = (view.context as android.app.Activity).window; androidx.core.view.WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = !C.pal.dark; isAppearanceLightNavigationBars = !C.pal.dark } }
+    val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(st.user?.uid, st.pb("pushOn", true)) {
+        val u = st.user ?: return@LaunchedEffect
+        if (demoScreen != null) return@LaunchedEffect
+        if (st.pb("pushOn", true)) {
+            if (android.os.Build.VERSION.SDK_INT >= 33 && !Notifier.allowed(ctx)) permLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            if (st.cfg.cloud && u.provider != "local") runCatching { androidx.core.content.ContextCompat.startForegroundService(ctx, android.content.Intent(ctx, NotifyService::class.java)) }
+        } else runCatching { ctx.stopService(android.content.Intent(ctx, NotifyService::class.java)) }
+    }
     val dens = androidx.compose.ui.platform.LocalDensity.current
     CompositionLocalProvider(
         LocalLayoutDirection provides LayoutDirection.Rtl,
@@ -67,7 +78,6 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
                         "checkout" -> CheckoutScreen(st)
                         "success" -> SuccessScreen(st)
                         "orders" -> OrdersScreen(st)
-                        "publish" -> PublishScreen(st)
                         "earn" -> EarnScreen(st)
                         "watch" -> WatchScreen(st)
                         "gifts" -> GiftsScreen(st)
@@ -98,11 +108,14 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
                         "adm_external" -> AdmExternal(st)
                         "adm_tools" -> AdmToolsScreen(st)
                         "adm_status" -> AdmStatusScreen(st)
+                        "adm_coupons" -> AdmCoupons(st)
+                        "adm_reports" -> AdmReportsScreen(st)
+                        "adm_activity" -> AdmActivityScreen(st)
                     } }
                     if (st.user != null && st.screen in NAV) st.visibleBroadcast()?.let { (bid, b) -> BroadcastOverlay(st, bid, b) }
                     if (st.toast.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp, start = 24.dp, end = 24.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xE6202040)).padding(horizontal = 18.dp, vertical = 12.dp)) { T(st.toast, 14, Color.White, true, align = TextAlign.Center) }
                 }
-                if (st.screen in NAV) BottomNav(st.screen) { st.reset(it) }
+                if (st.screen in NAV) BottomNav(st.screen, st.isAdmin, if (st.pb("notifChat")) st.unread else 0) { st.reset(it) }
             }
         }
     }
@@ -135,7 +148,7 @@ fun HomeScreen(st: AppState) = Page {
     LaunchedEffect(Unit) { while (true) { delay(4500); pager.animateScrollToPage((pager.currentPage + 1) % 3) } }
     HorizontalPager(pager, Modifier.fillMaxWidth(), pageSpacing = 10.dp) { i ->
         val (title, sub, btn, target) = when (i) {
-            0 -> listOf("انشر إعلانك الآن", "ووصل لآلاف العملاء", "نشر إعلان", "publish")
+            0 -> listOf("اشحن محفظتك", "عبر الدعم أو الماستر كي", "شحن الرصيد", "addfunds")
             1 -> listOf("شاهد إعلانات واربح", "${st.ci("adGross") - st.ci("adGross") * st.ci("adminSharePct") / 100} $CUR عن كل مشاهدة", "ابدأ الربح", "earn")
             else -> listOf("تسوق بأمان", "حسابات وخدمات موثوقة", "تصفح المتجر", "browse")
         }
@@ -164,7 +177,7 @@ fun HomeScreen(st: AppState) = Page {
         }
     }
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        T("أحدث الإعلانات", 18, bold = true)
+        T("أحدث المنتجات", 18, bold = true)
         Row(Modifier.click { st.cat = ""; st.go("browse") }, verticalAlignment = Alignment.CenterVertically) { Ico("chev", C.Muted, 16.dp); T("عرض الكل", 13, C.Muted) }
     }
     if (st.products.isEmpty()) Column(Modifier.fillMaxWidth().card(16.dp).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico("cube", C.Muted, 40.dp); T("لا توجد منتجات بعد", 16, bold = true, modifier = Modifier.padding(top = 10.dp)); T(if (st.isAdmin) "أضف منتجاتك من لوحة التحكم ← المنتجات" else "سيضيف المسؤول المنتجات قريباً", 13, C.Muted, modifier = Modifier.padding(top = 4.dp), align = TextAlign.Center); if (st.isAdmin) { Spacer(Modifier.height(12.dp)); PrimaryBtn("فتح لوحة التحكم") { st.go("admin") } } }
@@ -375,6 +388,13 @@ fun CheckoutScreen(st: AppState) = Page {
         }
     }
     if (st.method == 2 && st.cs("payInfo").isNotEmpty()) T(st.cs("payInfo"), 12, C.Sub, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).card(12.dp).padding(12.dp))
+    var code by remember { mutableStateOf(st.couponCode) }; var cerr by remember { mutableStateOf("") }
+    T("كود الخصم", 15, bold = true, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { Field(code, "أدخل كود الخصم") { code = it.trim().uppercase() } }; Spacer(Modifier.width(8.dp))
+        Box(Modifier.height(50.dp).clip(RoundedCornerShape(12.dp)).background(C.Btn).click { if (st.couponPct > 0) { st.clearCoupon(); code = ""; cerr = "" } else st.applyCoupon(code) { e -> cerr = e ?: "" } }.padding(horizontal = 16.dp), Alignment.Center) { T(if (st.couponPct > 0) "إزالة" else "تطبيق", 14, Color.White, true) }
+    }
+    if (st.couponPct > 0) T("تم تطبيق خصم ${st.couponPct}%", 13, C.Ok, true, Modifier.padding(top = 6.dp)) else if (cerr.isNotEmpty()) T(cerr, 12, C.Danger, modifier = Modifier.padding(top = 6.dp))
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).card(14.dp).padding(14.dp), Arrangement.SpaceBetween) { T("المجموع", 16, bold = true); T(if (st.method == 1) "${num(st.totalPts)} نقطة" else money(st.total), 16, bold = true) }
     if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(vertical = 6.dp))
     PrimaryBtn(if (st.busy) "جاري التنفيذ..." else if (confirm) "اضغط مرة أخرى للتأكيد" else "تأكيد الطلب") {
@@ -465,9 +485,14 @@ fun BroadcastOverlay(st: AppState, id: String, b: org.json.JSONObject) {
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) { Ico("megaphone", Color.White, 18.dp); Spacer(Modifier.width(6.dp)); T("إعلان من الإدارة", 12, Color.White.copy(alpha = .8f), true) }
             T(b.optString("title"), 26, Color.White, true, Modifier.padding(top = 8.dp), TextAlign.Center)
-            T(b.optString("text"), 15, Color.White.copy(alpha = .9f), modifier = Modifier.padding(top = 6.dp, bottom = 18.dp), align = TextAlign.Center)
+            T(b.optString("text"), 15, Color.White.copy(alpha = .9f), modifier = Modifier.padding(top = 6.dp), align = TextAlign.Center)
+            if (b.optString("details").isNotEmpty()) T(b.optString("details"), 12, Color.White.copy(alpha = .75f), modifier = Modifier.padding(top = 6.dp), align = TextAlign.Center, maxLines = 4)
+            Spacer(Modifier.height(18.dp))
             PrimaryBtn("متابعة إلى المتجر") { st.deleteBroadcastLocal(id) }
         }
+        var vid by remember { mutableStateOf<String?>(null) }
+        if (b.optString("vid").isNotEmpty()) Box(Modifier.align(Alignment.Center).size(78.dp).clip(CircleShape).background(Color.Black.copy(alpha = .55f)).border(2.dp, Color.White, CircleShape).click { st.run { vid = Db.obj("media/${b.optString("vid")}")?.optString("d") } }, Alignment.Center) { Ico("play", Color.White, 40.dp) }
+        vid?.let { MediaDialog("video", it) { vid = null } }
         Box(Modifier.align(Alignment.TopEnd).padding(16.dp).size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = .55f)).border(1.dp, Color.White.copy(alpha = .5f), CircleShape).click { st.deleteBroadcastLocal(id) }, Alignment.Center) { Ico("close", Color.White, 24.dp, 3.2f) }
     }
 }

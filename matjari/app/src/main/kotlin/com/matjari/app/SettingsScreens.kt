@@ -92,6 +92,7 @@ fun SettingsScreen(st: AppState) = Page {
     ToggleRow(st, "showUsd", "money", "عرض الرصيد بالدولار أيضاً", "يظهر تحت رصيدك في المحفظة")
     ToggleRow(st, "hideBalance", "eye", "إخفاء الرصيد", "تظهر النجوم بدل الأرقام في المحفظة", false)
     Group("الإشعارات والعروض")
+    ToggleRow(st, "pushOn", "bell", "الإشعارات الفورية", "إشعار على جهازك فور نشر إعلان أو وصول رسالة (باسم التطبيق)")
     ToggleRow(st, "showBroadcast", "megaphone", "عرض إعلانات الإدارة", "تظهر في الصفحة الرئيسية ويمكنك إغلاقها")
     ToggleRow(st, "notifOrders", "bell", "تنبيهات الطلبات", "نقطة على الجرس عند وجود طلب قيد التنفيذ")
     ToggleRow(st, "notifChat", "chat", "تنبيهات الرسائل", "نقطة على أيقونة الرسائل عند وصول جديد")

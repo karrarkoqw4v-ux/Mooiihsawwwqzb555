@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,20 +23,25 @@ fun WalletScreen(st: AppState) = Page {
     var tab by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { st.run { st.refreshAll() } }
     Header("المحفظة", { st.reset("home") }, right = "refresh", onRight = { st.run { st.refreshAll(); st.say("تم التحديث") } })
-    WalletCard(st, st.cardId.ifEmpty { "9000000000000000" }, u.name, st.cardExp.ifEmpty { "--/--" }, st.flipCard) { st.flipCard = !st.flipCard }
-    T("اضغط على البطاقة لعرض الباركود", 11, C.Muted, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), align = TextAlign.Center)
-    val hide = st.pb("hideBalance", false)
+    val act = androidx.compose.ui.platform.LocalContext.current as androidx.fragment.app.FragmentActivity
+    WalletCard(st, st.cardId.ifEmpty { "9000000000000000" }, u.name, st.cardExp.ifEmpty { "--/--" }, st.flipCard && !st.cardLocked, masked = st.hideCard, locked = st.cardLocked) { if (st.cardLocked) st.unlockCard(act) else if (!st.hideCard) st.flipCard = !st.flipCard }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.weight(1f).card(14.dp).click { st.hideCard = !st.hideCard }.padding(vertical = 11.dp), Arrangement.Center, Alignment.CenterVertically) { Ico("eye", if (st.hideCard) C.Warn else C.PSoft, 20.dp); Spacer(Modifier.width(6.dp)); T(if (st.hideCard) "إظهار المعلومات" else "إخفاء المعلومات", 12, bold = true, maxLines = 1) }
+        Row(Modifier.weight(1f).card(14.dp, if (st.cardLocked) C.Danger.copy(alpha = .15f) else C.Card, if (st.cardLocked) C.Danger else C.Line).click { if (st.cardLocked) st.unlockCard(act) else st.lockCard() }.padding(vertical = 11.dp), Arrangement.Center, Alignment.CenterVertically) { Ico("lock", if (st.cardLocked) C.Danger else C.Warn, 20.dp); Spacer(Modifier.width(6.dp)); T(if (st.cardLocked) "فتح بالبصمة" else "قفل البطاقة", 12, bold = true, maxLines = 1) }
+    }
+    if (!st.cardLocked) T("اضغط على البطاقة لعرض الباركود", 11, C.Muted, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), align = TextAlign.Center)
+    val hide = st.pb("hideBalance", false) || st.cardLocked
     // الرصيد
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp).card(18.dp).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).card(18.dp).click { if (!st.cardLocked) st.setPb("hideBalance", !st.pb("hideBalance", false)) }.padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Column { T("الرصيد المتاح", 12, C.Muted); T(if (hide) "••••••" else money(st.balance), 26, bold = true, modifier = Modifier.padding(top = 2.dp)); if (st.pb("showUsd", true) && !hide) T("≈ $" + String.format("%.2f", st.balance.toDouble() / st.usdRate), 12, C.PSoft) }
+            Column { Row(verticalAlignment = Alignment.CenterVertically) { T("الرصيد المتاح", 12, C.Muted); Spacer(Modifier.width(6.dp)); Ico("eye", if (hide) C.Warn else C.Muted, 16.dp) }; T(if (hide) "••••••" else money(st.balance), 26, bold = true, modifier = Modifier.padding(top = 2.dp)); if (st.pb("showUsd", true) && !hide) T("≈ $" + String.format("%.2f", st.balance.toDouble() / st.usdRate), 12, C.PSoft) }
             Column(horizontalAlignment = Alignment.End) { T("النقاط", 12, C.Muted); Row(verticalAlignment = Alignment.CenterVertically) { Ico("star", C.Warn, 20.dp); Spacer(Modifier.width(4.dp)); T(if (hide) "••••" else num(st.points), 22, C.Warn, true) } }
         }
     }
     // أزرار سريعة
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
         listOf(Triple("plus", "إضافة رصيد", "addfunds"), Triple("send", "تحويل", "transfer"), Triple("chat", "المسؤول", "chat_admin"), Triple("gift", "الهدايا", "gifts")).forEach { (ic, l, t) ->
-            Column(Modifier.weight(1f).card(16.dp).click { st.error = ""; if (t == "chat_admin") { if (st.adminUid.isNotEmpty()) st.go("chat", st.adminUid) else st.say("المسؤول غير متاح") } else st.go(t) }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).card(16.dp).click { st.error = ""; if (st.cardLocked && (t == "transfer" || t == "addfunds")) st.say("البطاقة مقفلة، افتحها بالبصمة أولاً") else if (t == "chat_admin") { if (st.adminUid.isNotEmpty()) st.go("chat", st.adminUid) else st.say("المسؤول غير متاح") } else st.go(t) }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(iconColor(ic).copy(alpha = .18f)), Alignment.Center) { Ico(ic, iconColor(ic), 24.dp) }
                 T(l, 11, modifier = Modifier.padding(top = 6.dp), bold = true, maxLines = 1)
             }
@@ -69,6 +75,7 @@ fun WalletScreen(st: AppState) = Page {
         }
     }
     Spacer(Modifier.height(14.dp))
+    if (st.cardLocked) { Column(Modifier.fillMaxWidth().card(16.dp).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico("lock", C.Danger, 36.dp); T("البطاقة مقفلة", 16, bold = true, modifier = Modifier.padding(top = 8.dp)); T("المعاملات والأرصدة مخفية ولا يمكن تنفيذ أي عملية حتى تفتحها بالبصمة أو الوجه.", 12, C.Muted, modifier = Modifier.padding(top = 4.dp), align = TextAlign.Center) }; return@Page }
     Tabs(listOf("الكل", "الوارد (الإيصالات)", "الصرف (المشتريات)"), tab) { tab = it }
     val l = st.ledger.filter { tab == 0 || (tab == 1 && it.amount > 0) || (tab == 2 && it.amount < 0) }
     if (l.isEmpty()) Empty("لا توجد عمليات بعد")
@@ -110,31 +117,47 @@ fun ReceiptScreen(st: AppState) = Page {
     }
 }
 
-// ---------------- إضافة رصيد ----------------
+// ---------------- شحن الرصيد ----------------
 @Composable
 fun AddFundsScreen(st: AppState) = Page {
-    var amt by remember { mutableStateOf("") }; var usd by remember { mutableStateOf(false) }
-    Header("إضافة رصيد", { st.back() })
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.Banner).padding(16.dp)) {
-        T("كيف تعمل الإضافة؟", 15, Color.White, true)
-        T("أدخل المبلغ وأرسل الطلب، وستُفتح لك محادثة مباشرة مع المسؤول. بعد تحويلك يوافق المسؤول فيُضاف الرصيد لمحفظتك فوراً.", 13, Color(0xFFE3DEFF), modifier = Modifier.padding(top = 6.dp))
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var amt by remember { mutableStateOf("") }; var usd by remember { mutableStateOf(false) }; var via by remember { mutableStateOf("support") }; var receipt by remember { mutableStateOf<android.net.Uri?>(null) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { if (it != null) receipt = it }
+    Header("شحن الرصيد", { st.back() })
+    SectionLabel("طريقة الشحن", 0)
+    listOf(Triple("support", "شحن عبر الدعم", "تتواصل مع المسؤول مباشرة وتتسلّم طريقة الدفع"), Triple("masterkey", "شحن عبر الماستر كي", "حوّل المبلغ وأرفق صورة الوصل ليعتمده المسؤول")).forEach { (k, l, sub) ->
+        val on = via == k
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(16.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { via = k }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(CircleShape).background(iconColor(if (k == "support") "chat" else "card").copy(alpha = .18f)), Alignment.Center) { Ico(if (k == "support") "chat" else "card", iconColor(if (k == "support") "chat" else "card"), 26.dp) }
+            Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(l, 15, bold = true); T(sub, 12, C.Muted) }
+            Box(Modifier.size(22.dp).clip(CircleShape).background(if (on) C.P else Color.Transparent).border(2.dp, if (on) C.P else C.Muted, CircleShape), Alignment.Center) { if (on) Ico("check", Color.White, 13.dp, 3f) }
+        }
     }
-    SectionLabel("العملة", 16)
+    if (via == "masterkey") Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).card(16.dp, C.Card, C.Warn).padding(14.dp)) {
+        T("حوّل إلى حساب الماستر كي التالي", 13, C.Warn, true)
+        T(st.cs("masterKey").ifEmpty { "لم يضف المسؤول رقم الحساب بعد (الإعدادات الخارجية)" }, 18, bold = true, modifier = Modifier.padding(top = 6.dp))
+        T("ثم ارفع صورة وصل التحويل أدناه وأرسل الطلب.", 12, C.Sub, modifier = Modifier.padding(top = 4.dp))
+        val bm = remember(receipt) { receipt?.let { u -> runCatching { ctx.contentResolver.openInputStream(u)?.use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull() } }
+        Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(130.dp).card(14.dp).click { pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Alignment.Center) {
+            if (bm != null) Image(bm, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) else Column(horizontalAlignment = Alignment.CenterHorizontally) { Ico("image", C.Muted, 32.dp); T("اضغط لرفع صورة الوصل", 13, C.Muted, modifier = Modifier.padding(top = 6.dp)) }
+        }
+    } else if (st.cs("payInfo").isNotEmpty()) Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).card(14.dp).padding(14.dp)) { T("معلومات الدفع", 14, bold = true); T(st.cs("payInfo"), 13, C.Sub, modifier = Modifier.padding(top = 4.dp)) }
+    SectionLabel("العملة", 10)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         listOf("دينار عراقي (IQD)" to false, "دولار (USD)" to true).forEach { (l, v) ->
             val on = usd == v
             Box(Modifier.weight(1f).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { usd = v }.padding(vertical = 14.dp), Alignment.Center) { T(l, 14, bold = on) }
         }
     }
-    Labeled("المبلغ" + if (usd) " بالدولار" else " بالدينار", amt, "0", KeyboardType.Number) { amt = it.filter(Char::isDigit).take(9) }
+    SectionLabel("المبلغ" + if (usd) " بالدولار" else " بالدينار", 8); AmountField(amt, "0") { amt = it }
     val n = amt.toIntOrNull() ?: 0
     if (n > 0) T(if (usd) "≈ ${money(n * st.usdRate)}  (سعر الصرف ${num(st.usdRate)} $CUR للدولار)" else "≈ $" + String.format("%.2f", n.toDouble() / st.usdRate), 13, C.PSoft, modifier = Modifier.padding(top = 8.dp))
-    if (st.cs("payInfo").isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 14.dp).card(14.dp).padding(14.dp)) { T("معلومات الدفع", 14, bold = true); T(st.cs("payInfo"), 13, C.Sub, modifier = Modifier.padding(top = 4.dp)) }
     if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(top = 10.dp))
     Spacer(Modifier.height(16.dp))
-    PrimaryBtn(if (st.busy) "جاري الإرسال..." else "إرسال الطلب للمسؤول", "send") {
+    PrimaryBtn(if (st.busy) "جاري الإرسال..." else "إرسال الطلب للمسؤول", "send", loading = st.busy) {
         if (st.busy) return@PrimaryBtn
-        st.busy = true; st.submitFund(n, if (usd) "usd" else "iqd") { e -> st.error = e ?: ""; st.busy = false }
+        if (via == "masterkey" && receipt == null) { st.error = "ارفع صورة وصل التحويل"; return@PrimaryBtn }
+        st.busy = true; st.submitFund(n, if (usd) "usd" else "iqd", via = via, receipt = if (via == "masterkey") receipt else null) { e -> st.error = e ?: ""; st.busy = false }
     }
 }
 
@@ -145,7 +168,7 @@ fun TransferScreen(st: AppState) = Page {
     Header("تحويل رصيد", { st.back() })
     Row(Modifier.fillMaxWidth().card(14.dp).padding(14.dp), Arrangement.SpaceBetween) { T("رصيدك المتاح", 14, C.Sub); T(money(st.balance), 16, bold = true) }
     Labeled("رقم بطاقة المستلم (16 رقماً)", card, "9XXX XXXX XXXX XXXX", KeyboardType.Number) { card = it.filter(Char::isDigit).take(16) }
-    Labeled("المبلغ بالدينار", amt, "0", KeyboardType.Number) { amt = it.filter(Char::isDigit).take(9) }
+    SectionLabel("المبلغ بالدينار", 8); AmountField(amt, "0") { amt = it }
     T("لا يظهر رقم بطاقة أي مستخدم للآخرين، يحصل عليه المسؤول فقط. اطلب الرقم من المستلم مباشرة.", 12, C.Muted, modifier = Modifier.padding(top = 10.dp))
     if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(top = 10.dp))
     Spacer(Modifier.height(16.dp))

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.shadow
 import java.text.SimpleDateFormat
@@ -69,7 +70,7 @@ fun Empty(s: String) = T(s, 14, C.Muted, modifier = Modifier.fillMaxWidth().padd
 
 @Composable
 fun Labeled(label: String, value: String, hint: String = "", kb: KeyboardType = KeyboardType.Text, secret: Boolean = false, height: Int = 0, onChange: (String) -> Unit) {
-    SectionLabel(label, 8); Field(value, hint.ifEmpty { label }, secret, kb, height, onChange)
+    SectionLabel(label, 8); Field(value, hint.ifEmpty { label }, secret, kb, height, null, onChange)
 }
 
 /** شريط علوي مع زر "تخطي" في الزاوية العليا */
@@ -100,7 +101,8 @@ fun Barcode(digits: String, modifier: Modifier = Modifier, color: Color = Color.
 
 /** بطاقة المحفظة: تصميم دفع احترافي (شريحة، لمس لاسلكي، دائرتان للشعار، رقم بخط ثابت) */
 @Composable
-fun WalletCard(st: AppState, number: String, name: String, exp: String, flipped: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+fun WalletCard(st: AppState, number0: String, name0: String, exp0: String, flipped: Boolean, modifier: Modifier = Modifier, masked: Boolean = false, locked: Boolean = false, onClick: () -> Unit = {}) {
+    val number = if (masked || locked) "••••••••••••" + number0.takeLast(4) else number0; val name = if (masked || locked) "••••••" else name0; val exp = if (masked || locked) "••/••" else exp0
     val shape = RoundedCornerShape(24.dp)
     Box(modifier.fillMaxWidth().aspectRatio(1.62f).shadow(18.dp, shape, ambientColor = C.P, spotColor = C.P).clip(shape)
         .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1B1464), C.P2, C.P, Color(0xFF2A1F8F)))).border(1.dp, Color.White.copy(alpha = .28f), shape).click(onClick)) {
@@ -142,10 +144,43 @@ fun WalletCard(st: AppState, number: String, name: String, exp: String, flipped:
                 T("اضغط للعودة إلى البطاقة", 11, Color.White.copy(alpha = .85f), modifier = Modifier.padding(top = 10.dp))
             }
         }
+        if (locked) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .62f)), Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { Ico("lock", Color.White, 44.dp, 2.8f); T("البطاقة مقفلة", 16, Color.White, true, Modifier.padding(top = 6.dp)); T("افتحها بالبصمة أو الوجه", 11, Color.White.copy(alpha = .8f)) }
+        }
     }
 }
+
 
 /** بطاقة إيصال/عملية بتصميم دفع */
 @Composable
 fun ReceiptRow(title: String, value: String, strong: Boolean = false) =
     Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { T(title, 13, C.Muted); T(value, 14, bold = strong, modifier = Modifier.weight(1f, false).padding(start = 12.dp), align = androidx.compose.ui.text.style.TextAlign.End) }
+
+/** تنسيق المبلغ بفاصلة كل ثلاث خانات أثناء الكتابة */
+fun groupDigits(d: String): String = d.reversed().chunked(3).joinToString(",").reversed()
+object ThousandsTransform : androidx.compose.ui.text.input.VisualTransformation {
+    override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
+        val d = text.text; val f = groupDigits(d); val n = d.length
+        val map = object : androidx.compose.ui.text.input.OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int { var c = 0; for (k in 0 until offset.coerceIn(0, n)) if (k < n - 1 && (n - k - 1) % 3 == 0) c++; return offset + c }
+            override fun transformedToOriginal(offset: Int): Int { val tail = f.substring(offset.coerceIn(0, f.length)); return n - tail.count { it != ',' } }
+        }
+        return androidx.compose.ui.text.input.TransformedText(androidx.compose.ui.text.AnnotatedString(f), map)
+    }
+}
+
+const val MAX_AMOUNT = 100_000_000
+
+/** حقل مبلغ: يعرض 1,000 ثم 10,000 ... حتى 100,000,000 */
+@Composable
+fun AmountField(value: String, hint: String, onChange: (String) -> Unit) =
+    Field(value, hint, kb = KeyboardType.Number, transform = ThousandsTransform) { raw -> val d = raw.filter(Char::isDigit).trimStart('0').take(9); if ((d.toLongOrNull() ?: 0L) <= MAX_AMOUNT) onChange(d) }
+
+/** ظهور ناعم متتابع للعناصر */
+@Composable
+fun Appear(ms: Int = 0, content: @Composable () -> Unit) {
+    var go by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(ms.toLong()); go = true }
+    val a by androidx.compose.animation.core.animateFloatAsState(if (go) 1f else 0f, androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "appear")
+    Box(Modifier.graphicsLayer { alpha = a; translationY = (1f - a) * 48f }) { content() }
+}

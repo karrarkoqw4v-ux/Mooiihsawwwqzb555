@@ -42,19 +42,19 @@ private fun googleLogin(st: AppState, scope: CoroutineScope, ctx: Context) {
 fun WelcomeScreen(st: AppState) {
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(52.dp)); AppLogo(160.dp); Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(52.dp)); Appear(0) { Column(horizontalAlignment = Alignment.CenterHorizontally) { AppLogo(160.dp); Spacer(Modifier.height(4.dp))
         T("متجري", 52, bold = true); Spacer(Modifier.height(8.dp))
-        T("منصة نشر وبيع الحسابات والخدمات\nوالمنتجات بكل آمان وسهولة", 16, C.Sub, align = TextAlign.Center)
+        T("منصة بيع وشراء الحسابات والخدمات\nوالمنتجات بكل آمان وسهولة", 16, C.Sub, align = TextAlign.Center) } }
         Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-            listOf("store" to "متجر متكامل", "bolt" to "نشر سريع", "shield" to "معاملات آمنة").forEach { (ic, l) ->
+        Appear(250) { Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+            listOf("store" to "متجر متكامل", "bolt" to "شراء سريع", "shield" to "معاملات آمنة").forEach { (ic, l) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(56.dp).card(16.dp), Alignment.Center) { Ico(ic, iconColor(ic), 28.dp) }; T(l, 13, modifier = Modifier.padding(top = 8.dp)) }
             }
-        }
+        } }
         Spacer(Modifier.height(52.dp))
-        PrimaryBtn("إنشاء حساب") { st.authMode = "signup"; st.error = ""; st.go("signup") }
+        Appear(450) { Column { PrimaryBtn("إنشاء حساب") { st.authMode = "signup"; st.error = ""; st.go("signup") }
         Spacer(Modifier.height(12.dp))
-        PrimaryBtn("تسجيل الدخول", outline = true) { st.authMode = "login"; st.error = ""; st.go("login") }
+        PrimaryBtn("تسجيل الدخول", outline = true) { st.authMode = "login"; st.error = ""; st.go("login") } } }
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).height(1.dp).background(C.Line)); T("أو المتابعة عبر", 13, C.Muted, modifier = Modifier.padding(horizontal = 10.dp)); Box(Modifier.weight(1f).height(1.dp).background(C.Line))
         }
@@ -77,19 +77,20 @@ fun AuthScreen(st: AppState) {
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Header(if (signup) "إنشاء حساب" else "تسجيل الدخول", { st.back() })
-        Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp)) { AppLogo(96.dp) }
-        SectionLabel("اسم المستخدم", 6); Field(user, "مثال: ahmed_92") { user = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(20) }
+        Appear(0) { Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp)) { AppLogo(96.dp) } }
+        Appear(120) { Column { SectionLabel("اسم المستخدم", 6); Field(user, "مثال: ahmed_92") { user = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(20) }
         if (signup) when (avail) {
             1 -> Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Ico("check", C.Ok, 16.dp, 3f); Spacer(Modifier.width(6.dp)); T("اسم المستخدم متاح", 12, C.Ok, true) }
             2 -> Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Ico("close", C.Danger, 16.dp, 3f); Spacer(Modifier.width(6.dp)); T("اسم المستخدم مأخوذ، اختر اسماً آخر", 12, C.Danger, true) }
             3 -> T("جاري التحقق من الاسم...", 12, C.Muted, modifier = Modifier.padding(top = 6.dp))
             else -> {}
         }
-        SectionLabel("كلمة المرور"); Field(pass, "••••••", true, KeyboardType.Password) { pass = it }
-        if (signup) { SectionLabel("تأكيد كلمة المرور"); Field(pass2, "أعد كتابة كلمة المرور", true, KeyboardType.Password) { pass2 = it } }
+        } }
+        Appear(260) { Column { SectionLabel("كلمة المرور"); Field(pass, "••••••", true, KeyboardType.Password) { pass = it }
+        if (signup) { SectionLabel("تأكيد كلمة المرور"); Field(pass2, "أعد كتابة كلمة المرور", true, KeyboardType.Password) { pass2 = it } } } }
         if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(18.dp))
-        PrimaryBtn(if (st.busy) "جاري المعالجة..." else if (signup) "إنشاء الحساب" else "دخول") {
+        PrimaryBtn(if (st.busy) "جاري المعالجة..." else if (signup) "إنشاء الحساب" else "دخول", loading = st.busy) {
             if (st.busy) return@PrimaryBtn
             if (!Auth.validUsername(user)) { st.error = "اسم المستخدم 3-20 حرفاً إنجليزياً أو أرقاماً أو _ ."; return@PrimaryBtn }
             if (pass.length < 6 && !Auth.isAdminName(user)) { st.error = "كلمة المرور 6 أحرف على الأقل"; return@PrimaryBtn }
@@ -137,7 +138,7 @@ fun SetupScreen(st: AppState) {
         T(u.name, 20, bold = true, modifier = Modifier.offset(y = (-38).dp)); T("\u202A@" + u.username + "\u202C", 13, C.Muted, modifier = Modifier.offset(y = (-36).dp))
         if (err.isNotEmpty()) T(err, 13, C.Danger)
         Spacer(Modifier.height(8.dp))
-        PrimaryBtn(if (st.busy) "جاري الحفظ..." else "حفظ ومتابعة") {
+        PrimaryBtn(if (st.busy) "جاري الحفظ..." else "حفظ ومتابعة", loading = st.busy) {
             if (st.busy) return@PrimaryBtn
             st.busy = true
             scope.launch {

@@ -93,7 +93,7 @@ fun ChatScreen(st: AppState) {
             Row(verticalAlignment = Alignment.CenterVertically) { Ico("money", C.Warn, 22.dp); Spacer(Modifier.width(8.dp)); T("طلب أموال من المسؤول", 15, bold = true, modifier = Modifier.weight(1f)); Box(Modifier.click { panel = false }) { Ico("close", C.Muted, 20.dp) } }
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(8.dp)) { Chip("دينار (IQD)", !usd) { usd = false }; Chip("دولار (USD)", usd) { usd = true } }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Field(amt, if (usd) "المبلغ بالدولار" else "المبلغ بالدينار", kb = androidx.compose.ui.text.input.KeyboardType.Number) { amt = it.filter(Char::isDigit).take(9) } }
+                Box(Modifier.weight(1f)) { AmountField(amt, if (usd) "المبلغ بالدولار" else "المبلغ بالدينار") { amt = it } }
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.height(50.dp).clip(RoundedCornerShape(12.dp)).background(C.Btn).click { val n = amt.toIntOrNull() ?: 0; if (n > 0) { st.submitFund(n, if (usd) "usd" else "iqd", stay = peer != st.adminUid) { e -> if (e == null) { amt = ""; panel = false } else st.say(e) } } else st.say("أدخل المبلغ") }.padding(horizontal = 18.dp), Alignment.Center) { T("إرسال الطلب", 14, Color.White, true) }
             }
@@ -126,7 +126,7 @@ private fun MediaBubble(mid: String, mt: String, onOpen: (Pair<String, String>) 
 }
 
 @Composable
-private fun MediaDialog(kind: String, b64: String, onClose: () -> Unit) {
+fun MediaDialog(kind: String, b64: String, onClose: () -> Unit) {
     val ctx = LocalContext.current
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) {

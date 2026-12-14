@@ -7,6 +7,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
@@ -30,8 +32,9 @@ fun Modifier.card(r: Dp = 16.dp, bg: Color = C.Card, border: Color = C.Line) =
 fun Modifier.click(f: () -> Unit): Modifier = composed {
     val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val down by src.collectIsPressedAsState()
-    val k by androidx.compose.animation.core.animateFloatAsState(if (down) .96f else 1f, androidx.compose.animation.core.tween(90), label = "press")
-    this.graphicsLayer { scaleX = k; scaleY = k }.clickable(interactionSource = src, indication = null, onClick = f)
+    // حركة مائية: ضغطة نابضة مع تموّج ماء من نقطة اللمس
+    val k by androidx.compose.animation.core.animateFloatAsState(if (down) .93f else 1f, androidx.compose.animation.core.spring(dampingRatio = .36f, stiffness = 420f), label = "press")
+    this.graphicsLayer { scaleX = k; scaleY = k }.clickable(interactionSource = src, indication = androidx.compose.material3.ripple(color = C.PSoft), onClick = f)
 }
 
 @Composable
@@ -39,7 +42,7 @@ fun T(s: String, size: Int = 14, color: Color = C.Text, bold: Boolean = false, m
     Text(s, modifier, color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold, textAlign = align, maxLines = maxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 
 @Composable
-fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, modifier: Modifier = Modifier, loading: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier.fillMaxWidth().height(54.dp)
@@ -48,6 +51,7 @@ fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, mod
         Arrangement.Center, Alignment.CenterVertically,
     ) {
         val fg = if (outline) C.Text else Color.White
+        if (loading) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), color = fg, strokeWidth = 2.6.dp); Spacer(Modifier.width(10.dp)) }
         T(text, 17, fg, bold = true)
         if (icon != null) { Spacer(Modifier.width(8.dp)); Ico(icon, fg, size = 22.dp) }
     }
@@ -85,23 +89,24 @@ fun Tabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-fun BottomNav(current: String, go: (String) -> Unit) {
+fun BottomNav(current: String, admin: Boolean, unread: Int, go: (String) -> Unit) {
     val shape = RoundedCornerShape(32.dp)
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp)) {
         Row(
-            Modifier.fillMaxWidth().shadow(14.dp, shape, ambientColor = Color.Black, spotColor = Color.Black).clip(shape).background(C.Card).border(1.dp, C.Line, shape).padding(horizontal = 6.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().shadow(14.dp, shape, ambientColor = Color.Black, spotColor = Color.Black).clip(shape).background(C.Card).border(1.dp, C.Line, shape).padding(horizontal = 4.dp, vertical = 10.dp),
             Arrangement.SpaceAround, Alignment.CenterVertically,
         ) {
-            @Composable fun Item(icon: String, label: String, on: Boolean, target: String) {
-                Column(Modifier.click { go(target) }.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Ico(icon, if (on) iconColor(icon) else C.Muted, 26.dp, if (on) 2.8f else 2.4f)
+            @Composable fun Item(icon: String, label: String, on: Boolean, target: String, badge: Int = 0) {
+                Column(Modifier.click { go(target) }.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box { Ico(icon, if (on) iconColor(icon) else C.Muted, 26.dp, if (on) 2.8f else 2.4f); if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(C.Danger)) }
                     T(label, 10, if (on) C.Text else C.Muted, bold = on, modifier = Modifier.padding(top = 3.dp), maxLines = 1)
                 }
             }
             Item("home", "الرئيسية", current == "home", "home")
-            Item("grid", "الإعلانات", current == "browse", "browse")
-            Box(Modifier.size(52.dp).shadow(12.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn).click { go("publish") }, Alignment.Center) { Ico("plus", Color.White, 28.dp, 3f) }
+            Item("grid", "المتجر", current == "browse", "browse")
+            if (admin) Box(Modifier.size(52.dp).shadow(12.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn).click { go("admin") }, Alignment.Center) { Ico("shield", Color.White, 27.dp, 2.8f) }
             Item("wallet", "المحفظة", current == "wallet", "wallet")
+            Item("chat", "الرسائل", current == "chats", "chats", unread)
             Item("user", "صفحتي", current == "profile", "profile")
         }
     }
@@ -155,12 +160,14 @@ fun Avatar(b64: String, name: String, size: Dp, ring: Boolean = true) {
 }
 
 @Composable
-fun Field(value: String, hint: String, secret: Boolean = false, kb: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Text, height: Int = 0, onChange: (String) -> Unit) {
+fun Field(value: String, hint: String, secret: Boolean = false, kb: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Text, height: Int = 0, transform: androidx.compose.ui.text.input.VisualTransformation? = null, onChange: (String) -> Unit) {
+    var show by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().height(if (height > 0) height.dp else 50.dp).card(12.dp).padding(13.dp), if (height > 0) Alignment.TopStart else Alignment.CenterStart) {
+        if (secret) Box(Modifier.align(Alignment.CenterEnd).click { show = !show }) { Ico("eye", if (show) C.P else C.Muted, 22.dp) }
         androidx.compose.foundation.text.BasicTextField(
-            value, onChange, Modifier.fillMaxWidth(), singleLine = height == 0,
+            value, onChange, Modifier.fillMaxWidth().padding(end = if (secret) 32.dp else 0.dp), singleLine = height == 0,
             textStyle = androidx.compose.ui.text.TextStyle(color = C.Text, fontSize = 15.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(C.P),
-            visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+            visualTransformation = transform ?: if (secret && !show) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = kb),
         )
         if (value.isEmpty()) T(hint, 14, C.Muted)

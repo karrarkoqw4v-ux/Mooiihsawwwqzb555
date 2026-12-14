@@ -33,6 +33,8 @@ class AppState(val ctx: Context) {
     var adsToday by mutableIntStateOf(0)
     var totalViews by mutableIntStateOf(0)
     var createdAt by mutableLongStateOf(0L)
+    var cardLocked by mutableStateOf(false)
+    var hideCard by mutableStateOf(false)
     val isAdmin get() = role == "admin"
 
     // ---- بيانات ----
@@ -97,7 +99,16 @@ class AppState(val ctx: Context) {
     val unread get() = inbox.sumOf { it.second.optInt("unread") }
     fun product(id: String) = products.firstOrNull { it.id == id } ?: products.firstOrNull()
         ?: Product("none", "c:؟", "—", "", "", "", "", "", listOf("—"), listOf("—" to 0))
-    val total get() = cart.sumOf { it.price * it.qty }
+    var couponCode by mutableStateOf(""); var couponPct by mutableIntStateOf(0); var couponId by mutableStateOf("")
+    val subtotal get() = cart.sumOf { it.price * it.qty }
+    val total get() = subtotal * (100 - couponPct) / 100
+    fun applyCoupon(code: String, done: (String?) -> Unit) = run {
+        val c = Db.list("coupons").firstOrNull { it.second.optString("code").equals(code.trim(), true) && it.second.optBoolean("active", true) }
+        if (c == null) { done("كود الخصم غير صحيح"); return@run }
+        val mx = c.second.optInt("maxUses"); if (mx > 0 && c.second.optInt("used") >= mx) { done("انتهى عدد استخدامات الكود"); return@run }
+        couponPct = c.second.optInt("percent").coerceIn(0, 100); couponId = c.first; couponCode = code.trim(); done(null)
+    }
+    fun clearCoupon() { couponCode = ""; couponPct = 0; couponId = "" }
     val totalPts get() = cart.sumOf { it.pts * it.qty }
     fun pair(a: String, b: String) = listOf(a, b).sorted().joinToString("_")
 
@@ -119,7 +130,7 @@ class AppState(val ctx: Context) {
         val o = Db.obj("users/${u.uid}") ?: return
         if (o.optBoolean("banned")) { say("تم إيقاف حسابك من قبل الإدارة"); logout(); return }
         balance = o.optInt("balance"); points = o.optInt("points"); cardId = o.optString("cardId"); cardExp = o.optString("cardExp")
-        role = o.optString("role", "user"); totalViews = o.optInt("totalViews"); createdAt = o.optLong("createdAt")
+        cardLocked = o.optBoolean("cardLocked"); role = o.optString("role", "user"); totalViews = o.optInt("totalViews"); createdAt = o.optLong("createdAt")
         adsToday = if (o.optString("adsDay") == today()) o.optInt("adsCount") else 0
         val nu = u.copy(name = o.optString("name", u.name), email = o.optString("email"), avatar = o.optString("avatar"), cover = o.optString("cover"))
         if (nu != u) updateUser(nu)
@@ -147,6 +158,19 @@ class AppState(val ctx: Context) {
         if (i >= 0) cart[i] = cart[i].copy(qty = cart[i].qty + q) else cart.add(CartLine(p.id, p.logo, p.name, period.first, period.second, p.pts, q, p.sellerUid))
     }
 
+    // ---- قفل البطاقة ----
+    fun lockCard() = run { val u = user ?: return@run; Db.put("users/${u.uid}/cardLocked", true); cardLocked = true; flipCard = false; say("تم قفل البطاقة، لا يمكن إجراء أي عملية مالية") }
+    fun unlockCard(activity: androidx.fragment.app.FragmentActivity) {
+        val bm = androidx.biometric.BiometricManager.from(activity)
+        val auth = if (android.os.Build.VERSION.SDK_INT >= 30) androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL else androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+        if (bm.canAuthenticate(auth) != androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS) { say("فعّل بصمة الإصبع أو الوجه أو قفل الشاشة في إعدادات الجهاز أولاً"); return }
+        val info = androidx.biometric.BiometricPrompt.PromptInfo.Builder().setTitle("فتح بطاقة المحفظة").setSubtitle("أكّد هويتك بالبصمة أو الوجه").setAllowedAuthenticators(auth).apply { if (android.os.Build.VERSION.SDK_INT < 30) setNegativeButtonText("إلغاء") }.build()
+        androidx.biometric.BiometricPrompt(activity, androidx.core.content.ContextCompat.getMainExecutor(activity), object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(r: androidx.biometric.BiometricPrompt.AuthenticationResult) { this@AppState.run { val u = user ?: return@run; Db.put("users/${u.uid}/cardLocked", false); cardLocked = false; say("تم فتح البطاقة") } }
+            override fun onAuthenticationError(code: Int, msg: CharSequence) { if (code != androidx.biometric.BiometricPrompt.ERROR_USER_CANCELED && code != androidx.biometric.BiometricPrompt.ERROR_NEGATIVE_BUTTON) say(msg.toString()) }
+        }).authenticate(info)
+    }
+
     // ---- المحفظة ----
     suspend fun addLedger(uid: String, kind: String, amount: Int, unit: String, note: String) {
         Db.push("ledger/$uid", JSONObject().put("kind", kind).put("amount", amount).put("unit", unit).put("ts", System.currentTimeMillis()).put("note", note))
@@ -158,14 +182,15 @@ class AppState(val ctx: Context) {
         if (uid == user?.uid) { loadProfile(); runCatching { val l = Db.list("ledger/$uid").map { it.second.toEntry(it.first) }.sortedByDescending { it.ts }; ledger.clear(); ledger.addAll(l) } }
     }
 
-    fun submitFund(amount: Int, unit: String, stay: Boolean = false, done: (String?) -> Unit) = run {
+    fun submitFund(amount: Int, unit: String, stay: Boolean = false, via: String = "support", receipt: android.net.Uri? = null, done: (String?) -> Unit) = run {
         val me = user ?: return@run
         if (amount <= 0) { done("أدخل مبلغاً صحيحاً"); return@run }
         if (adminUid.isEmpty()) adminUid = Db.str("meta/adminUid") ?: ""
         if (adminUid.isEmpty()) { done("حساب المسؤول غير مفعّل بعد، حاول لاحقاً"); return@run }
         val iqd = if (unit == "usd") amount * usdRate else amount
-        val id = Db.push("requests", JSONObject().put("uid", me.uid).put("username", me.username).put("name", me.name).put("type", "fund").put("amount", amount).put("unit", unit).put("iqd", iqd).put("status", "waiting").put("ts", System.currentTimeMillis()))
-        sendMsg(adminUid, "المسؤول", "طلب إضافة رصيد: " + (if (unit == "usd") "$$amount" else money(amount)) + (if (unit == "usd") " (≈ ${money(iqd)})" else ""), id)
+        val id = Db.push("requests", JSONObject().put("uid", me.uid).put("username", me.username).put("name", me.name).put("type", "fund").put("amount", amount).put("unit", unit).put("iqd", iqd).put("via", via).put("status", "waiting").put("ts", System.currentTimeMillis()))
+        sendMsg(adminUid, "المسؤول", (if (via == "masterkey") "شحن عبر الماستر كي — " else "شحن عبر الدعم — ") + "طلب إضافة رصيد: " + (if (unit == "usd") "$$amount" else money(amount)) + (if (unit == "usd") " (≈ ${money(iqd)})" else ""), id)
+        if (receipt != null) runCatching { val b64 = imageToBase64(ctx, receipt, 900, false); val mid = Db.newKey(); Db.put("media/$mid", JSONObject().put("t", "image").put("d", b64)); sendMsg(adminUid, "المسؤول", "وصل التحويل", mid = mid, mt = "image") }
         done(null); if (!stay) go("chat", adminUid) else say("تم إرسال طلبك إلى المسؤول")
     }
 
@@ -190,6 +215,8 @@ class AppState(val ctx: Context) {
         val to = Db.str("cards/$id"); if (to == null) { done("رقم البطاقة غير موجود"); return@run }
         if (to == me.uid) { done("لا يمكن التحويل لنفسك"); return@run }
         loadProfile()
+        if (cardLocked) { done("بطاقتك مقفلة، افتحها بالبصمة أولاً"); return@run }
+        if (Db.obj("users/$to")?.optBoolean("cardLocked") == true) { done("بطاقة المستلم مقفلة، لا يمكن التحويل إليها"); return@run }
         if (balance < amount) { done("رصيدك ${money(balance)} لا يكفي"); return@run }
         val toName = Db.str("users/$to/name") ?: "مستخدم"
         credit(me.uid, -amount, "iqd", "تحويل إلى $toName")
@@ -205,6 +232,7 @@ class AppState(val ctx: Context) {
         if (phone.filter(Char::isDigit).length < 8) { done("أدخل رقم تواصل صحيح"); return@run }
         if (receiver.trim().length < 2) { done("أدخل اسم المستلم"); return@run }
         loadProfile()
+        if (cardLocked && method != 2) { done("بطاقتك مقفلة، افتحها بالبصمة أو اختر دفعاً خارجياً"); return@run }
         val t = total; val tp = totalPts
         if (method == 0 && balance < t) { done("رصيد محفظتك ${money(balance)} فقط. أضف رصيداً أو اختر طريقة أخرى"); return@run }
         if (method == 1) {
@@ -232,13 +260,14 @@ class AppState(val ctx: Context) {
             } else if (pr.stock >= 0) Db.put("products/${c.pid}/stock", pr.stock - c.qty)
             if (pr.delivery == "admin") adminNote += "• ${c.name} × ${c.qty}\n"
             val o = JSONObject().put("uid", me.uid).put("userName", me.name).put("phone", phone).put("receiver", receiver.trim()).put("pid", c.pid).put("logo", c.logo).put("name", c.name).put("period", c.period).put("qty", c.qty)
-                .put("total", c.price * c.qty).put("pts", c.pts * c.qty).put("method", method).put("status", status).put("ts", now).put("code", last).put("delivery", pr.delivery).put("delivered", delivered)
+                .put("total", c.price * c.qty * (100 - couponPct) / 100).put("pts", c.pts * c.qty).put("method", method).put("status", status).put("ts", now).put("code", last).put("delivery", pr.delivery).put("delivered", delivered)
             Db.put("orders/$key", o); Db.put("userOrders/${me.uid}/$key", o)
         }
         if (method == 0) credit(me.uid, -t, "iqd", "شراء من المتجر")
         if (method == 1) credit(me.uid, -tp, "pts", "شراء بالنقاط")
         if (adminNote.isNotEmpty()) { if (adminUid.isEmpty()) adminUid = Db.str("meta/adminUid") ?: ""; if (adminUid.isNotEmpty() && adminUid != me.uid) runCatching { sendMsg(adminUid, "المسؤول", "طلب استلام عبر المسؤول ($last)\nالمستلم: ${receiver.trim()}\n$adminNote".trim()) } }
-        cart.clear(); lastOrder = last; refreshAll(); done(null)
+        if (couponId.isNotEmpty()) Db.inc("coupons/$couponId/used", 1)
+        clearCoupon(); cart.clear(); lastOrder = last; refreshAll(); done(null)
     }
 
     fun cancelOrder(o: Order) = run {
