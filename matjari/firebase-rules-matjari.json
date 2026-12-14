@@ -11,12 +11,12 @@
 
     "usernames": {
       ".read": true,
-      "$name": { ".write": "auth != null && (!data.exists() || data.val() === auth.uid || root.child('meta/adminUid').val() === auth.uid)", ".validate": "newData.isString() && newData.val().length < 64" }
+      "$name": { ".write": "auth != null && (!data.exists() || data.val() === auth.uid || (root.child('meta/adminUid').val() === auth.uid || root.child('users/'+auth.uid+'/role').val() === 'admin'))", ".validate": "newData.isString() && newData.val().length < 64" }
     },
 
     "cards": {
       ".read": "auth != null",
-      "$card": { ".write": "auth != null && (!data.exists() || root.child('meta/adminUid').val() === auth.uid)", ".validate": "newData.isString() && $card.matches(/^9[0-9]{15}$/)" }
+      "$card": { ".write": "auth != null && (!data.exists() || (root.child('meta/adminUid').val() === auth.uid || root.child('users/'+auth.uid+'/role').val() === 'admin'))", ".validate": "newData.isString() && $card.matches(/^9[0-9]{15}$/)" }
     },
 
     "users": {
@@ -25,22 +25,22 @@
         ".write": "auth != null",
         "balance": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000000" },
         "points":  { ".validate": "newData.isNumber() && newData.val() >= 0" },
-        "role":    { ".write": "auth != null && ((!data.exists() && newData.val() === 'user') || root.child('meta/adminUid').val() === auth.uid)" },
-        "banned":  { ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
+        "role":    { ".write": "auth != null && ((!data.exists() && newData.val() === 'user') || (root.child('meta/adminUid').val() === auth.uid || root.child('users/'+auth.uid+'/role').val() === 'admin'))" },
+        "banned":  { ".write": "auth != null && (root.child('meta/adminUid').val() === auth.uid || root.child('users/'+auth.uid+'/role').val() === 'admin')" },
         "username": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 24" }
       }
     },
 
-    "config":    { ".read": "auth != null", ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
-    "products":  { ".read": "auth != null", ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
-    "campaigns": { ".read": "auth != null", ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
-    "gifts":     { ".read": "auth != null", ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
-    "broadcasts":{ ".read": "auth != null", ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
+    "config":    { ".read": "auth != null", ".write": "auth != null && (root.child('meta/adminUid').val() === auth.uid || root.child('users/'+auth.uid+'/role').val() === 'admin')" },
+    "products":  { ".read": "auth != null", ".write": "auth != null && (root.child('meta/adminUid').val() === auth.uid || root.child('users/'+auth.uid+'/role').val() === 'admin')" },
+    "campaigns": { ".read": "auth != null", ".write": "auth != null && (root.child('meta/adminUid').val() === auth.uid || root.child('users/'+auth.uid+'/role').val() === 'admin')" },
+    "gifts":     { ".read": "auth != null", ".write": "auth != null && (root.child('meta/adminUid').val() === auth.uid || root.child('users/'+auth.uid+'/role').val() === 'admin')" },
+    "broadcasts":{ ".read": "auth != null", ".write": "auth != null && (root.child('meta/adminUid').val() === auth.uid || root.child('users/'+auth.uid+'/role').val() === 'admin')" },
 
     "coupons": {
       ".read": "auth != null",
       "$id": {
-        ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid",
+        ".write": "auth != null && (root.child('meta/adminUid').val() === auth.uid || root.child('users/'+auth.uid+'/role').val() === 'admin')",
         "used": { ".write": "auth != null", ".validate": "newData.isNumber()" }
       }
     },
@@ -59,7 +59,7 @@
     },
 
     "adminEvents": {
-      ".read": "auth != null && root.child('meta/adminUid').val() === auth.uid",
+      ".read": "auth != null && (root.child('meta/adminUid').val() === auth.uid || root.child('users/'+auth.uid+'/role').val() === 'admin')",
       "$id": { ".write": "!data.exists() && newData.child('type').isString()" }
     },
 

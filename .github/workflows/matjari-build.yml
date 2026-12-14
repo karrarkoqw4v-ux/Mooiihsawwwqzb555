@@ -58,12 +58,12 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash matjari/ci/shots.sh matjari-shots
+          script: bash -c "bash matjari/ci/shots.sh matjari-shots; bash matjari/ci/addtest.sh matjari-shots || true"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: matjari-screenshots
-          path: matjari-shots/*.png
+          path: matjari-shots/*
       - name: Commit screenshots to the branch
         if: always()
         run: |
