@@ -29,7 +29,7 @@ import java.util.Locale
 
 private fun googleLogin(st: AppState, scope: CoroutineScope, ctx: Context) {
     if (st.busy) return
-    if (!st.cfg.googleReady) { st.error = "تسجيل جوجل غير مفعّل بعد في هذه النسخة (يحتاج إعداد Firebase). استخدم اسم المستخدم وكلمة المرور."; return }
+    if (!st.cfg.googleReady) { st.error = "تسجيل جوجل غير مفعّل في هذه النسخة."; return }
     st.busy = true; st.error = ""
     scope.launch {
         try { Auth.google(st.cfg, ctx)?.let { st.login(it); st.reset("home") } }

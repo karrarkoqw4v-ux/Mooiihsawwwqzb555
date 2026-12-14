@@ -33,7 +33,7 @@ class AuthConfig(ctx: Context) {
     val dbUrl = ctx.getString(R.string.firebase_db_url).trim().trimEnd('/')
     /** true = حسابات حقيقية على Firebase. false = حسابات محفوظة على هذا الجهاز فقط */
     val cloud get() = apiKey.isNotEmpty() && dbUrl.isNotEmpty()
-    val googleReady get() = cloud && webClientId.isNotEmpty()
+    val googleReady get() = webClientId.isNotEmpty()
 }
 
 const val ADMIN_NAME = "nnnnyl"
@@ -157,13 +157,23 @@ object Auth {
     }
 
     suspend fun google(cfg: AuthConfig, ctx: Context): User? {
+        var gEmail = ""; var gName = ""
         val idToken = try {
             val req = GetCredentialRequest.Builder().addCredentialOption(GetSignInWithGoogleOption.Builder(cfg.webClientId).build()).build()
             val cred = CredentialManager.create(ctx).getCredential(ctx, req).credential
-            if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) GoogleIdTokenCredential.createFrom(cred.data).idToken
+            if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) GoogleIdTokenCredential.createFrom(cred.data).also { gEmail = it.id; gName = it.displayName.orEmpty() }.idToken
             else throw AuthException("نوع حساب غير مدعوم")
         } catch (e: GetCredentialCancellationException) { return null }
         catch (e: GetCredentialException) { throw AuthException("تعذّر تسجيل الدخول بجوجل: ${e.message ?: e.type}") }
+        if (!cfg.cloud) {   // بدون Firebase: حساب محلي مرتبط ببريد جوجل
+            val uid = "g_" + java.security.MessageDigest.getInstance("SHA-256").digest(gEmail.lowercase().toByteArray()).joinToString("") { "%02x".format(it) }.take(24)
+            val ex = Db.obj("users/$uid")
+            var un = ex?.optString("username").orEmpty()
+            if (un.isEmpty()) { un = gEmail.substringBefore("@").filter { it.isLetterOrDigit() || it == '_' || it == '.' }.take(16).ifEmpty { "user" }
+                var n = 0; while (!usernameFree(un) && n++ < 30) un = un.take(14) + (10..99).random() }
+            seedStore()
+            return ensureProfile(User(uid, un, gName.ifEmpty { un }, gEmail, "", "", "", "", "google"))
+        }
         val j = JSONObject(http("$IDT:signInWithIdp?key=${cfg.apiKey}", JSONObject()
             .put("postBody", "id_token=$idToken&providerId=google.com").put("requestUri", "http://localhost").put("returnIdpResponse", true).put("returnSecureToken", true)))
         Db.token = j.getString("idToken")
