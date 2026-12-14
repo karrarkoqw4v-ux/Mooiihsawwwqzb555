@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.shadow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.asImageBitmap
@@ -197,10 +198,9 @@ fun ProductScreen(st: AppState) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(18.dp)).background(C.Card).border(1.dp, C.Line, RoundedCornerShape(18.dp)), Alignment.Center) {
                 ProdLogo(p, 92.dp, fill = p.img.isNotEmpty())
-                Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { IconBtn("backl", 36.dp, onClick = { st0(st) }) }
+                Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { IconBtn("heart", 38.dp, tint = if (p.id in st.favs) C.Danger else C.Text, onClick = { st.toggleFav(p.id) }) }
                 Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconBtn("heart", 36.dp, tint = if (p.id in st.favs) C.Danger else C.Text, onClick = { st.toggleFav(p.id) })
-                    IconBtn("share", 36.dp, onClick = { ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "${p.name} - ${money(p.from)} على تطبيق متجري"), null)) })
+                    IconBtn("share", 38.dp, onClick = { ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "${p.name} - ${money(p.from)} على تطبيق متجري"), null)) })
                 } }
             }
             T(p.name, 23, bold = true, modifier = Modifier.padding(top = 14.dp))
@@ -209,7 +209,7 @@ fun ProductScreen(st: AppState) {
             T((if (p.prices.size > 1) "ابتداءً من " else "") + money(p.from), 28, bold = true, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
                 listOf("bolt" to "تسليم سريع", "shield" to "100% آمن", "chat" to "ضمان العمل").forEach { (ic, l) ->
-                    Column(Modifier.weight(1f).card(12.dp).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico(ic, C.PSoft); T(l, 11, modifier = Modifier.padding(top = 5.dp)) }
+                    Column(Modifier.weight(1f).card(12.dp).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico(ic, C.PSoft, 26.dp); T(l, 13, modifier = Modifier.padding(top = 6.dp)) }
                 }
             }
             T("تفاصيل المنتج", 17, bold = true, modifier = Modifier.padding(bottom = 6.dp))
@@ -241,7 +241,7 @@ fun OptionsScreen(st: AppState) = Page {
                 row.forEach { pr ->
                     val i = p.prices.indexOf(pr); val on = st.dur == i
                     Column(Modifier.weight(1f).card(12.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { st.dur = i }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        T(pr.first, 12); T(money(pr.second), 10, C.PSoft, modifier = Modifier.padding(top = 3.dp))
+                        T(pr.first, 14, bold = true); T(money(pr.second), 11, C.PSoft, modifier = Modifier.padding(top = 3.dp))
                     }
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -319,7 +319,7 @@ fun CheckoutScreen(st: AppState) = Page {
 @Composable
 fun SuccessScreen(st: AppState) = Page {
     Spacer(Modifier.height(50.dp))
-    Box(Modifier.align(Alignment.CenterHorizontally).size(110.dp).clip(CircleShape).background(C.P.copy(alpha = .2f)).border(3.dp, C.P, CircleShape), Alignment.Center) { Ico("check", C.Text, 60.dp, 2.4f) }
+    Box(Modifier.align(Alignment.CenterHorizontally).size(110.dp).shadow(24.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn), Alignment.Center) { Ico("check", Color.White, 62.dp, 3f) }
     T("تمت العملية بنجاح", 26, bold = true, modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp), align = TextAlign.Center)
     if (st.lastOrder.isNotEmpty()) Column(Modifier.fillMaxWidth().card(14.dp).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) { T("رقم الطلب", 13, C.Muted); T(st.lastOrder, 20, bold = true) }
     T("ستجد تفاصيل الطلب وحالته في قسم (طلباتي).", 14, C.Sub, modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp), align = TextAlign.Center)
@@ -370,8 +370,8 @@ fun PublishScreen(st: AppState) = Page {
     SectionLabel("وصف الإعلان"); Field(st.pDesc, "اكتب تفاصيل الإعلان بدقة ...", height = 96) { st.pDesc = it }
     SectionLabel("السعر")
     Row(Modifier.fillMaxWidth()) {
-        Box(Modifier.width(60.dp).height(50.dp).card(12.dp), Alignment.Center) { T(CUR, 13, C.Muted) }; Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f)) { Field(st.pPrice, "أدخل السعر", kb = androidx.compose.ui.text.input.KeyboardType.Number) { st.pPrice = it.filter(Char::isDigit).take(9) } }
+        Spacer(Modifier.width(8.dp)); Box(Modifier.width(60.dp).height(50.dp).card(12.dp), Alignment.Center) { T(CUR, 13, C.Muted) }
     }
     SectionLabel("إضافة صورة")
     val bmp = remember(st.pImg) { if (st.pImg.isNotEmpty()) base64ToBitmap(st.pImg)?.asImageBitmap() else null }

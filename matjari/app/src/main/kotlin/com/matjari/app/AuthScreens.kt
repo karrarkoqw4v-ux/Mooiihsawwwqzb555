@@ -42,7 +42,7 @@ private fun googleLogin(st: AppState, scope: CoroutineScope, ctx: Context) {
 fun WelcomeScreen(st: AppState) {
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(36.dp)); AppLogo(150.dp); Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(52.dp)); AppLogo(160.dp); Spacer(Modifier.height(4.dp))
         T("متجري", 52, bold = true); Spacer(Modifier.height(8.dp))
         T("منصة نشر وبيع الحسابات والخدمات\nوالمنتجات بكل آمان وسهولة", 16, C.Sub, align = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
@@ -51,7 +51,7 @@ fun WelcomeScreen(st: AppState) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(56.dp).card(16.dp), Alignment.Center) { Ico(ic, C.PSoft, 28.dp) }; T(l, 13, modifier = Modifier.padding(top = 8.dp)) }
             }
         }
-        Spacer(Modifier.height(36.dp))
+        Spacer(Modifier.height(52.dp))
         PrimaryBtn("إنشاء حساب") { st.authMode = "signup"; st.error = ""; st.go("signup") }
         Spacer(Modifier.height(12.dp))
         PrimaryBtn("تسجيل الدخول", outline = true) { st.authMode = "login"; st.error = ""; st.go("login") }
