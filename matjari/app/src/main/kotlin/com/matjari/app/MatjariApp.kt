@@ -410,7 +410,7 @@ fun OrdersScreen(st: AppState) = Page {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OrderThumb(st, o, 58.dp); Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    T(o.code.ifEmpty { o.id }, 12, C.Muted); T(o.name, 15, bold = true, modifier = Modifier.padding(vertical = 2.dp))
+                    T(ltr(o.code.ifEmpty { o.id }), 12, C.Muted); T(o.name, 15, bold = true, modifier = Modifier.padding(vertical = 2.dp))
                     T("${o.period} × ${o.qty} • ${money(o.total)}", 12, C.Sub); Row { T("الحالة: ", 12, C.Muted); T(o.status, 12, col, true) }
                 }
             }

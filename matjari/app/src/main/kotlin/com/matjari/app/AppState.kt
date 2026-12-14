@@ -329,7 +329,7 @@ class AppState(val ctx: Context) {
         setTheme(theme)
         Auth.seedStore()
         val a = Auth.localAdmin()
-        if (Db.get("products") == null) { DEMO_PRODUCTS.forEach { (id, o) -> Db.put("products/$id", o.put("ts", System.currentTimeMillis())) }; DEMO_CAMPAIGNS.forEachIndexed { i, o -> Db.put("campaigns/c$i", o) }; DEMO_GIFTS.forEachIndexed { i, o -> Db.put("gifts/g$i", o) } }
+        if (Db.list("products").isEmpty()) { DEMO_PRODUCTS.forEach { (id, o) -> Db.put("products/$id", o.put("ts", System.currentTimeMillis())) }; DEMO_CAMPAIGNS.forEachIndexed { i, o -> Db.put("campaigns/c$i", o) }; DEMO_GIFTS.forEachIndexed { i, o -> Db.put("gifts/g$i", o) } }
         val d = Auth.ensureProfile(User("local_rayan", "rayan", "ريان", "", "", "", "", "", "local"))
         if (Db.get("meta/demo") == null) {
             val now = System.currentTimeMillis(); val ms = Calendar.getInstance().also { it.set(Calendar.DAY_OF_MONTH, 1); it.set(Calendar.HOUR_OF_DAY, 0) }.timeInMillis
@@ -362,7 +362,7 @@ class AppState(val ctx: Context) {
                 p.color = android.graphics.Color.WHITE; p.textSize = h * .16f; p.isFakeBoldText = true; p.textAlign = android.graphics.Paint.Align.CENTER; cv.drawText(label, w / 2f, h * .55f, p)
                 val o = java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, o); return android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)
             }
-            Db.put("broadcasts/b1", JSONObject().put("title", "عرض اليوم: خصم 20% على الاشتراكات").put("text", "العرض ساري حتى نهاية الأسبوع، اطلب الآن من المتجر.").put("img", bmp(720, 1280, 0xFF3A1FA8.toInt(), 0xFFE11D74.toInt(), "SALE 20%")).put("active", true).put("ts", now))
+            Db.put("broadcasts/b1", JSONObject().put("title", "عرض اليوم: خصم 20% على الاشتراكات").put("text", "العرض ساري حتى نهاية الأسبوع، اطلب الآن من المتجر.").put("img", bmp(720, 1280, 0xFF3A1FA8.toInt(), 0xFFE11D74.toInt(), "SALE")).put("active", true).put("ts", now))
             Db.put("products/netflix/img", bmp(480, 360, 0xFFB91C1C.toInt(), 0xFF111827.toInt(), "NETFLIX")); Db.put("products/netflix/delivery", "instant"); Db.put("products/netflix/items", "user1@mail.com : pass-123\nuser2@mail.com : pass-456\nuser3@mail.com : pass-789")
             Db.put("products/canva/img", bmp(480, 360, 0xFF06B6D4.toInt(), 0xFF7C3AED.toInt(), "CANVA PRO")); Db.put("products/canva/delivery", "manual"); Db.put("products/canva/stock", "5")
             Db.put("products/gpt/img", bmp(480, 360, 0xFF10B981.toInt(), 0xFF065F46.toInt(), "ChatGPT")); Db.put("products/gpt/delivery", "admin")
