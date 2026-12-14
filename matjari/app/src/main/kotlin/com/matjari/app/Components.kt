@@ -77,31 +77,24 @@ fun Tabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 fun BottomNav(current: String, go: (String) -> Unit) {
-    val shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
-    Row(
-        Modifier.fillMaxWidth().clip(shape).background(C.Bg2).border(1.dp, C.Line, shape).navigationBarsPadding().padding(top = 12.dp, bottom = 8.dp),
-        Arrangement.SpaceAround, Alignment.Top,
-    ) {
-        @Composable fun Item(icon: String, label: String, on: Boolean, target: String) {
-            Column(Modifier.click { go(target) }.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Ico(icon, if (on) C.PSoft else C.Muted, 26.dp)
-                T(label, 11, if (on) C.PSoft else C.Muted, bold = on, modifier = Modifier.padding(top = 4.dp))
+    val shape = RoundedCornerShape(32.dp)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().shadow(14.dp, shape, ambientColor = Color.Black, spotColor = Color.Black).clip(shape).background(C.Card).border(1.dp, C.Line, shape).padding(horizontal = 6.dp, vertical = 10.dp),
+            Arrangement.SpaceAround, Alignment.CenterVertically,
+        ) {
+            @Composable fun Item(icon: String, label: String, on: Boolean, target: String) {
+                Column(Modifier.click { go(target) }.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Ico(icon, if (on) iconColor(icon) else C.Muted, 26.dp, if (on) 2.2f else 1.9f)
+                    T(label, 11, if (on) C.Text else C.Muted, bold = on, modifier = Modifier.padding(top = 3.dp))
+                }
             }
+            Item("home", "الرئيسية", current == "home", "home")
+            Item("grid", "الإعلانات", current == "browse", "browse")
+            Box(Modifier.size(52.dp).shadow(12.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn).click { go("publish") }, Alignment.Center) { Ico("plus", Color.White, 28.dp, 2.4f) }
+            Item("chat", "الرسائل", current == "orders", "orders")
+            Item("user", "صفحتي", current == "profile", "profile")
         }
-        Item("home", "الرئيسية", current == "home", "home")
-        Item("grid", "الإعلانات", current == "browse", "browse")
-        Column(Modifier.click { go("publish") }.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(26.dp), Alignment.Center) {
-                Box(
-                    Modifier.requiredSize(58.dp).offset(y = (-20).dp).shadow(16.dp, CircleShape, ambientColor = C.P, spotColor = C.P)
-                        .clip(CircleShape).background(C.Btn).border(4.dp, C.Bg2, CircleShape),
-                    Alignment.Center,
-                ) { Ico("plus", Color.White, size = 30.dp, width = 2.2f) }
-            }
-            T("نشر", 11, modifier = Modifier.padding(top = 4.dp))
-        }
-        Item("chat", "الرسائل", current == "orders", "orders")
-        Item("user", "صفحتي", current == "profile", "profile")
     }
 }
 

@@ -49,7 +49,7 @@ private val PATHS: Map<String, String> = mapOf(
 )
 
 @Composable
-fun Ico(name: String, tint: Color = C.Text, size: Dp = 22.dp, width: Float = 1.7f, modifier: Modifier = Modifier) {
+fun Ico(name: String, tint: Color = C.Text, size: Dp = 22.dp, width: Float = 1.9f, modifier: Modifier = Modifier) {
     val path = PATHS.getValue(name).let { PathParser().parsePathString(it).toPath() }
     Canvas(modifier.size(size)) {
         val k = this.size.width / 24f
@@ -57,4 +57,13 @@ fun Ico(name: String, tint: Color = C.Text, size: Dp = 22.dp, width: Float = 1.7
             drawPath(path, tint, style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
+}
+
+/** ألوان واضحة لكل أيقونة */
+fun iconColor(name: String): Color = when (name) {
+    "user" -> Color(0xFF60A5FA); "game" -> Color(0xFFF472B6); "grid" -> Color(0xFF34D399); "layers" -> Color(0xFFFBBF24)
+    "cube" -> Color(0xFFA78BFA); "store" -> Color(0xFFA78BFA); "bolt" -> Color(0xFFFBBF24); "shield" -> Color(0xFF34D399)
+    "wallet" -> Color(0xFF10B981); "bank" -> Color(0xFF60A5FA); "card" -> Color(0xFFF472B6); "chat" -> Color(0xFF22D3EE)
+    "image" -> Color(0xFF60A5FA); "bell" -> Color(0xFFFBBF24); "heart" -> Color(0xFFF87171); "cart" -> Color(0xFFA78BFA)
+    "send" -> Color(0xFF60A5FA); "more" -> Color(0xFF94A3B8); "close" -> Color(0xFFEF4444); else -> Color(0xFFA78BFA)
 }

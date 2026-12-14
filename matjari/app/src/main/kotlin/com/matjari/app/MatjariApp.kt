@@ -91,7 +91,7 @@ fun HomeScreen(st: AppState) = Page {
         IconBtn("bell", dot = st.orders.any { it.status == "قيد التنفيذ" }, onClick = { st.otab = 0; st.go("orders") })
     }
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(14.dp).click { st.go("browse") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Ico("search", C.Muted); Spacer(Modifier.width(10.dp)); T("ابحث عن حسابات، خدمات، منتجات ...", 14, C.Muted)
+        Ico("search", Color(0xFF60A5FA)); Spacer(Modifier.width(10.dp)); T("ابحث عن حسابات، خدمات، منتجات ...", 14, C.Muted)
     }
     val pager = rememberPagerState(pageCount = { 3 })
     LaunchedEffect(Unit) { while (true) { delay(4500); pager.animateScrollToPage((pager.currentPage + 1) % 3) } }
@@ -117,7 +117,7 @@ fun HomeScreen(st: AppState) = Page {
     Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(9.dp)) {
         CATS.forEach { (l, ic) ->
             Column(Modifier.weight(1f).card(14.dp).click { st.cat = l; st.query = ""; st.go("browse") }.padding(top = 12.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Ico(ic, C.PSoft, 26.dp); T(l, 12, C.Sub, modifier = Modifier.padding(top = 6.dp))
+                Ico(ic, iconColor(ic), 26.dp); T(l, 12, C.Sub, modifier = Modifier.padding(top = 6.dp))
             }
         }
     }
@@ -214,7 +214,7 @@ fun ProductScreen(st: AppState) {
             T((if (p.prices.size > 1) "ابتداءً من " else "") + money(p.from), 28, bold = true, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
                 listOf("bolt" to "تسليم سريع", "shield" to "100% آمن", "chat" to "ضمان العمل").forEach { (ic, l) ->
-                    Column(Modifier.weight(1f).card(12.dp).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico(ic, C.PSoft, 26.dp); T(l, 13, modifier = Modifier.padding(top = 6.dp)) }
+                    Column(Modifier.weight(1f).card(12.dp).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico(ic, iconColor(ic), 26.dp); T(l, 13, modifier = Modifier.padding(top = 6.dp)) }
                 }
             }
             T("تفاصيل المنتج", 17, bold = true, modifier = Modifier.padding(bottom = 6.dp))
@@ -312,7 +312,7 @@ fun CheckoutScreen(st: AppState) = Page {
     listOf("wallet" to "الدفع من رصيدي (${money(st.balance)})", "bank" to "تحويل بنكي", "card" to "زين كاش / آسيا حوالة", "chat" to "دفع عند التواصل مع البائع").forEachIndexed { i, (ic, l) ->
         val on = st.method == i
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { st.method = i }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Ico(ic, C.PSoft); Spacer(Modifier.width(12.dp)); T(l, 14, modifier = Modifier.weight(1f))
+            Ico(ic, iconColor(ic)); Spacer(Modifier.width(12.dp)); T(l, 14, modifier = Modifier.weight(1f))
             Box(Modifier.size(22.dp).clip(CircleShape).background(if (on) C.P else Color.Transparent).border(2.dp, if (on) C.P else C.Muted, CircleShape), Alignment.Center) { if (on) Ico("check", Color.White, 13.dp, 3f) }
         }
     }
@@ -368,7 +368,7 @@ fun PublishScreen(st: AppState) = Page {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         listOf("user" to "حسابات", "layers" to "خدمات", "cube" to "منتجات", "game" to "ألعاب", "more" to "أخرى").forEachIndexed { i, (ic, l) ->
             val on = st.otype == i
-            Column(Modifier.weight(1f).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { st.otype = i }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico(ic, size = 26.dp); T(l, 12, modifier = Modifier.padding(top = 6.dp)) }
+            Column(Modifier.weight(1f).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { st.otype = i }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) { Ico(ic, iconColor(ic), 26.dp); T(l, 12, modifier = Modifier.padding(top = 6.dp)) }
         }
     }
     SectionLabel("عنوان الإعلان"); Field(st.pTitle, "مثال: حساب ببجي مستوى عالي") { st.pTitle = it }

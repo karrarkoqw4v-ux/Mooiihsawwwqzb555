@@ -48,7 +48,7 @@ fun WelcomeScreen(st: AppState) {
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
             listOf("store" to "متجر متكامل", "bolt" to "نشر سريع", "shield" to "معاملات آمنة").forEach { (ic, l) ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(56.dp).card(16.dp), Alignment.Center) { Ico(ic, C.PSoft, 28.dp) }; T(l, 13, modifier = Modifier.padding(top = 8.dp)) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(56.dp).card(16.dp), Alignment.Center) { Ico(ic, iconColor(ic), 28.dp) }; T(l, 13, modifier = Modifier.padding(top = 8.dp)) }
             }
         }
         Spacer(Modifier.height(52.dp))
@@ -110,7 +110,7 @@ fun SetupScreen(st: AppState) {
     val pickC = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) scope.launch { runCatching { imageToBase64(ctx, uri, 900, false) }.onSuccess { cover = it }.onFailure { err = "تعذّر قراءة الصورة" } } }
     val img = ActivityResultContracts.PickVisualMedia.ImageOnly
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (st.editImages) Header("تعديل الصورة والخلفية", { st.back() }) else T("حسابك جاهز 🎉", 24, bold = true, modifier = Modifier.padding(vertical = 14.dp))
+        if (st.editImages) Header("تعديل الصورة والخلفية", { st.back() }) else Row(Modifier.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) { Ico("check", C.Ok, 28.dp, 3f); Spacer(Modifier.width(8.dp)); T("حسابك جاهز", 24, bold = true) }
         T("يمكنك تعيين صورة حسابك وخلفية صفحتك الآن، أو تخطي والإضافة لاحقاً.", 14, C.Sub, modifier = Modifier.padding(bottom = 18.dp), align = TextAlign.Center)
         val cb = remember(cover) { if (cover.isNotEmpty()) base64ToBitmap(cover)?.asImageBitmap() else null }
         Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(C.P, C.P2))).click { pickC.launch(PickVisualMediaRequest(img)) }, Alignment.Center) {
@@ -177,7 +177,7 @@ fun ProfileScreen(st: AppState) {
 @Composable
 private fun MenuRow(ic: String, l: String, tint: Color = C.Text, f: () -> Unit) =
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(14.dp).click(f).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Ico(ic, if (tint == C.Text) C.PSoft else tint); Spacer(Modifier.width(12.dp)); T(l, 15, tint, modifier = Modifier.weight(1f)); Ico("chev", C.Muted, 18.dp)
+        Ico(ic, if (tint == C.Text) iconColor(ic) else tint); Spacer(Modifier.width(12.dp)); T(l, 15, tint, modifier = Modifier.weight(1f)); Ico("chev", C.Muted, 18.dp)
     }
 
 // ---------------- الأرباح من الإعلانات ----------------
