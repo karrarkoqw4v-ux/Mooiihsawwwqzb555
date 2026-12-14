@@ -6,8 +6,13 @@ tap_text() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull 
 import sys,re
 t,f=sys.argv[1],sys.argv[2]; x=open(f,encoding='utf8').read()
 edit=t.startswith("edit:"); t=t[5:] if edit else t
-for m in re.finditer(r'<node[^>]*?class="([^"]*)"[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    if (t in m.group(2)) and (m.group(1).endswith("EditText") or not edit): a=list(map(int,m.groups()[2:])); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+for n in re.findall(r'<node[^>]*>',x):
+    g=lambda k:(re.search(k+r'="([^"]*)"',n) or [None,""])[1]
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if not b: continue
+    txt=g('text')+" "+g('content-desc')
+    if t in txt and (g('class').endswith("EditText") or not edit):
+        a=list(map(int,b.groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 PY
   read -r X Y < "$OUT/xy.txt"; if [ -n "$X" ]; then adb shell input tap $X $Y; echo "tap '$1' $X $Y"; else echo "NOT FOUND: $1"; fi; sleep 2; }
 adb logcat -c
