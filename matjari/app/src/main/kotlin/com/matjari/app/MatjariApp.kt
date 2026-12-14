@@ -39,7 +39,12 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0) {
         }
     }
     BackHandler(enabled = st.stack.isNotEmpty()) { st.back() }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    val dens = androidx.compose.ui.platform.LocalDensity.current
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        // خطوط أكبر قليلاً لتطابق التصميم (مع احترام إعدادات خط الجهاز)
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, dens.fontScale * 1.12f),
+    ) {
         Box(Modifier.fillMaxSize().background(C.Bg).background(C.Screen).systemBarsPadding().imePadding(), Alignment.TopCenter) {
             Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
