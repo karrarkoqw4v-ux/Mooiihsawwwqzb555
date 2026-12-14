@@ -2,7 +2,61 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "usernames": { ".read": true, ".write": "auth != null" },
-    "$other": { ".read": "auth != null", ".write": "auth != null" }
+
+    "meta": {
+      ".read": "auth != null",
+      "adminUid": { ".write": "auth != null && (!data.exists() || data.val() === auth.uid)" },
+      "$other": { ".write": "auth != null" }
+    },
+
+    "usernames": {
+      ".read": true,
+      "$name": { ".write": "auth != null && (!data.exists() || data.val() === auth.uid || root.child('meta/adminUid').val() === auth.uid)", ".validate": "newData.isString() && newData.val().length < 64" }
+    },
+
+    "cards": {
+      ".read": "auth != null",
+      "$card": { ".write": "auth != null && (!data.exists() || root.child('meta/adminUid').val() === auth.uid)", ".validate": "newData.isString() && $card.matches(/^9[0-9]{15}$/)" }
+    },
+
+    "users": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null",
+        "balance": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000000" },
+        "points":  { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "role":    { ".write": "auth != null && ((!data.exists() && newData.val() === 'user') || root.child('meta/adminUid').val() === auth.uid)" },
+        "banned":  { ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
+        "username": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 24" }
+      }
+    },
+
+    "config":    { ".read": "auth != null", ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
+    "products":  { ".read": "auth != null", ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
+    "campaigns": { ".read": "auth != null", ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
+    "gifts":     { ".read": "auth != null", ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
+    "broadcasts":{ ".read": "auth != null", ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid" },
+
+    "coupons": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && root.child('meta/adminUid').val() === auth.uid",
+        "used": { ".write": "auth != null", ".validate": "newData.isNumber()" }
+      }
+    },
+
+    "orders":     { ".read": "auth != null", "$id": { ".write": "auth != null", ".validate": "newData.hasChildren() || !newData.exists()" } },
+    "userOrders": { ".read": "auth != null", ".write": "auth != null" },
+    "requests":   { ".read": "auth != null", "$id": { ".write": "auth != null" } },
+    "ledger":     { ".read": "auth != null", ".write": "auth != null" },
+    "claims":     { ".read": "auth != null", ".write": "auth != null" },
+    "adViews":    { ".read": "auth != null", ".write": "auth != null" },
+    "inbox":      { ".read": "auth != null", ".write": "auth != null" },
+    "chats":      { ".read": "auth != null", ".write": "auth != null" },
+
+    "media": {
+      ".read": "auth != null",
+      "$id": { ".write": "auth != null && !data.exists()", ".validate": "newData.hasChildren() && newData.child('d').isString() && newData.child('d').val().length < 6000000" }
+    }
   }
 }
