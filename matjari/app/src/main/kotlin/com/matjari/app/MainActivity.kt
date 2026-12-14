@@ -14,7 +14,7 @@ class MainActivity : FragmentActivity() {
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
         // extras اختيارية لالتقاط لقطات المعاينة فقط
-        val demo = intent.getStringExtra("demo_screen"); val theme = intent.getIntExtra("demo_theme", 0)
+        val demo = intent.getStringExtra("demo_screen"); Demo.on = demo != null; val theme = intent.getIntExtra("demo_theme", 0)
         setContent { MatjariApp(demo, theme, intent.getBooleanExtra("demo_admin", false), (intent.getStringExtra("demo_arg") ?: "").let { if (it == "-") "" else it }) }
     }
 }

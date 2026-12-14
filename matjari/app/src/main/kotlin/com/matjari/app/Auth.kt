@@ -27,12 +27,15 @@ data class User(
     val avatar: String, val cover: String, val idToken: String, val refreshToken: String, val provider: String, val isNew: Boolean = false,
 )
 
+/** وضع المعاينة (لقطات الشاشة): يعمل محلياً دون اتصال بالسحابة */
+object Demo { @Volatile var on = false }
+
 class AuthConfig(ctx: Context) {
     val webClientId = ctx.getString(R.string.web_client_id).trim()
     val apiKey = ctx.getString(R.string.firebase_api_key).trim()
     val dbUrl = ctx.getString(R.string.firebase_db_url).trim().trimEnd('/')
     /** true = حسابات حقيقية على Firebase. false = حسابات محفوظة على هذا الجهاز فقط */
-    val cloud get() = apiKey.isNotEmpty() && dbUrl.isNotEmpty()
+    val cloud get() = !Demo.on && apiKey.isNotEmpty() && dbUrl.isNotEmpty()
     val googleReady get() = webClientId.isNotEmpty()
 }
 
@@ -110,7 +113,7 @@ object Auth {
     }
 
     /** إعدادات المتجر الافتراضية فقط (بدون أي منتجات أو إعلانات تجريبية) */
-    suspend fun seedStore() { if (Db.get("config") == null) Db.put("config", DEFAULT_CONFIG) }
+    suspend fun seedStore() { if (Db.getStrict("config") == null) Db.put("config", DEFAULT_CONFIG) }
 
     /** يحذف أي بيانات تجريبية زُرعت في نسخ سابقة (مرة واحدة) */
     suspend fun purgeSeed() {

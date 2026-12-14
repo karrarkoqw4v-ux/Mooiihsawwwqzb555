@@ -52,12 +52,16 @@ object Db {
             val code = c.responseCode
             val t = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText().orEmpty()
             if (code == 401 && retry && refresher != null && refresher!!.invoke()) return@withContext http(method, path, body, false)
+            if (code == 401 || code == 403) throw AuthException("رُفضت العملية من قاعدة البيانات (صلاحيات). سجّل الخروج ثم الدخول من جديد، وتأكد من نشر القواعد المحدّثة")
             if (code !in 200..299) throw AuthException("خطأ في قاعدة البيانات ($code)")
             t
         } catch (e: AuthException) { throw e } catch (e: Exception) { throw AuthException("تعذّر الاتصال بالإنترنت") }
     }
 
-    suspend fun get(path: String): Any? {
+    /** قراءة آمنة: عند فشل الاتصال أو الصلاحيات تعيد null بدل إسقاط التطبيق */
+    suspend fun get(path: String): Any? = try { getStrict(path) } catch (e: AuthException) { null }
+
+    suspend fun getStrict(path: String): Any? {
         if (cloud) {
             val t = http("GET", path, null).trim()
             if (t.isEmpty() || t == "null") return null
