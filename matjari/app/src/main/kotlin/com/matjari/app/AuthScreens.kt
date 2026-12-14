@@ -110,7 +110,6 @@ fun AuthScreen(st: AppState) {
         GoogleButton(busy = st.busy) { googleLogin(st, scope, ctx) }
         T(if (signup) "عندك حساب؟ تسجيل الدخول" else "ما عندك حساب؟ إنشاء حساب", 14, C.PSoft, true,
             Modifier.fillMaxWidth().padding(top = 20.dp).click { st.error = ""; st.screen = if (signup) "login" else "signup" }, align = TextAlign.Center)
-        if (!st.cfg.cloud) T("الحسابات الحالية محفوظة على هذا الجهاز. اربطها بـ Firebase لتعمل على كل الأجهزة.", 11, C.Muted, modifier = Modifier.fillMaxWidth().padding(top = 16.dp), align = TextAlign.Center)
     }
 }
 

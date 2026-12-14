@@ -360,10 +360,9 @@ fun AdmToolsScreen(st: AppState) = Page {
 @Composable
 fun AdmStatusScreen(st: AppState) = Page {
     Header("حالة النظام", { st.back() })
-    listOf("وضع التخزين" to if (st.cfg.cloud) "سحابي (Firebase)" else "محلي على هذا الجهاز", "تسجيل جوجل" to if (st.cfg.googleReady) "مفعّل" else "غير مفعّل", "معرّف المسؤول" to st.adminUid.takeLast(10).ifEmpty { "-" }, "إصدار التطبيق" to "1.0", "سعر الدولار" to num(st.usdRate) + " " + CUR, "وضع الصيانة" to if (st.cb("maintenance")) "مفعّل" else "متوقف").forEach { (l, v) ->
+    listOf("وضع التخزين" to if (st.cfg.cloud) "سحابي" else "محلي على هذا الجهاز", "تسجيل جوجل" to if (st.cfg.googleReady) "مفعّل" else "غير مفعّل", "معرّف المسؤول" to st.adminUid.takeLast(10).ifEmpty { "-" }, "إصدار التطبيق" to "1.0", "سعر الدولار" to num(st.usdRate) + " " + CUR, "وضع الصيانة" to if (st.cb("maintenance")) "مفعّل" else "متوقف").forEach { (l, v) ->
         Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).card(14.dp).padding(15.dp), Arrangement.SpaceBetween) { T(l, 14, C.Sub); T(v, 14, bold = true) }
     }
-    if (!st.cfg.cloud) T("في الوضع المحلي كل البيانات على هذا الجهاز فقط. لتعمل المحادثات وموافقات الأموال بين أجهزة مختلفة، اضبط قيم Firebase في res/values/auth_config.xml.", 12, C.Warn, modifier = Modifier.padding(top = 8.dp))
 }
 
 @Composable
