@@ -33,22 +33,37 @@ fun ChatsScreen(st: AppState) = Page {
     LaunchedEffect(Unit) { while (true) { runCatching { st.refreshAll() }; delay(6000) } }
     Header("الرسائل", { st0(st) })
     if (st.inbox.isEmpty()) Empty("لا توجد محادثات بعد.\nافتح صفحة أي بائع واضغط (مراسلة).")
+    if (D.fam == 4 && st.inbox.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).card(16.dp).padding(14.dp)) { T("محادثات", 12, C.Muted); T(st.inbox.size.toString(), 24, bold = true) }
+        Column(Modifier.weight(1f).card(16.dp).padding(14.dp)) { T("غير مقروءة", 12, C.Muted); T(st.inbox.sumOf { it.second.optInt("unread") }.toString(), 24, C.PSoft, true) }
+    }
+    if ((D.fam == 1 || D.fam == 5) && st.inbox.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 14.dp), Arrangement.spacedBy(14.dp)) {
+        st.inbox.forEach { (peer, o) -> Column(Modifier.click { st.go("chat", peer) }, horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.border(2.dp, C.Btn, CircleShape).padding(3.dp)) { Avatar("", o.optString("name", "؟"), 58.dp, ring = peer == st.adminUid) }; T(o.optString("name").take(9), 11, C.Sub, modifier = Modifier.padding(top = 4.dp), maxLines = 1) } }
+    }
     st.inbox.forEach { (peer, o) ->
         val un = o.optInt("unread")
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).card().click { st.go("chat", peer) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar("", o.optString("name", "؟"), 48.dp, ring = peer == st.adminUid)
-            Spacer(Modifier.width(12.dp))
+        val flat = D.fam == 2 || D.fam == 3
+        val big = D.fam == 5
+        val base = if (flat) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().padding(bottom = if (big) 14.dp else 10.dp).then(if (big) Modifier.clip(RoundedCornerShape(26.dp, 26.dp, 26.dp, 6.dp)).background(C.Card).border(1.dp, C.Line, RoundedCornerShape(26.dp, 26.dp, 26.dp, 6.dp)) else Modifier.card())
+        Column {
+        Row(base.click { st.go("chat", peer) }.padding(horizontal = if (flat) 2.dp else 12.dp, vertical = if (big) 16.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (D.fam == 4) { Box(Modifier.width(4.dp).height(38.dp).clip(RoundedCornerShape(2.dp)).background(if (un > 0) C.P else C.Line)); Spacer(Modifier.width(8.dp)) }
+            if (D.fam != 3) { Avatar("", o.optString("name", "؟"), if (big) 58.dp else if (flat) 44.dp else 48.dp, ring = peer == st.adminUid); Spacer(Modifier.width(12.dp)) }
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) { T(o.optString("name"), 15, bold = true); if (peer == st.adminUid) { Spacer(Modifier.width(6.dp)); Badge("المسؤول") } }
-                T(o.optString("last"), 12, C.Muted, modifier = Modifier.padding(top = 2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) { T(o.optString("name"), if (big) 16 else 15, bold = true); if (peer == st.adminUid) { Spacer(Modifier.width(6.dp)); Badge("المسؤول") } }
+                T(o.optString("last"), 12, if (un > 0) C.Text else C.Muted, modifier = Modifier.padding(top = 2.dp), maxLines = 1)
             }
             Column(horizontalAlignment = Alignment.End) {
                 T(fmtDate(o.optLong("ts"), "HH:mm"), 11, C.Muted)
                 if (un > 0) Box(Modifier.padding(top = 4.dp).size(22.dp).clip(CircleShape).background(C.P), Alignment.Center) { T(un.toString(), 11, Color.White, true) }
             }
         }
+        if (flat) Box(Modifier.fillMaxWidth().height(1.dp).background(C.Line))
+        }
     }
 }
+
+fun bubbleShape(mine: Boolean): RoundedCornerShape { val r = listOf(18, 26, 6, 12, 10, 24)[D.fam].dp; val t = if (D.fam == 2) 2.dp else 4.dp; return RoundedCornerShape(r, r, if (mine) t else r, if (mine) r else t) }
 
 @Composable
 fun Badge(s: String, color: Color = C.P) = Box(Modifier.clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = .22f)).padding(horizontal = 7.dp, vertical = 2.dp)) { T(s, 10, color, true) }
@@ -92,7 +107,7 @@ fun ChatScreen(st: AppState) {
     LaunchedEffect(st.messages.size) { scroll.animateScrollTo(scroll.maxValue) }
     Column(Modifier.fillMaxSize()) {
         // الرأس
-        Row(Modifier.fillMaxWidth().background(C.Card).border(1.dp, C.Line).padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().then(if (D.fam == 1 || D.fam == 5) Modifier.background(C.Banner) else Modifier.background(C.Card).border(1.dp, C.Line)).padding(horizontal = 12.dp, vertical = if (D.fam == 5) 16.dp else 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Row(Modifier.weight(1f).click { st.go("userinfo", peer) }, verticalAlignment = Alignment.CenterVertically) {
                 Box { Avatar(pavatar, pname.ifEmpty { "؟" }, 44.dp); Box(Modifier.align(Alignment.BottomEnd).size(12.dp).clip(CircleShape).background(C.Ok).border(2.dp, C.Card, CircleShape)) }
                 Spacer(Modifier.width(10.dp))
@@ -111,7 +126,7 @@ fun ChatScreen(st: AppState) {
                 val mine = m.optString("from") == me.uid; val req = m.optString("req"); val mid = m.optString("mid")
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.Start else Alignment.End) {
                     if (req.isNotEmpty()) RequestCard(st, req, m, mine)
-                    else Column(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(18.dp, 18.dp, if (mine) 4.dp else 18.dp, if (mine) 18.dp else 4.dp)).then(if (mine) Modifier.background(C.Btn) else Modifier.background(C.Card).border(1.dp, C.Line, RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp))).combinedClickable(onClick = {}, onLongClick = { menu = mkey to m }).padding(if (mid.isNotEmpty()) 4.dp else 12.dp)) {
+                    else Column(Modifier.widthIn(max = if (D.fam == 5) 310.dp else 290.dp).clip(bubbleShape(mine)).then(if (mine) Modifier.background(C.Btn) else Modifier.background(C.Card).border(1.dp, C.Line, RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp))).combinedClickable(onClick = {}, onLongClick = { menu = mkey to m }).padding(if (mid.isNotEmpty()) 4.dp else 12.dp)) {
                         if (mid.isNotEmpty()) MediaBubble(mid, m.optString("mt")) { preview = it }
                         if (m.optString("text").isNotEmpty()) MsgText(m.optString("text"), if (mine) Color.White else C.Text, if (mine) Color(0xFFFDE68A) else C.PSoft,
                             onUser = { un -> st.run { val uid = Db.str("usernames/${un.lowercase()}"); if (uid != null) st.go("userinfo", uid) else st.say("المستخدم @$un غير موجود") } },

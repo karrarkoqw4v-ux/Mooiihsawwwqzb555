@@ -77,8 +77,17 @@ fun AuthScreen(st: AppState) {
         if (signup && Auth.validUsername(user)) { avail = 3; delay(350); avail = try { if (Auth.usernameFree(user)) 1 else 2 } catch (e: Exception) { 0 } }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Header(if (signup) "إنشاء حساب" else "تسجيل الدخول", { st.back() })
-        Appear(0) { Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp)) { AppLogo(96.dp) } }
+        val title = if (signup) "إنشاء حساب" else "تسجيل الدخول"
+        val sub = if (signup) "انضم لمتجري وابدأ التسوق بأمان" else "أهلاً بعودتك، سجّل دخولك للمتابعة"
+        when (D.fam) {
+            1 -> { Header(title, { st.back() }); Appear(0) { Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(28.dp)).background(C.Banner).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) { AppLogo(84.dp); T(title, 26, Color.White, true); T(sub, 13, Color(0xFFE3DEFF), modifier = Modifier.padding(top = 4.dp), align = TextAlign.Center) } } }
+            2 -> { Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), Arrangement.End) { IconBtn("backl", onClick = { st.back() }) }; Appear(0) { Column(Modifier.padding(bottom = 18.dp)) { Box(Modifier.width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(C.Btn)); T(title, 32, bold = true, modifier = Modifier.padding(top = 10.dp)); T(sub, 14, C.Muted, modifier = Modifier.padding(top = 4.dp)) } } }
+            3 -> { Header(title, { st.back() }); Appear(0) { Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp, bottom = 12.dp)) { AppLogo(84.dp) } } }
+            4 -> { Header(title, { st.back() }); Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(99.dp).padding(5.dp)) { listOf("login" to "دخول", "signup" to "إنشاء حساب").forEach { (k, l) -> val on = (if (signup) "signup" else "login") == k; Box(Modifier.weight(1f).clip(RoundedCornerShape(99.dp)).then(if (on) Modifier.background(C.Btn) else Modifier).click { st.error = ""; st.screen = k }.padding(vertical = 11.dp), Alignment.Center) { T(l, 14, if (on) Color.White else C.Muted, true) } } } }
+            5 -> { Header(title, { st.back() }); Appear(0) { Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) { AppLogo(124.dp); T(if (signup) "ابدأ رحلتك" else "أهلاً بعودتك", 30, bold = true); T(sub, 13, C.Muted, modifier = Modifier.padding(top = 4.dp), align = TextAlign.Center) } } }
+            else -> { Header(title, { st.back() }); Appear(0) { Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp)) { AppLogo(96.dp) } } }
+        }
+        Column(if (D.fam == 1 || D.fam == 3 || D.fam == 4) Modifier.fillMaxWidth().card(24.dp).padding(16.dp) else Modifier) {
         Appear(120) { Column { SectionLabel("اسم المستخدم", 6); Field(user, "مثال: ahmed_92") { user = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(20) }
         if (signup) when (avail) {
             1 -> Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Ico("check", C.Ok, 16.dp, 3f); Spacer(Modifier.width(6.dp)); T("اسم المستخدم متاح", 12, C.Ok, true) }
@@ -104,6 +113,7 @@ fun AuthScreen(st: AppState) {
                     else { st.login(Auth.signIn(st.cfg, ctx, user, pass)); st.reset("home") }
                 } catch (e: Exception) { st.error = e.message ?: "خطأ" } finally { st.busy = false }
             }
+        }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).height(1.dp).background(C.Line)); T("أو", 13, C.Muted, modifier = Modifier.padding(horizontal = 10.dp)); Box(Modifier.weight(1f).height(1.dp).background(C.Line))

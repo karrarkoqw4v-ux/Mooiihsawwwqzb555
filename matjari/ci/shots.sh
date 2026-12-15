@@ -26,7 +26,8 @@ shot adm_earn adm_earn 0 true; shot adm_stats adm_stats 0 true; shot adm_tools a
 shot adm_coupons adm_coupons 0 true; shot adm_reports adm_reports 0 true; shot adm_activity adm_activity 0 true; shot addfunds addfunds 0 false; shot admin_home admin 0 true
 shot updates updates 0 false; shot gifts gifts 0 false; shot adm_cats adm_cats 0 true
 shot admin_chats chats 0 true; shot admin_chat chat 0 true local_rayan; shot admin_home home 1 true; shot admin_theme2 admin 2 true
-lshot() { adb shell am start -S -n com.matjari.app/.MainActivity --es demo_screen "$2" --ei demo_theme "$3" --es demo_look "$4" --ez demo_admin false --es demo_arg - >/dev/null; sleep 8; adb exec-out screencap -p > "$OUT/$1.png"; }
-lshot e1 home 12 "0,6,1,0,0,0,1"; lshot e2 settings 13 "1,7,4,0,1,1,2"; lshot e3 wallet 14 "4,8,5,1,2,4,3"; lshot e4 welcome 15 "5,6,3,2,0,5,4"; lshot e5 settings 15 "2,7,2,0,0,2,5"; lshot e6 browse 5 "3,8,1,1,2,3,0"; lshot e7 welcome 6 "0,0,0,0,0,1,2"; lshot e8 home 14 "4,6,4,1,1,4,3"; lshot looks looks 0 "0,0,0,0,0,0,0"
+lshot() { adb shell am start -S -n com.matjari.app/.MainActivity --es demo_screen "$2" --ei demo_theme "$3" --es demo_look "$4" --ez demo_admin false --es demo_arg "${5:--}" >/dev/null; sleep 8; adb exec-out screencap -p > "$OUT/$1.png"; }
+for f in 0 1 2 3 4 5; do lshot lg$f login $((f+2)) "$f,$f,$f,0,0,$f,$f"; lshot ch$f chats $((f+6)) "$f,$(( (f+1)%6 )),$f,0,0,$f,0"; done
+lshot cv1 chat 3 "1,0,0,0,0,1,0" local_nnnnyl; lshot cv2 chat 9 "2,2,2,0,0,2,0" local_nnnnyl; lshot cv5 chat 11 "5,5,5,0,0,5,0" local_nnnnyl
 adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt" || true
 ls "$OUT"
