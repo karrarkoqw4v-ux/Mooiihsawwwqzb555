@@ -20,10 +20,10 @@ adb shell am start -S -n com.matjari.app/.MainActivity --es demo_screen adm_cats
 adb exec-out screencap -p > "$OUT/t1_cats.png"
 tap_text "رشق"; adb exec-out screencap -p > "$OUT/t2_cat.png"
 adb shell input tap 1000 215; sleep 2; adb exec-out screencap -p > "$OUT/t3_form.png"
-tap_text "edit:اسم المنتج"; adb shell input text "TikTok"; sleep 1
+tap_text "edit:اسم المنصة"; adb shell input text "TikTok"; sleep 1
 tap_text "إضافة خدمة"; sleep 1; adb exec-out screencap -p > "$OUT/t4_service.png"
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml "$OUT/u_form.xml" >/dev/null 2>&1
-tap_text "edit:اسم الخدمة"; adb shell input text "followers"; sleep 1; tap_text "edit:السعر"; adb shell input text "5000"; sleep 1
+tap_text "edit:مثل: متابعين"; adb shell input text "followers"; sleep 1; tap_text "edit:5,000"; adb shell input text "5000"; sleep 1
 adb exec-out screencap -p > "$OUT/t5_typed.png"
 adb shell input swipe 540 2000 540 400 400; adb shell input swipe 540 2000 540 400 400; sleep 1
 tap_text "حفظ"; sleep 3; adb exec-out screencap -p > "$OUT/t6_saved.png"

@@ -274,6 +274,7 @@ fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: 
                 Row(Modifier.fillMaxWidth().card(14.dp).click { imgKey = f.key; fpicker.launch(arrayOf("*/*")) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ico("download", if (!form[f.key].isNullOrEmpty()) C.Ok else C.Muted, 28.dp); Spacer(Modifier.width(10.dp)); T(if (!form[f.key].isNullOrEmpty()) "تم رفع: " + form[f.key]!!.substringAfter("|") else "اضغط لرفع ملف", 14, if (!form[f.key].isNullOrEmpty()) C.Ok else C.Sub, true, Modifier.weight(1f), maxLines = 1)
                     if (!form[f.key].isNullOrEmpty()) T("إزالة", 12, C.Danger, true, Modifier.click { form[f.key] = "" }) } }
+            else if (f.kind == "boost") { SectionLabel(f.label, 8); BoostEditor(form[f.key] ?: "") { form[f.key] = it } }
             else if (f.kind == "services") { SectionLabel(f.label, 8); ServicesEditor(form[f.key] ?: "") { form[f.key] = it } }
             else if (f.kind == "video") { SectionLabel(f.label, 8)
                 Row(Modifier.fillMaxWidth().card(14.dp).click { imgKey = f.key; vpicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -318,13 +319,47 @@ fun AdmProductCats(st: AppState) = Page {
 }
 
 @Composable
-fun AdmProducts(st: AppState) = CrudScreen(st, st.admCat.ifEmpty { "المنتجات" }, "products", "cube", listOf(
-    F("name", "اسم المنتج"), F("img", "صورة المنتج", "img"), F("sub", "وصف المنتج"), F("bullets", "تفاصيل المنتج (سطر لكل نقطة)", "area"),
-    F("prices", "الخدمات والأسعار بالدينار (اسم الخدمة + السعر + النقاط اختيارياً)", "services"),
-    F("delivery", "طريقة الاستلام", "choice", opts = DELIVERY), F("stock", "الكمية المتوفرة (اتركها فارغة = غير محدودة)", "num"),
-    F("items", "عناصر الاستلام الفوري (سطر لكل كود، تُسلَّم تلقائياً بعد الدفع)", "area"), F("file", "ملف يُسلَّم تلقائياً بعد الدفع (مثل ملف تطبيق APK، حتى 8 ميغابايت)", "file"), F("rating", "التقييم", hint = "4.9 (100)"), F("active", "معروض في المتجر", "bool")),
-    JSONObject().put("official", true).put("seller", "المتجر الرسمي").put("active", true).put("cat", st.admCat), { it.optString("name") }, { "${parseOptions(it.optString("prices")).size} خدمة • ${deliveryLabel(it.optString("delivery")).substringBefore(" (")}" },
-    filter = { it.optString("cat") == st.admCat })
+fun AdmProducts(st: AppState): Unit {
+    val boostCat = st.admCat == "رشق منصات" || st.admCat == "تمويل قنوات وجروبات"
+    val fields = if (boostCat) listOf(
+        F("name", "اسم المنصة / المنتج (مثل: تيك توك، انستغرام، يوتيوب)"), F("img", "صورة / شعار المنصة", "img"), F("sub", "وصف المنتج"), F("bullets", "تفاصيل المنتج (سطر لكل نقطة)", "area"),
+        F("prices", "الخدمات (متابعين، لايكات، مشاهدات ...)", "boost"), F("rating", "التقييم", hint = "4.9 (100)"), F("active", "معروض في المتجر", "bool"))
+    else listOf(
+        F("name", "اسم المنتج"), F("img", "صورة المنتج", "img"), F("sub", "وصف المنتج"), F("bullets", "تفاصيل المنتج (سطر لكل نقطة)", "area"),
+        F("prices", "الخدمات والأسعار بالدينار (اسم الخدمة + السعر + النقاط اختيارياً)", "services"),
+        F("delivery", "طريقة الاستلام", "choice", opts = DELIVERY), F("stock", "الكمية المتوفرة (اتركها فارغة = غير محدودة)", "num"),
+        F("items", "عناصر الاستلام الفوري (سطر لكل كود، تُسلَّم تلقائياً بعد الدفع)", "area"), F("file", "ملف يُسلَّم تلقائياً بعد الدفع (مثل ملف تطبيق APK، حتى 8 ميغابايت)", "file"), F("rating", "التقييم", hint = "4.9 (100)"), F("active", "معروض في المتجر", "bool"))
+    CrudScreen(st, st.admCat.ifEmpty { "المنتجات" }, "products", "cube", fields,
+        JSONObject().put("official", true).put("seller", "المتجر الرسمي").put("active", true).put("cat", st.admCat).apply { if (boostCat) put("delivery", "admin") },
+        { it.optString("name") }, { "${parseOptions(it.optString("prices")).size} خدمة" + if (boostCat) "" else " • ${deliveryLabel(it.optString("delivery")).substringBefore(" (")}" },
+        filter = { it.optString("cat") == st.admCat })
+}
+
+/** محرر خدمات الرشق: كل الحقول ظاهرة مباشرة */
+@Composable
+fun BoostEditor(value: String, onChange: (String) -> Unit) {
+    val rows = remember { mutableStateListOf<Opt>().also { l -> l.addAll(parseOptions(value)) } }
+    fun push() = onChange(rows.filter { it.name.isNotBlank() && it.price > 0 }.joinToString("\n") { "${it.name.replace("|", " ")}|${it.price}|${it.pts}|${it.unit.coerceAtLeast(1)}|${it.min}|${it.max}|${it.hint.replace("|", " ")}" })
+    T("لكل خدمة: الاسم، السعر لكمية محددة (مثلاً 5,000 دينار لكل 1,000)، أقل وأكثر كمية يطلبها الزبون، ونوع الرابط الذي يدخله الزبون.", 12, C.Muted, modifier = Modifier.padding(bottom = 8.dp))
+    rows.forEachIndexed { i, r ->
+        Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(14.dp).padding(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) { T("خدمة ${i + 1}", 13, C.PSoft, true, Modifier.weight(1f))
+                Box(Modifier.size(34.dp).clip(CircleShape).background(C.Danger.copy(alpha = .16f)).click { rows.removeAt(i); push() }, Alignment.Center) { Ico("close", C.Danger, 16.dp, 2.4f) } }
+            SectionLabel("اسم الخدمة", 6); Field(r.name, "مثل: متابعين تيك توك") { rows[i] = r.copy(name = it.take(40)); push() }
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) { SectionLabel("السعر ($CUR)", 6); AmountField(if (r.price > 0) r.price.toString() else "", "5,000") { rows[i] = r.copy(price = it.toIntOrNull() ?: 0); push() } }
+                Column(Modifier.weight(1f)) { SectionLabel("لكل كمية", 6); AmountField(if (r.unit > 0) r.unit.toString() else "", "1,000") { rows[i] = r.copy(unit = it.toIntOrNull() ?: 0); push() } }
+            }
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) { SectionLabel("الحد الأدنى", 6); AmountField(if (r.min > 0) r.min.toString() else "", "100") { rows[i] = r.copy(min = it.toIntOrNull() ?: 0); push() } }
+                Column(Modifier.weight(1f)) { SectionLabel("الحد الأقصى", 6); AmountField(if (r.max > 0) r.max.toString() else "", "100,000") { rows[i] = r.copy(max = it.toIntOrNull() ?: 0); push() } }
+            }
+            SectionLabel("نوع الرابط المطلوب من الزبون", 6); Field(r.hint, "رابط الحساب / الفيديو / المنشور") { rows[i] = r.copy(hint = it.take(40)); push() }
+            SectionLabel("نقاط لكل الكمية (اختياري)", 6); AmountField(if (r.pts > 0) r.pts.toString() else "", "0") { rows[i] = r.copy(pts = it.toIntOrNull() ?: 0); push() }
+        }
+    }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.P.copy(alpha = .16f)).click { rows.add(Opt("", 0, 0, 1000, 100, 100000)); push() }.padding(13.dp), Arrangement.Center, Alignment.CenterVertically) { Ico("plus", C.PSoft, 20.dp, 2.4f); Spacer(Modifier.width(6.dp)); T("إضافة خدمة", 14, C.PSoft, true) }
+}
 
 @Composable
 fun ServicesEditor(value: String, onChange: (String) -> Unit) {
