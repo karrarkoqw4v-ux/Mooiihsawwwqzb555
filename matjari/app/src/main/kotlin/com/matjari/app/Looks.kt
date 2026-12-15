@@ -15,11 +15,11 @@ import androidx.compose.ui.unit.dp
 /** إعدادات التصميم: كل قسم له أشكال مستقلة */
 object D {
     var nav by mutableIntStateOf(0); var card by mutableIntStateOf(0); var btn by mutableIntStateOf(0)
-    var prod by mutableIntStateOf(0); var head by mutableIntStateOf(0)
+    var prod by mutableIntStateOf(0); var head by mutableIntStateOf(0); var fam by mutableIntStateOf(0)
     var locked = false
-    fun load(p: SharedPreferences) { if (locked) return; nav = p.getInt("look_nav", 0); card = p.getInt("look_card", 0); btn = p.getInt("look_btn", 0); prod = p.getInt("look_prod", 0); head = p.getInt("look_head", 0) }
-    fun set(k: String, v: Int) { when (k) { "nav" -> nav = v; "card" -> card = v; "btn" -> btn = v; "prod" -> prod = v; "head" -> head = v } }
-    fun get(k: String) = when (k) { "nav" -> nav; "card" -> card; "btn" -> btn; "prod" -> prod; else -> head }
+    fun load(p: SharedPreferences) { if (locked) return; nav = p.getInt("look_nav", 0); card = p.getInt("look_card", 0); btn = p.getInt("look_btn", 0); prod = p.getInt("look_prod", 0); head = p.getInt("look_head", 0); fam = p.getInt("look_fam", 0) }
+    fun set(k: String, v: Int) { when (k) { "nav" -> nav = v; "card" -> card = v; "btn" -> btn = v; "prod" -> prod = v; "head" -> head = v; "fam" -> fam = v } }
+    fun get(k: String) = when (k) { "nav" -> nav; "card" -> card; "btn" -> btn; "prod" -> prod; "fam" -> fam; else -> head }
 }
 
 val NAV_NAMES = listOf("عائمة كلاسيكية", "شريط ثابت بخط علوي", "أيقونات مضغوطة", "قائمة بالأعلى", "كبسولة نشطة", "فقاعة بارزة")
@@ -28,11 +28,11 @@ val BTN_NAMES = listOf("كلاسيكي", "كبسولة", "حاد", "مسطّح",
 val PROD_NAMES = listOf("قائمة", "شبكة من عمودين", "بطاقات كبيرة")
 val HEAD_NAMES = listOf("عنوان بالوسط", "عنوان كبير جانبي", "عنوان داخل كبسولة")
 
-class Preset(val name: String, val nav: Int, val card: Int, val btn: Int, val prod: Int, val head: Int, val pal: Int)
+class Preset(val name: String, val nav: Int, val card: Int, val btn: Int, val prod: Int, val head: Int, val pal: Int, val fam: Int)
 /** 36 تصميماً جاهزاً: كل واحد بقائمة وبطاقات مختلفة */
 val PRESETS = (0 until 36).map { i ->
     val pal = (i * 5 + i / 6) % PALS2.size
-    Preset("تصميم ${i + 1}", i % 6, i / 6, (i + i / 6) % 6, i % 3, (i / 3) % 3, pal)
+    Preset("تصميم ${i + 1}", (i / 6 + i) % 6, i / 6, (i + i / 6) % 6, i % 3, (i / 3) % 3, pal, i % 6)
 }
 
 @Composable
@@ -43,14 +43,14 @@ fun LooksScreen(st: AppState) = Page {
     PRESETS.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
             row.forEach { p ->
-                val on = D.nav == p.nav && D.card == p.card && D.btn == p.btn && D.prod == p.prod && D.head == p.head && st.themeIdx == p.pal
+                val on = D.nav == p.nav && D.card == p.card && D.btn == p.btn && D.prod == p.prod && D.head == p.head && D.fam == p.fam && st.themeIdx == p.pal
                 val pl = PALS2[p.pal]
                 Column(Modifier.weight(1f).card(14.dp, C.Card, if (on) C.P else C.Line).click {
-                    st.setLook("nav", p.nav); st.setLook("card", p.card); st.setLook("btn", p.btn); st.setLook("prod", p.prod); st.setLook("head", p.head); st.setTheme(p.pal)
+                    st.setLook("nav", p.nav); st.setLook("card", p.card); st.setLook("btn", p.btn); st.setLook("prod", p.prod); st.setLook("head", p.head); st.setLook("fam", p.fam); st.setTheme(p.pal)
                 }.padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { listOf(pl.bg, pl.p, pl.card).forEach { Box(Modifier.size(14.dp).clip(CircleShape).background(it).border(1.dp, C.Line, CircleShape)) } }
                     T(p.name, 12, bold = on, modifier = Modifier.padding(top = 5.dp))
-                    T(NAV_NAMES[p.nav], 9, C.Muted, maxLines = 1)
+                    T(FAM_NAMES[p.fam], 9, C.Muted, maxLines = 1)
                 }
             }
         }
@@ -71,11 +71,18 @@ fun LooksScreen(st: AppState) = Page {
             names.forEachIndexed { i, n -> Chip(n, D.get(key) == i) { st.setLook(key, i) } }
         }
     }
+    Group("تخطيط الصفحات كاملاً (الرئيسية + المنتج + الدفع)")
+    FAM_NAMES.forEachIndexed { i, n ->
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).card(14.dp, if (D.fam == i) C.Sel else C.Card, if (D.fam == i) C.P else C.Line).click { st.setLook("fam", i) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(20.dp).clip(CircleShape).background(if (D.fam == i) C.P else Color.Transparent).border(2.dp, if (D.fam == i) C.P else C.Muted, CircleShape)); Spacer(Modifier.width(10.dp))
+            Column { T(n, 14, bold = true); T(FAM_DESC[i], 11, C.Muted) }
+        }
+    }
     Section("القائمة السفلية (والتنقل)", "nav", NAV_NAMES)
     Section("البطاقات والصناديق", "card", CARD_NAMES)
     Section("الأزرار (الدفع والشراء وغيرها)", "btn", BTN_NAMES)
     Section("عرض المنتجات", "prod", PROD_NAMES)
     Section("عناوين الشاشات", "head", HEAD_NAMES)
     Spacer(Modifier.height(10.dp))
-    SmallBtn("إعادة التصميم الافتراضي", C.Muted, Modifier.fillMaxWidth()) { listOf("nav", "card", "btn", "prod", "head").forEach { st.setLook(it, 0) }; st.setTheme(0) }
+    SmallBtn("إعادة التصميم الافتراضي", C.Muted, Modifier.fillMaxWidth()) { listOf("nav", "card", "btn", "prod", "head", "fam").forEach { st.setLook(it, 0) }; st.setTheme(0) }
 }

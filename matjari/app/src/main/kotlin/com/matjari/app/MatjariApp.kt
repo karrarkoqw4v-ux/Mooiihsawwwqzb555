@@ -147,6 +147,11 @@ fun st0(st: AppState) { if (!st.back()) st.reset("home") }
 // ---------------- الرئيسية ----------------
 @Composable
 fun HomeScreen(st: AppState) = Page {
+    when (D.fam) { 1 -> HomeMagazine(st); 2 -> HomeApps(st); 3 -> HomeMinimal(st); 4 -> HomeDash(st); 5 -> HomeStory(st); else -> HomeClassic(st) }
+}
+
+@Composable
+fun ColumnScope.HomeClassic(st: AppState) {
     val u = st.user
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Box(Modifier.click { st.go("profile") }) { Avatar(u?.avatar ?: "", u?.name ?: "؟", 42.dp) }
@@ -291,8 +296,8 @@ fun ProductScreen(st: AppState) {
     val p = st.product(st.sel); val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(18.dp)).background(C.Card).border(1.dp, C.Line, RoundedCornerShape(18.dp)), Alignment.Center) {
-                ProdLogo(p, 92.dp, fill = p.img.isNotEmpty())
+            Box(Modifier.fillMaxWidth().height(when (D.fam) { 1, 5 -> 240; 2, 3 -> 110; 4 -> 180; else -> 150 }.dp).clip(RoundedCornerShape(if (D.fam == 1 || D.fam == 5) 28.dp else 18.dp)).then(if (D.fam == 1 || D.fam == 4 || D.fam == 5) Modifier.background(C.Banner) else Modifier.background(C.Card)).border(1.dp, C.Line, RoundedCornerShape(if (D.fam == 1 || D.fam == 5) 28.dp else 18.dp)), Alignment.Center) {
+                ProdLogo(p, when (D.fam) { 1, 5 -> 150; 2, 3 -> 70; else -> 92 }.dp, fill = p.img.isNotEmpty())
                 Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { IconBtn("heart", 38.dp, tint = if (p.id in st.favs) C.Danger else C.Text, onClick = { st.toggleFav(p.id) }); IconBtn("backl", 38.dp, onClick = { st0(st) }) } }
                 Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconBtn("share", 38.dp, onClick = { ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "${p.name} - ${money(p.from)} على تطبيق متجري"), null)) })
@@ -419,13 +424,13 @@ fun CartScreen(st: AppState) = Page {
 fun CheckoutScreen(st: AppState) = Page {
     var confirm by remember { mutableStateOf(false) }
     Header("إتمام الطلب", { st0(st) })
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.Center, Alignment.CenterVertically) {
+    if (D.fam != 3 && D.fam != 2) Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.Center, Alignment.CenterVertically) {
         for (i in 1..3) {
             Box(Modifier.size(32.dp).clip(CircleShape).background(if (i == 1) C.Sel else C.Card).border(1.5.dp, if (i == 1) C.P else C.Line, CircleShape), Alignment.Center) { T(i.toString(), 13) }
             if (i < 3) Box(Modifier.width(60.dp).height(2.dp).background(if (i == 1) C.P else C.Line))
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp), Arrangement.SpaceAround) { listOf("الدفع", "المراجعة", "التوصيل").forEach { T(it, 12, C.Muted) } }
+    if (D.fam != 3 && D.fam != 2) Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp), Arrangement.SpaceAround) { listOf("الدفع", "المراجعة", "التوصيل").forEach { T(it, 12, C.Muted) } }
     LaunchedEffect(Unit) { if (st.receiver.isEmpty()) st.receiver = st.user?.name ?: "" }
     T("اسم المستلم", 15, bold = true, modifier = Modifier.padding(bottom = 8.dp))
     Field(st.receiver, "اسم الشخص الذي سيستلم الطلب") { st.receiver = it.take(40) }
