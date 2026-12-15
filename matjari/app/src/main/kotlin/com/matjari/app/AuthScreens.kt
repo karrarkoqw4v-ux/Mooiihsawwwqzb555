@@ -42,7 +42,7 @@ fun googleLogin(st: AppState, scope: CoroutineScope, ctx: Context) {
 fun WelcomeScreen(st: AppState) {
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(52.dp)); Appear(0) { Column(horizontalAlignment = Alignment.CenterHorizontally) { AppLogo(160.dp); Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(if (D.fam == 2 || D.fam == 3) 24.dp else 52.dp)); Appear(0) { Column(Modifier.then(if (D.fam == 1 || D.fam == 4 || D.fam == 5) Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(C.Banner).padding(vertical = 18.dp) else Modifier), horizontalAlignment = Alignment.CenterHorizontally) { AppLogo(160.dp); Spacer(Modifier.height(4.dp))
         T(st.cs("welcomeTitle").ifEmpty { "متجري" }, 52, bold = true); Spacer(Modifier.height(8.dp))
         T(st.cs("welcomeSub").ifEmpty { "منصة بيع وشراء الحسابات والخدمات\nوالمنتجات بكل آمان وسهولة" }, 16, C.Sub, align = TextAlign.Center) } }
         Spacer(Modifier.height(24.dp))

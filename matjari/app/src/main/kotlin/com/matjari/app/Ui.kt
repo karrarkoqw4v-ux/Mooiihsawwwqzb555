@@ -35,11 +35,17 @@ fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
 
 @Composable
 fun SettingRow(icon: String, title: String, sub: String = "", tint: Color = C.Text, trailing: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).card(14.dp).then(if (onClick != null) Modifier.click(onClick) else Modifier).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(iconColor(icon).copy(alpha = .16f)), Alignment.Center) { Ico(icon, if (tint == C.Text) iconColor(icon) else tint, 22.dp) }
+    val flat = D.fam == 2 || D.fam == 3; val big = D.fam == 1 || D.fam == 5
+    val base = if (flat) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().padding(bottom = if (big) 12.dp else 9.dp).card(if (big) 20.dp else 14.dp)
+    Column {
+    Row(base.then(if (onClick != null) Modifier.click(onClick) else Modifier).padding(horizontal = if (flat) 4.dp else 14.dp, vertical = if (big) 16.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (D.fam == 4) { Box(Modifier.width(4.dp).height(34.dp).clip(RoundedCornerShape(2.dp)).background(iconColor(icon))); Spacer(Modifier.width(10.dp)) }
+        Box(Modifier.size(if (big) 46.dp else 38.dp).clip(if (big) CircleShape else RoundedCornerShape(11.dp)).background(iconColor(icon).copy(alpha = .16f)), Alignment.Center) { Ico(icon, if (tint == C.Text) iconColor(icon) else tint, if (big) 25.dp else 22.dp) }
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) { T(title, 15, tint, true); if (sub.isNotEmpty()) T(sub, 12, C.Muted, modifier = Modifier.padding(top = 2.dp)) }
+        Column(Modifier.weight(1f)) { T(title, if (big) 16 else 15, tint, true); if (sub.isNotEmpty()) T(sub, 12, C.Muted, modifier = Modifier.padding(top = 2.dp)) }
         if (trailing != null) trailing() else if (onClick != null) Ico("chev", C.Muted, 18.dp)
+    }
+    if (flat) Box(Modifier.fillMaxWidth().height(1.dp).background(C.Line))
     }
 }
 

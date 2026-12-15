@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -28,11 +30,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 fun Modifier.card(r: Dp = 16.dp, bg: Color = C.Card, border: Color = C.Line): Modifier {
-    val rr = when (D.card) { 2 -> r * 0.3f; 5 -> r * 1.6f; else -> r }
+    val rr = when (D.card) { 2 -> r * 0.3f; 5 -> r * 1.6f; 6, 8 -> r * 1.25f; else -> r }
     val sh = RoundedCornerShape(rr)
-    val b = when (D.card) { 1, 3 -> Color.Transparent; 4 -> if (border == C.Line) C.P.copy(alpha = .65f) else border; else -> border }
-    return this.then(if (D.card == 3) Modifier.shadow(7.dp, sh, ambientColor = Color.Black, spotColor = Color.Black) else Modifier)
-        .clip(sh).background(bg).then(if (b == Color.Transparent) Modifier else Modifier.border(if (D.card == 4) 1.5.dp else 1.dp, b, sh))
+    val plain = border == C.Line
+    var m = this
+    if (D.card == 3) m = m.shadow(7.dp, sh, ambientColor = Color.Black, spotColor = Color.Black)
+    if (D.card == 7) m = m.shadow(10.dp, sh, ambientColor = C.P, spotColor = C.P)
+    m = m.clip(sh)
+    m = when (D.card) {
+        6 -> m.background(Brush.linearGradient(listOf(Color.White.copy(alpha = .13f), Color.White.copy(alpha = .03f)))).background(bg.copy(alpha = .55f)).border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = .05f))), sh)
+        8 -> m.background(bg).border(1.6.dp, if (plain) Brush.linearGradient(listOf(C.P, C.PSoft, C.P2)) else Brush.linearGradient(listOf(border, border)), sh)
+        else -> {
+            val b = when (D.card) { 1, 3 -> Color.Transparent; 4 -> if (plain) C.P.copy(alpha = .65f) else border; 7 -> if (plain) C.P else border; else -> border }
+            m.background(bg).then(if (b == Color.Transparent) Modifier else Modifier.border(if (D.card == 4 || D.card == 7) 1.5.dp else 1.dp, b, sh))
+        }
+    }
+    return m
 }
 
 fun Modifier.click(f: () -> Unit): Modifier = composed {
@@ -50,10 +63,11 @@ fun T(s: String, size: Int = 14, color: Color = C.Text, bold: Boolean = false, m
 @Composable
 fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, modifier: Modifier = Modifier, loading: Boolean = false, onClick: () -> Unit) {
     val rad = listOf(14, 99, 6, 22, 12, 18)[D.btn]; val hh = listOf(54, 54, 50, 54, 56, 62)[D.btn]; val sd = listOf(10, 10, 0, 0, 4, 18)[D.btn]
+    val sheen by androidx.compose.animation.core.rememberInfiniteTransition(label = "sheen").animateFloat(-0.4f, 1.4f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600, delayMillis = 900, easing = androidx.compose.animation.core.FastOutSlowInEasing)), label = "s")
     val shape = RoundedCornerShape(rad.dp)
     Row(
         modifier.fillMaxWidth().height(hh.dp)
-            .then(if (outline) Modifier.card(rad.dp, C.Card, C.P) else Modifier.then(if (sd > 0) Modifier.shadow(sd.dp, shape, ambientColor = C.P, spotColor = C.P) else Modifier).clip(shape).then(if (D.btn == 3) Modifier.background(C.P) else Modifier.background(C.Btn)).then(if (D.btn == 4) Modifier.border(1.5.dp, Color.White.copy(alpha = .55f), shape) else Modifier))
+            .then(if (outline) Modifier.card(rad.dp, C.Card, C.P) else Modifier.then(if (sd > 0) Modifier.shadow(sd.dp, shape, ambientColor = C.P, spotColor = C.P) else Modifier).clip(shape).then(if (D.btn == 3) Modifier.background(C.P) else Modifier.background(C.Btn)).then(if (D.btn == 4) Modifier.border(1.5.dp, Color.White.copy(alpha = .55f), shape) else Modifier).then(if (D.btn == 1 || D.btn == 4 || D.btn == 5) Modifier.drawWithContent { drawContent(); val x = size.width * sheen; drawRect(Brush.horizontalGradient(colors = listOf(Color.Transparent, Color.White.copy(alpha = .28f), Color.Transparent), startX = x - 90f, endX = x + 90f)) } else Modifier))
             .click(onClick),
         Arrangement.Center, Alignment.CenterVertically,
     ) {
