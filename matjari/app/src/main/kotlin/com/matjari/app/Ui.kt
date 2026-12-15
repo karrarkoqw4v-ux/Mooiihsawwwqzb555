@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,14 +55,24 @@ fun ToggleRow(st: AppState, key: String, icon: String, title: String, sub: Strin
     SettingRow(icon, title, sub, trailing = { Toggle(st.pb(key, def)) { st.setPb(key, it) } }, onClick = { st.setPb(key, !st.pb(key, def)) })
 
 @Composable
-fun Group(title: String) = T(title, 14, C.PSoft, true, Modifier.padding(top = 12.dp, bottom = 8.dp))
+fun Group(title: String) = when (D.fam) {
+    1, 5 -> Row(Modifier.padding(top = 16.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(CircleShape).background(C.Btn)); Spacer(Modifier.width(8.dp)); T(title, 15, C.Text, true) }
+    2, 3 -> Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) { T(title.uppercase(), 12, C.Muted, true); Spacer(Modifier.width(8.dp)); Box(Modifier.weight(1f).height(1.dp).background(C.Line)) }
+    4 -> Row(Modifier.padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.width(4.dp).height(16.dp).clip(RoundedCornerShape(2.dp)).background(C.P)); Spacer(Modifier.width(8.dp)); T(title, 14, C.PSoft, true) }
+    else -> T(title, 14, C.PSoft, true, Modifier.padding(top = 12.dp, bottom = 8.dp))
+}
 
 @Composable
-fun StatBox(label: String, value: String, icon: String, modifier: Modifier, color: Color = iconColor(icon)) =
-    Column(modifier.card(14.dp).padding(12.dp)) {
+fun StatBox(label: String, value: String, icon: String, modifier: Modifier, color: Color = iconColor(icon)) = when (D.fam) {
+    1, 5 -> Column(modifier.clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(color.copy(alpha = .38f), color.copy(alpha = .1f)))).border(1.dp, color.copy(alpha = .35f), RoundedCornerShape(22.dp)).padding(14.dp)) {
+        Ico(icon, Color.White, 22.dp); T(value, 17, bold = true, modifier = Modifier.padding(top = 8.dp)); T(label, 11, C.Sub, modifier = Modifier.padding(top = 2.dp)) }
+    2, 3 -> Column(modifier.padding(vertical = 6.dp)) { T(label, 11, C.Muted); T(value, 17, bold = true, modifier = Modifier.padding(top = 2.dp)); Box(Modifier.padding(top = 6.dp).width(28.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(color)) }
+    4 -> Row(modifier.card(14.dp).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.width(4.dp).fillMaxHeight().background(color)); Column(Modifier.padding(12.dp)) { T(label, 11, C.Muted); T(value, 16, bold = true, modifier = Modifier.padding(top = 2.dp)) } }
+    else -> Column(modifier.card(14.dp).padding(12.dp)) {
         Box(Modifier.size(32.dp).clip(CircleShape).background(color.copy(alpha = .18f)), Alignment.Center) { Ico(icon, color, 18.dp) }
         T(value, 16, bold = true, modifier = Modifier.padding(top = 8.dp)); T(label, 11, C.Muted, modifier = Modifier.padding(top = 2.dp))
     }
+}
 
 @Composable
 fun SmallBtn(text: String, color: Color = C.P, modifier: Modifier = Modifier, onClick: () -> Unit) =

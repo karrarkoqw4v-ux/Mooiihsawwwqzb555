@@ -27,15 +27,27 @@ fun ProfileScreen(st: AppState) {
     val u = st.user ?: return
     val cb = remember(u.cover) { if (u.cover.isNotEmpty()) base64ToBitmap(u.cover)?.asImageBitmap() else null }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Box(Modifier.fillMaxWidth().height(150.dp).background(Brush.linearGradient(listOf(C.P, C.P2)))) {
-            if (cb != null) Image(cb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.align(Alignment.TopStart).padding(12.dp)) { IconBtn("settings", bg = Color.Black.copy(alpha = .35f), tint = Color.White) { st.go("settings") } }
+        val compact = D.fam == 2 || D.fam == 3; val tall = D.fam == 1 || D.fam == 5
+        if (compact) {
+            Row(Modifier.fillMaxWidth().padding(16.dp, 14.dp, 16.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.click { st.go("settings") }) { Avatar(u.avatar, u.name, 72.dp) }; Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) { Row(verticalAlignment = Alignment.CenterVertically) { T(u.name, 22, bold = true); if (st.isAdmin) { Spacer(Modifier.width(8.dp)); Badge("مسؤول") } }; T(ltr("@" + u.username), 13, C.Muted) }
+                IconBtn("settings") { st.go("settings") }
+            }
+        } else {
+            Box(Modifier.fillMaxWidth().height(if (tall) 210.dp else if (D.fam == 4) 110.dp else 150.dp).then(if (tall) Modifier.clip(RoundedCornerShape(0.dp, 0.dp, 34.dp, 34.dp)) else Modifier).background(Brush.linearGradient(listOf(C.P, C.P2)))) {
+                if (cb != null) Image(cb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Box(Modifier.align(Alignment.TopStart).padding(12.dp)) { IconBtn("settings", bg = Color.Black.copy(alpha = .35f), tint = Color.White) { st.go("settings") } }
+            }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.offset(y = (-48).dp).click { st.go("settings") }) { Avatar(u.avatar, u.name, 100.dp) }
-            Row(Modifier.offset(y = (-38).dp), verticalAlignment = Alignment.CenterVertically) { T(u.name, 22, bold = true); if (st.isAdmin) { Spacer(Modifier.width(8.dp)); Badge("مسؤول") } }
-            T(ltr("@" + u.username), 13, C.Muted, modifier = Modifier.offset(y = (-36).dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
+            if (!compact) {
+                val off = if (tall) (-62).dp else (-48).dp
+                Box(Modifier.offset(y = off).then(if (tall) Modifier.border(4.dp, C.Bg, CircleShape) else Modifier).click { st.go("settings") }) { Avatar(u.avatar, u.name, if (tall) 124.dp else 100.dp) }
+                Row(Modifier.offset(y = off + 10.dp), verticalAlignment = Alignment.CenterVertically) { T(u.name, 22, bold = true); if (st.isAdmin) { Spacer(Modifier.width(8.dp)); Badge("مسؤول") } }
+                T(ltr("@" + u.username), 13, C.Muted, modifier = Modifier.offset(y = off + 12.dp))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = if (compact) 8.dp else 0.dp, bottom = 14.dp).then(if (tall) Modifier.offset(y = (-30).dp) else Modifier), Arrangement.spacedBy(if (compact) 4.dp else 10.dp)) {
                 StatBox("الرصيد", money(st.balance), "wallet", Modifier.weight(1f)); StatBox("النقاط", num(st.points), "star", Modifier.weight(1f)); StatBox("الطلبات", st.orders.size.toString(), "cart", Modifier.weight(1f))
             }
             if (st.isAdmin) SettingRow("shield", "لوحة التحكم", "إدارة المتجر والمستخدمين والأموال") { st.go("admin") }

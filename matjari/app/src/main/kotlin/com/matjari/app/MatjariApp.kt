@@ -522,7 +522,9 @@ fun OrdersScreen(st: AppState) = Page {
     if (l.isEmpty()) T("لا توجد طلبات", 15, C.Muted, modifier = Modifier.fillMaxWidth().padding(50.dp), align = TextAlign.Center)
     l.forEach { o ->
         val col = when (o.status) { "مكتمل" -> C.Ok; "ملغي" -> C.Danger; else -> C.Warn }
-        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).card().padding(12.dp)) {
+        val flatO = D.fam == 2 || D.fam == 3
+        Column(Modifier.fillMaxWidth().padding(bottom = if (flatO) 4.dp else 12.dp).then(if (flatO) Modifier.background(Color.Transparent) else if (D.fam == 1 || D.fam == 5) Modifier.card(24.dp, C.Card, col.copy(alpha = .55f)) else if (D.fam == 4) Modifier.card(14.dp, C.Card, col.copy(alpha = .5f)) else Modifier.card()).padding(if (flatO) 2.dp else 12.dp)) {
+            if (D.fam == 1 || D.fam == 5) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(99.dp)).background(col.copy(alpha = .18f)).padding(horizontal = 12.dp, vertical = 6.dp), Arrangement.SpaceBetween) { T(o.status, 12, col, true); T(money(o.total), 13, bold = true) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OrderThumb(st, o, 58.dp); Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -541,6 +543,7 @@ fun OrdersScreen(st: AppState) = Page {
             if (o.link.isNotEmpty()) Row(Modifier.padding(top = 8.dp)) { Ico("globe", C.Muted, 16.dp); Spacer(Modifier.width(6.dp)); T(o.link, 12, C.PSoft, maxLines = 1) }
             T("عرض الإيصال", 13, C.PSoft, true, Modifier.padding(top = 10.dp).click { st.lastReceipt = JSONObject().put("code", o.code.ifEmpty { o.id }).put("ts", o.ts).put("total", o.total).put("pts", o.pts).put("method", o.method).put("receiver", o.receiver).put("name", st.user?.name ?: "").put("lines", org.json.JSONArray().put(JSONObject().put("name", o.name).put("period", o.period).put("qty", o.qty).put("link", o.link))); st.go("orderreceipt") })
             if (o.status == "بانتظار الدفع") T("إلغاء الطلب", 13, C.Danger, true, Modifier.padding(top = 10.dp).click { st.cancelOrder(o) })
+            if (flatO) Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(1.dp).background(C.Line))
         }
     }
 }

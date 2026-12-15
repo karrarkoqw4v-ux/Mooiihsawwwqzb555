@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,7 +56,32 @@ fun AdminScreen(st: AppState) = Page {
     )
     sections.forEach { (title, tiles) ->
         T(title, 15, C.PSoft, true, Modifier.padding(top = 16.dp, bottom = 8.dp))
-        tiles.chunked(2).forEach { row ->
+        when (D.fam) {
+            2, 3 -> Column(Modifier.fillMaxWidth().card(16.dp)) { tiles.forEachIndexed { i, t ->
+                Row(Modifier.fillMaxWidth().click { st.go(t.target) }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Ico(t.icon, iconColor(t.icon), 24.dp); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(t.title, 14, bold = true); T(t.sub, 11, C.Muted) }
+                    if (t.badge > 0) Box(Modifier.clip(CircleShape).background(C.Danger).padding(horizontal = 8.dp, vertical = 2.dp)) { T(t.badge.toString(), 11, Color.White, true) } else Ico("chev", C.Muted, 16.dp)
+                }
+                if (i < tiles.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(C.Line)) } }
+            4 -> tiles.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 9.dp), Arrangement.spacedBy(9.dp)) {
+                    row.forEach { t -> Column(Modifier.weight(1f).card(16.dp).click { st.go(t.target) }.padding(vertical = 14.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box { Box(Modifier.size(46.dp).clip(CircleShape).background(iconColor(t.icon).copy(alpha = .18f)), Alignment.Center) { Ico(t.icon, iconColor(t.icon), 26.dp) }
+                            if (t.badge > 0) Box(Modifier.align(Alignment.TopEnd).size(16.dp).clip(CircleShape).background(C.Danger), Alignment.Center) { T(t.badge.toString(), 9, Color.White, true) } }
+                        T(t.title, 11, bold = true, modifier = Modifier.padding(top = 8.dp), maxLines = 2, align = TextAlign.Center) } }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            1, 5 -> tiles.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+                    row.forEach { t -> Column(Modifier.weight(1f).card(24.dp).click { st.go(t.target) }.padding(16.dp)) {
+                        Box(Modifier.size(54.dp).clip(CircleShape).background(Brush.linearGradient(listOf(iconColor(t.icon).copy(alpha = .45f), iconColor(t.icon).copy(alpha = .12f)))), Alignment.Center) { Ico(t.icon, Color.White, 28.dp) }
+                        T(t.title, 16, bold = true, modifier = Modifier.padding(top = 12.dp)); T(t.sub, 11, C.Muted, modifier = Modifier.padding(top = 3.dp))
+                        if (t.badge > 0) Box(Modifier.padding(top = 8.dp).clip(CircleShape).background(C.Danger).padding(horizontal = 9.dp, vertical = 2.dp)) { T(t.badge.toString(), 11, Color.White, true) } } }
+                    repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            else -> tiles.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = 9.dp), Arrangement.spacedBy(9.dp)) {
                 row.forEach { t ->
                     Column(Modifier.weight(1f).card(16.dp).click { st.go(t.target) }.padding(14.dp)) {
@@ -68,6 +94,7 @@ fun AdminScreen(st: AppState) = Page {
                 }
                 repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
         }
     }
 }
