@@ -27,6 +27,6 @@ shot adm_coupons adm_coupons 0 true; shot adm_reports adm_reports 0 true; shot a
 shot updates updates 0 false; shot gifts gifts 0 false; shot adm_cats adm_cats 0 true
 shot admin_chats chats 0 true; shot admin_chat chat 0 true local_rayan; shot admin_home home 1 true; shot admin_theme2 admin 2 true
 lshot() { adb shell am start -S -n com.matjari.app/.MainActivity --es demo_screen "$2" --ei demo_theme "$3" --es demo_look "$4" --ez demo_admin false --es demo_arg - >/dev/null; sleep 8; adb exec-out screencap -p > "$OUT/$1.png"; }
-lshot fam1 home 4 "1,1,1,2,1,1"; lshot fam2 home 5 "2,2,2,1,2,2"; lshot fam3 home 6 "3,3,3,0,0,3"; lshot fam4 home 7 "4,4,4,0,1,4"; lshot fam5 home 8 "5,5,5,2,2,5"; lshot fam1p product 4 "1,1,1,2,1,1"; lshot fam3p product 6 "3,3,3,0,0,3"; lshot fam2c checkout 5 "2,2,2,1,2,2"; lshot looks looks 0 "0,0,0,0,0,0"
+lshot d1 home 1 "1,0,0,0,1,1,1"; lshot d2 wallet 4 "2,1,1,1,2,2,2"; lshot d3 home 5 "4,3,2,0,0,3,3"; lshot d4 wallet 6 "5,4,4,2,1,4,4"; lshot d5 home 7 "0,5,5,1,2,5,5"; lshot d6 checkout 8 "3,2,3,0,1,1,1"; lshot d7 wallet 9 "1,0,1,0,2,5,2"; lshot d8 product 10 "4,3,0,2,1,2,3"; lshot looks looks 0 "0,0,0,0,0,0,0"
 adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt" || true
 ls "$OUT"

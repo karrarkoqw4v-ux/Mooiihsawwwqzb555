@@ -32,12 +32,23 @@ fun WalletScreen(st: AppState) = Page {
     }
     if (!st.cardLocked) T("اضغط على البطاقة لعرض الباركود", 11, C.Muted, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), align = TextAlign.Center)
     val hide = st.pb("hideBalance", false) || st.cardLocked
-    // الرصيد
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp).card(18.dp).click { if (!st.cardLocked) st.setPb("hideBalance", !st.pb("hideBalance", false)) }.padding(16.dp)) {
+    // الرصيد: شكل مختلف لكل تصميم
+    val balTap = Modifier.click { if (!st.cardLocked) st.setPb("hideBalance", !st.pb("hideBalance", false)) }
+    when (D.fam) {
+        1, 4, 5 -> Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(if (D.fam == 4) 16.dp else 26.dp)).background(C.Banner).then(balTap).padding(20.dp)) {
+            T("الرصيد المتاح", 13, Color(0xFFE3DEFF)); T(if (hide) "••••••" else money(st.balance), 34, Color.White, true, Modifier.padding(top = 4.dp))
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) { Ico("star", C.Warn, 20.dp); Spacer(Modifier.width(4.dp)); T(if (hide) "••••" else num(st.points) + " نقطة", 15, Color.White, true) }
+        }
+        2, 3 -> Row(Modifier.fillMaxWidth().padding(top = 14.dp).then(balTap), Arrangement.SpaceBetween, Alignment.Bottom) {
+            Column { T("الرصيد", 12, C.Muted); T(if (hide) "••••••" else money(st.balance), 30, bold = true) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Ico("star", C.Warn, 20.dp); Spacer(Modifier.width(4.dp)); T(if (hide) "••••" else num(st.points), 18, bold = true) }
+        }
+        else -> Column(Modifier.fillMaxWidth().padding(top = 12.dp).card(18.dp).click { if (!st.cardLocked) st.setPb("hideBalance", !st.pb("hideBalance", false)) }.padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column { Row(verticalAlignment = Alignment.CenterVertically) { T("الرصيد المتاح", 12, C.Muted); Spacer(Modifier.width(6.dp)); Ico("eye", if (hide) C.Warn else C.Muted, 16.dp) }; T(if (hide) "••••••" else money(st.balance), 26, bold = true, modifier = Modifier.padding(top = 2.dp)); if (st.pb("showUsd", true) && !hide) T("≈ $" + String.format("%.2f", st.balance.toDouble() / st.usdRate), 12, C.PSoft) }
             Column(horizontalAlignment = Alignment.End) { T("النقاط", 12, C.Muted); Row(verticalAlignment = Alignment.CenterVertically) { Ico("star", C.Warn, 20.dp); Spacer(Modifier.width(4.dp)); T(if (hide) "••••" else num(st.points), 22, C.Warn, true) } }
         }
+    }
     }
     // أزرار سريعة
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {

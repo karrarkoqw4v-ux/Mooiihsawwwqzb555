@@ -69,10 +69,11 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, st.fontScale),
     ) {
         Box(Modifier.fillMaxSize().background(C.Bg).background(C.Screen).systemBarsPadding().imePadding(), Alignment.TopCenter) {
+            Backdrop()
             Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth()) {
                 if (D.nav == 3 && st.screen in NAV) BottomNav(st.screen, st.isAdmin, if (st.pb("notifChat")) st.unread else 0) { st.reset(it) }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    androidx.compose.animation.AnimatedContent(st.screen, transitionSpec = { (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(240)) { it / 14 }) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) }, label = "screens") { scr ->
+                    androidx.compose.animation.AnimatedContent(st.screen, transitionSpec = screenTransition(),label = "screens") { scr ->
                     when (scr) {
                         "welcome" -> WelcomeScreen(st)
                         "login", "signup" -> AuthScreen(st)
@@ -139,7 +140,24 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
 
 @Composable
 fun Page(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 30.dp), content = content)
+    val side = when (D.fam) { 2, 3 -> 12; 1, 5 -> 20; else -> 16 }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = side.dp, end = side.dp, top = 12.dp, bottom = 30.dp), content = content)
+}
+
+/** حركة الانتقال بين الشاشات حسب التصميم (سلسة بنَفَس مائي) */
+@OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
+fun screenTransition(): androidx.compose.animation.AnimatedContentTransitionScope<String>.() -> androidx.compose.animation.ContentTransform = {
+    val sp = androidx.compose.animation.core.spring<Float>(dampingRatio = .75f, stiffness = 260f)
+    val spI = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = .8f, stiffness = 300f)
+    val fi = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260)); val fo = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))
+    when (D.fam) {
+        1 -> (fi + androidx.compose.animation.scaleIn(sp, .92f)) togetherWith (fo + androidx.compose.animation.scaleOut(targetScale = 1.04f))
+        2 -> (fi + androidx.compose.animation.slideInHorizontally(spI) { -it / 5 }) togetherWith (fo + androidx.compose.animation.slideOutHorizontally { it / 5 })
+        3 -> androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(380)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200))
+        4 -> (fi + androidx.compose.animation.slideInVertically(spI) { it / 6 } + androidx.compose.animation.scaleIn(sp, .96f)) togetherWith fo
+        5 -> (fi + androidx.compose.animation.slideInVertically(spI) { -it / 8 }) togetherWith (fo + androidx.compose.animation.slideOutVertically { it / 10 })
+        else -> (fi + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(240)) { it / 14 }) togetherWith fo
+    }
 }
 
 fun st0(st: AppState) { if (!st.back()) st.reset("home") }
@@ -396,17 +414,38 @@ fun CartScreen(st: AppState) = Page {
         return@Page
     }
     st.cart.toList().forEachIndexed { i, c ->
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).card().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Logo(c.logo, 60.dp); Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                T(c.name, 15, bold = true); T(c.period, 12, C.Muted)
-                if (c.link.isNotEmpty()) T(c.link, 11, C.PSoft, maxLines = 1)
-                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Mini("+") { st.cart[i] = c.copy(qty = minOf(20, c.qty + 1)) }; T(c.qty.toString(), 14, modifier = Modifier.padding(horizontal = 10.dp)); Mini("−") { if (c.qty > 1) st.cart[i] = c.copy(qty = c.qty - 1) }
-                    Spacer(Modifier.weight(1f)); T(money(c.price * c.qty), 14, bold = true)
+        val qtyRow: @Composable () -> Unit = { Row(verticalAlignment = Alignment.CenterVertically) { Mini("+") { st.cart[i] = c.copy(qty = minOf(20, c.qty + 1)) }; T(c.qty.toString(), 14, modifier = Modifier.padding(horizontal = 10.dp)); Mini("−") { if (c.qty > 1) st.cart[i] = c.copy(qty = c.qty - 1) } } }
+        when (D.fam) {
+            1, 5 -> Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(22.dp)) {
+                Box(Modifier.fillMaxWidth().height(110.dp).background(C.Banner), Alignment.Center) { Logo(c.logo, 76.dp); Box(Modifier.align(Alignment.TopStart).padding(10.dp).click { st.cart.removeAt(i) }) { Ico("trash", Color.White, 22.dp) } }
+                Column(Modifier.padding(14.dp)) {
+                    T(c.name, 17, bold = true); T(c.period, 12, C.Muted); if (c.link.isNotEmpty()) T(c.link, 11, C.PSoft, maxLines = 1)
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { qtyRow(); T(money(c.price * c.qty), 17, C.PSoft, true) }
                 }
             }
-            Spacer(Modifier.width(8.dp)); Box(Modifier.click { st.cart.removeAt(i) }) { Ico("trash", C.Danger) }
+            2, 3 -> Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Logo(c.logo, 46.dp); Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) { T(c.name, 14, bold = true, maxLines = 1); T(c.period, 11, C.Muted, maxLines = 1); if (c.link.isNotEmpty()) T(c.link, 10, C.PSoft, maxLines = 1) }
+                    Column(horizontalAlignment = Alignment.End) { T(money(c.price * c.qty), 14, bold = true); Spacer(Modifier.height(4.dp)); qtyRow() }
+                    Spacer(Modifier.width(8.dp)); Box(Modifier.click { st.cart.removeAt(i) }) { Ico("trash", C.Danger, 20.dp) }
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(C.Line))
+            }
+            4 -> Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(14.dp).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(5.dp).fillMaxHeight().background(C.Btn)); Spacer(Modifier.width(10.dp)); Logo(c.logo, 52.dp); Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f).padding(vertical = 10.dp)) { T(c.name, 14, bold = true, maxLines = 1); T(c.period, 11, C.Muted); qtyRow() }
+                T(money(c.price * c.qty), 15, C.PSoft, true); Spacer(Modifier.width(8.dp)); Box(Modifier.click { st.cart.removeAt(i) }.padding(end = 10.dp)) { Ico("trash", C.Danger, 20.dp) }
+            }
+            else -> Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).card().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Logo(c.logo, 60.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    T(c.name, 15, bold = true); T(c.period, 12, C.Muted)
+                    if (c.link.isNotEmpty()) T(c.link, 11, C.PSoft, maxLines = 1)
+                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { qtyRow(); Spacer(Modifier.weight(1f)); T(money(c.price * c.qty), 14, bold = true) }
+                }
+                Spacer(Modifier.width(8.dp)); Box(Modifier.click { st.cart.removeAt(i) }) { Ico("trash", C.Danger) }
+            }
         }
     }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 16.dp).card().padding(14.dp)) {
