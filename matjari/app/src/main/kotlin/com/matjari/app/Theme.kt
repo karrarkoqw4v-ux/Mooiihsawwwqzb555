@@ -22,8 +22,25 @@ val PALS = listOf(
         Color(0xFF7A7791), Color(0xFF1D1B2E), Color(0xFF3A3750), Color(0xFFEAE5FF), Color(0xFF6C4CF1), Color(0xFF4F35C9), Color(0xFFEDE9FF)),
 )
 
+private fun mix(a: Color, b: Color, t: Float) = androidx.compose.ui.graphics.lerp(a, b, t)
+private fun dk(name: String, bg: Long, card: Long, line: Long, p: Long, p2: Long, soft: Long, text: Long = 0xFFFFFFFF): Pal {
+    val B = Color(bg); val P = Color(p)
+    return Pal(name, true, B, mix(B, Color.White, .03f), Color(card), Color(line), P, Color(p2), Color(soft), mix(Color(soft), B, .45f), Color(text), Color(0xFFE2E2E2),
+        mix(B, P, .28f), Color(p2), mix(B, P, .12f), mix(B, P, .22f))
+}
+val PALS2 = PALS + listOf(
+    dk("ذهبي ملكي", 0xFF120E05, 0xFF211A0C, 0xFF4A3A18, 0xFFF59E0B, 0xFFB45309, 0xFFFCD34D),
+    dk("أزرق محيط", 0xFF061222, 0xFF0D2038, 0xFF1D3F6B, 0xFF3B82F6, 0xFF1D4ED8, 0xFF93C5FD),
+    dk("وردي ليلي", 0xFF1A0714, 0xFF2A0E21, 0xFF5A1F47, 0xFFEC4899, 0xFFBE185D, 0xFFF9A8D4),
+    dk("ناري", 0xFF170805, 0xFF26100A, 0xFF59271A, 0xFFF97316, 0xFFC2410C, 0xFFFDBA74),
+    dk("أسود AMOLED", 0xFF000000, 0xFF0E0E10, 0xFF26262B, 0xFF8B5CF6, 0xFF6D28D9, 0xFFC4B5FD),
+    dk("سماوي", 0xFF041A1E, 0xFF082A30, 0xFF145058, 0xFF06B6D4, 0xFF0E7490, 0xFF67E8F9),
+    Pal("فاتح أخضر", false, Color(0xFFF1F8F4), Color.White, Color.White, Color(0xFFD7EBDF), Color(0xFF16A34A), Color(0xFF15803D), Color(0xFF16A34A), Color(0xFF6B8577), Color(0xFF14231B), Color(0xFF2E4A3B), Color(0xFFDDF3E6), Color(0xFF16A34A), Color(0xFF15803D), Color(0xFFE3F5EA)),
+    Pal("فاتح وردي", false, Color(0xFFFCF3F7), Color.White, Color.White, Color(0xFFF1D9E4), Color(0xFFDB2777), Color(0xFFBE185D), Color(0xFFDB2777), Color(0xFF8A6A79), Color(0xFF2A1520), Color(0xFF4A2A3A), Color(0xFFFCE3EE), Color(0xFFDB2777), Color(0xFFBE185D), Color(0xFFFBE6EF)),
+)
+
 object C {
-    var pal by mutableStateOf(PALS[0])
+    var pal by mutableStateOf(PALS2[0])
     val Bg get() = pal.bg
     val Bg2 get() = pal.bg2
     val Card get() = pal.card

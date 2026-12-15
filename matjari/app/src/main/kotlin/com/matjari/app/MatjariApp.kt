@@ -70,6 +70,7 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
     ) {
         Box(Modifier.fillMaxSize().background(C.Bg).background(C.Screen).systemBarsPadding().imePadding(), Alignment.TopCenter) {
             Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth()) {
+                if (D.nav == 3 && st.screen in NAV) BottomNav(st.screen, st.isAdmin, if (st.pb("notifChat")) st.unread else 0) { st.reset(it) }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     androidx.compose.animation.AnimatedContent(st.screen, transitionSpec = { (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(240)) { it / 14 }) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) }, label = "screens") { scr ->
                     when (scr) {
@@ -81,6 +82,7 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
                         "lastlogin" -> LastLoginScreen(st)
                         "recover" -> RecoverScreen(st)
                         "updates" -> UpdatesScreen(st)
+                        "looks" -> LooksScreen(st)
                         "adm_cats" -> AdmProductCats(st)
                         "home" -> HomeScreen(st)
                         "browse" -> BrowseScreen(st)
@@ -129,7 +131,7 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
                     if (st.user != null && st.screen in NAV) st.visibleBroadcast()?.let { (bid, b) -> BroadcastOverlay(st, bid, b) }
                     if (st.toast.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp, start = 24.dp, end = 24.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xE6202040)).padding(horizontal = 18.dp, vertical = 12.dp)) { T(st.toast, 14, Color.White, true, align = TextAlign.Center) }
                 }
-                if (st.screen in NAV) BottomNav(st.screen, st.isAdmin, if (st.pb("notifChat")) st.unread else 0) { st.reset(it) }
+                if (D.nav != 3 && st.screen in NAV) BottomNav(st.screen, st.isAdmin, if (st.pb("notifChat")) st.unread else 0) { st.reset(it) }
             }
         }
     }
@@ -254,7 +256,24 @@ fun BrowseScreen(st: AppState) = Page {
     var l = st.products.filter { (st.cat.isEmpty() || it.cat == st.cat) && (st.query.isEmpty() || it.name.contains(st.query, true) || it.sub.contains(st.query, true)) }
     l = when (st.sort) { 1 -> l.sortedByDescending { it.ts }; 2 -> l.sortedBy { it.from }; else -> l }
     if (l.isEmpty()) T("لا توجد نتائج", 15, C.Muted, modifier = Modifier.fillMaxWidth().padding(50.dp), align = TextAlign.Center)
-    l.forEach { p ->
+    if (D.prod == 1) l.chunked(2).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
+            row.forEach { p -> Column(Modifier.weight(1f).card().click { st.sel = p.id; st.go("product") }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth(), Alignment.Center) { ProdLogo(p, 88.dp); Box(Modifier.align(Alignment.TopStart).click { st.toggleFav(p.id) }) { Ico("heart", if (p.id in st.favs) C.Danger else C.Muted, 20.dp) } }
+                T(p.name, 14, bold = true, modifier = Modifier.padding(top = 8.dp), maxLines = 1, align = TextAlign.Center)
+                T((if (p.prices.size > 1) "من " else "") + money(p.from), 13, C.PSoft, true, Modifier.padding(top = 4.dp))
+            } }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    } else if (D.prod == 2) l.forEach { p ->
+        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).card(20.dp).click { st.sel = p.id; st.go("product") }) {
+            Box(Modifier.fillMaxWidth().height(130.dp).background(C.Banner), Alignment.Center) { ProdLogo(p, 96.dp); Box(Modifier.align(Alignment.TopStart).padding(10.dp).click { st.toggleFav(p.id) }) { Ico("heart", if (p.id in st.favs) C.Danger else Color.White, 22.dp) } }
+            Row(Modifier.fillMaxWidth().padding(14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { T(p.name, 17, bold = true); T(p.sub, 12, C.Muted, modifier = Modifier.padding(top = 3.dp), maxLines = 1) }
+                T((if (p.prices.size > 1) "من " else "") + money(p.from), 16, C.PSoft, true)
+            }
+        }
+    } else l.forEach { p ->
         Box(Modifier.fillMaxWidth().padding(bottom = 12.dp).card().click { st.sel = p.id; st.go("product") }.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProdLogo(p, 72.dp); Spacer(Modifier.width(12.dp))

@@ -78,16 +78,7 @@ fun SettingsScreen(st: AppState) = Page {
     SettingRow("lock", "تغيير كلمة المرور", "حدّث كلمة مرورك بشكل دوري") { st.error = ""; st.go("password") }
     SettingRow("card", "بطاقة المحفظة", "رقم البطاقة والباركود وتاريخ الانتهاء") { st.go("wallet") }
     Group("المظهر والعرض")
-    T("نمط الألوان", 13, C.Muted, modifier = Modifier.padding(bottom = 8.dp))
-    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
-        PALS.forEachIndexed { i, p ->
-            val on = st.themeIdx == i
-            Column(Modifier.weight(1f).card(14.dp, C.Card, if (on) C.P else C.Line).click { st.setTheme(i) }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { listOf(p.bg, p.p, p.card).forEach { Box(Modifier.size(16.dp).clip(CircleShape).background(it).border(1.dp, C.Line, CircleShape)) } }
-                T(p.name, 11, modifier = Modifier.padding(top = 6.dp), bold = on)
-            }
-        }
-    }
+    SettingRow("grid", "التصاميم (36 تصميماً)", "غيّر القائمة والبطاقات والأزرار والألوان وعرض المنتجات") { st.go("looks") }
     T("حجم الخط", 13, C.Muted, modifier = Modifier.padding(bottom = 8.dp))
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) { listOf("صغير", "متوسط", "كبير").forEachIndexed { i, l -> Box(Modifier.weight(1f)) { Chip(l, st.pi("font", 1) == i) { st.setPi("font", i) } } } }
     ToggleRow(st, "showUsd", "money", "عرض الرصيد بالدولار أيضاً", "يظهر تحت رصيدك في المحفظة")

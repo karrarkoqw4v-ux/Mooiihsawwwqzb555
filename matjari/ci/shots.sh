@@ -26,5 +26,7 @@ shot adm_earn adm_earn 0 true; shot adm_stats adm_stats 0 true; shot adm_tools a
 shot adm_coupons adm_coupons 0 true; shot adm_reports adm_reports 0 true; shot adm_activity adm_activity 0 true; shot addfunds addfunds 0 false; shot admin_home admin 0 true
 shot updates updates 0 false; shot gifts gifts 0 false; shot adm_cats adm_cats 0 true
 shot admin_chats chats 0 true; shot admin_chat chat 0 true local_rayan; shot admin_home home 1 true; shot admin_theme2 admin 2 true
+lshot() { adb shell am start -S -n com.matjari.app/.MainActivity --es demo_screen "$2" --ei demo_theme "$3" --es demo_look "$4" --ez demo_admin false --es demo_arg - >/dev/null; sleep 8; adb exec-out screencap -p > "$OUT/$1.png"; }
+lshot look_n1 browse 4 "1,1,1,1,1"; lshot look_n2 browse 5 "2,2,2,2,2"; lshot look_n3 browse 6 "3,3,3,0,0"; lshot look_n4 home 7 "4,4,4,1,1"; lshot look_n5 browse 8 "5,5,5,2,2"; lshot look_checkout checkout 3 "4,3,5,0,2"; lshot looks looks 0 "0,0,0,0,0"
 adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt" || true
 ls "$OUT"

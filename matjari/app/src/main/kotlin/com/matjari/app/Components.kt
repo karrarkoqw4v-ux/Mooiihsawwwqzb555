@@ -20,14 +20,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-fun Modifier.card(r: Dp = 16.dp, bg: Color = C.Card, border: Color = C.Line) =
-    this.clip(RoundedCornerShape(r)).background(bg).border(1.dp, border, RoundedCornerShape(r))
+fun Modifier.card(r: Dp = 16.dp, bg: Color = C.Card, border: Color = C.Line): Modifier {
+    val rr = when (D.card) { 2 -> r * 0.3f; 5 -> r * 1.6f; else -> r }
+    val sh = RoundedCornerShape(rr)
+    val b = when (D.card) { 1, 3 -> Color.Transparent; 4 -> if (border == C.Line) C.P.copy(alpha = .65f) else border; else -> border }
+    return this.then(if (D.card == 3) Modifier.shadow(7.dp, sh, ambientColor = Color.Black, spotColor = Color.Black) else Modifier)
+        .clip(sh).background(bg).then(if (b == Color.Transparent) Modifier else Modifier.border(if (D.card == 4) 1.5.dp else 1.dp, b, sh))
+}
 
 fun Modifier.click(f: () -> Unit): Modifier = composed {
     val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
@@ -43,10 +49,11 @@ fun T(s: String, size: Int = 14, color: Color = C.Text, bold: Boolean = false, m
 
 @Composable
 fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, modifier: Modifier = Modifier, loading: Boolean = false, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val rad = listOf(14, 99, 6, 22, 12, 18)[D.btn]; val hh = listOf(54, 54, 50, 54, 56, 62)[D.btn]; val sd = listOf(10, 10, 0, 0, 4, 18)[D.btn]
+    val shape = RoundedCornerShape(rad.dp)
     Row(
-        modifier.fillMaxWidth().height(54.dp)
-            .then(if (outline) Modifier.card(14.dp, C.Card, C.P) else Modifier.shadow(10.dp, shape, ambientColor = C.P, spotColor = C.P).clip(shape).background(C.Btn))
+        modifier.fillMaxWidth().height(hh.dp)
+            .then(if (outline) Modifier.card(rad.dp, C.Card, C.P) else Modifier.then(if (sd > 0) Modifier.shadow(sd.dp, shape, ambientColor = C.P, spotColor = C.P) else Modifier).clip(shape).then(if (D.btn == 3) Modifier.background(C.P) else Modifier.background(C.Btn)).then(if (D.btn == 4) Modifier.border(1.5.dp, Color.White.copy(alpha = .55f), shape) else Modifier))
             .click(onClick),
         Arrangement.Center, Alignment.CenterVertically,
     ) {
@@ -65,13 +72,25 @@ fun IconBtn(icon: String, size: Dp = 42.dp, hidden: Boolean = false, dot: Boolea
     }
 }
 
-/** عنوان الشاشة: زر الرجوع يسار، العنوان بالوسط */
+/** عنوان الشاشة: يتغير شكله حسب التصميم */
 @Composable
 fun Header(title: String, onBack: () -> Unit, right: String? = null, onRight: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        IconBtn(right ?: "plus", hidden = right == null, onClick = onRight)
-        T(title, 19, bold = true)
-        IconBtn("backl", onClick = onBack)
+    when (D.head) {
+        1 -> Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.width(5.dp).height(28.dp).clip(RoundedCornerShape(3.dp)).background(C.Btn)); Spacer(Modifier.width(10.dp)); T(title, 25, bold = true, maxLines = 1) }
+            if (right != null) { IconBtn(right, onClick = onRight); Spacer(Modifier.width(8.dp)) }
+            IconBtn("backl", onClick = onBack)
+        }
+        2 -> Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(99.dp).padding(horizontal = 6.dp, vertical = 5.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            IconBtn(right ?: "plus", size = 38.dp, hidden = right == null, onClick = onRight)
+            T(title, 17, bold = true)
+            IconBtn("backl", size = 38.dp, onClick = onBack)
+        }
+        else -> Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            IconBtn(right ?: "plus", hidden = right == null, onClick = onRight)
+            T(title, 19, bold = true)
+            IconBtn("backl", onClick = onBack)
+        }
     }
 }
 
@@ -88,26 +107,86 @@ fun Tabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
+private class NavIt(val icon: String, val label: String, val target: String, val badge: Int = 0)
+
 @Composable
 fun BottomNav(current: String, admin: Boolean, unread: Int, go: (String) -> Unit) {
-    val shape = RoundedCornerShape(32.dp)
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp)) {
-        Row(
-            Modifier.fillMaxWidth().shadow(14.dp, shape, ambientColor = Color.Black, spotColor = Color.Black).clip(shape).background(C.Card).border(1.dp, C.Line, shape).padding(horizontal = 4.dp, vertical = 10.dp),
-            Arrangement.SpaceAround, Alignment.CenterVertically,
-        ) {
-            @Composable fun Item(icon: String, label: String, on: Boolean, target: String, badge: Int = 0) {
-                Column(Modifier.click { go(target) }.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box { Ico(icon, if (on) iconColor(icon) else C.Muted, 26.dp, if (on) 2.8f else 2.4f); if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(C.Danger)) }
-                    T(label, 10, if (on) C.Text else C.Muted, bold = on, modifier = Modifier.padding(top = 3.dp), maxLines = 1)
+    val items = buildList {
+        add(NavIt("home", "الرئيسية", "home")); add(NavIt("grid", "المتجر", "browse"))
+        if (admin) add(NavIt("shield", "الإدارة", "admin"))
+        add(NavIt("wallet", "المحفظة", "wallet")); add(NavIt("chat", "الرسائل", "chats", unread)); add(NavIt("user", "صفحتي", "profile"))
+    }
+    fun on(it: NavIt) = current == it.target
+    @Composable fun Badge(n: Int, m: Modifier) { if (n > 0) Box(m.size(10.dp).clip(CircleShape).background(C.Danger)) }
+    val style = D.nav
+    when (style) {
+        1, 3 -> { // شريط ثابت (سفلي أو علوي) بخط مؤشر
+            val top = style == 3
+            Column(Modifier.fillMaxWidth().background(C.Card).then(if (top) Modifier.statusBarsPadding() else Modifier.navigationBarsPadding())) {
+                if (!top) Box(Modifier.fillMaxWidth().height(1.dp).background(C.Line))
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceAround, Alignment.CenterVertically) {
+                    items.forEach { it ->
+                        Column(Modifier.click { go(it.target) }.width(64.dp).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.width(26.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (on(it)) C.P else Color.Transparent))
+                            Box(Modifier.padding(top = 5.dp)) { Ico(it.icon, if (on(it)) iconColor(it.icon) else C.Muted, 25.dp, if (on(it)) 2.8f else 2.3f); Badge(it.badge, Modifier.align(Alignment.TopEnd)) }
+                            T(it.label, 10, if (on(it)) C.Text else C.Muted, bold = on(it), maxLines = 1)
+                        }
+                    }
+                }
+                if (top) Box(Modifier.fillMaxWidth().height(1.dp).background(C.Line))
+            }
+        }
+        2 -> { // أيقونات مضغوطة
+            val shape = RoundedCornerShape(99.dp)
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 40.dp, vertical = 10.dp), Alignment.Center) {
+                Row(Modifier.shadow(12.dp, shape, ambientColor = Color.Black, spotColor = Color.Black).clip(shape).background(C.Card).border(1.dp, C.Line, shape).padding(6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
+                    items.forEach { it ->
+                        Box(Modifier.size(46.dp).clip(CircleShape).background(if (on(it)) C.P.copy(alpha = .22f) else Color.Transparent).click { go(it.target) }, Alignment.Center) {
+                            Ico(it.icon, if (on(it)) iconColor(it.icon) else C.Muted, 24.dp, if (on(it)) 2.8f else 2.3f); Badge(it.badge, Modifier.align(Alignment.TopEnd).padding(9.dp))
+                        }
+                    }
                 }
             }
-            Item("home", "الرئيسية", current == "home", "home")
-            Item("grid", "المتجر", current == "browse", "browse")
-            if (admin) Box(Modifier.size(52.dp).shadow(12.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn).click { go("admin") }, Alignment.Center) { Ico("shield", Color.White, 27.dp, 2.8f) }
-            Item("wallet", "المحفظة", current == "wallet", "wallet")
-            Item("chat", "الرسائل", current == "chats", "chats", unread)
-            Item("user", "صفحتي", current == "profile", "profile")
+        }
+        4 -> { // كبسولة نشطة تتوسع
+            val shape = RoundedCornerShape(26.dp)
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
+                Row(Modifier.fillMaxWidth().shadow(14.dp, shape, ambientColor = Color.Black, spotColor = Color.Black).clip(shape).background(C.Card).border(1.dp, C.Line, shape).padding(8.dp), Arrangement.SpaceAround, Alignment.CenterVertically) {
+                    items.forEach { it ->
+                        Row(Modifier.clip(RoundedCornerShape(99.dp)).background(if (on(it)) C.Btn else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))).click { go(it.target) }.padding(horizontal = if (on(it)) 14.dp else 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box { Ico(it.icon, if (on(it)) Color.White else C.Muted, 23.dp, 2.6f); Badge(it.badge, Modifier.align(Alignment.TopEnd)) }
+                            if (on(it)) { Spacer(Modifier.width(6.dp)); T(it.label, 12, Color.White, true, maxLines = 1) }
+                        }
+                    }
+                }
+            }
+        }
+        5 -> { // فقاعة بارزة للأيقونة النشطة
+            Box(Modifier.fillMaxWidth().padding(top = 18.dp).navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().background(C.Card).border(1.dp, C.Line, RoundedCornerShape(0.dp)).padding(horizontal = 4.dp, vertical = 8.dp), Arrangement.SpaceAround, Alignment.Bottom) {
+                    items.forEach { it ->
+                        Column(Modifier.click { go(it.target) }.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (on(it)) Box(Modifier.offset(y = (-20).dp).size(50.dp).shadow(10.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn).border(3.dp, C.Bg, CircleShape), Alignment.Center) { Ico(it.icon, Color.White, 25.dp, 2.8f) }
+                            else Box(Modifier.height(28.dp), Alignment.Center) { Ico(it.icon, C.Muted, 25.dp, 2.3f); Badge(it.badge, Modifier.align(Alignment.TopEnd)) }
+                            T(it.label, 10, if (on(it)) C.Text else C.Muted, bold = on(it), modifier = Modifier.offset(y = if (on(it)) (-18).dp else 0.dp), maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+        else -> {
+            val shape = RoundedCornerShape(32.dp)
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp)) {
+                Row(Modifier.fillMaxWidth().shadow(14.dp, shape, ambientColor = Color.Black, spotColor = Color.Black).clip(shape).background(C.Card).border(1.dp, C.Line, shape).padding(horizontal = 4.dp, vertical = 10.dp), Arrangement.SpaceAround, Alignment.CenterVertically) {
+                    items.forEach { it ->
+                        if (it.target == "admin") Box(Modifier.size(52.dp).shadow(12.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn).click { go("admin") }, Alignment.Center) { Ico("shield", Color.White, 27.dp, 2.8f) }
+                        else Column(Modifier.click { go(it.target) }.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box { Ico(it.icon, if (on(it)) iconColor(it.icon) else C.Muted, 26.dp, if (on(it)) 2.8f else 2.4f); Badge(it.badge, Modifier.align(Alignment.TopEnd)) }
+                            T(it.label, 10, if (on(it)) C.Text else C.Muted, bold = on(it), modifier = Modifier.padding(top = 3.dp), maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
     }
 }
