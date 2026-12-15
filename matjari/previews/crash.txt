@@ -1,0 +1,43 @@
+--------- beginning of crash
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: FATAL EXCEPTION: main
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: Process: com.matjari.app, PID: 9815
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: java.lang.IndexOutOfBoundsException: Index 16 out of bounds for length 16
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:64)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:70)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at jdk.internal.util.Preconditions.checkIndex(Preconditions.java:266)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at java.util.Objects.checkIndex(Objects.java:359)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at java.util.ArrayList.get(ArrayList.java:434)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at com.matjari.app.AppState.setTheme(AppState.kt:91)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at com.matjari.app.AppState$seedDemo$1.invokeSuspend(AppState.kt:414)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:958)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:294)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-15 21:44:37.485  9815  9815 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@144c7ad, Dispatchers.Main]
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: FATAL EXCEPTION: main
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: Process: com.matjari.app, PID: 10000
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: java.lang.IndexOutOfBoundsException: Index 17 out of bounds for length 16
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:64)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:70)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at jdk.internal.util.Preconditions.checkIndex(Preconditions.java:266)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at java.util.Objects.checkIndex(Objects.java:359)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at java.util.ArrayList.get(ArrayList.java:434)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at com.matjari.app.AppState.setTheme(AppState.kt:91)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at com.matjari.app.AppState$seedDemo$1.invokeSuspend(AppState.kt:414)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:958)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:294)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-15 21:45:04.234 10000 10000 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@bedeae2, Dispatchers.Main]
