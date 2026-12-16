@@ -86,6 +86,7 @@ class AppState(val ctx: Context) {
     fun pi(k: String, d: Int = 0): Int { tick; return prefs.getInt(k, d) }
     fun setPi(k: String, v: Int) { prefs.edit().putInt(k, v).apply(); tick++ }
     private val migGlass = run { if (!prefs.getBoolean("glass_v1", false)) prefs.edit().putInt("look_nav", 7).putInt("look_card", 9).putInt("look_btn", 6).putInt("look_bg", 6).putInt("look_head", 0).putInt("look_fam", 0).putInt("look_prod", 0).putInt("theme", IOS_DARK).putBoolean("glass_v1", true).apply() }
+    private val migGlass2 = run { if (!prefs.getBoolean("glass_v2", false)) prefs.edit().putInt("look_prod", 1).putBoolean("glass_v2", true).apply() }
     var themeIdx by mutableIntStateOf(prefs.getInt("theme", 0).coerceIn(0, PALS2.lastIndex))
     init { C.pal = PALS2[themeIdx]; D.load(prefs) }
     fun setLook(k: String, v: Int) { D.set(k, v); prefs.edit().putInt("look_$k", v).apply() }
@@ -398,11 +399,32 @@ class AppState(val ctx: Context) {
     }
 
     // ---- الحساب ----
-    fun saveProfile(name: String, email: String) = run {
+    fun saveProfile(name: String, email: String, avatar: String? = null, cover: String? = null) = run {
         val u = user ?: return@run
-        Db.patch("users/${u.uid}", JSONObject().put("name", name).put("email", email))
-        updateUser(u.copy(name = name, email = email)); say("تم الحفظ")
+        val o = JSONObject().put("name", name).put("email", email)
+        if (avatar != null) o.put("avatar", avatar); if (cover != null) o.put("cover", cover)
+        Db.patch("users/${u.uid}", o)
+        updateUser(u.copy(name = name, email = email, avatar = avatar ?: u.avatar, cover = cover ?: u.cover)); say("تم الحفظ")
     }
+    /** طلب تحديث البطاقة: يُرسل للمسؤول مع السبب */
+    fun requestCardUpdate(reason: String, details: String, done: () -> Unit) = run {
+        val u = user ?: return@run
+        Db.put("meta/cardreqs/" + Db.newKey(), JSONObject().put("uid", u.uid).put("name", u.name).put("username", u.username).put("card", cardId).put("reason", reason).put("details", details).put("status", "pending").put("ts", System.currentTimeMillis()))
+        say("تم إرسال الطلب للمسؤول"); done()
+    }
+    /** يوافق المسؤول: تُصدَر بطاقة جديدة وتتحدّث مباشرة داخل التطبيق */
+    fun approveCardUpdate(key: String, r: JSONObject) = run {
+        val uid = r.optString("uid"); val old = r.optString("card")
+        var card: String; var n = 0
+        do { card = "9" + (1..15).map { java.security.SecureRandom().nextInt(10) }.joinToString("") } while (Db.str("cards/$card") != null && n++ < 20)
+        Db.put("cards/$card", uid); Db.patch("users/$uid", JSONObject().put("cardId", card))
+        if (old.isNotEmpty()) Db.delete("cards/$old")
+        Db.patch("meta/cardreqs/$key", JSONObject().put("status", "approved").put("newCard", card))
+        say("تم تحديث البطاقة"); loadCardReqs()
+    }
+    fun rejectCardUpdate(key: String) = run { Db.patch("meta/cardreqs/$key", JSONObject().put("status", "rejected")); say("تم الرفض"); loadCardReqs() }
+    var cardReqs by mutableStateOf<List<Pair<String, JSONObject>>>(emptyList())
+    fun loadCardReqs() = run { cardReqs = Db.list("meta/cardreqs").sortedByDescending { it.second.optLong("ts") } }
     fun deleteBroadcastLocal(id: String) { prefs.edit().putStringSet("dismissed", (prefs.getStringSet("dismissed", emptySet())!! + id)).apply(); tick++ }
     fun visibleBroadcast(): Pair<String, JSONObject>? {
         tick; if (!pb("showBroadcast")) return null
@@ -463,6 +485,7 @@ class AppState(val ctx: Context) {
         if (screenName == "home" && arg == "ad") prefs.edit().remove("dismissed").apply() else prefs.edit().putStringSet("dismissed", setOf("b1")).apply(); tick++
         refreshAll()
         flipCard = arg == "flip"
+        if (screenName == "checkout" || screenName == "cart") { products.firstOrNull()?.let { pr -> val o = pr.opts.firstOrNull(); cart.clear(); cart.add(CartLine(pr.id, pr.logo, pr.name, o?.name ?: "نسخة واحدة", o?.price ?: pr.from, 0, 2)) } }
         reset(screenName, if (arg == "flip" || arg == "ad") "" else arg)
     }
 }

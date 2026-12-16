@@ -70,7 +70,7 @@ fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, mod
     val shape = RoundedCornerShape(rad.dp)
     Row(
         modifier.fillMaxWidth().height(hh.dp)
-            .then(if (outline) Modifier.card(rad.dp, C.Card, C.P) else Modifier.then(if (sd > 0) Modifier.shadow(sd.dp, shape, ambientColor = C.P, spotColor = C.P) else Modifier).clip(shape).then(if (D.btn == 3) Modifier.background(C.P) else if (D.btn == 6) Modifier.background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(C.P, Color.White, .22f), C.P, C.P2))).border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .55f), Color.White.copy(alpha = .05f))), shape).drawWithContent { drawContent(); drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .42f), Color.Transparent), startY = 3.dp.toPx(), endY = size.height * .5f), androidx.compose.ui.geometry.Offset(size.width * .06f, 3.dp.toPx()), androidx.compose.ui.geometry.Size(size.width * .88f, size.height * .46f), androidx.compose.ui.geometry.CornerRadius(size.height * .3f)) } else Modifier.background(C.Btn)).then(if (D.btn == 4) Modifier.border(1.5.dp, Color.White.copy(alpha = .55f), shape) else Modifier).then(if (D.btn == 1 || D.btn == 4 || D.btn == 5) Modifier.drawWithContent { drawContent(); val x = size.width * sheen; drawRect(Brush.horizontalGradient(colors = listOf(Color.Transparent, Color.White.copy(alpha = .28f), Color.Transparent), startX = x - 90f, endX = x + 90f)) } else Modifier))
+            .then(if (outline) Modifier.card(rad.dp, C.Card, C.P) else Modifier.then(if (sd > 0) Modifier.shadow(sd.dp, shape, ambientColor = C.P, spotColor = C.P) else Modifier).clip(shape).then(if (D.btn == 3) Modifier.background(C.P) else if (D.btn == 6) Modifier.background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(C.P, Color.White, .22f), C.P, C.P2))).border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .55f), Color.White.copy(alpha = .05f))), shape).waterFx(C.P2).drawWithContent { drawContent(); drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .42f), Color.Transparent), startY = 3.dp.toPx(), endY = size.height * .5f), androidx.compose.ui.geometry.Offset(size.width * .06f, 3.dp.toPx()), androidx.compose.ui.geometry.Size(size.width * .88f, size.height * .46f), androidx.compose.ui.geometry.CornerRadius(size.height * .3f)) } else Modifier.background(C.Btn)).then(if (D.btn == 4) Modifier.border(1.5.dp, Color.White.copy(alpha = .55f), shape) else Modifier).then(if (D.btn == 1 || D.btn == 4 || D.btn == 5) Modifier.drawWithContent { drawContent(); val x = size.width * sheen; drawRect(Brush.horizontalGradient(colors = listOf(Color.Transparent, Color.White.copy(alpha = .28f), Color.Transparent), startX = x - 90f, endX = x + 90f)) } else Modifier))
             .click(onClick),
         Arrangement.Center, Alignment.CenterVertically,
     ) {
@@ -334,3 +334,15 @@ fun Field(value: String, hint: String, secret: Boolean = false, kb: androidx.com
 
 @Composable
 fun cols(): Int = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.coerceAtMost(640) / 118).coerceIn(2, 5)
+
+/** صورة المنتج بشكل العرض الذي اختاره المسؤول (يُقصّ تلقائياً) */
+@Composable
+fun ProdMedia(p: Product, modifier: Modifier = Modifier, radius: Dp = 16.dp, shapeOverride: String? = null) {
+    val shp = shapeOverride ?: p.shape
+    val bmp = remember(p.img) { if (p.img.isNotEmpty()) base64ToBitmap(p.img)?.asImageBitmap() else null }
+    val clipS = if (shp == "circle") CircleShape else RoundedCornerShape(radius)
+    Box(modifier.aspectRatio(shapeRatio(shp)).clip(clipS).background(C.Banner), Alignment.Center) {
+        if (bmp != null) androidx.compose.foundation.Image(bmp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        else Logo(p.logo, 64.dp)
+    }
+}

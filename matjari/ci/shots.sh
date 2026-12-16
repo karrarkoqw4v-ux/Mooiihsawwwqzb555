@@ -27,8 +27,8 @@ shot adm_coupons adm_coupons 0 true; shot adm_reports adm_reports 0 true; shot a
 shot updates updates 0 false; shot gifts gifts 0 false; shot adm_cats adm_cats 0 true
 shot admin_chats chats 0 true; shot admin_chat chat 0 true local_rayan; shot admin_home home 1 true; shot admin_theme2 admin 2 true
 lshot() { adb shell am start -S -n com.matjari.app/.MainActivity --es demo_screen "$2" --ei demo_theme "$3" --es demo_look "$4" --ez demo_admin "${6:-false}" --es demo_arg "${5:--}" >/dev/null; sleep 8; adb exec-out screencap -p > "$OUT/$1.png"; }
-G="7,9,6,0,0,0,6"; lshot gl2_home home 15 "$G"; lshot gl2_wallet wallet 15 "$G"; lshot gl2_product product 15 "$G"; lshot gl2_chat chat 15 "$G" local_nnnnyl; lshot gl2_login login 15 "$G"
-[ -f matjari/ci/LEAN ] && { echo lean; exit 0; }
+G="7,9,6,0,0,0,6"; lshot v_splash splash 15 "$G"; lshot v_home home 15 "$G"; lshot v_browse browse 15 "$G"; lshot v_checkout checkout 15 "$G"; lshot v_orders orders 15 "$G"; lshot v_chats chats 15 "$G"
+lshot v_admmoney adm_money 15 "$G" - true; lshot v_admcards adm_cardreq 15 "$G" - true; lshot v_editprofile editprofile 15 "$G"; lshot v_cardreq cardreq 15 "$G"; lshot v_wallet wallet 15 "$G"; lshot v_product product 15 "$G"; lshot v_login login 15 "$G"
 for f in 0 1 2 3 4 5; do lshot ad$f admin $((f+1)) "$f,$f,$f,0,0,$f,$f" - true; lshot pr$f profile $((f+3)) "$f,$(( (f+2)%9 )),$f,0,0,$f,0"; lshot or$f orders $((f+7)) "$f,$f,$f,0,0,$f,0"; done
 lshot nav6a home 0 "6,0,0,0,0,0,0"; lshot nav6b browse 0 "6,0,0,0,0,0,0"; lshot nav6c chats 0 "6,0,0,0,0,0,0" - true
 lshot set6 settings 0 "6,0,0,0,0,0,0"

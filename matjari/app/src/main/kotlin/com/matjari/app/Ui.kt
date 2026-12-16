@@ -76,7 +76,7 @@ fun StatBox(label: String, value: String, icon: String, modifier: Modifier, colo
 
 @Composable
 fun SmallBtn(text: String, color: Color = C.P, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    Box(modifier.clip(RoundedCornerShape(listOf(10, 99, 3, 14, 8, 12)[D.btn].dp)).background(color).click(onClick).padding(horizontal = 12.dp, vertical = 8.dp), Alignment.Center) { T(text, 12, Color.White, true) }
+    Box(modifier.clip(RoundedCornerShape(listOf(10, 99, 3, 14, 8, 12, 99).getOrElse(D.btn) { 12 }.dp)).background(color).then(if (D.btn == 6) Modifier.waterFx(androidx.compose.ui.graphics.lerp(color, Color.Black, .25f)) else Modifier).click(onClick).padding(horizontal = 14.dp, vertical = 8.dp), Alignment.Center) { T(text, 12, Color.White, true) }
 
 @Composable
 fun Chip(text: String, on: Boolean, onClick: () -> Unit) =

@@ -48,7 +48,7 @@ fun AdminScreen(st: AppState) = Page {
             Tile("gift", "الهدايا اليومية", "نقاط حسب الإعلانات", "adm_gifts"), Tile("megaphone", "إعلانات للجميع", "صورة / فيديو / تفاصيل + إشعار", "adm_broadcasts")),
         "المستخدمون والتواصل" to listOf(
             Tile("users", "المستخدمون", "بحث وإدارة وأرصدة", "adm_users"), Tile("chat", "المحادثات", "رسائل المستخدمين لك", "chats", st.unread),
-            Tile("star", "منح جماعي", "نقاط أو رصيد للجميع", "adm_tools"), Tile("ban", "الحظر", "المحظورون", "adm_users")),
+            Tile("card", "طلبات تحديث البطاقة", "موافقة وإصدار بطاقة جديدة", "adm_cardreq"), Tile("star", "منح جماعي", "نقاط أو رصيد للجميع", "adm_tools"), Tile("ban", "الحظر", "المحظورون", "adm_users")),
         "الإعدادات" to listOf(
             Tile("settings", "إعدادات داخلية", "الأرباح والمحفظة والمتجر", "adm_internal"), Tile("globe", "إعدادات خارجية", "الدفع والدعم والروابط", "adm_external"),
             Tile("refresh", "أدوات الصيانة", "تهيئة وتنظيف البيانات", "adm_tools"), Tile("info", "حالة النظام", "الاتصال والإصدار", "adm_status"),
@@ -297,6 +297,20 @@ fun CrudScreen(st: AppState, title: String, path: String, icon: String, fields: 
         fields.forEach { f ->
             if (f.kind == "bool") SettingRow("check", f.label, trailing = { Toggle(form[f.key] == "true") { form[f.key] = it.toString() } }, onClick = { form[f.key] = (form[f.key] != "true").toString() })
             else if (f.kind == "choice") { SectionLabel(f.label, 8); f.opts.forEach { (k, l) -> val on = (form[f.key] ?: f.opts.first().first).ifEmpty { f.opts.first().first } == k; Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { form[f.key] = k }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(20.dp).clip(CircleShape).background(if (on) C.P else Color.Transparent).border(2.dp, if (on) C.P else C.Muted, CircleShape)); Spacer(Modifier.width(10.dp)); T(l, 14, bold = on) } } }
+            else if (f.kind == "shape") { SectionLabel(f.label, 8)
+                val cur = (form[f.key] ?: "sq").ifEmpty { "sq" }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { SHAPES.forEach { (k, l, r) ->
+                    val on = cur == k
+                    Column(Modifier.width(86.dp).card(14.dp, if (on) C.Sel else C.Card, if (on) C.P else C.Line).click { form[f.key] = k }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.height(40.dp), Alignment.Center) { Box(Modifier.then(if (r >= 1f) Modifier.width(44.dp).height((44f / r).dp) else Modifier.height(40.dp).width((40f * r).dp)).clip(if (k == "circle") CircleShape else RoundedCornerShape(6.dp)).background(if (on) C.P else C.Muted.copy(alpha = .5f))) }
+                        T(l, 10, if (on) C.PSoft else C.Sub, on, Modifier.padding(top = 6.dp), align = TextAlign.Center)
+                    }
+                } }
+                val bmS = remember(form["img"]) { form["img"]?.takeIf { it.isNotEmpty() }?.let { base64ToBitmap(it)?.asImageBitmap() } }
+                T("معاينة مباشرة", 11, C.Muted, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+                Box(Modifier.fillMaxWidth(), Alignment.Center) { Box(Modifier.fillMaxWidth(if (cur == "banner" || cur == "wide" || cur == "fill") 1f else .55f).aspectRatio(shapeRatio(cur)).clip(if (cur == "circle") CircleShape else RoundedCornerShape(16.dp)).background(C.Banner), Alignment.Center) {
+                    if (bmS != null) Image(bmS, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) else Ico("image", C.Muted, 34.dp) } }
+            }
             else if (f.kind == "file") { SectionLabel(f.label, 8)
                 Row(Modifier.fillMaxWidth().card(14.dp).click { imgKey = f.key; fpicker.launch(arrayOf("*/*")) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ico("download", if (!form[f.key].isNullOrEmpty()) C.Ok else C.Muted, 28.dp); Spacer(Modifier.width(10.dp)); T(if (!form[f.key].isNullOrEmpty()) "تم رفع: " + form[f.key]!!.substringAfter("|") else "اضغط لرفع ملف", 14, if (!form[f.key].isNullOrEmpty()) C.Ok else C.Sub, true, Modifier.weight(1f), maxLines = 1)
@@ -349,10 +363,10 @@ fun AdmProductCats(st: AppState) = Page {
 fun AdmProducts(st: AppState): Unit {
     val boostCat = st.admCat == "رشق منصات" || st.admCat == "تمويل قنوات وجروبات"
     val fields = if (boostCat) listOf(
-        F("name", "اسم المنصة / المنتج (مثل: تيك توك، انستغرام، يوتيوب)"), F("img", "صورة / شعار المنصة", "img"), F("sub", "وصف المنتج"), F("bullets", "تفاصيل المنتج (سطر لكل نقطة)", "area"),
+        F("name", "اسم المنصة / المنتج (مثل: تيك توك، انستغرام، يوتيوب)"), F("img", "صورة / شعار المنصة", "img"), F("shape", "شكل عرض الصورة", "shape"), F("sub", "وصف المنتج"), F("bullets", "تفاصيل المنتج (سطر لكل نقطة)", "area"),
         F("prices", "الخدمات (متابعين، لايكات، مشاهدات ...)", "boost"), F("rating", "التقييم", hint = "4.9 (100)"), F("active", "معروض في المتجر", "bool"))
     else listOf(
-        F("name", "اسم المنتج"), F("img", "صورة المنتج", "img"), F("sub", "وصف المنتج"), F("bullets", "تفاصيل المنتج (سطر لكل نقطة)", "area"),
+        F("name", "اسم المنتج"), F("img", "صورة المنتج", "img"), F("shape", "شكل عرض الصورة", "shape"), F("sub", "وصف المنتج"), F("bullets", "تفاصيل المنتج (سطر لكل نقطة)", "area"),
         F("prices", "الخدمات والأسعار بالدينار (اسم الخدمة + السعر + النقاط اختيارياً)", "services"),
         F("delivery", "طريقة الاستلام", "choice", opts = DELIVERY), F("stock", "الكمية المتوفرة (اتركها فارغة = غير محدودة)", "num"),
         F("items", "عناصر الاستلام الفوري (سطر لكل كود، تُسلَّم تلقائياً بعد الدفع)", "area"), F("file", "ملف يُسلَّم تلقائياً بعد الدفع (مثل ملف تطبيق APK، حتى 8 ميغابايت)", "file"), F("rating", "التقييم", hint = "4.9 (100)"), F("active", "معروض في المتجر", "bool"))
@@ -541,3 +555,21 @@ fun AdmActivityScreen(st: AppState) = Page {
 }
 
 
+
+@Composable
+fun AdmCardReqs(st: AppState) = Page {
+    Header("طلبات تحديث البطاقة", { st.back() })
+    LaunchedEffect(Unit) { st.loadCardReqs() }
+    if (st.cardReqs.isEmpty()) Empty("لا توجد طلبات")
+    st.cardReqs.forEach { (k, r) ->
+        val status = r.optString("status"); val col = when (status) { "approved" -> C.Ok; "rejected" -> C.Danger; else -> C.Warn }
+        Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(18.dp, C.Card, col.copy(alpha = .5f)).padding(14.dp)) {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { T(r.optString("name") + " (@" + r.optString("username") + ")", 14, bold = true, modifier = Modifier.weight(1f)); T(when (status) { "approved" -> "تمت الموافقة"; "rejected" -> "مرفوض"; else -> "بانتظار" }, 12, col, true) }
+            T("البطاقة: " + r.optString("card"), 12, C.Muted, modifier = Modifier.padding(top = 4.dp))
+            T("السبب: " + r.optString("reason"), 13, modifier = Modifier.padding(top = 4.dp))
+            if (r.optString("details").isNotEmpty()) T(r.optString("details"), 12, C.Sub, modifier = Modifier.padding(top = 2.dp))
+            if (status == "approved") T("البطاقة الجديدة: " + r.optString("newCard"), 12, C.Ok, true, Modifier.padding(top = 4.dp))
+            if (status == "pending") Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) { SmallBtn("موافقة وإصدار بطاقة جديدة", C.Ok, Modifier.weight(1f)) { st.approveCardUpdate(k, r) }; SmallBtn("رفض", C.Danger) { st.rejectCardUpdate(k) } }
+        }
+    }
+}

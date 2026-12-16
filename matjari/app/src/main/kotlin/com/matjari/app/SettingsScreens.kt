@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 // ---------------- صفحتي ----------------
@@ -140,17 +141,69 @@ fun SettingsScreen(st: AppState) = Page {
 @Composable
 fun EditProfileScreen(st: AppState) = Page {
     val u = st.user ?: return@Page
+    val ctx = LocalContext.current
     var name by remember { mutableStateOf(u.name) }; var email by remember { mutableStateOf(u.email) }; var phone by remember { mutableStateOf(st.phone) }
-    Header("تعديل الحساب", { st.back() })
+    var avatar by remember { mutableStateOf(u.avatar) }; var cover by remember { mutableStateOf(u.cover) }
+    val pickAv = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) st.run { avatar = imageToBase64(ctx, uri, 400, true) } }
+    val pickCv = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) st.run { cover = imageToBase64(ctx, uri, 1000, false) } }
+    val img = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+    Header("تعديل الملف الشخصي", { st.back() })
+    val cb = remember(cover) { if (cover.isNotEmpty()) base64ToBitmap(cover)?.asImageBitmap() else null }
+    Box(Modifier.fillMaxWidth().height(170.dp)) {
+        Box(Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(C.P2, C.P))).click { pickCv.launch(img) }, Alignment.Center) {
+            if (cb != null) Image(cb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(99.dp)).background(Color.Black.copy(alpha = .4f)).padding(horizontal = 10.dp, vertical = 5.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Ico("image", Color.White, 14.dp); Spacer(Modifier.width(5.dp)); T("تغيير الغلاف", 11, Color.White, true) } }
+        }
+        Box(Modifier.align(Alignment.BottomCenter).click { pickAv.launch(img) }) {
+            Avatar(avatar, name, 84.dp)
+            Box(Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape).background(C.P), Alignment.Center) { Ico("image", Color.White, 15.dp) }
+        }
+    }
     Labeled("الاسم الظاهر", name) { name = it.take(30) }
+    SectionLabel("اسم المستخدم", 8)
+    Row(Modifier.fillMaxWidth().card(14.dp).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Ico("lock", C.Muted, 18.dp); Spacer(Modifier.width(10.dp)); T("@" + u.username, 14, C.Sub, modifier = Modifier.weight(1f)); T("غير قابل للتغيير", 10, C.Muted) }
     Labeled("البريد الإلكتروني (اختياري)", email, "name@example.com", KeyboardType.Email) { email = it.trim() }
     Labeled("رقم التواصل", phone, "07XXXXXXXXX", KeyboardType.Phone) { phone = it.filter { c -> c.isDigit() || c == '+' } }
+    SectionLabel("بطاقة المحفظة", 16)
+    Row(Modifier.fillMaxWidth().card(18.dp).click { st.go("cardreq") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFFBF5AF2), Color(0xFF6B3BEF)))), Alignment.Center) { Ico("card", Color.White, 24.dp) }
+        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T("طلب تحديث البطاقة", 14, bold = true); T(if (st.cardId.length >= 4) "•••• " + st.cardId.takeLast(4) else "بطاقتك الحالية", 12, C.Muted) }
+        Ico("backl", C.Muted, 18.dp)
+    }
     if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(top = 8.dp))
     Spacer(Modifier.height(16.dp))
     PrimaryBtn("حفظ التغييرات") {
         if (name.trim().length < 2) { st.error = "أدخل اسماً صحيحاً"; return@PrimaryBtn }
         if (email.isNotEmpty() && !Auth.validEmail(email)) { st.error = "بريد إلكتروني غير صحيح"; return@PrimaryBtn }
-        st.error = ""; st.phone = phone; st.prefs.edit().putString("phone", phone).apply(); st.saveProfile(name.trim(), email); st.back()
+        st.error = ""; st.phone = phone; st.prefs.edit().putString("phone", phone).apply(); st.saveProfile(name.trim(), email, avatar, cover); st.back()
+    }
+}
+
+@Composable
+fun CardReqScreen(st: AppState) = Page {
+    val u = st.user ?: return@Page
+    var reason by remember { mutableStateOf("") }; var details by remember { mutableStateOf("") }
+    Header("طلب تحديث البطاقة", { st.back() })
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFF0A63E0), Color(0xFF5E5CE6)))).padding(18.dp)) {
+        T("بطاقتك الحالية", 11, Color.White.copy(alpha = .8f))
+        androidx.compose.material3.Text(st.cardId.chunked(4).joinToString("  ").let { if (it.length > 6) it.take(4) + "  ••••  ••••  " + st.cardId.takeLast(4) else it }, color = Color.White, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, modifier = Modifier.padding(vertical = 10.dp))
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { T(u.name, 13, Color.White, true); T(st.cardExp, 13, Color.White.copy(alpha = .85f)) }
+    }
+    SectionLabel("معلوماتك", 14)
+    Column(Modifier.fillMaxWidth().card(16.dp).padding(14.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { T("الاسم", 12, C.Muted); T(u.name, 13, bold = true) }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween) { T("اسم المستخدم", 12, C.Muted); T("@" + u.username, 13, bold = true) }
+    }
+    SectionLabel("سبب التحديث", 14)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        listOf("فقدان / سرقة", "اشتباه اختراق", "تغيير الرقم", "أخرى").forEach { r -> Chip(r, reason == r) { reason = r } }
+    }
+    Labeled("تفاصيل إضافية", details, "اكتب التفاصيل...", height = 110) { details = it.take(300) }
+    if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(top = 8.dp))
+    T("عند موافقة المسؤول تُصدَر بطاقة جديدة وتتحدّث مباشرة داخل التطبيق.", 12, C.Muted, modifier = Modifier.padding(vertical = 10.dp))
+    PrimaryBtn("إرسال الطلب للمسؤول", "send") {
+        if (reason.isEmpty()) { st.error = "اختر سبب التحديث"; return@PrimaryBtn }
+        st.error = ""; st.requestCardUpdate(reason, details) { st.back() }
     }
 }
 

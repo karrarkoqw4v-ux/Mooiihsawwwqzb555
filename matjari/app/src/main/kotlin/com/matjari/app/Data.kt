@@ -14,7 +14,7 @@ data class Product(
     val id: String, val logo: String, val name: String, val cat: String, val sub: String, val rating: String,
     val seller: String, val sellerUid: String, val bullets: List<String>, val prices: List<Pair<String, Int>>,
     val pts: Int = 0, val img: String = "", val ts: Long = 0, val official: Boolean = false, val active: Boolean = true,
-    val delivery: String = "admin", val stock: Int = -1, val opts: List<Opt> = emptyList(), val file: String = "",
+    val delivery: String = "admin", val stock: Int = -1, val opts: List<Opt> = emptyList(), val file: String = "", val shape: String = "sq",
 ) { val from get() = prices.minOfOrNull { it.second } ?: 0 }
 
 /** خدمة: الاسم|السعر|النقاط|الكمية|الحد الأدنى|الحد الأقصى|نوع الرابط */
@@ -34,7 +34,7 @@ fun JSONObject.toProduct(id: String): Product {
     return Product(id, optString("logo").ifEmpty { "c:" + nm.take(1) }, nm, optString("cat", "منتجات"), optString("sub"), optString("rating", "جديد"),
         optString("seller", "المتجر"), optString("sellerUid"), optString("bullets").lines().filter { it.isNotBlank() }.ifEmpty { listOf(nm) }, prices,
         optInt("pts"), optString("img"), optLong("ts"), optBoolean("official"), optBoolean("active", true),
-        optString("delivery", "admin"), if (optString("delivery") == "instant") optString("items").lines().count { it.isNotBlank() } else (optString("stock").toIntOrNull() ?: -1), opts, optString("file"))
+        optString("delivery", "admin"), if (optString("delivery") == "instant") optString("items").lines().count { it.isNotBlank() } else (optString("stock").toIntOrNull() ?: -1), opts, optString("file"), optString("shape", "sq"))
 }
 
 data class CartLine(val pid: String, val logo: String, val name: String, val period: String, val price: Int, val pts: Int, val qty: Int, val sellerUid: String = "", val link: String = "")
@@ -82,3 +82,7 @@ val DEFAULT_CONFIG = JSONObject()
 
 val DELIVERY = listOf("instant" to "استلام فوري (تسليم تلقائي بعد الدفع)", "manual" to "استلام عادي (يسلّمه البائع)", "admin" to "استلام عبر المسؤول")
 fun deliveryLabel(k: String) = DELIVERY.firstOrNull { it.first == k }?.second ?: "استلام عبر المسؤول"
+
+/** أشكال عرض صورة المنتج: المفتاح، الاسم، النسبة (عرض/ارتفاع) */
+val SHAPES = listOf(Triple("sq", "مربّع 1:1", 1f), Triple("wide", "عريض 16:9", 16f / 9f), Triple("tall", "عمودي 3:4", .75f), Triple("banner", "بانر 21:9", 21f / 9f), Triple("circle", "دائري", 1f), Triple("fill", "ملء البطاقة", 1.35f))
+fun shapeRatio(k: String) = SHAPES.firstOrNull { it.first == k }?.third ?: 1f
