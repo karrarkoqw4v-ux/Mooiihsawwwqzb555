@@ -135,7 +135,7 @@ fun BottomNav(current: String, admin: Boolean, unread: Int, cartN: Int = 0, go: 
     val style = D.nav
     when (style) {
         6 -> { // زر مركزي (السلة) داخل قوس
-            val tabs = items.filter { it.target != "wallet" && it.target != "admin" }
+            val tabs = items
             val half = (tabs.size + 1) / 2
             Box(Modifier.fillMaxWidth().navigationBarsPadding().height(100.dp)) {
                 val fill = C.Card; val line = C.Line
