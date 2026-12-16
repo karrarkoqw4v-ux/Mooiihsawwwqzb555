@@ -172,8 +172,7 @@ fun HomeScreen(st: AppState) = Page {
 fun ColumnScope.HomeClassic(st: AppState) {
     val u = st.user
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Box(Modifier.click { st.go("profile") }) { Avatar(u?.avatar ?: "", u?.name ?: "؟", 42.dp) }
-        Row(verticalAlignment = Alignment.CenterVertically) { AppLogo(44.dp); Spacer(Modifier.width(6.dp)); T("متجري", 22, bold = true) }
+        Row(Modifier.click { st.go("profile") }, verticalAlignment = Alignment.CenterVertically) { Avatar(u?.avatar ?: "", u?.name ?: "؟", 44.dp); Spacer(Modifier.width(10.dp)); Column { T("مرحباً بعودتك", 11, C.Muted); T(u?.name ?: "متجري", 17, bold = true, maxLines = 1) } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             IconBtn("chat", dot = st.unread > 0 && st.pb("notifChat"), onClick = { st.go("chats") })
             IconBtn("bell", dot = st.orders.any { it.status == "قيد التنفيذ" } && st.pb("notifOrders"), onClick = { st.otab = 0; st.go("orders") })
@@ -183,6 +182,16 @@ fun ColumnScope.HomeClassic(st: AppState) {
     if (st.cs("notice").isNotEmpty()) T(st.cs("notice"), 13, C.Warn, true, Modifier.fillMaxWidth().padding(bottom = 12.dp).card(12.dp, C.Card, C.Warn).padding(12.dp))
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(14.dp).click { st.go("browse") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Ico("search", Color(0xFF60A5FA)); Spacer(Modifier.width(10.dp)); T("ابحث عن حسابات، خدمات، منتجات ...", 14, C.Muted)
+    }
+    Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).card(24.dp).padding(18.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Column { T("رصيدك", 12, C.Muted); T(if (st.pb("hideBalance", false)) "••••••" else money(st.balance), 30, bold = true, modifier = Modifier.padding(top = 2.dp)) }
+            Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color.White.copy(alpha = .1f)).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Ico("star", C.Warn, 17.dp); Spacer(Modifier.width(5.dp)); T(num(st.points), 14, bold = true) }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { PrimaryBtn("شحن", "plus") { st.go("addfunds") } }
+            Box(Modifier.weight(1f)) { PrimaryBtn("تحويل", "send", outline = true) { st.go("transfer") } }
+        }
     }
     val pager = rememberPagerState(pageCount = { 3 })
     LaunchedEffect(Unit) { while (true) { delay(4500); pager.animateScrollToPage((pager.currentPage + 1) % 3) } }
@@ -336,17 +345,26 @@ fun ProductScreen(st: AppState) {
             T("الخدمات المتوفرة", 17, bold = true, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
             p.prices.forEachIndexed { i, pr ->
                 val pt = p.opts.getOrNull(i)?.pts?.takeIf { it > 0 } ?: p.pts
-                val inCart = st.cart.firstOrNull { it.pid == p.id && it.period == pr.first }?.qty ?: 0
-                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).card(14.dp, if (inCart > 0) C.Sel else C.Card, if (inCart > 0) C.P else C.Line).click { if (p.stock != 0) { val op = p.opts.getOrNull(i); if (op != null && op.boost) { st.boostIdx = i; st.go("boost") } else { st.addToCart(p, pr, 1); st.say("تمت إضافة " + pr.first + " إلى السلة") } } }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        T(pr.first, 15, bold = true, maxLines = 2)
-                        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            T(money(pr.second), 14, C.PSoft, true)
-                            if (pt > 0) Box(Modifier.clip(RoundedCornerShape(7.dp)).background(C.Warn.copy(alpha = .16f)).padding(horizontal = 7.dp, vertical = 2.dp)) { T("${num(pt)} نقطة", 11, C.Warn, true) }
-                        }
+                val op = p.opts.getOrNull(i); val isBoost = op != null && op.boost
+                val ci = st.cart.indexOfFirst { it.pid == p.id && it.period == pr.first }; val inCart = if (ci >= 0) st.cart[ci].qty else 0
+                Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(18.dp, if (inCart > 0) C.Sel else C.Card, if (inCart > 0) C.P else C.Line).click { if (p.stock != 0) { if (isBoost) { st.boostIdx = i; st.go("boost") } else if (inCart == 0) { st.addToCart(p, pr, 1); st.say("تمت إضافة " + pr.first + " إلى السلة") } } }.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(22.dp).clip(CircleShape).background(if (inCart > 0) C.P else Color.Transparent).border(2.dp, if (inCart > 0) C.P else C.Muted.copy(alpha = .6f), CircleShape), Alignment.Center) { if (inCart > 0) Ico("check", Color.White, 14.dp, 3.2f) }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) { T(pr.first, 15, bold = true, maxLines = 2); if (isBoost && op!!.hint.isNotEmpty()) T(op.hint, 11, C.Muted, modifier = Modifier.padding(top = 2.dp), maxLines = 1) }
+                        Column(horizontalAlignment = Alignment.End) { T(money(pr.second), 16, C.Text, true); if (isBoost && op!!.unit > 0) T("لكل ${num(op.unit)}", 10, C.Muted) }
                     }
-                    if (inCart > 0) T("×$inCart", 13, C.Ok, true, Modifier.padding(end = 10.dp))
-                    Box(Modifier.size(38.dp).clip(CircleShape).let { if (p.stock == 0) it.background(C.Line) else it.background(C.Btn) }, Alignment.Center) { Ico("cart", Color.White, 20.dp) }
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (pt > 0) Box(Modifier.clip(RoundedCornerShape(8.dp)).background(C.Warn.copy(alpha = .16f)).padding(horizontal = 8.dp, vertical = 3.dp)) { T("${num(pt)} نقطة", 11, C.Warn, true) }
+                        if (isBoost) { Box(Modifier.clip(RoundedCornerShape(8.dp)).background(C.P.copy(alpha = .16f)).padding(horizontal = 8.dp, vertical = 3.dp)) { T("الكمية ${num(op!!.min)} – ${num(op.max)}", 11, C.PSoft, true) }; Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = .08f)).padding(horizontal = 8.dp, vertical = 3.dp)) { T("يتطلب رابط", 11, C.Sub, true) } }
+                        Spacer(Modifier.weight(1f))
+                        if (isBoost) T("اختيار ←", 12, C.PSoft, true)
+                        else if (inCart > 0) Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color.White.copy(alpha = .1f)).padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White.copy(alpha = .12f)).click { if (st.cart[ci].qty <= 1) st.cart.removeAt(ci) else st.cart[ci] = st.cart[ci].copy(qty = st.cart[ci].qty - 1) }, Alignment.Center) { Ico(if (inCart <= 1) "trash" else "minus", if (inCart <= 1) C.Danger else C.Text, 16.dp) }
+                            T(inCart.toString(), 14, bold = true, modifier = Modifier.widthIn(min = 30.dp), align = TextAlign.Center)
+                            Box(Modifier.size(30.dp).clip(CircleShape).background(C.P).click { st.addToCart(p, pr, 1) }, Alignment.Center) { Ico("plus", Color.White, 16.dp, 3f) }
+                        } else Box(Modifier.height(34.dp).clip(RoundedCornerShape(99.dp)).background(C.Btn).padding(horizontal = 16.dp), Alignment.Center) { T(if (p.stock == 0) "نفدت" else "إضافة", 13, Color.White, true) }
+                    }
                 }
             }
             Spacer(Modifier.height(6.dp))

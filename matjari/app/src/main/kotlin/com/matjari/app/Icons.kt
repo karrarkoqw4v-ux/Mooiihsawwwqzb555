@@ -31,6 +31,7 @@ private val PATHS: Map<String, String> = mapOf(
     "heart" to "M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z",
     "backl" to "M19 12H5M11 6l-6 6 6 6",
     "plus" to "M12 5v14M5 12h14",
+    "minus" to "M5 12h14",
     "trash" to "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
     "check" to "M5 12.5l4.5 4.5L19 7.5",
     "shield" to "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2.2 2.2L15.5 10",

@@ -1,5 +1,6 @@
 package com.matjari.app
 
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -43,7 +44,7 @@ fun WalletScreen(st: AppState) = Page {
             Column { T("الرصيد", 12, C.Muted); T(if (hide) "••••••" else money(st.balance), 30, bold = true) }
             Row(verticalAlignment = Alignment.CenterVertically) { Ico("star", C.Warn, 20.dp); Spacer(Modifier.width(4.dp)); T(if (hide) "••••" else num(st.points), 18, bold = true) }
         }
-        else -> Column(Modifier.fillMaxWidth().padding(top = 12.dp).card(18.dp).click { if (!st.cardLocked) st.setPb("hideBalance", !st.pb("hideBalance", false)) }.padding(16.dp)) {
+        else -> Column(Modifier.fillMaxWidth().padding(top = 12.dp).card(24.dp).click { if (!st.cardLocked) st.setPb("hideBalance", !st.pb("hideBalance", false)) }.padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column { Row(verticalAlignment = Alignment.CenterVertically) { T("الرصيد المتاح", 12, C.Muted); Spacer(Modifier.width(6.dp)); Ico("eye", if (hide) C.Warn else C.Muted, 16.dp) }; T(if (hide) "••••••" else money(st.balance), 26, bold = true, modifier = Modifier.padding(top = 2.dp)); if (st.pb("showUsd", true) && !hide) T("≈ $" + String.format("%.2f", st.balance.toDouble() / st.usdRate), 12, C.PSoft) }
             Column(horizontalAlignment = Alignment.End) { T("النقاط", 12, C.Muted); Row(verticalAlignment = Alignment.CenterVertically) { Ico("star", C.Warn, 20.dp); Spacer(Modifier.width(4.dp)); T(if (hide) "••••" else num(st.points), 22, C.Warn, true) } }
@@ -51,11 +52,11 @@ fun WalletScreen(st: AppState) = Page {
     }
     }
     // أزرار سريعة
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
-        listOf(Triple("plus", "إضافة رصيد", "addfunds"), Triple("send", "تحويل", "transfer"), Triple("chat", "الرسائل", "chats"), Triple("gift", "الهدايا", "gifts")).forEach { (ic, l, t) ->
-            Column(Modifier.weight(1f).card(16.dp).click { st.error = ""; if (st.cardLocked && (t == "transfer" || t == "addfunds")) st.say("البطاقة مقفلة، افتحها بالبصمة أولاً") else if (t == "chat_admin") { if (st.adminUid.isNotEmpty()) st.go("chat", st.adminUid) else st.say("المسؤول غير متاح") } else st.go(t) }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(C.Sel), Alignment.Center) { Ico(ic, C.PSoft, 22.dp) }
-                T(l, 11, modifier = Modifier.padding(top = 6.dp), bold = true, maxLines = 1)
+    Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.SpaceBetween) {
+        listOf(Triple("plus", "إضافة رصيد", "addfunds"), Triple("send", "تحويل", "transfer"), Triple("chat", "الرسائل", "chats"), Triple("gift", "الهدايا", "gifts")).forEachIndexed { i, (ic, l, t) ->
+            Column(Modifier.weight(1f).click { st.error = ""; if (st.cardLocked && (t == "transfer" || t == "addfunds")) st.say("البطاقة مقفلة، افتحها بالبصمة أولاً") else st.go(t) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(62.dp).then(if (i == 0) Modifier.shadow(12.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(C.P, Color.White, .22f), C.P, C.P2))) else Modifier.card(40.dp)), Alignment.Center) { Ico(ic, if (i == 0) Color.White else C.PSoft, 25.dp, 2.6f) }
+                T(l, 12, modifier = Modifier.padding(top = 7.dp), bold = true, maxLines = 1)
             }
         }
     }

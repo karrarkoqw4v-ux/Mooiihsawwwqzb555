@@ -107,7 +107,7 @@ fun ChatScreen(st: AppState) {
     LaunchedEffect(st.messages.size) { scroll.animateScrollTo(scroll.maxValue) }
     Column(Modifier.fillMaxSize()) {
         // الرأس
-        Row(Modifier.fillMaxWidth().then(if (D.fam == 1 || D.fam == 5) Modifier.background(C.Banner) else Modifier.background(C.Card).border(1.dp, C.Line)).padding(horizontal = 12.dp, vertical = if (D.fam == 5) 16.dp else 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().then(if (D.fam == 1 || D.fam == 5) Modifier.background(C.Banner) else if (D.card == 9) Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp).card(34.dp) else Modifier.background(C.Card).border(1.dp, C.Line)).padding(horizontal = 12.dp, vertical = if (D.fam == 5) 16.dp else 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Row(Modifier.weight(1f).click { st.go("userinfo", peer) }, verticalAlignment = Alignment.CenterVertically) {
                 Box { Avatar(pavatar, pname.ifEmpty { "؟" }, 44.dp); Box(Modifier.align(Alignment.BottomEnd).size(12.dp).clip(CircleShape).background(C.Ok).border(2.dp, C.Card, CircleShape)) }
                 Spacer(Modifier.width(10.dp))
@@ -151,7 +151,7 @@ fun ChatScreen(st: AppState) {
         if (editKey != null) Row(Modifier.fillMaxWidth().background(C.Sel).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Ico("edit", C.PSoft, 18.dp); Spacer(Modifier.width(8.dp)); T("تعديل الرسالة", 13, C.PSoft, true, Modifier.weight(1f)); Box(Modifier.click { editKey = null; text = "" }) { Ico("close", C.Muted, 18.dp) }
         }
-        Row(Modifier.fillMaxWidth().background(C.Card).border(1.dp, C.Line).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().then(if (D.card == 9) Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).card(34.dp) else Modifier.background(C.Card).border(1.dp, C.Line)).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("camera", 42.dp, tint = iconColor("camera")) { pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f)) { Field(text, "اكتب رسالتك...") { text = it } }
