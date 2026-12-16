@@ -70,7 +70,7 @@ fun StatBox(label: String, value: String, icon: String, modifier: Modifier, colo
     4 -> Row(modifier.card(14.dp).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.width(4.dp).fillMaxHeight().background(color)); Column(Modifier.padding(12.dp)) { T(label, 11, C.Muted); T(value, 16, bold = true, modifier = Modifier.padding(top = 2.dp)) } }
     else -> Column(modifier.card(14.dp).padding(12.dp)) {
         Box(Modifier.size(32.dp).clip(CircleShape).background(color.copy(alpha = .18f)), Alignment.Center) { Ico(icon, color, 18.dp) }
-        T(value, 16, bold = true, modifier = Modifier.padding(top = 8.dp)); T(label, 11, C.Muted, modifier = Modifier.padding(top = 2.dp))
+        T(value, if (value.length > 10) 13 else 16, bold = true, modifier = Modifier.padding(top = 8.dp), maxLines = 1); T(label, 11, C.Muted, modifier = Modifier.padding(top = 2.dp))
     }
 }
 

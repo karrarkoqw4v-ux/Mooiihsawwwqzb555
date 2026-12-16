@@ -70,7 +70,8 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
         LocalLayoutDirection provides LayoutDirection.Rtl,
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, st.fontScale),
     ) {
-        Box(Modifier.fillMaxSize().background(C.Bg).background(C.Screen).systemBarsPadding().imePadding(), Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().background(C.Bg).background(C.Screen).then(if (st.screen == "profile" && !splash) Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.systemBars.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)) else Modifier.systemBarsPadding()).imePadding(), Alignment.TopCenter) {
             Backdrop()
             Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth()) {
                 if (D.nav == 3 && st.screen in NAV) BottomNav(st.screen, st.isAdmin, if (st.pb("notifChat")) st.unread else 0, st.cart.sumOf { it.qty }) { st.reset(it) }
@@ -138,7 +139,8 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
                 }
                 if (D.nav != 3 && st.screen in NAV) BottomNav(st.screen, st.isAdmin, if (st.pb("notifChat")) st.unread else 0, st.cart.sumOf { it.qty }) { st.reset(it) }
             }
-            if (splash) SplashScreen(hold = demoScreen == "splash") { splash = false }
+        }
+        if (splash) SplashScreen(hold = demoScreen == "splash") { splash = false }
         }
     }
 }
@@ -329,7 +331,7 @@ fun ProductScreen(st: AppState) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(when (D.fam) { 1, 5 -> 240; 2, 3 -> 110; 4 -> 180; else -> 150 }.dp).clip(RoundedCornerShape(if (D.fam == 1 || D.fam == 5) 28.dp else 18.dp)).then(if (D.fam == 1 || D.fam == 4 || D.fam == 5) Modifier.background(C.Banner) else Modifier.background(C.Card)).border(1.dp, C.Line, RoundedCornerShape(if (D.fam == 1 || D.fam == 5) 28.dp else 18.dp)), Alignment.Center) {
-                ProdLogo(p, when (D.fam) { 1, 5 -> 150; 2, 3 -> 70; else -> 92 }.dp, fill = p.img.isNotEmpty())
+                ProdLogo(p, when (D.fam) { 1, 5 -> 150; 2, 3 -> 70; else -> 92 }.dp, fill = p.img.isNotEmpty(), fit = p.shape == "sq")
                 Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { IconBtn("heart", 38.dp, tint = if (p.id in st.favs) C.Danger else C.Text, onClick = { st.toggleFav(p.id) }); IconBtn("backl", 38.dp, onClick = { st0(st) }) } }
                 Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconBtn("share", 38.dp, onClick = { ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "${p.name} - ${money(p.from)} على تطبيق متجري"), null)) })
@@ -693,15 +695,30 @@ fun BoostScreen(st: AppState) = Page {
     val q = qty.toIntOrNull() ?: 0
     val price = if (q > 0) (o.price.toLong() * q / o.unit.coerceAtLeast(1)).coerceAtMost(2_000_000_000L).toInt() else 0
     Header(p.name, { st.back() })
-    Column(Modifier.fillMaxWidth().card(18.dp).padding(14.dp)) {
-        T(o.name, 18, bold = true)
-        T("السعر: ${money(o.price)}" + if (o.unit > 0) " لكل ${num(o.unit)}" else "", 13, C.PSoft, true, Modifier.padding(top = 4.dp))
-        if (o.min > 0 || o.max > 0) T("الحد الأدنى ${num(o.min)} • الحد الأقصى ${num(o.max)}", 12, C.Muted, modifier = Modifier.padding(top = 4.dp))
+    Column(Modifier.fillMaxWidth().card(20.dp).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)), Alignment.Center) { ProdLogo(p, 56.dp) }; Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) { T(o.name, 17, bold = true); T(p.name + " • " + p.seller, 12, C.Muted) }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            Chp(money(o.price) + if (o.unit > 0) " / " + num(o.unit) else "", C.PSoft)
+            if (o.min > 0 || o.max > 0) Chp("الكمية " + num(o.min) + " – " + num(o.max), C.Sub)
+            if (o.pts > 0) Chp(num(o.pts) + " نقطة", C.Warn)
+            Chp("يتطلب رابط", C.Muted); Chp("ضمان العمل", C.Ok)
+        }
+    }
+    if (p.sub.isNotEmpty() || p.bullets.any { it != p.name }) Column(Modifier.fillMaxWidth().padding(top = 10.dp).card(18.dp).padding(14.dp)) {
+        T("تفاصيل الخدمة", 14, bold = true)
+        if (p.sub.isNotEmpty()) T(p.sub, 13, C.Sub, modifier = Modifier.padding(top = 6.dp))
+        p.bullets.filter { it != p.name }.forEach { b -> Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Ico("check", C.Ok, 15.dp, 3f); Spacer(Modifier.width(8.dp)); T(b, 13, C.Sub) } }
     }
     SectionLabel(o.hint.ifEmpty { "رابط المنشور / الستوري / الفيديو" }, 14)
-    Field(link, "https://...", kb = androidx.compose.ui.text.input.KeyboardType.Uri) { link = it.trim() }
+    Field(link, "الصق الرابط هنا", kb = androidx.compose.ui.text.input.KeyboardType.Uri) { link = it.trim() }
     SectionLabel("الكمية المطلوبة", 12)
-    Field(qty, "مثال: " + num(maxOf(o.min, 100)), kb = androidx.compose.ui.text.input.KeyboardType.Number) { qty = it.filter(Char::isDigit).take(9) }
+    Field(qty, "اكتب الكمية", kb = androidx.compose.ui.text.input.KeyboardType.Number) { qty = it.filter(Char::isDigit).take(9) }
+    if (o.min > 0) Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
+        listOf(o.min, o.min * 5, o.min * 10, o.max).filter { it > 0 && (o.max == 0 || it <= o.max) }.distinct().take(4).forEach { v -> Box(Modifier.weight(1f).card(12.dp, if (q == v) C.Sel else C.Card, if (q == v) C.P else C.Line).click { qty = v.toString() }.padding(vertical = 9.dp), Alignment.Center) { T(num(v), 12, bold = q == v) } }
+    }
     Row(Modifier.fillMaxWidth().padding(top = 14.dp).card(14.dp).padding(14.dp), Arrangement.SpaceBetween) { T("المجموع", 16, bold = true); T(if (price > 0) money(price) else "—", 16, C.Ok, true) }
     if (err.isNotEmpty()) T(err, 13, C.Danger, modifier = Modifier.padding(top = 8.dp))
     Spacer(Modifier.height(14.dp))
@@ -750,3 +767,6 @@ fun OrderReceiptScreen(st: AppState) = Page {
     Spacer(Modifier.height(10.dp))
     PrimaryBtn("مشاركة الإيصال", "share", outline = true) { ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, shareText()), null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
+
+@Composable
+fun Chp(text: String, c: Color) = Box(Modifier.clip(RoundedCornerShape(9.dp)).background(c.copy(alpha = .16f)).padding(horizontal = 10.dp, vertical = 4.dp)) { T(text, 11, c, true, maxLines = 1) }

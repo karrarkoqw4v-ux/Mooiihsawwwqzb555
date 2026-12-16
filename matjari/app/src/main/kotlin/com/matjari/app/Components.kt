@@ -300,11 +300,11 @@ fun GoogleG(size: Dp) {
 }
 
 @Composable
-fun ProdLogo(p: Product, size: Dp, fill: Boolean = false) {
+fun ProdLogo(p: Product, size: Dp, fill: Boolean = false, fit: Boolean = false) {
     val bmp = remember(p.img) { if (p.img.isNotEmpty()) base64ToBitmap(p.img)?.asImageBitmap() else null }
     if (bmp != null) {
         val m = if (fill) Modifier.fillMaxSize() else Modifier.size(size).clip(RoundedCornerShape(size * .22f))
-        androidx.compose.foundation.Image(bmp, null, m, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        androidx.compose.foundation.Image(bmp, null, m, contentScale = if (fit) androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop)
     } else Logo(p.logo, size, fill)
 }
 

@@ -50,7 +50,7 @@ fun SplashScreen(hold: Boolean = false, onDone: () -> Unit) {
         Column(Modifier.scale(.85f + .15f * a.value).alpha(a.value), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(190.dp), Alignment.Center) {
                 Canvas(Modifier.fillMaxSize().rotate(rot)) {
-                    drawCircle(Brush.sweepGradient(listOf(Color(0x0064D2FF), Color(0xFF64D2FF), Color(0xFFBF5AF2), Color(0xFFFF375F), Color(0x0064D2FF))), style = Stroke(6.dp.toPx()))
+                    drawCircle(Brush.sweepGradient(listOf(Color(0x0064D2FF), Color(0xFF64D2FF), Color(0xFFBF5AF2), Color(0xFFFF375F), Color(0x0064D2FF))), radius = size.minDimension / 2 - 6.dp.toPx(), style = Stroke(6.dp.toPx()))
                 }
                 Box(Modifier.size(176.dp).clip(CircleShape).background(Color(0xFF07070F)), Alignment.Center) { AppLogo(104.dp) }
             }

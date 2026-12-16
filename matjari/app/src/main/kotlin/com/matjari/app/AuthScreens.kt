@@ -89,7 +89,7 @@ fun AuthScreen(st: AppState) {
                 Appear(0) { Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) { AppLogo(84.dp); T(if (signup) "إنشاء حساب" else "أهلاً بعودتك", 28, bold = true, modifier = Modifier.padding(top = 14.dp)); T(sub, 13, C.Muted, modifier = Modifier.padding(top = 4.dp), align = androidx.compose.ui.text.style.TextAlign.Center) } } }
         }
         Column(if (D.fam == 1 || D.fam == 3 || D.fam == 4) Modifier.fillMaxWidth().card(24.dp).padding(16.dp) else Modifier) {
-        Appear(120) { Column { SectionLabel("اسم المستخدم", 6); Field(user, "مثال: ahmed_92") { user = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(20) }
+        Appear(120) { Column { SectionLabel("اسم المستخدم", 6); Field(user, "اسم المستخدم") { user = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(20) }
         if (signup) when (avail) {
             1 -> Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Ico("check", C.Ok, 16.dp, 3f); Spacer(Modifier.width(6.dp)); T("اسم المستخدم متاح", 12, C.Ok, true) }
             2 -> Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Ico("close", C.Danger, 16.dp, 3f); Spacer(Modifier.width(6.dp)); T("اسم المستخدم مأخوذ، اختر اسماً آخر", 12, C.Danger, true) }
@@ -172,7 +172,7 @@ fun EmailScreen(st: AppState) {
         Box(Modifier.size(96.dp).clip(CircleShape).background(iconColor("mail").copy(alpha = .18f)), Alignment.Center) { Ico("mail", iconColor("mail"), 54.dp) }
         T("أهلاً ${u.name}، تم إنشاء حسابك", 20, bold = true, modifier = Modifier.padding(top = 20.dp), align = TextAlign.Center)
         T("يمكنك إضافة بريدك الإلكتروني لاستعادة حسابك والتواصل معك، أو تخطي هذه الخطوة والإضافة لاحقاً من الإعدادات.", 14, C.Sub, modifier = Modifier.padding(vertical = 14.dp), align = TextAlign.Center)
-        Field(email, "name@example.com", kb = KeyboardType.Email) { email = it.trim() }
+        Field(email, "البريد الإلكتروني", kb = KeyboardType.Email) { email = it.trim() }
         if (st.error.isNotEmpty()) T(st.error, 13, C.Danger, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(18.dp))
         PrimaryBtn("حفظ ومتابعة") {
@@ -205,7 +205,7 @@ fun GoogleSetupScreen(st: AppState) {
         } }
         Spacer(Modifier.height(20.dp))
         Labeled("الاسم", name, "اسمك الظاهر") { name = it.take(30) }
-        Labeled("اسم المستخدم", uname, "مثال: ahmed_99") { uname = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(20) }
+        Labeled("اسم المستخدم", uname, "اسم المستخدم") { uname = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(20) }
         when (free) { null -> T("جاري التحقق...", 12, C.Muted, modifier = Modifier.fillMaxWidth()); true -> T("اسم المستخدم متاح", 12, C.Ok, modifier = Modifier.fillMaxWidth()); else -> T("اسم غير صالح أو مستخدم", 12, C.Danger, modifier = Modifier.fillMaxWidth()) }
         if (err.isNotEmpty()) T(err, 13, C.Danger, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(20.dp))
