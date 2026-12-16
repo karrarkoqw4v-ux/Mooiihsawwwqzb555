@@ -50,6 +50,12 @@ fun Backdrop() {
                     drawPath(path, Brush.verticalGradient(listOf(p.copy(alpha = .13f), Color.Transparent)))
                 }
             }
+            6 -> { // زجاج iOS: بقع ألوان ناعمة
+                val dark = C.pal.dark
+                val cs = listOf(Color(0xFF0A84FF), Color(0xFFBF5AF2), Color(0xFF30D158), Color(0xFF64D2FF))
+                val pos = listOf(Offset(w * (.12f + .06f * sin(ph)), h * .08f), Offset(w * (.95f - .05f * sin(ph + 1f)), h * .42f), Offset(w * (.1f + .05f * sin(ph + 2f)), h * .86f), Offset(w * .85f, h * (.95f + .02f * sin(ph))))
+                for (k in 0..3) drawCircle(Brush.radialGradient(listOf(cs[k].copy(alpha = if (dark) .42f else .22f), Color.Transparent), pos[k], w * .75f), w * .75f, pos[k])
+            }
             5 -> { // فقاعات صاعدة
                 for (k in 0 until 14) {
                     val s = (k * 0.137f) % 1f; val prog = (t + s) % 1f

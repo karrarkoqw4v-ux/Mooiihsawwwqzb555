@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 fun Modifier.card(r: Dp = 16.dp, bg: Color = C.Card, border: Color = C.Line): Modifier {
-    val rr = when (D.card) { 0 -> r * 1.2f; 2 -> r * 0.3f; 5 -> r * 1.6f; 6, 8 -> r * 1.25f; else -> r }
+    val rr = when (D.card) { 0 -> r * 1.2f; 9 -> r * 1.35f; 2 -> r * 0.3f; 5 -> r * 1.6f; 6, 8 -> r * 1.25f; else -> r }
     val sh = RoundedCornerShape(rr)
     val plain = border == C.Line
     var m = this
@@ -38,6 +38,9 @@ fun Modifier.card(r: Dp = 16.dp, bg: Color = C.Card, border: Color = C.Line): Mo
     if (D.card == 7) m = m.shadow(10.dp, sh, ambientColor = C.P, spotColor = C.P)
     m = m.clip(sh)
     m = when (D.card) {
+        9 -> { val dk = C.pal.dark; val tint = if (bg != C.Card) bg.copy(alpha = .5f) else Color.Transparent
+            m.background(if (dk) Brush.linearGradient(listOf(Color.White.copy(alpha = .15f), Color.White.copy(alpha = .05f))) else Brush.linearGradient(listOf(Color.White.copy(alpha = .85f), Color.White.copy(alpha = .6f)))).background(tint)
+                .border(1.dp, if (plain) Brush.linearGradient(listOf(Color.White.copy(alpha = if (dk) .32f else .9f), Color.White.copy(alpha = if (dk) .06f else .3f))) else Brush.linearGradient(listOf(border, border)), sh) }
         6 -> m.background(Brush.linearGradient(listOf(Color.White.copy(alpha = .13f), Color.White.copy(alpha = .03f)))).background(bg.copy(alpha = .55f)).border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = .05f))), sh)
         8 -> m.background(bg).border(1.6.dp, if (plain) Brush.linearGradient(listOf(C.P, C.PSoft, C.P2)) else Brush.linearGradient(listOf(border, border)), sh)
         else -> {
@@ -62,12 +65,12 @@ fun T(s: String, size: Int = 14, color: Color = C.Text, bold: Boolean = false, m
 
 @Composable
 fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, modifier: Modifier = Modifier, loading: Boolean = false, onClick: () -> Unit) {
-    val rad = listOf(14, 99, 6, 22, 12, 18)[D.btn]; val hh = listOf(52, 54, 50, 54, 56, 62)[D.btn]; val sd = listOf(10, 10, 0, 0, 4, 18)[D.btn]
+    val rad = listOf(14, 99, 6, 22, 12, 18, 99)[D.btn]; val hh = listOf(52, 54, 50, 54, 56, 62, 54)[D.btn]; val sd = listOf(10, 10, 0, 0, 4, 18, 14)[D.btn]
     val sheen by androidx.compose.animation.core.rememberInfiniteTransition(label = "sheen").animateFloat(-0.4f, 1.4f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600, delayMillis = 900, easing = androidx.compose.animation.core.FastOutSlowInEasing)), label = "s")
     val shape = RoundedCornerShape(rad.dp)
     Row(
         modifier.fillMaxWidth().height(hh.dp)
-            .then(if (outline) Modifier.card(rad.dp, C.Card, C.P) else Modifier.then(if (sd > 0) Modifier.shadow(sd.dp, shape, ambientColor = C.P, spotColor = C.P) else Modifier).clip(shape).then(if (D.btn == 3) Modifier.background(C.P) else Modifier.background(C.Btn)).then(if (D.btn == 4) Modifier.border(1.5.dp, Color.White.copy(alpha = .55f), shape) else Modifier).then(if (D.btn == 1 || D.btn == 4 || D.btn == 5) Modifier.drawWithContent { drawContent(); val x = size.width * sheen; drawRect(Brush.horizontalGradient(colors = listOf(Color.Transparent, Color.White.copy(alpha = .28f), Color.Transparent), startX = x - 90f, endX = x + 90f)) } else Modifier))
+            .then(if (outline) Modifier.card(rad.dp, C.Card, C.P) else Modifier.then(if (sd > 0) Modifier.shadow(sd.dp, shape, ambientColor = C.P, spotColor = C.P) else Modifier).clip(shape).then(if (D.btn == 3) Modifier.background(C.P) else if (D.btn == 6) Modifier.background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(C.P, Color.White, .22f), C.P, C.P2))).border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .55f), Color.White.copy(alpha = .05f))), shape).drawWithContent { drawContent(); drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .42f), Color.Transparent), startY = 3.dp.toPx(), endY = size.height * .5f), androidx.compose.ui.geometry.Offset(size.width * .06f, 3.dp.toPx()), androidx.compose.ui.geometry.Size(size.width * .88f, size.height * .46f), androidx.compose.ui.geometry.CornerRadius(size.height * .3f)) } else Modifier.background(C.Btn)).then(if (D.btn == 4) Modifier.border(1.5.dp, Color.White.copy(alpha = .55f), shape) else Modifier).then(if (D.btn == 1 || D.btn == 4 || D.btn == 5) Modifier.drawWithContent { drawContent(); val x = size.width * sheen; drawRect(Brush.horizontalGradient(colors = listOf(Color.Transparent, Color.White.copy(alpha = .28f), Color.Transparent), startX = x - 90f, endX = x + 90f)) } else Modifier))
             .click(onClick),
         Arrangement.Center, Alignment.CenterVertically,
     ) {
@@ -81,7 +84,8 @@ fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, mod
 @Composable
 fun IconBtn(icon: String, size: Dp = 42.dp, hidden: Boolean = false, dot: Boolean = false, tint: Color = C.Text, bg: Color = C.Card, onClick: () -> Unit = {}) {
     val ibs = if (D.card == 0 || D.card == 1) RoundedCornerShape(size * .3f) else CircleShape
-    Box(Modifier.size(size).clip(ibs).background(if (hidden) Color.Transparent else bg).then(if (hidden) Modifier else Modifier.border(1.dp, C.Line, ibs)).click(onClick), Alignment.Center) {
+    val gl = D.card == 9
+    Box(Modifier.size(size).clip(ibs).background(if (hidden) Color.Transparent else if (gl) (if (C.pal.dark) Color.White.copy(alpha = .13f) else Color.White.copy(alpha = .8f)) else bg).then(if (hidden) Modifier else if (gl) Modifier.border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = if (C.pal.dark) .3f else .9f), Color.White.copy(alpha = .06f))), ibs) else Modifier.border(1.dp, C.Line, ibs)).click(onClick), Alignment.Center) {
         if (!hidden) Ico(icon, tint, size * .5f)
         if (dot && !hidden) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(8.dp).clip(CircleShape).background(C.P))
     }
@@ -134,6 +138,29 @@ fun BottomNav(current: String, admin: Boolean, unread: Int, cartN: Int = 0, go: 
     @Composable fun Badge(n: Int, m: Modifier) { if (n > 0) Box(m.size(10.dp).clip(CircleShape).background(C.Danger)) }
     val style = D.nav
     when (style) {
+        7 -> { // زجاج عائم
+            val dk = C.pal.dark; val pill = RoundedCornerShape(34.dp)
+            val left = items.take(2); val right = items.drop(2)
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp)) {
+                Row(Modifier.fillMaxWidth().height(70.dp).shadow(18.dp, pill, ambientColor = Color.Black, spotColor = Color.Black).clip(pill)
+                    .background(if (dk) Brush.linearGradient(listOf(Color(0xFF2C2C2E).copy(alpha = .94f), Color(0xFF1C1C1E).copy(alpha = .94f))) else Brush.linearGradient(listOf(Color.White.copy(alpha = .94f), Color(0xFFF2F2F7).copy(alpha = .94f))))
+                    .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = if (dk) .3f else .9f), Color.White.copy(alpha = .06f))), pill).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    @Composable fun Tab(it: NavIt) {
+                        val act = on(it)
+                        Column(Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(27.dp)).background(if (act) (if (dk) Color.White.copy(alpha = .16f) else C.P.copy(alpha = .12f)) else Color.Transparent).click { go(it.target) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Box { Ico(it.icon, if (act) C.P else C.Muted, 24.dp, if (act) 2.7f else 2.2f); if (it.badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp).size(10.dp).clip(CircleShape).background(C.Danger).border(2.dp, Color(0xFF1C1C1E), CircleShape)) }
+                            T(it.label, 10, if (act) C.P else C.Muted, bold = act, modifier = Modifier.padding(top = 2.dp), maxLines = 1)
+                        }
+                    }
+                    left.forEach { Tab(it) }
+                    Box(Modifier.padding(horizontal = 4.dp).size(54.dp).shadow(10.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(C.P, Color.White, .25f), C.P, C.P2))).border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .6f), Color.White.copy(alpha = .05f))), CircleShape).click { go("cart") }, Alignment.Center) {
+                        Ico("cart", Color.White, 25.dp, 2.7f)
+                        if (cartN > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-2).dp).defaultMinSize(18.dp, 18.dp).clip(CircleShape).background(C.Danger).padding(horizontal = 4.dp), Alignment.Center) { T(cartN.toString(), 10, Color.White, bold = true) }
+                    }
+                    right.forEach { Tab(it) }
+                }
+            }
+        }
         6 -> { // زر مركزي (السلة) داخل قوس
             val tabs = items
             val half = (tabs.size + 1) / 2

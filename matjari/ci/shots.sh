@@ -30,5 +30,6 @@ lshot() { adb shell am start -S -n com.matjari.app/.MainActivity --es demo_scree
 for f in 0 1 2 3 4 5; do lshot ad$f admin $((f+1)) "$f,$f,$f,0,0,$f,$f" - true; lshot pr$f profile $((f+3)) "$f,$(( (f+2)%9 )),$f,0,0,$f,0"; lshot or$f orders $((f+7)) "$f,$f,$f,0,0,$f,0"; done
 lshot nav6a home 0 "6,0,0,0,0,0,0"; lshot nav6b browse 0 "6,0,0,0,0,0,0"; lshot nav6c chats 0 "6,0,0,0,0,0,0" - true
 lshot set6 settings 0 "6,0,0,0,0,0,0"
+G="7,9,6,0,0,0,6"; lshot gl_home home 15 "$G"; lshot gl_wallet wallet 15 "$G"; lshot gl_product product 15 "$G"; lshot gl_cart cart 15 "$G"; lshot gl_checkout checkout 15 "$G"; lshot gl_chat chat 15 "$G" local_nnnnyl; lshot gl_chats chats 15 "$G"; lshot gl_settings settings 15 "$G"; lshot gl_browse browse 15 "$G"; lshot gl_orders orders 15 "$G"; lshot gl_profile profile 15 "$G"; lshot gl_welcome welcome 15 "$G"; lshot gl_login login 15 "$G"; lshot gl_light home 16 "$G"; lshot gl_lightw wallet 16 "$G"
 adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt" || true
 ls "$OUT"

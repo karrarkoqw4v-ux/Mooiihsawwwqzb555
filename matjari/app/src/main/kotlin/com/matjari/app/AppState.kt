@@ -85,6 +85,7 @@ class AppState(val ctx: Context) {
     fun setPb(k: String, v: Boolean) { prefs.edit().putBoolean(k, v).apply(); tick++ }
     fun pi(k: String, d: Int = 0): Int { tick; return prefs.getInt(k, d) }
     fun setPi(k: String, v: Int) { prefs.edit().putInt(k, v).apply(); tick++ }
+    private val migGlass = run { if (!prefs.getBoolean("glass_v1", false)) prefs.edit().putInt("look_nav", 7).putInt("look_card", 9).putInt("look_btn", 6).putInt("look_bg", 6).putInt("look_head", 0).putInt("look_fam", 0).putInt("look_prod", 0).putInt("theme", IOS_DARK).putBoolean("glass_v1", true).apply() }
     var themeIdx by mutableIntStateOf(prefs.getInt("theme", 0).coerceIn(0, PALS2.lastIndex))
     init { C.pal = PALS2[themeIdx]; D.load(prefs) }
     fun setLook(k: String, v: Int) { D.set(k, v); prefs.edit().putInt("look_$k", v).apply() }

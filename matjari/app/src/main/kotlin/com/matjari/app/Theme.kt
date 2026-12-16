@@ -41,6 +41,8 @@ val PALS2 = PALS + listOf(
     dk("ليموني", 0xFF0B1204, 0xFF152108, 0xFF35511A, 0xFF84CC16, 0xFF4D7C0F, 0xFFBEF264),
     dk("فولاذي", 0xFF0B0F14, 0xFF151B23, 0xFF2B3644, 0xFF64748B, 0xFF334155, 0xFFCBD5E1),
     dk("ليلي أزرق ملكي", 0xFF05081F, 0xFF0B1038, 0xFF1E2A6B, 0xFF6366F1, 0xFF4338CA, 0xFFA5B4FC),
+    Pal("iOS داكن", true, Color(0xFF000000), Color(0xFF0A0A0C), Color(0xFF1C1C1E), Color(0xFF38383A), Color(0xFF0A84FF), Color(0xFF0060DF), Color(0xFF64D2FF), Color(0xFF8E8E93), Color.White, Color(0xFFAEAEB2), Color(0xFF0B2B55), Color(0xFF0A84FF), Color(0xFF5E5CE6), Color(0xFF0B1730)),
+    Pal("iOS فاتح", false, Color(0xFFF2F2F7), Color.White, Color.White, Color(0xFFD1D1D6), Color(0xFF007AFF), Color(0xFF0062CC), Color(0xFF007AFF), Color(0xFF8E8E93), Color(0xFF000000), Color(0xFF3A3A3C), Color(0xFFD6E8FF), Color(0xFF007AFF), Color(0xFF5856D6), Color(0xFFE5EEFB)),
     Pal("فاتح وردي", false, Color(0xFFFCF3F7), Color.White, Color.White, Color(0xFFF1D9E4), Color(0xFFDB2777), Color(0xFFBE185D), Color(0xFFDB2777), Color(0xFF8A6A79), Color(0xFF2A1520), Color(0xFF4A2A3A), Color(0xFFFCE3EE), Color(0xFFDB2777), Color(0xFFBE185D), Color(0xFFFBE6EF)),
 )
 
@@ -57,10 +59,12 @@ object C {
     val Text get() = pal.text
     val Sub get() = pal.sub
     val Sel get() = pal.sel
-    val Ok = Color(0xFF22C55E)
-    val Warn = Color(0xFFF59E0B)
-    val Danger = Color(0xFFEF4444)
+    val Ok = Color(0xFF30D158)
+    val Warn = Color(0xFFFF9F0A)
+    val Danger = Color(0xFFFF453A)
     val Btn get() = Brush.horizontalGradient(listOf(pal.p.let { it }, pal.p2))
     val Screen get() = Brush.verticalGradient(listOf(pal.top, pal.bg), endY = 900f)
     val Banner get() = Brush.linearGradient(listOf(pal.bannerA, pal.bannerB))
 }
+
+val IOS_DARK get() = PALS2.indexOfFirst { it.name == "iOS داكن" }
