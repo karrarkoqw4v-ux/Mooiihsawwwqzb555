@@ -17,13 +17,13 @@ object D {
     var nav by mutableIntStateOf(0); var card by mutableIntStateOf(0); var btn by mutableIntStateOf(0)
     var prod by mutableIntStateOf(0); var head by mutableIntStateOf(0); var fam by mutableIntStateOf(0); var bg by mutableIntStateOf(0)
     var locked = false
-    fun load(p: SharedPreferences) { if (locked) return; nav = p.getInt("look_nav", 0); card = p.getInt("look_card", 0); btn = p.getInt("look_btn", 0); prod = p.getInt("look_prod", 0); head = p.getInt("look_head", 0); fam = p.getInt("look_fam", 0); bg = p.getInt("look_bg", 0) }
+    fun load(p: SharedPreferences) { if (locked) return; nav = p.getInt("look_nav", 6); card = p.getInt("look_card", 0); btn = p.getInt("look_btn", 0); prod = p.getInt("look_prod", 0); head = p.getInt("look_head", 0); fam = p.getInt("look_fam", 0); bg = p.getInt("look_bg", 0) }
     fun set(k: String, v: Int) { when (k) { "nav" -> nav = v; "card" -> card = v; "btn" -> btn = v; "prod" -> prod = v; "head" -> head = v; "fam" -> fam = v; "bg" -> bg = v } }
     fun get(k: String) = when (k) { "nav" -> nav; "card" -> card; "btn" -> btn; "prod" -> prod; "fam" -> fam; "bg" -> bg; else -> head }
 }
 
 val BG_NAMES = listOf("سادة", "أمواج مائية", "شفق متحرك", "نقاط ضوئية", "أشعة قطرية", "فقاعات صاعدة")
-val NAV_NAMES = listOf("عائمة كلاسيكية", "شريط ثابت بخط علوي", "أيقونات مضغوطة", "قائمة بالأعلى", "كبسولة نشطة", "فقاعة بارزة")
+val NAV_NAMES = listOf("عائمة كلاسيكية", "شريط ثابت بخط علوي", "أيقونات مضغوطة", "قائمة بالأعلى", "كبسولة نشطة", "فقاعة بارزة", "زر مركزي (السلة)")
 val CARD_NAMES = listOf("إطار ناعم", "مسطّحة بلا إطار", "حواف حادة", "بارزة بظل", "توهج ملوّن", "دائرية جداً", "زجاجية شفافة", "نيون متوهج", "إطار متدرج")
 val BTN_NAMES = listOf("كلاسيكي", "كبسولة", "حاد", "مسطّح", "مضيء", "كبير بارز")
 val PROD_NAMES = listOf("قائمة", "شبكة من عمودين", "بطاقات كبيرة")

@@ -124,7 +124,7 @@ fun Tabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 private class NavIt(val icon: String, val label: String, val target: String, val badge: Int = 0)
 
 @Composable
-fun BottomNav(current: String, admin: Boolean, unread: Int, go: (String) -> Unit) {
+fun BottomNav(current: String, admin: Boolean, unread: Int, cartN: Int = 0, go: (String) -> Unit) {
     val items = buildList {
         add(NavIt("home", "الرئيسية", "home")); add(NavIt("grid", "المتجر", "browse"))
         if (admin) add(NavIt("shield", "الإدارة", "admin"))
@@ -134,6 +134,44 @@ fun BottomNav(current: String, admin: Boolean, unread: Int, go: (String) -> Unit
     @Composable fun Badge(n: Int, m: Modifier) { if (n > 0) Box(m.size(10.dp).clip(CircleShape).background(C.Danger)) }
     val style = D.nav
     when (style) {
+        6 -> { // زر مركزي (السلة) داخل قوس
+            val tabs = items.filter { it.target != "wallet" }
+            val half = (tabs.size + 1) / 2
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().height(100.dp)) {
+                val fill = C.Card; val line = C.Line
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    val d = density; val w = size.width; val cx = w / 2; val top = 28 * d; val bot = 64 * d; val hw = 60 * d
+                    val p = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, top); lineTo(cx - hw, top)
+                        cubicTo(cx - hw + 20 * d, top, cx - 34 * d, bot, cx, bot)
+                        cubicTo(cx + 34 * d, bot, cx + hw - 20 * d, top, cx + hw, top)
+                        lineTo(w, top); lineTo(w, size.height); lineTo(0f, size.height); close()
+                    }
+                    drawPath(p, fill)
+                    val ln = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, top); lineTo(cx - hw, top)
+                        cubicTo(cx - hw + 20 * d, top, cx - 34 * d, bot, cx, bot)
+                        cubicTo(cx + 34 * d, bot, cx + hw - 20 * d, top, cx + hw, top); lineTo(w, top)
+                    }
+                    drawPath(ln, line, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 34.dp).height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    @Composable fun Tab(it: NavIt) {
+                        Column(Modifier.weight(1f).click { go(it.target) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Box { Ico(it.icon, if (on(it)) C.P else C.Muted, 24.dp, if (on(it)) 2.8f else 2.3f); if (it.badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp).size(10.dp).clip(CircleShape).background(C.Danger).border(2.dp, C.Card, CircleShape)) }
+                            T(it.label, 11, if (on(it)) C.P else C.Muted, bold = on(it), modifier = Modifier.padding(top = 3.dp), maxLines = 1)
+                        }
+                    }
+                    tabs.take(half).forEach { Tab(it) }
+                    Spacer(Modifier.weight(1.2f))
+                    tabs.drop(half).forEach { Tab(it) }
+                }
+                Box(Modifier.align(Alignment.TopCenter).size(60.dp).shadow(10.dp, CircleShape, ambientColor = C.P, spotColor = C.P).clip(CircleShape).background(C.Btn).click { go("cart") }, Alignment.Center) {
+                    Ico("cart", Color.White, 26.dp, 2.8f)
+                }
+                if (cartN > 0) Box(Modifier.align(Alignment.TopCenter).offset(x = 22.dp, y = 0.dp).defaultMinSize(18.dp, 18.dp).clip(CircleShape).background(C.Danger).border(2.dp, C.Bg, CircleShape).padding(horizontal = 4.dp), Alignment.Center) { T(cartN.toString(), 10, Color.White, bold = true) }
+            }
+        }
         1, 3 -> { // شريط ثابت (سفلي أو علوي) بخط مؤشر
             val top = style == 3
             Column(Modifier.fillMaxWidth().background(C.Card).then(if (top) Modifier.statusBarsPadding() else Modifier.navigationBarsPadding())) {

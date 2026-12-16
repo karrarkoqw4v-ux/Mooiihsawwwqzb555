@@ -28,5 +28,6 @@ shot updates updates 0 false; shot gifts gifts 0 false; shot adm_cats adm_cats 0
 shot admin_chats chats 0 true; shot admin_chat chat 0 true local_rayan; shot admin_home home 1 true; shot admin_theme2 admin 2 true
 lshot() { adb shell am start -S -n com.matjari.app/.MainActivity --es demo_screen "$2" --ei demo_theme "$3" --es demo_look "$4" --ez demo_admin "${6:-false}" --es demo_arg "${5:--}" >/dev/null; sleep 8; adb exec-out screencap -p > "$OUT/$1.png"; }
 for f in 0 1 2 3 4 5; do lshot ad$f admin $((f+1)) "$f,$f,$f,0,0,$f,$f" - true; lshot pr$f profile $((f+3)) "$f,$(( (f+2)%9 )),$f,0,0,$f,0"; lshot or$f orders $((f+7)) "$f,$f,$f,0,0,$f,0"; done
+lshot nav6a home 0 "6,0,0,0,0,0,0"; lshot nav6b browse 0 "6,0,0,0,0,0,0"; lshot nav6c chats 0 "6,0,0,0,0,0,0" - true
 adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt" || true
 ls "$OUT"

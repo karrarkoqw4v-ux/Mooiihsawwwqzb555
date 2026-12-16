@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.sp
 
-private val NAV = listOf("home", "browse", "wallet", "profile", "chats")
+private val NAV = listOf("home", "browse", "wallet", "profile", "chats", "cart")
 
 @Composable
 fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolean = false, demoArg: String = "") {
@@ -71,7 +71,7 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
         Box(Modifier.fillMaxSize().background(C.Bg).background(C.Screen).systemBarsPadding().imePadding(), Alignment.TopCenter) {
             Backdrop()
             Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth()) {
-                if (D.nav == 3 && st.screen in NAV) BottomNav(st.screen, st.isAdmin, if (st.pb("notifChat")) st.unread else 0) { st.reset(it) }
+                if (D.nav == 3 && st.screen in NAV) BottomNav(st.screen, st.isAdmin, if (st.pb("notifChat")) st.unread else 0, st.cart.sumOf { it.qty }) { st.reset(it) }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     androidx.compose.animation.AnimatedContent(st.screen, transitionSpec = screenTransition(),label = "screens") { scr ->
                     when (scr) {
@@ -132,7 +132,7 @@ fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolea
                     if (st.user != null && st.screen in NAV) st.visibleBroadcast()?.let { (bid, b) -> BroadcastOverlay(st, bid, b) }
                     if (st.toast.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp, start = 24.dp, end = 24.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xE6202040)).padding(horizontal = 18.dp, vertical = 12.dp)) { T(st.toast, 14, Color.White, true, align = TextAlign.Center) }
                 }
-                if (D.nav != 3 && st.screen in NAV) BottomNav(st.screen, st.isAdmin, if (st.pb("notifChat")) st.unread else 0) { st.reset(it) }
+                if (D.nav != 3 && st.screen in NAV) BottomNav(st.screen, st.isAdmin, if (st.pb("notifChat")) st.unread else 0, st.cart.sumOf { it.qty }) { st.reset(it) }
             }
         }
     }
