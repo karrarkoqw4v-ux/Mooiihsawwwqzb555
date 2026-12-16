@@ -89,7 +89,7 @@ class AppState(val ctx: Context) {
     init { C.pal = PALS2[themeIdx]; D.load(prefs) }
     fun setLook(k: String, v: Int) { D.set(k, v); prefs.edit().putInt("look_$k", v).apply() }
     fun setTheme(i0: Int) { val i = i0.coerceIn(0, PALS2.lastIndex); themeIdx = i; C.pal = PALS2[i]; prefs.edit().putInt("theme", i).apply() }
-    val fontScale get() = listOf(0.92f, 1.0f, 1.12f)[pi("font", 1).coerceIn(0, 2)]
+    val fontScale get() = listOf(0.88f, 1.0f, 1.12f, 1.26f)[pi("font", 1).coerceIn(0, 3)]
 
     // ---- الإعدادات العامة من لوحة المسؤول ----
     var remote by mutableStateOf(JSONObject())          // تعديلات عن بعد من المطوّر (remote.json)

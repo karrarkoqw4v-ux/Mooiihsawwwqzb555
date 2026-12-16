@@ -127,7 +127,6 @@ private class NavIt(val icon: String, val label: String, val target: String, val
 fun BottomNav(current: String, admin: Boolean, unread: Int, cartN: Int = 0, go: (String) -> Unit) {
     val items = buildList {
         add(NavIt("home", "الرئيسية", "home")); add(NavIt("grid", "المتجر", "browse"))
-        if (admin) add(NavIt("shield", "الإدارة", "admin"))
         add(NavIt("wallet", "المحفظة", "wallet")); add(NavIt("chat", "الرسائل", "chats", unread)); add(NavIt("user", "صفحتي", "profile"))
     }
     fun on(it: NavIt) = current == it.target
@@ -135,7 +134,7 @@ fun BottomNav(current: String, admin: Boolean, unread: Int, cartN: Int = 0, go: 
     val style = D.nav
     when (style) {
         6 -> { // زر مركزي (السلة) داخل قوس
-            val tabs = items.filter { it.target != "wallet" }
+            val tabs = items.filter { it.target != "wallet" && it.target != "admin" }
             val half = (tabs.size + 1) / 2
             Box(Modifier.fillMaxWidth().navigationBarsPadding().height(100.dp)) {
                 val fill = C.Card; val line = C.Line

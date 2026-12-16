@@ -91,8 +91,19 @@ fun SettingsScreen(st: AppState) = Page {
     SettingRow("card", "بطاقة المحفظة", "رقم البطاقة والباركود وتاريخ الانتهاء") { st.go("wallet") }
     Group("المظهر والعرض")
     SettingRow("grid", "التصاميم (36 تصميماً)", "غيّر القائمة والبطاقات والأزرار والألوان وعرض المنتجات") { st.go("looks") }
-    T("حجم الخط", 13, C.Muted, modifier = Modifier.padding(bottom = 8.dp))
-    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) { listOf("صغير", "متوسط", "كبير").forEachIndexed { i, l -> Box(Modifier.weight(1f)) { Chip(l, st.pi("font", 1) == i) { st.setPi("font", i) } } } }
+    T("حجم النص", 13, C.Muted, modifier = Modifier.padding(bottom = 8.dp))
+    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(16.dp).padding(8.dp)) {
+        val sh = RoundedCornerShape(12.dp)
+        Row(Modifier.fillMaxWidth().clip(sh).background(C.Bg).padding(4.dp), Arrangement.spacedBy(4.dp)) {
+            listOf("صغير", "متوسط", "كبير", "كبير جداً").forEachIndexed { i, l ->
+                val on = st.pi("font", 1) == i
+                Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(9.dp)).background(if (on) C.P else Color.Transparent).click { st.setPi("font", i) }, Alignment.Center) { T(l, 12, if (on) Color.White else C.Muted, bold = on, maxLines = 1) }
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(sh).border(1.dp, C.Line, sh).padding(14.dp)) {
+            T("اشتراك Netflix — شهر", 16, bold = true); T("هكذا يظهر النص في المتجر والطلبات", 12, C.Muted, modifier = Modifier.padding(top = 3.dp))
+        }
+    }
     ToggleRow(st, "showUsd", "money", "عرض الرصيد بالدولار أيضاً", "يظهر تحت رصيدك في المحفظة")
     ToggleRow(st, "hideBalance", "eye", "إخفاء الرصيد", "تظهر النجوم بدل الأرقام في المحفظة", false)
     Group("الإشعارات والعروض")

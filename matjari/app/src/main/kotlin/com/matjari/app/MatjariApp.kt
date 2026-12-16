@@ -484,6 +484,25 @@ fun CheckoutScreen(st: AppState) = Page {
         }
     }
     if (st.method == 2 && st.cs("payInfo").isNotEmpty()) T(st.cs("payInfo"), 12, C.Sub, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).card(12.dp).padding(12.dp))
+    if (st.method == 2) {
+        val ctx2 = LocalContext.current
+        val msg = "مرحباً، أريد إتمام طلب بالدفع الخارجي.\nالمنتجات: " + st.cart.joinToString("، ") { it.name + " ×" + it.qty } + "\nالمبلغ: " + money(st.total) + "\nالمستلم: " + st.receiver
+        Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).card(14.dp).padding(14.dp)) {
+            T("الدفع الخارجي عبر المسؤول", 15, bold = true, modifier = Modifier.padding(bottom = 10.dp))
+            listOf("حوّل المبلغ حسب بيانات الدفع أعلاه", "أرسل الرسالة وصورة الإيصال للمسؤول", "ينفّذ المسؤول طلبك بعد التأكد").forEachIndexed { i, l ->
+                Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(C.P.copy(alpha = .2f)), Alignment.Center) { T((i + 1).toString(), 12, C.PSoft, true) }
+                    Spacer(Modifier.width(10.dp)); T(l, 13, C.Sub)
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(12.dp)).background(C.Bg).border(1.dp, C.Line, RoundedCornerShape(12.dp)).padding(12.dp)) { T("الرسالة", 11, C.Muted); T(msg, 12, C.Text, modifier = Modifier.padding(top = 4.dp)) }
+            Spacer(Modifier.height(10.dp))
+            PrimaryBtn("نسخ الرسالة وفتح المحادثة", "chat") {
+                (ctx2.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("msg", msg))
+                if (st.adminUid.isNotEmpty()) { st.say("تم نسخ الرسالة"); st.go("chat", st.adminUid) } else st.say("المسؤول غير متاح الآن")
+            }
+        }
+    }
     var code by remember { mutableStateOf(st.couponCode) }; var cerr by remember { mutableStateOf("") }
     T("كود الخصم", 15, bold = true, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
