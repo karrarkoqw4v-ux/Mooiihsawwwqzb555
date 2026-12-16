@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.sp
 
-private val NAV = listOf("home", "browse", "wallet", "profile", "chats", "cart")
+private val NAV = listOf("home", "browse", "wallet", "profile", "cart")
 
 @Composable
 fun MatjariApp(demoScreen: String? = null, demoTheme: Int = 0, demoAdmin: Boolean = false, demoArg: String = "") {

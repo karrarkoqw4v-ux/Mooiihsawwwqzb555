@@ -88,6 +88,7 @@ fun SettingsScreen(st: AppState) = Page {
     SettingRow("user", "تعديل الاسم والبريد", "غيّر اسمك الظاهر وأضف بريدك") { st.go("editprofile") }
     SettingRow("camera", "الصورة الشخصية والخلفية", "غيّر صورتك وغلاف صفحتك") { st.editImages = true; st.go("setup") }
     SettingRow("lock", "تغيير كلمة المرور", "حدّث كلمة مرورك بشكل دوري") { st.error = ""; st.go("password") }
+    SettingRow("chat", "الرسائل", if (st.unread > 0) "${st.unread} رسالة جديدة" else "محادثاتك مع المسؤول والمستخدمين") { st.go("chats") }
     SettingRow("card", "بطاقة المحفظة", "رقم البطاقة والباركود وتاريخ الانتهاء") { st.go("wallet") }
     Group("المظهر والعرض")
     SettingRow("grid", "التصاميم (36 تصميماً)", "غيّر القائمة والبطاقات والأزرار والألوان وعرض المنتجات") { st.go("looks") }

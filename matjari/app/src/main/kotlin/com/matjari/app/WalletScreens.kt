@@ -52,9 +52,9 @@ fun WalletScreen(st: AppState) = Page {
     }
     // أزرار سريعة
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
-        listOf(Triple("plus", "إضافة رصيد", "addfunds"), Triple("send", "تحويل", "transfer"), Triple("chat", "المسؤول", "chat_admin"), Triple("gift", "الهدايا", "gifts")).forEach { (ic, l, t) ->
+        listOf(Triple("plus", "إضافة رصيد", "addfunds"), Triple("send", "تحويل", "transfer"), Triple("chat", "الرسائل", "chats"), Triple("gift", "الهدايا", "gifts")).forEach { (ic, l, t) ->
             Column(Modifier.weight(1f).card(16.dp).click { st.error = ""; if (st.cardLocked && (t == "transfer" || t == "addfunds")) st.say("البطاقة مقفلة، افتحها بالبصمة أولاً") else if (t == "chat_admin") { if (st.adminUid.isNotEmpty()) st.go("chat", st.adminUid) else st.say("المسؤول غير متاح") } else st.go(t) }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(iconColor(ic).copy(alpha = .18f)), Alignment.Center) { Ico(ic, iconColor(ic), 24.dp) }
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(C.Sel), Alignment.Center) { Ico(ic, C.PSoft, 22.dp) }
                 T(l, 11, modifier = Modifier.padding(top = 6.dp), bold = true, maxLines = 1)
             }
         }

@@ -215,7 +215,7 @@ private fun RequestCard(st: AppState, id: String, m: JSONObject, mine: Boolean) 
     val (label, col) = when (s) { "approved" -> "تمت الموافقة" to C.Ok; "rejected" -> "مرفوض" to C.Danger; "hold" -> "قيد الانتظار" to C.Warn; else -> "بانتظار قرار المسؤول" to C.Warn }
     Column(Modifier.widthIn(max = 300.dp).fillMaxWidth(.85f).clip(RoundedCornerShape(18.dp)).background(C.Card).border(1.5.dp, col.copy(alpha = .6f), RoundedCornerShape(18.dp)).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(col.copy(alpha = .18f)), Alignment.Center) { Ico("money", col, 24.dp) }; Spacer(Modifier.width(10.dp))
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(col.copy(alpha = .16f)), Alignment.Center) { Ico("money", col, 22.dp) }; Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) { T("طلب إضافة رصيد", 14, bold = true); T(fmtDate(m.optLong("ts")), 10, C.Muted) }
             Badge(label, col)
         }

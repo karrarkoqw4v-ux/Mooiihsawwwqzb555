@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 fun Modifier.card(r: Dp = 16.dp, bg: Color = C.Card, border: Color = C.Line): Modifier {
-    val rr = when (D.card) { 2 -> r * 0.3f; 5 -> r * 1.6f; 6, 8 -> r * 1.25f; else -> r }
+    val rr = when (D.card) { 0 -> r * 1.2f; 2 -> r * 0.3f; 5 -> r * 1.6f; 6, 8 -> r * 1.25f; else -> r }
     val sh = RoundedCornerShape(rr)
     val plain = border == C.Line
     var m = this
@@ -62,7 +62,7 @@ fun T(s: String, size: Int = 14, color: Color = C.Text, bold: Boolean = false, m
 
 @Composable
 fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, modifier: Modifier = Modifier, loading: Boolean = false, onClick: () -> Unit) {
-    val rad = listOf(14, 99, 6, 22, 12, 18)[D.btn]; val hh = listOf(54, 54, 50, 54, 56, 62)[D.btn]; val sd = listOf(10, 10, 0, 0, 4, 18)[D.btn]
+    val rad = listOf(14, 99, 6, 22, 12, 18)[D.btn]; val hh = listOf(52, 54, 50, 54, 56, 62)[D.btn]; val sd = listOf(10, 10, 0, 0, 4, 18)[D.btn]
     val sheen by androidx.compose.animation.core.rememberInfiniteTransition(label = "sheen").animateFloat(-0.4f, 1.4f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600, delayMillis = 900, easing = androidx.compose.animation.core.FastOutSlowInEasing)), label = "s")
     val shape = RoundedCornerShape(rad.dp)
     Row(
@@ -80,7 +80,8 @@ fun PrimaryBtn(text: String, icon: String? = null, outline: Boolean = false, mod
 
 @Composable
 fun IconBtn(icon: String, size: Dp = 42.dp, hidden: Boolean = false, dot: Boolean = false, tint: Color = C.Text, bg: Color = C.Card, onClick: () -> Unit = {}) {
-    Box(Modifier.size(size).clip(CircleShape).background(if (hidden) Color.Transparent else bg).then(if (hidden) Modifier else Modifier.border(1.dp, C.Line, CircleShape)).click(onClick), Alignment.Center) {
+    val ibs = if (D.card == 0 || D.card == 1) RoundedCornerShape(size * .3f) else CircleShape
+    Box(Modifier.size(size).clip(ibs).background(if (hidden) Color.Transparent else bg).then(if (hidden) Modifier else Modifier.border(1.dp, C.Line, ibs)).click(onClick), Alignment.Center) {
         if (!hidden) Ico(icon, tint, size * .5f)
         if (dot && !hidden) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(8.dp).clip(CircleShape).background(C.P))
     }
@@ -127,7 +128,7 @@ private class NavIt(val icon: String, val label: String, val target: String, val
 fun BottomNav(current: String, admin: Boolean, unread: Int, cartN: Int = 0, go: (String) -> Unit) {
     val items = buildList {
         add(NavIt("home", "الرئيسية", "home")); add(NavIt("grid", "المتجر", "browse"))
-        add(NavIt("wallet", "المحفظة", "wallet")); add(NavIt("chat", "الرسائل", "chats", unread)); add(NavIt("user", "صفحتي", "profile"))
+        add(NavIt("wallet", "المحفظة", "wallet")); add(NavIt("user", "صفحتي", "profile", unread))
     }
     fun on(it: NavIt) = current == it.target
     @Composable fun Badge(n: Int, m: Modifier) { if (n > 0) Box(m.size(10.dp).clip(CircleShape).background(C.Danger)) }
