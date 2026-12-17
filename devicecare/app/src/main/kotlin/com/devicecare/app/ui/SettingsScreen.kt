@@ -31,6 +31,7 @@ fun SettingsScreen(onBack: () -> Unit, onFocus: () -> Unit) {
                     Label("اعتبر الملف «كبير» من")
                     Seg(listOf("50MB" to 50, "100MB" to 100, "250MB" to 250, "500MB" to 500), c.largeMb) { vm.setI(FocusKeys.LARGE_MB, it) }
                     Sw("حذف آمن بالكتابة فوق الملف", "أبطأ، بس يصعّب استرجاع الملف (مو مضمون على ذاكرة الفلاش)", vm.prefs.getB(FocusKeys.SECURE_DEFAULT, false)) { vm.setB(FocusKeys.SECURE_DEFAULT, it) }
+                    Sw("تنظيف تلقائي آمن للملفات", "عند فتح التطبيق يمسح تلقائياً بس الصور المصغّرة (thumbnails) وملفات السجل (log). صورك وفيديواتك وملفاتك ما تنمس أبداً. ويطلع لك تقرير بالحجم المحذوف.", c.autoClean) { vm.setB(FocusKeys.AUTO_CLEAN, it) }
                     Sw("تسريع تلقائي عند فتح التطبيق", "يوقف الخلفية أول ما تفتح حارس الجهاز", c.autoBoostOpen) { vm.setB(FocusKeys.AUTO_BOOST_OPEN, it) }
                     Text("ما ينحذف أي ملف بدون ما تحدده وتأكد. مجلد Android (ملفات الألعاب والتطبيقات) ممنوع الحذف منه دائماً.", color = C.dim, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 6.dp))
                 }

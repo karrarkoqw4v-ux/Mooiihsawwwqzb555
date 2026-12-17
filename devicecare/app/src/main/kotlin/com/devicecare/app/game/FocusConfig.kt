@@ -18,7 +18,7 @@ object FocusKeys {
     const val AUTO_EXIT = "opt_auto_exit"; const val TEMP_ALERT = "f_temp_alert"
     const val AUTO_COOL = "f_auto_cool"; const val BATT_ALERT = "f_batt_alert"
     const val STRONG = "f_strong"; const val LIVE_SEC = "g_live_sec"; const val UNIT_F = "g_unit_f"
-    const val AUTO_BOOST_OPEN = "g_auto_boost_open"; const val LARGE_MB = "g_large_mb"; const val SECURE_DEFAULT = "secure_delete"
+    const val AUTO_BOOST_OPEN = "g_auto_boost_open"; const val AUTO_CLEAN = "g_auto_clean"; const val LARGE_MB = "g_large_mb"; const val SECURE_DEFAULT = "secure_delete"
 
     const val DND_PRIORITY = 0; const val DND_ALARMS = 1; const val DND_NONE = 2
 }
@@ -51,5 +51,7 @@ class FocusConfig(private val p: Prefs) {
     val liveSec get() = p.getI(FocusKeys.LIVE_SEC, 1)
     val fahrenheit get() = p.getB(FocusKeys.UNIT_F, false)
     val autoBoostOpen get() = p.getB(FocusKeys.AUTO_BOOST_OPEN, false)
+    /** Opt-in: automatically deletes only thumbnail caches and log files (never user files). */
+    val autoClean get() = p.getB(FocusKeys.AUTO_CLEAN, false)
     val largeMb get() = p.getI(FocusKeys.LARGE_MB, 100)
 }

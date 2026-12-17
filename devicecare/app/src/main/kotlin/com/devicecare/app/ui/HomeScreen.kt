@@ -39,6 +39,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devicecare.app.core.Perm
+import com.devicecare.app.storage.Cleaner
+import com.devicecare.app.storage.FileScanner
+import com.devicecare.app.engine.JunkType
+import com.devicecare.app.core.Perms
 import com.devicecare.app.engine.Fmt
 import com.devicecare.app.engine.HealthScore
 import com.devicecare.app.perf.Boost
@@ -72,7 +76,16 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
     }
     val granted = Perm.entries.count { perms.granted(it) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (com.devicecare.app.game.FocusConfig(com.devicecare.app.core.Prefs(ctx)).autoBoostOpen) Boost.killBackground(ctx)
+        val cfg = com.devicecare.app.game.FocusConfig(com.devicecare.app.core.Prefs(ctx))
+        if (cfg.autoBoostOpen) Boost.killBackground(ctx)
+        if (cfg.autoClean && Perms.granted(ctx, Perm.ALL_FILES)) {
+            // Only thumbnail caches and logs: never photos, videos, documents or app/game data.
+            val found = FileScanner.scan(setOf(JunkType.THUMBS, JunkType.LOG)).items
+            if (found.isNotEmpty()) {
+                val r = Cleaner.delete(ctx, found, false)
+                boostText = "تنظيف تلقائي: انحذف ${r.deleted} ملف مؤقت • تحرر ${Fmt.bytes(r.freed)}"
+            }
+        }
     }
 
     Backdrop(ringColor) {
