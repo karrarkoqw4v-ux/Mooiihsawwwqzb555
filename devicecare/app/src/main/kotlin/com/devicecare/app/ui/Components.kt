@@ -1,9 +1,20 @@
 package com.devicecare.app.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -17,50 +28,77 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.Image
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.activity.compose.BackHandler
 import com.devicecare.app.core.AppIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Full-screen page with a title bar and a back arrow. */
+/** Dark gradient background with a soft coloured glow at the top. */
 @Composable
-fun Page(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+fun Backdrop(glow: Color = C.accent, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(
+        modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(C.bg1, C.bg0)))
+            .drawBehind {
+                drawCircle(
+                    Brush.radialGradient(listOf(glow.copy(alpha = 0.20f), Color.Transparent), center = Offset(size.width * 0.8f, 0f), radius = size.width * 0.9f),
+                    radius = size.width * 0.9f,
+                    center = Offset(size.width * 0.8f, 0f),
+                )
+            },
+        content = content,
+    )
+}
+
+/** Full-screen page with a glass back button and a title. */
+@Composable
+fun Page(title: String, onBack: () -> Unit, glow: Color = C.accent, content: @Composable () -> Unit) {
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(C.bg).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) { Text("→", color = C.text, fontSize = 24.sp) }
-            Spacer(Modifier.width(6.dp))
-            Text(title, color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Backdrop(glow) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.07f))
+                        .border(1.dp, C.line, CircleShape).clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center,
+                ) { Glyph(Ic.BACK, C.text, 22.dp) }
+                Spacer(Modifier.width(12.dp))
+                Text(title, color = C.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Box(Modifier.weight(1f)) { content() }
         }
-        Box(Modifier.weight(1f)) { content() }
     }
 }
 
 @Composable
-fun Card(modifier: Modifier = Modifier, color: Color = C.card, content: @Composable ColumnScope.() -> Unit) {
+fun Card(modifier: Modifier = Modifier, color: Color = C.card, border: Color = C.line, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(color).padding(14.dp),
+        modifier.fillMaxWidth().clip(shape)
+            .background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.045f), color)))
+            .border(1.dp, border, shape).padding(16.dp),
         content = content,
     )
 }
@@ -68,49 +106,72 @@ fun Card(modifier: Modifier = Modifier, color: Color = C.card, content: @Composa
 @Composable
 fun Chip(text: String, color: Color) {
     Box(
-        Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.18f)).padding(horizontal = 10.dp, vertical = 3.dp),
+        Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(50)).padding(horizontal = 11.dp, vertical = 3.dp),
     ) { Text(text, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
 }
 
+/** Main action: gradient pill. */
 @Composable
 fun Primary(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color = C.accent, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.height(52.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color(0xFF04120E)),
-    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+    val shape = RoundedCornerShape(17.dp)
+    Box(
+        modifier.height(54.dp).clip(shape).alpha(if (enabled) 1f else 0.4f)
+            .background(Brush.horizontalGradient(listOf(color, lerp(color, Color.White, 0.28f))))
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = Color(0xFF06140F), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, textAlign = TextAlign.Center) }
 }
 
+/** Secondary action: glass pill. */
 @Composable
 fun Ghost(text: String, modifier: Modifier = Modifier, color: Color = C.text, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.height(40.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
-    ) { Text(text, fontSize = 13.sp) }
+    val shape = RoundedCornerShape(13.dp)
+    Box(
+        modifier.height(38.dp).clip(shape).background(color.copy(alpha = 0.10f)).border(1.dp, color.copy(alpha = 0.28f), shape)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
 }
 
-/** Thin progress bar. */
+/** White button used on top of a coloured hero banner. */
+@Composable
+fun HeroButton(text: String, ink: Color, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        modifier.height(50.dp).clip(RoundedCornerShape(16.dp)).alpha(if (enabled) 1f else 0.55f)
+            .background(Color.White).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = ink, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
+}
+
 @Composable
 fun Bar(fraction: Float, color: Color = C.accent, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(C.card2)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(50)).background(color))
+    Box(modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.08f))) {
+        Box(
+            Modifier.fillMaxWidth(fraction.coerceIn(0.02f, 1f)).height(8.dp).clip(RoundedCornerShape(50))
+                .background(Brush.horizontalGradient(listOf(color, lerp(color, Color.White, 0.3f)))),
+        )
     }
 }
 
 @Composable
 fun Dim(text: String, modifier: Modifier = Modifier) =
-    Text(text, color = C.dim, fontSize = 13.sp, modifier = modifier)
+    Text(text, color = C.dim, fontSize = 13.sp, modifier = modifier, lineHeight = 19.sp)
 
 @Composable
 fun H(text: String, modifier: Modifier = Modifier) =
-    Text(text, color = C.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = modifier)
+    Text(text, color = C.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = modifier)
 
 @Composable
 fun Gap(h: Dp = 10.dp) = Spacer(Modifier.height(h))
+
+@Composable
+fun Labeled(label: String, value: String, valueColor: Color = C.text) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = C.dim, fontSize = 14.sp)
+        Text(value, color = valueColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    }
+}
 
 /** The real launcher icon of an installed app. */
 @Composable
@@ -119,18 +180,103 @@ fun AppIcon(pkg: String, size: Dp = 44.dp) {
     val icon by produceState<ImageBitmap?>(null, pkg) {
         value = withContext(Dispatchers.IO) { AppIcons.load(ctx, pkg) }
     }
-    val shape = RoundedCornerShape(size / 4.5f)
-    if (icon != null) {
-        Image(icon!!, null, Modifier.size(size).clip(shape))
-    } else {
-        Box(Modifier.size(size).clip(shape).background(C.card2))
+    val shape = RoundedCornerShape(size / 4.2f)
+    val ic = icon
+    if (ic != null) Image(ic, null, Modifier.size(size).clip(shape))
+    else Box(Modifier.size(size).clip(shape).background(C.card2))
+}
+
+/** Rounded-square gradient badge with the section icon. */
+@Composable
+fun IconBadge(sec: Sec, size: Dp = 52.dp) {
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(size / 3.2f)).background(sec.brush),
+        contentAlignment = Alignment.Center,
+    ) { Glyph(sec.ic, Color.White, size * 0.54f) }
+}
+
+/** Coloured banner at the top of a section: big icon watermark, title, explanation and optional actions. */
+@Composable
+fun SectionHero(sec: Sec, text: String, content: @Composable ColumnScope.() -> Unit = {}) {
+    val shape = RoundedCornerShape(26.dp)
+    Box(Modifier.fillMaxWidth().clip(shape).background(sec.heroBrush)) {
+        Box(Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 6.dp).alpha(0.13f)) { Glyph(sec.ic, Color.White, 150.dp, 1.2f) }
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+                    Glyph(sec.ic, Color.White, 26.dp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(sec.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Gap(10.dp)
+            Text(text, color = Color.White.copy(alpha = 0.9f), fontSize = 13.5.sp, lineHeight = 20.sp)
+            content()
+        }
     }
 }
 
+/** Animated circular gauge with a number in the middle. */
 @Composable
-fun Labeled(label: String, value: String, valueColor: Color = C.text) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = C.dim, fontSize = 14.sp)
-        Text(value, color = valueColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+fun ScoreRing(score: Int, color: Color, size: Dp = 128.dp, label: String = "") {
+    val sweep by animateFloatAsState(score / 100f, tween(900), label = "ring")
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size)) {
+            val w = this.size.minDimension * 0.095f
+            val inset = w / 2
+            val arcSize = Size(this.size.width - w, this.size.height - w)
+            drawArc(Color.White.copy(alpha = 0.08f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(w))
+            drawArc(
+                Brush.sweepGradient(listOf(lerp(color, Color.White, 0.35f), color, lerp(color, Color.White, 0.35f))),
+                -90f, 360f * sweep, false, Offset(inset, inset), arcSize, style = Stroke(w, cap = StrokeCap.Round),
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("$score", color = C.text, fontSize = (size.value * 0.31f).sp, fontWeight = FontWeight.Black)
+            if (label.isNotEmpty()) Text(label, color = C.dim, fontSize = 11.sp)
+        }
     }
+}
+
+/** Small ring gauge with a label underneath. */
+@Composable
+fun Gauge(fraction: Float, valueText: String, label: String, color: Color, size: Dp = 78.dp) {
+    val sweep by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(800), label = "gauge")
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(size)) {
+                val w = this.size.minDimension * 0.12f
+                val arcSize = Size(this.size.width - w, this.size.height - w)
+                drawArc(Color.White.copy(alpha = 0.08f), 0f, 360f, false, Offset(w / 2, w / 2), arcSize, style = Stroke(w))
+                drawArc(color, -90f, 360f * sweep, false, Offset(w / 2, w / 2), arcSize, style = Stroke(w, cap = StrokeCap.Round))
+            }
+            Text(valueText, color = C.text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Gap(4.dp)
+        Text(label, color = C.dim, fontSize = 12.sp)
+    }
+}
+
+/** Big progress ring used while a scan is running. */
+@Composable
+fun ScanRing(progress: Float, title: String, sub: String, color: Color) {
+    Card(border = color.copy(alpha = 0.35f)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ScoreRing((progress * 100).toInt().coerceIn(0, 100), color, 104.dp)
+            Spacer(Modifier.width(16.dp))
+            Column {
+                H(title)
+                Gap(2.dp)
+                Dim(sub)
+            }
+        }
+    }
+}
+
+/** Green dot that breathes, used for "active". */
+@Composable
+fun PulseDot(color: Color = C.ok) {
+    val t = rememberInfiniteTransition(label = "pulse")
+    val a by t.animateFloat(0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "a")
+    Box(Modifier.size(14.dp).alpha(a).clip(CircleShape).background(color))
 }

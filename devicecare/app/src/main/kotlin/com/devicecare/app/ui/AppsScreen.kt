@@ -74,40 +74,42 @@ private fun Level.title(): String = when (this) {
 @Composable
 fun AppsScreen(onBack: () -> Unit) {
     val vm: AppsViewModel = viewModel()
-    val ctx = LocalContext.current
     var showSafe by rememberSaveable { mutableStateOf(false) }
-    Page("فحص التطبيقات غير المرغوبة", onBack) {
+    Page(Sec.APPS.title, onBack, glow = Sec.APPS.a) {
         val res = vm.results
         val shown = res?.filter { showSafe || it.verdict.level != Level.SAFE }
-        LazyColumn(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Card {
-                    H("شلون يشتغل الفحص؟")
-                    Gap(4.dp)
-                    Dim("يقرا صلاحيات كل تطبيق ومصدر تثبيته وهل مفعّل له إمكانية وصول أو مسؤول جهاز أو قراءة إشعارات، ويعطي درجة خطر. هذا فحص سلوكي تقديري مو قاعدة فيروسات، فالتطبيق الموثوق ممكن يطلع تنبيه (مثل مدير كلمات المرور).")
-                    Gap(10.dp)
-                    Primary(if (vm.scanning) "جاري الفحص…" else if (res == null) "ابدأ الفحص" else "إعادة الفحص", Modifier.fillMaxWidth(), enabled = !vm.scanning) { vm.scan() }
+                SectionHero(
+                    Sec.APPS,
+                    "يقرا صلاحيات كل تطبيق ومصدر تثبيته وهل مفعّل له إمكانية وصول أو مسؤول جهاز أو قراءة إشعارات، ويعطي درجة خطر. هذا فحص سلوكي تقديري مو قاعدة فيروسات، فتطبيق موثوق ممكن يطلع «انتبه».",
+                ) {
+                    Gap(14.dp)
+                    HeroButton(
+                        if (vm.scanning) "جاري الفحص…" else if (res == null) "ابدأ الفحص" else "إعادة الفحص",
+                        Sec.APPS.deepA, Modifier.fillMaxWidth(), enabled = !vm.scanning,
+                    ) { vm.scan() }
                     if (vm.scanning) {
-                        Gap(10.dp)
-                        Bar(vm.progress)
+                        Gap(12.dp)
+                        Bar(vm.progress, Color.White)
                     }
                 }
             }
             if (res != null) {
                 item {
                     Card {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             Level.entries.forEach { l ->
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("${res.count { it.verdict.level == l }}", color = l.color(), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                                    Text("${res.count { it.verdict.level == l }}", color = l.color(), fontSize = 30.sp, fontWeight = FontWeight.Black)
                                     Text(l.title(), color = C.dim, fontSize = 12.sp)
                                 }
                             }
                         }
-                        Gap(8.dp)
+                        Gap(10.dp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Switch(showSafe, { showSafe = it })
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(10.dp))
                             Text("إظهار التطبيقات الآمنة", color = C.dim, fontSize = 13.sp)
                         }
                     }
@@ -124,15 +126,19 @@ fun AppsScreen(onBack: () -> Unit) {
 private fun AppRow(a: ScannedApp) {
     val ctx = LocalContext.current
     val l = a.verdict.level
-    Card {
+    Card(border = l.color().copy(alpha = if (l == Level.SAFE) 0.15f else 0.4f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(a.facts.pkg)
-            Spacer(Modifier.width(10.dp))
+            AppIcon(a.facts.pkg, 46.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(a.facts.label, color = C.text, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+                Text(a.facts.label, color = C.text, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1)
                 Text(a.facts.pkg, color = C.dim, fontSize = 11.sp, maxLines = 1)
             }
             Chip(l.title() + " • " + a.verdict.score, l.color())
+        }
+        if (a.verdict.score > 0) {
+            Gap(8.dp)
+            Bar(a.verdict.score / 100f, l.color())
         }
         if (a.verdict.findings.isNotEmpty()) {
             Gap(8.dp)
@@ -141,7 +147,7 @@ private fun AppRow(a: ScannedApp) {
         Gap(4.dp)
         Dim("مثبّت قبل ${a.installedDaysAgo} يوم" + (a.facts.installer?.let { " • من $it" } ?: " • بدون متجر"))
         if (l != Level.SAFE) {
-            Gap(8.dp)
+            Gap(10.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Ghost("معلومات") { ctx.startActivity(Perms.appDetailsIntent(a.facts.pkg)) }
                 if (a.facts.accessibilityEnabled)

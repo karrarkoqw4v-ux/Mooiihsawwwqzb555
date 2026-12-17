@@ -44,7 +44,7 @@ class JunkViewModel(app: Application, val want: List<JunkType>, private val with
     var ownCache by mutableStateOf(Cleaner.ownCacheSize(app))
     var ownCacheFreed by mutableStateOf<Long?>(null)
 
-    val storageTotal: Long
+    var storageTotal by mutableStateOf(0L)
     var storageFree by mutableStateOf(0L)
 
     init {

@@ -72,9 +72,9 @@ class EngineTest {
     }
 
     @Test fun formatsBytes() {
-        assertEquals("512 B", Fmt.bytes(512))
-        assertEquals("1.0 KB", Fmt.bytes(1024))
-        assertEquals("1.5 MB", Fmt.bytes(1_572_864))
+        assertEquals("512 B", Fmt.rawBytes(512))
+        assertEquals("1.0 KB", Fmt.rawBytes(1024))
+        assertEquals("1.5 MB", Fmt.rawBytes(1_572_864))
         assertEquals(50, Fmt.percent(50, 100))
         assertEquals(0, Fmt.percent(1, 0))
     }
@@ -117,5 +117,24 @@ class EngineTest {
         assertEquals(1, r.size)
         assertEquals("hog", r[0].activity.pkg)
         assertTrue(r[0].canStop)
+    }
+
+    @Test fun healthScoreIsHighWhenEverythingIsFine() {
+        val h = HealthScore.compute(45, 50, 33f, 0)
+        assertEquals(100, h.score)
+        assertTrue(h.tips.isEmpty())
+    }
+
+    @Test fun healthScoreDropsAndExplainsProblems() {
+        val h = HealthScore.compute(6, 4, 46f, 3)
+        assertTrue(h.score <= 15)
+        assertEquals(3, h.tips.size)
+        val mid = HealthScore.compute(20, 15, 39f, 0)
+        assertEquals(100 - 10 - 10 - 8, mid.score)
+    }
+
+    @Test fun heatUsesTheWorseOfTempAndThermalStatus() {
+        assertEquals(75, HealthScore.compute(50, 50, 30f, 3).score)
+        assertEquals(80, HealthScore.compute(50, 50, 41.5f, 1).score)
     }
 }

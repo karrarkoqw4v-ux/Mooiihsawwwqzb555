@@ -63,55 +63,63 @@ class QuickViewModel(app: Application) : AndroidViewModel(app) {
 fun QuickScreen(perms: PermState, onBack: () -> Unit) {
     val vm: QuickViewModel = viewModel()
     val ctx = LocalContext.current
-    Page("فحص التقطيع والحرارة", onBack) {
-        LazyColumn(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { NeedPerms(perms, listOf(Perm.USAGE)) }
+    Page(Sec.QUICK.title, onBack, glow = Sec.QUICK.a) {
+        LazyColumn(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Card {
-                    H("فحص سريع")
-                    Dim("يقيس الرام والتخزين والحرارة، ويحلل آخر 6 ساعات: مين شغّال بالخلفية، مين يسحب إنترنت، ومين كاشه ضخم. كل رقم يجي من استعلام حقيقي للنظام.")
-                    Gap(8.dp)
-                    Primary(if (vm.running) "جاري الفحص…" else "افحص الآن", Modifier.fillMaxWidth(), enabled = !vm.running) { vm.run() }
-                    if (vm.running) {
-                        Gap(8.dp)
-                        Bar(vm.step / 6f)
-                        Gap(4.dp)
-                        Dim("${vm.step}/6 • ${vm.stepLabel}")
-                    }
+                SectionHero(
+                    Sec.QUICK,
+                    "يقيس الرام والتخزين والحرارة، ويحلل آخر 6 ساعات: مين شغّال بالخلفية، مين يسحب إنترنت، ومين كاشه ضخم. كل رقم يجي من استعلام حقيقي للنظام.",
+                ) {
+                    Gap(14.dp)
+                    HeroButton(if (vm.running) "جاري الفحص…" else "افحص الآن", Sec.QUICK.deepA, Modifier.fillMaxWidth(), enabled = !vm.running) { vm.run() }
                 }
+            }
+            item { NeedPerms(perms, listOf(Perm.USAGE)) }
+            if (vm.running) {
+                item { ScanRing(vm.step / 6f, "جاري الفحص", "${vm.step}/6 • ${vm.stepLabel}", C.gold) }
             }
             val r = vm.result
             if (r != null && !vm.running) {
                 item {
                     Card {
-                        H("حالة الجهاز  •  ${"%.1f".format(r.tookMs / 1000f)} ثانية")
-                        Gap(6.dp)
-                        Labeled("الرام الفاضية", "${r.mem.freePct}% (${Fmt.bytes(r.mem.avail)})", if (r.mem.freePct < 12) C.danger else C.ok)
-                        Labeled("التخزين الفاضي", "${r.storageFreePct}% (${Fmt.bytes(r.storageFree)})", if (r.storageFreePct < 10) C.danger else C.ok)
-                        Labeled("حرارة البطارية", "${"%.1f".format(r.tempC)}°م", if (r.tempC >= 41f) C.danger else if (r.tempC >= 38f) C.warn else C.ok)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            H("حالة الجهاز")
+                            Chip("${"%.1f".format(r.tookMs / 1000f)} ثانية", C.gold)
+                        }
+                        Gap(12.dp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            Gauge(r.mem.freePct / 100f, "${r.mem.freePct}%", "رام فاضية", if (r.mem.freePct < 12) C.danger else C.accent)
+                            Gauge(r.storageFreePct / 100f, "${r.storageFreePct}%", "تخزين فاضي", if (r.storageFreePct < 10) C.danger else C.cyan)
+                            Gauge(r.tempC / 60f, "${"%.0f".format(r.tempC)}°", "الحرارة", if (r.tempC >= 41f) C.danger else if (r.tempC >= 38f) C.warn else C.ok)
+                        }
+                        Gap(8.dp)
                         Labeled("الحالة الحرارية للنظام", thermalName(r.thermal), if (r.thermal >= 2) C.danger else C.ok)
                     }
                 }
                 if (r.notes.isNotEmpty()) item {
-                    Card(color = C.card2) { r.notes.forEach { Text("• $it", color = C.gold, fontSize = 14.sp, modifier = Modifier.padding(vertical = 2.dp)) } }
+                    Card(color = C.card2, border = C.gold.copy(alpha = 0.35f)) {
+                        r.notes.forEach { Text("• $it", color = C.gold, fontSize = 14.sp, modifier = Modifier.padding(vertical = 2.dp)) }
+                    }
                 }
-                item { H("التطبيقات المشتبه بها") }
+                item { H("التطبيقات المشتبه بها", Modifier.padding(top = 4.dp)) }
                 if (r.suspects.isEmpty()) item {
                     Dim(if (r.missing.isEmpty()) "ما لقيت تطبيق يسبب ضغط واضح بآخر 6 ساعات." else "فعّل الوصول لبيانات الاستخدام حتى يظهر التحليل.")
                 }
                 items(r.suspects, key = { it.activity.pkg }) { s ->
-                    Card {
+                    Card(border = C.warn.copy(alpha = 0.3f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            AppIcon(s.activity.pkg)
-                            Spacer(Modifier.width(10.dp))
+                            AppIcon(s.activity.pkg, 46.dp)
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(s.activity.label, color = C.text, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+                                Text(s.activity.label, color = C.text, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1)
                                 Dim("درجة الضغط ${s.score}")
                             }
                         }
-                        Gap(6.dp)
-                        s.reasons.forEach { Text("• $it", color = C.text, fontSize = 13.sp) }
                         Gap(8.dp)
+                        Bar(s.score / 60f, C.warn)
+                        Gap(8.dp)
+                        s.reasons.forEach { Text("• $it", color = C.text, fontSize = 13.sp, modifier = Modifier.padding(vertical = 1.dp)) }
+                        Gap(10.dp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (s.canStop) {
                                 if (s.activity.pkg in vm.stopped) Chip("أُوقفت عملياته", C.ok)

@@ -4,7 +4,12 @@ import java.util.Locale
 
 /** Small formatting helpers (pure Kotlin so they can be unit-tested on the JVM). */
 object Fmt {
-    fun bytes(b: Long): String {
+    /** Left-to-right isolate so "110 GB" keeps its order inside Arabic (RTL) text. */
+    private fun ltr(s: String) = "\u2066$s\u2069"
+
+    fun bytes(b: Long): String = ltr(rawBytes(b))
+
+    fun rawBytes(b: Long): String {
         if (b < 1024) return "$b B"
         val units = arrayOf("KB", "MB", "GB", "TB")
         var v = b.toDouble()

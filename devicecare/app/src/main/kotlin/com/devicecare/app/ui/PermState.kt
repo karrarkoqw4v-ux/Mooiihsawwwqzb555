@@ -20,13 +20,13 @@ import com.devicecare.app.core.Perms
 
 /** Live permission status; re-reads whenever the app comes back from a system screen. */
 @Stable
-class PermState(private val ctx: Context) {
+class PermState(private val ctx: Context, private val forced: Set<Perm>? = null) {
     var version by mutableIntStateOf(0)
     var requester: (Perm) -> Unit = {}
 
     fun granted(p: Perm): Boolean {
         @Suppress("UNUSED_EXPRESSION") version
-        return Perms.granted(ctx, p)
+        return forced?.contains(p) ?: Perms.granted(ctx, p)
     }
 
     fun missing(list: Collection<Perm>): List<Perm> = list.filter { !granted(it) }

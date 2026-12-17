@@ -1,6 +1,13 @@
 package com.devicecare.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 
 
 import androidx.compose.foundation.layout.Column
@@ -31,6 +38,19 @@ import com.devicecare.app.storage.FoundFile
 
 private const val ROW_LIMIT = 200
 
+fun JunkType.color(): Color = when (this) {
+    JunkType.RISKY -> C.danger
+    JunkType.APK -> C.warn
+    JunkType.DUPLICATE -> Color(0xFF5B8CFF)
+    JunkType.LARGE -> Color(0xFF9B6BFF)
+    JunkType.EMPTY_DIR -> C.dim
+    JunkType.TRASH -> Color(0xFF5B8CFF)
+    JunkType.TEMP -> C.accent
+    JunkType.PARTIAL -> C.cyan
+    JunkType.THUMBS -> C.gold
+    JunkType.LOG -> C.dim
+}
+
 /** Adds one header + the file rows for every junk type that has results. */
 fun LazyListScope.junkItems(vm: JunkViewModel) {
     for (type in vm.want) {
@@ -38,8 +58,10 @@ fun LazyListScope.junkItems(vm: JunkViewModel) {
         if (list.isEmpty()) continue
         item(key = "h_$type") {
             val all = list.all { it.path in vm.selected }
-            Card(color = C.card2) {
+            Card(color = C.card2, border = type.color().copy(alpha = 0.4f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(type.color()))
+                    Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         H(type.title)
                         Dim("${list.size} عنصر • ${Fmt.bytes(list.sumOf { it.size })}")
@@ -75,7 +97,9 @@ private fun FileRow(f: FoundFile, checked: Boolean, onToggle: () -> Unit) {
 fun DeleteBar(vm: JunkViewModel, modifier: Modifier = Modifier) {
     var confirm by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val sel = vm.selectedItems()
-    Column(modifier.fillMaxWidth().padding(14.dp)) {
+    Column(
+        modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, C.bg0.copy(alpha = 0.96f)))).padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 14.dp),
+    ) {
         if (vm.phase == Phase.DELETING) {
             Card { Text("جاري الحذف…", color = C.text); Gap(6.dp); Bar(vm.deleteProgress, C.danger) }
         } else if (sel.isNotEmpty()) {
@@ -111,7 +135,7 @@ fun DeleteBar(vm: JunkViewModel, modifier: Modifier = Modifier) {
 @Composable
 fun ResultCard(vm: JunkViewModel) {
     val r = vm.result ?: return
-    Card(color = C.card2) {
+    Card(color = C.card2, border = C.ok.copy(alpha = 0.4f)) {
         H("تم الحذف")
         Gap(4.dp)
         Labeled("ملفات محذوفة", "${r.deleted}", C.ok)
@@ -123,12 +147,18 @@ fun ResultCard(vm: JunkViewModel) {
 @Composable
 fun StorageCard(vm: JunkViewModel) {
     val used = vm.storageTotal - vm.storageFree
+    val low = vm.storageFree * 10 < vm.storageTotal
     Card {
-        H("التخزين")
-        Gap(6.dp)
-        Bar(Fmt.percent(used, vm.storageTotal) / 100f, if (vm.storageFree * 10 < vm.storageTotal) C.danger else C.accent)
-        Gap(6.dp)
-        Labeled("المستخدم", Fmt.bytes(used))
-        Labeled("الفاضي", Fmt.bytes(vm.storageFree), if (vm.storageFree * 10 < vm.storageTotal) C.danger else C.ok)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Gauge(Fmt.percent(used, vm.storageTotal) / 100f, "${Fmt.percent(used, vm.storageTotal)}%", "مستخدم", if (low) C.danger else C.cyan, 84.dp)
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f)) {
+                H("التخزين")
+                Gap(4.dp)
+                Labeled("المستخدم", Fmt.bytes(used))
+                Labeled("الفاضي", Fmt.bytes(vm.storageFree), if (low) C.danger else C.ok)
+                Labeled("الإجمالي", Fmt.bytes(vm.storageTotal))
+            }
+        }
     }
 }

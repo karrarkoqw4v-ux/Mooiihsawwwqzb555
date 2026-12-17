@@ -142,7 +142,7 @@ fun GameScreen(perms: PermState, onBack: () -> Unit) {
         if (i != null) ctx.startActivity(i) else Toast.makeText(ctx, "ما كدرت أفتح اللعبة", Toast.LENGTH_SHORT).show()
     }
 
-    Page("وضع التركيز على اللعبة", onBack) {
+    Page(Sec.GAME.title, onBack, glow = Sec.GAME.a) {
         LazyColumn(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (boost.active) {
                 item { ActiveCard(boost.pkg, boost.gameSeen, boost.tempC, boost.hz, boost.killedApps, boost.freedBytes, boost.vpn, boost.dnd, boost.notes) { GameBoostService.stop(ctx) } }
@@ -150,6 +150,9 @@ fun GameScreen(perms: PermState, onBack: () -> Unit) {
                 item { Card(color = C.card2) { boost.notes.forEach { Text(it, color = C.ok, fontSize = 14.sp) } } }
             }
 
+            if (!boost.active) item {
+                SectionHero(Sec.GAME, "اختار لعبتك، شوف أنسب إعدادات لجهازك، وشغّل وضع التركيز: يوقف خلفية التطبيقات وينقطع الإنترنت عن غير اللعبة، وكل شي يرجع لما تطلع.") {}
+            }
             item { H("ألعابك") }
             if (vm.games.isEmpty()) item { Dim("ما لقيت ألعاب مثبتة. تكدر تضيف أي تطبيق يدوياً من الزر تحت.") }
             items(vm.games, key = { it.pkg }) { g ->
@@ -197,7 +200,7 @@ fun GameScreen(perms: PermState, onBack: () -> Unit) {
                     }
                 }
                 item {
-                    Card(color = C.card2) {
+                    Card(color = C.card2, border = C.gold.copy(alpha = 0.45f)) {
                         H("الأنسب لجهازك")
                         Gap(4.dp)
                         Labeled("جودة الرسوم داخل اللعبة", rec.preset, C.gold)

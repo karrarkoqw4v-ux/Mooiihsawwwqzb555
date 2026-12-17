@@ -27,10 +27,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             DeviceCareTheme {
                 val perms = rememberPermState()
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val snap = androidx.compose.runtime.remember(perms.version) { com.devicecare.app.perf.Snapshot.read(ctx) }
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME.name) }
                 val back = { screen = Screen.HOME.name }
                 when (Screen.valueOf(screen)) {
-                    Screen.HOME -> HomeScreen(perms) { screen = it.name }
+                    Screen.HOME -> HomeScreen(perms, snap) { screen = it.name }
                     Screen.APPS -> AppsScreen(back)
                     Screen.CLEAN -> CleanScreen(perms, back)
                     Screen.QUICK -> QuickScreen(perms, back)
