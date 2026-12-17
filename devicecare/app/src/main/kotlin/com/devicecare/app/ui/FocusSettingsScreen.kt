@@ -179,7 +179,7 @@ fun Group(title: String, icon: Ic, color: Color, content: @Composable () -> Unit
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { Glyph(icon, color, 20.dp) }
             Spacer(Modifier.width(10.dp))
-            Text(title, color = C.text, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+            Text(title.mono(), color = C.text, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
         }
         Gap(6.dp)
         content()
@@ -190,7 +190,7 @@ fun Group(title: String, icon: Ic, color: Color, content: @Composable () -> Unit
 fun Sw(title: String, desc: String, value: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = C.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(title.mono(), color = C.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(desc, color = C.dim, fontSize = 12.sp, lineHeight = 17.sp)
         }
         Spacer(Modifier.width(10.dp))
