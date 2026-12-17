@@ -50,6 +50,7 @@ class GameBoostService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> endSession("أوقفت وضع التركيز")
+            ACTION_STRONG -> strongNow()
             ACTION_START -> intent.getStringExtra(EXTRA_PKG)?.let { begin(it) }
         }
         return START_NOT_STICKY
@@ -66,13 +67,20 @@ class GameBoostService : Service() {
         val stop = PendingIntent.getService(
             this, 1, Intent(this, GameBoostService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE,
         )
+        val strong = PendingIntent.getService(
+            this, 2, Intent(this, GameBoostService::class.java).setAction(ACTION_STRONG), PendingIntent.FLAG_IMMUTABLE,
+        )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_charging)
-            .setContentTitle("وضع التركيز شغّال")
+            .setContentTitle("🎮 وضع التركيز شغّال")
             .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(0, "إيقاف وإرجاع كل شي", stop)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .addAction(0, "✖ إلغاء ورجوع", stop)
+            .addAction(0, "🚀 تحسين أقوى", strong)
             .build()
     }
 
@@ -110,7 +118,7 @@ class GameBoostService : Service() {
             var killed = 0
             var freed = 0L
             if (cfg.kill) {
-                val r = Boost.killBackground(this@GameBoostService, keep)
+                val r = Boost.killBackground(this@GameBoostService, keep, strong = cfg.strong)
                 killed = r.signalled
                 freed = r.freed
             }
@@ -147,9 +155,10 @@ class GameBoostService : Service() {
         var cooled = false
         val ev = UsageEvents.Event()
         while (scope.isActive) {
-            delay(2000)
+            delay(1000)
             val now = System.currentTimeMillis()
-            if (usageOk) {
+            val usageTick = tick % 2 == 0
+            if (usageOk && usageTick) {
                 val events = usm.queryEvents(lastPoll, now)
                 while (events.hasNextEvent()) {
                     events.getNextEvent(ev)
@@ -169,29 +178,54 @@ class GameBoostService : Service() {
             }
             if (cfg.reKillMin > 0 && now - lastKill >= cfg.reKillMin * 60_000L) {
                 lastKill = now
-                val r = Boost.killBackground(this, cfg.keepApps + game)
+                val r = Boost.killBackground(this, cfg.keepApps + game, strong = cfg.strong)
                 BoostState.flow.value = BoostState.flow.value.let { it.copy(killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed) }
             }
-            if (++tick % 5 == 0) {
+            tick++
+            run {
                 val t = QuickScan.batteryTemp(this)
-                BoostState.flow.value = BoostState.flow.value.copy(tempC = t)
+                val hzNow = liveHz()
+                val batt = QuickScan.batteryPercent(this)
+                BoostState.flow.value = BoostState.flow.value.copy(tempC = t, liveHz = hzNow, battery = batt)
                 if (cfg.tempAlert > 0 && t >= cfg.tempAlert && !hotNotified) {
                     hotNotified = true
-                    alert("الجهاز سخن (${"%.1f".format(t)}°م)", "خفف الرسوم أو خذ استراحة قصيرة.")
+                    alert("⚠️ جهازك غير مستقر 🔥", "الحرارة ${tempText(t, cfg.fahrenheit)} — خفف الرسوم أو خذ استراحة قصيرة.")
                     if (cfg.autoCool && !cooled) {
                         cooled = true
                         DisplayTuner(this, prefs).let { it.apply(60f) }
-                        val r = Boost.killBackground(this, cfg.keepApps + game)
+                        val r = Boost.killBackground(this, cfg.keepApps + game, strong = cfg.strong)
                         BoostState.flow.value = BoostState.flow.value.let { it.copy(hz = 60f, killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed, notes = it.notes + "نزّلت الهيرتز لـ 60 لتخفيف الحرارة") }
                     }
                 }
                 if (hotNotified && cfg.tempAlert > 0 && t < cfg.tempAlert - 3) hotNotified = false
                 val b = QuickScan.batteryPercent(this)
                 if (cfg.battAlert > 0 && b in 0..cfg.battAlert && !battNotified) { battNotified = true; alert("البطارية $b%", "وصّل الشاحن قبل ما ينطفي الجهاز.") }
-                notify("الحرارة ${"%.1f".format(t)}°م" + if (BoostState.flow.value.vpn) " • الإنترنت مقطوع عن باقي التطبيقات" else "")
+                if (tick % cfg.liveSec.coerceAtLeast(1) == 0) {
+                    val live = "🌡️ ${tempText(t, cfg.fahrenheit)}  •  🖥️ ${hzNow.toInt()}Hz  •  🔋 ${if (batt >= 0) "$batt%" else "يشحن"}"
+                    notify(live + if (BoostState.flow.value.vpn) "\n🌐 الإنترنت مقطوع عن باقي التطبيقات" else "")
+                }
             }
         }
     }
+
+    /** "تحسين أقوى" button: stops everything it can (twice), right now. */
+    private fun strongNow() {
+        val game = BoostState.flow.value.pkg ?: return
+        if (!BoostState.flow.value.active) return
+        scope.launch {
+            val cfg = FocusConfig(prefs)
+            val r = Boost.killBackground(this@GameBoostService, cfg.keepApps + game, strong = true)
+            BoostState.flow.value = BoostState.flow.value.let {
+                it.copy(killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed, strongRuns = it.strongRuns + 1)
+            }
+        }
+    }
+
+    private fun liveHz(): Float = try {
+        (getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager).getDisplay(0)?.refreshRate ?: 0f
+    } catch (e: Exception) { 0f }
+
+    private fun tempText(c: Float, f: Boolean) = if (f) "${"%.1f".format(c * 9 / 5 + 32)}°ف" else "${"%.1f".format(c)}°م"
 
     private fun alert(title: String, text: String) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -219,6 +253,7 @@ class GameBoostService : Service() {
     companion object {
         const val ACTION_START = "com.devicecare.app.BOOST_START"
         const val ACTION_STOP = "com.devicecare.app.BOOST_STOP"
+        const val ACTION_STRONG = "com.devicecare.app.BOOST_STRONG"
         const val EXTRA_PKG = "pkg"
         private const val CHANNEL = "focus"
         private const val NOTIF_ID = 42
@@ -227,6 +262,10 @@ class GameBoostService : Service() {
 
         fun start(ctx: Context, pkg: String) {
             ctx.startForegroundService(Intent(ctx, GameBoostService::class.java).setAction(ACTION_START).putExtra(EXTRA_PKG, pkg))
+        }
+
+        fun strong(ctx: Context) {
+            ctx.startService(Intent(ctx, GameBoostService::class.java).setAction(ACTION_STRONG))
         }
 
         fun stop(ctx: Context) {

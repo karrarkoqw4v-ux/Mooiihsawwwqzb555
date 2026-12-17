@@ -121,7 +121,7 @@ fun GameScreen(perms: PermState, onBack: () -> Unit, onSettings: () -> Unit = {}
     Page(Sec.GAME.title, onBack, glow = Sec.GAME.a) {
         LazyColumn(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (boost.active) {
-                item { ActiveCard(boost.pkg, boost.gameSeen, boost.tempC, boost.hz, boost.killedApps, boost.freedBytes, boost.vpn, boost.dnd, boost.notes) { GameBoostService.stop(ctx) } }
+                item { ActiveCard(boost.pkg, boost.gameSeen, boost.tempC, boost.hz, boost.killedApps, boost.freedBytes, boost.vpn, boost.dnd, boost.notes, boost.liveHz, boost.battery, { GameBoostService.strong(ctx) }) { GameBoostService.stop(ctx) } }
             } else if (boost.notes.isNotEmpty()) {
                 item { Card(color = C.card2) { boost.notes.forEach { Text(it, color = C.ok, fontSize = 14.sp) } } }
             }
@@ -265,7 +265,7 @@ fun GameScreen(perms: PermState, onBack: () -> Unit, onSettings: () -> Unit = {}
 @Composable
 private fun ActiveCard(
     pkg: String?, seen: Boolean, temp: Float, hz: Float, killed: Int, freed: Long, vpn: Boolean, dnd: Boolean,
-    notes: List<String>, onStop: () -> Unit,
+    notes: List<String>, liveHz: Float, battery: Int, onStrong: () -> Unit, onStop: () -> Unit,
 ) {
     Card(color = C.card2) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -279,12 +279,17 @@ private fun ActiveCard(
         Gap(8.dp)
         Labeled("الإنترنت عن باقي التطبيقات", if (vpn) "مقطوع" else "شغّال", if (vpn) C.gold else C.dim)
         Labeled("الإشعارات", if (dnd) "مسكّتة" else "عادية", if (dnd) C.gold else C.dim)
-        Labeled("معدل التحديث", if (hz > 0) "${hz.toInt()}Hz" else "بدون تغيير")
+        Labeled("🖥️ معدل التحديث الحي", if (liveHz > 0) "${liveHz.toInt()}Hz" else "—", C.accent)
+        Labeled("معدل التحديث المثبّت", if (hz > 0) "${hz.toInt()}Hz" else "بدون تغيير")
+        Labeled("🔋 البطارية", if (battery >= 0) "$battery%" else "يشحن")
         Labeled("تطبيقات أُوقفت خلفيتها", "$killed")
         Labeled("رام متحررة", Fmt.bytes(freed), C.ok)
         if (temp > 0) Labeled("الحرارة", "${"%.1f".format(temp)}°م", if (temp >= 41f) C.danger else C.ok)
         notes.forEach { Dim("• $it") }
         Gap(8.dp)
-        Primary("إيقاف وإرجاع كل شي", Modifier.fillMaxWidth(), color = C.danger, onClick = onStop)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Primary("🚀 تحسين أقوى", Modifier.weight(1f), color = C.gold, onClick = onStrong)
+            Primary("✖ إلغاء ورجوع", Modifier.weight(1f), color = C.danger, onClick = onStop)
+        }
     }
 }

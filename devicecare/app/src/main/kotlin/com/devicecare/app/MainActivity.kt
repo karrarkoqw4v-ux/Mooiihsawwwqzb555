@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
                     Screen.TEMP -> TempScreen(perms, back)
                     Screen.GAME -> GameScreen(perms, back) { screen = Screen.FOCUS.name }
                     Screen.FOCUS -> com.devicecare.app.ui.FocusSettingsScreen(perms) { screen = Screen.GAME.name }
+                    Screen.SETTINGS -> com.devicecare.app.ui.SettingsScreen(back) { screen = Screen.FOCUS.name }
                     Screen.PERMS -> PermissionsScreen(perms, back)
                 }
             }

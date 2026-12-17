@@ -12,6 +12,9 @@ data class BoostInfo(
     val hz: Float = 0f,
     val vpn: Boolean = false,
     val dnd: Boolean = false,
+    val liveHz: Float = 0f,
+    val battery: Int = -1,
+    val strongRuns: Int = 0,
     val notes: List<String> = emptyList(),
 )
 

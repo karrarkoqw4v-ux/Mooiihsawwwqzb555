@@ -60,6 +60,7 @@ class JunkViewModel(app: Application, val want: List<JunkType>, private val with
 
     fun scan() {
         if (phase == Phase.SCANNING || phase == Phase.DELETING) return
+        com.devicecare.app.engine.JunkClassifier.largeBytes = com.devicecare.app.game.FocusConfig(prefs).largeMb * 1024L * 1024L
         phase = Phase.SCANNING
         result = null
         viewModelScope.launch {

@@ -22,6 +22,8 @@ object JunkClassifier {
     private val TRASH_DIRS = setOf(".trash", ".trashed", "lost.dir", ".recycle", "recycle", ".rubbish", "recyclebin")
     private val THUMB_DIRS = setOf(".thumbnails", "thumbnails", ".thumbs", ".thumbcache", "thumbs")
     const val LARGE_BYTES = 100L * 1024 * 1024
+    /** User-adjustable (settings); defaults to [LARGE_BYTES]. */
+    @Volatile var largeBytes = LARGE_BYTES
 
     /** Paths that must never be touched, relative to the storage root. */
     fun isProtected(relPath: String): Boolean {
@@ -62,7 +64,7 @@ object JunkClassifier {
         if (e == "apk" || e == "xapk" || e == "apks") return JunkType.APK
         if (e == "log" || e == "trace") return JunkType.LOG
         if (e in TEMP_EXT || lower.endsWith("~")) return JunkType.TEMP
-        if (size >= LARGE_BYTES) return JunkType.LARGE
+        if (size >= largeBytes) return JunkType.LARGE
         return null
     }
 }

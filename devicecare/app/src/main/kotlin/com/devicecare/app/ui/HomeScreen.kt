@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
@@ -44,7 +45,7 @@ import com.devicecare.app.perf.Boost
 import com.devicecare.app.perf.Snapshot
 import kotlinx.coroutines.launch
 
-enum class Screen { HOME, APPS, CLEAN, QUICK, TEMP, GAME, FOCUS, PERMS }
+enum class Screen { HOME, APPS, CLEAN, QUICK, TEMP, GAME, FOCUS, SETTINGS, PERMS }
 
 private fun Screen.sec(): Sec? = when (this) {
     Screen.APPS -> Sec.APPS
@@ -70,6 +71,9 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
         else -> C.danger
     }
     val granted = Perm.entries.count { perms.granted(it) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (com.devicecare.app.game.FocusConfig(com.devicecare.app.core.Prefs(ctx)).autoBoostOpen) Boost.killBackground(ctx)
+    }
 
     Backdrop(ringColor) {
         LazyColumn(Modifier.statusBarsPadding().padding(horizontal = 16.dp), contentPadding = WindowInsets.navigationBars.asPaddingValues(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -79,10 +83,14 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
                         Glyph(Ic.SHIELD, Color(0xFF04120E), 26.dp, 2.2f)
                     }
                     Spacer(Modifier.width(12.dp))
-                    Column {
+                    Column(Modifier.weight(1f)) {
                         Text("حارس الجهاز", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Black)
                         Text("فحص • تنظيف • تسريع • تركيز على اللعبة", color = C.dim, fontSize = 12.sp, maxLines = 1)
                     }
+                    Box(
+                        Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.07f)).border(1.dp, C.line, CircleShape).clickable { go(Screen.SETTINGS) },
+                        contentAlignment = Alignment.Center,
+                    ) { Glyph(Ic.GEAR, C.text, 22.dp) }
                 }
             }
             item {
@@ -115,15 +123,28 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
                         )
                     }
                     Gap(14.dp)
-                    Primary(
-                        if (boosting) "جاري التسريع…" else "سرّع الجهاز الآن",
-                        Modifier.fillMaxWidth(), enabled = !boosting, color = ringColor,
-                    ) {
-                        boosting = true
-                        scope.launch {
-                            val r = Boost.killBackground(ctx)
-                            boostText = "تم إيقاف خلفية ${r.signalled} تطبيق • رام متحررة ${Fmt.bytes(r.freed)}"
-                            boosting = false
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Primary(
+                            if (boosting) "جاري…" else "🚀 سرّع الآن",
+                            Modifier.weight(1f), enabled = !boosting, color = ringColor,
+                        ) {
+                            boosting = true
+                            scope.launch {
+                                val r = Boost.killBackground(ctx)
+                                boostText = "تم إيقاف خلفية ${r.signalled} تطبيق • رام متحررة ${Fmt.bytes(r.freed)}"
+                                boosting = false
+                            }
+                        }
+                        Primary(
+                            if (boosting) "جاري…" else "❄️ برّد الجهاز",
+                            Modifier.weight(1f), enabled = !boosting, color = C.cyan,
+                        ) {
+                            boosting = true
+                            scope.launch {
+                                val (r, t0, t1) = Boost.coolDown(ctx)
+                                boostText = "❄️ أوقفت ${r.signalled} تطبيق يسخّن الجهاز • الحرارة ${"%.1f".format(t0)}° ← ${"%.1f".format(t1)}° (تنزل تدريجياً خلال دقائق)"
+                                boosting = false
+                            }
                         }
                     }
                     boostText?.let { Gap(8.dp); Text(it, color = C.ok, fontSize = 13.sp, fontWeight = FontWeight.Bold) }

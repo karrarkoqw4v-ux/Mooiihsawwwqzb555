@@ -17,6 +17,8 @@ object FocusKeys {
     // protection
     const val AUTO_EXIT = "opt_auto_exit"; const val TEMP_ALERT = "f_temp_alert"
     const val AUTO_COOL = "f_auto_cool"; const val BATT_ALERT = "f_batt_alert"
+    const val STRONG = "f_strong"; const val LIVE_SEC = "g_live_sec"; const val UNIT_F = "g_unit_f"
+    const val AUTO_BOOST_OPEN = "g_auto_boost_open"; const val LARGE_MB = "g_large_mb"; const val SECURE_DEFAULT = "secure_delete"
 
     const val DND_PRIORITY = 0; const val DND_ALARMS = 1; const val DND_NONE = 2
 }
@@ -44,4 +46,10 @@ class FocusConfig(private val p: Prefs) {
     val tempAlert get() = p.getI(FocusKeys.TEMP_ALERT, 43)
     val autoCool get() = p.getB(FocusKeys.AUTO_COOL, true)
     val battAlert get() = p.getI(FocusKeys.BATT_ALERT, 15)
+    /** Strong stop: also stops apps with no launcher icon, and runs twice. */
+    val strong get() = p.getB(FocusKeys.STRONG, true)
+    val liveSec get() = p.getI(FocusKeys.LIVE_SEC, 1)
+    val fahrenheit get() = p.getB(FocusKeys.UNIT_F, false)
+    val autoBoostOpen get() = p.getB(FocusKeys.AUTO_BOOST_OPEN, false)
+    val largeMb get() = p.getI(FocusKeys.LARGE_MB, 100)
 }

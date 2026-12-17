@@ -61,13 +61,28 @@ object Boost {
      * Asks Android to stop the background processes of every user-facing app except [keep].
      * Apps are NOT force-stopped, so they come back normally (push messages, alarms) whenever they need to.
      */
-    suspend fun killBackground(ctx: Context, extraKeep: Set<String> = emptySet()): BoostResult = withContext(Dispatchers.Default) {
+    suspend fun killBackground(ctx: Context, extraKeep: Set<String> = emptySet(), strong: Boolean = false): BoostResult = withContext(Dispatchers.Default) {
         val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val before = memory(ctx)
-        val targets = killCandidates(ctx, protectedPackages(ctx) + extraKeep)
-        targets.forEach { try { am.killBackgroundProcesses(it) } catch (e: Exception) { } }
-        delay(1500)
+        val keep = protectedPackages(ctx) + extraKeep
+        val targets = if (strong) allCandidates(ctx, keep) else killCandidates(ctx, keep)
+        repeat(if (strong) 2 else 1) {
+            targets.forEach { try { am.killBackgroundProcesses(it) } catch (e: Exception) { } }
+            delay(if (strong) 900 else 1500)
+        }
         BoostResult(targets.size, before, memory(ctx))
+    }
+
+    /** Strong mode: every installed package (also ones without a launcher icon, e.g. background services). */
+    @Suppress("DEPRECATION")
+    fun allCandidates(ctx: Context, keep: Set<String>): List<String> =
+        ctx.packageManager.getInstalledApplications(0).map { it.packageName }.distinct().filter { it !in keep }
+
+    /** One-tap cool-down: strong background stop; the temperature then falls over the next minutes. */
+    suspend fun coolDown(ctx: Context): Triple<BoostResult, Float, Float> {
+        val t0 = QuickScan.batteryTemp(ctx)
+        val r = killBackground(ctx, emptySet(), strong = true)
+        return Triple(r, t0, QuickScan.batteryTemp(ctx))
     }
 
     fun stopOne(ctx: Context, pkg: String) {

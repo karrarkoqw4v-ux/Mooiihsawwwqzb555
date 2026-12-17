@@ -84,10 +84,11 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
             item { NeedPerms(perms, vm.neededPerms()) }
 
             item {
-                Group("الشبكة والتطبيقات", Ic.BOLT, C.cyan) {
+                Group("الشبكة والتطبيقات", Ic.NET, C.cyan) {
                     Sw("أوقف عمليات الخلفية", "يطفّي تطبيقاتك الخلفية ويحرر رام (مو القفل ولا الكيبورد ولا المكالمات)", c.kill) { vm.setB(FocusKeys.KILL, it) }
                     Sw("قطع الإنترنت عن باقي التطبيقات", "VPN محلي: اللعبة بس تتصل، والباقي محجوب", c.net) { vm.setB(FocusKeys.NET, it) }
                     if (c.net) Sw("خلّي خدمات جوجل شغالة", "حتى يشتغل تسجيل الدخول والشراء بالألعاب", c.gms) { vm.setB(FocusKeys.GMS, it) }
+                    Sw("إيقاف قوي ⚡", "يوقف حتى التطبيقات اللي ما إلها أيقونة (خدمات خلفية) ويكرر العملية مرتين", c.strong) { vm.setB(FocusKeys.STRONG, it) }
                     Row(Modifier.fillMaxWidth().clickable { picker = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("تطبيقات مستثناة", color = C.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -101,7 +102,7 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
             }
 
             item {
-                Group("الإشعارات والمكالمات", Ic.LOCK, C.gold) {
+                Group("الإشعارات والمكالمات", Ic.BELL, C.gold) {
                     Sw("سكّت الإشعارات", "عدم الإزعاج وقت اللعب", c.dnd) { vm.setB(FocusKeys.DND, it) }
                     if (c.dnd) {
                         Label("المستوى")
@@ -112,7 +113,7 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
             }
 
             item {
-                Group("الشاشة والأداء", Ic.ROCKET, C.accent) {
+                Group("الشاشة والأداء", Ic.SCREEN, C.accent) {
                     Sw("ثبّت معدل التحديث", "يخلي الشاشة على أعلى سلاسة (بعض الأجهزة تتجاهله)", c.hz) { vm.setB(FocusKeys.HZ, it) }
                     if (c.hz) {
                         Label("المعدل")
@@ -132,7 +133,7 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
             }
 
             item {
-                Group("الحماية والحرارة", Ic.SHIELD, C.danger) {
+                Group("الحماية والحرارة", Ic.FIRE, C.danger) {
                     Sw("رجّع كل شي لما تسكّر اللعبة", "ينهي الجلسة تلقائياً ويرجّع الإعدادات", c.autoExit) { vm.setB(FocusKeys.AUTO_EXIT, it) }
                     Label("نبّهني إذا الحرارة وصلت")
                     Seg(listOf("لا" to 0, "41°" to 41, "43°" to 43, "45°" to 45), c.tempAlert) { vm.setI(FocusKeys.TEMP_ALERT, it) }
@@ -173,7 +174,7 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Group(title: String, icon: Ic, color: Color, content: @Composable () -> Unit) {
+fun Group(title: String, icon: Ic, color: Color, content: @Composable () -> Unit) {
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { Glyph(icon, color, 20.dp) }
@@ -186,7 +187,7 @@ private fun Group(title: String, icon: Ic, color: Color, content: @Composable ()
 }
 
 @Composable
-private fun Sw(title: String, desc: String, value: Boolean, onChange: (Boolean) -> Unit) {
+fun Sw(title: String, desc: String, value: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, color = C.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -201,11 +202,11 @@ private fun Sw(title: String, desc: String, value: Boolean, onChange: (Boolean) 
 }
 
 @Composable
-private fun Label(t: String) = Text(t, color = C.dim, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+fun Label(t: String) = Text(t, color = C.dim, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
 
 /** iOS-style segmented control. */
 @Composable
-private fun Seg(options: List<Pair<String, Int>>, selected: Int, onPick: (Int) -> Unit) {
+fun Seg(options: List<Pair<String, Int>>, selected: Int, onPick: (Int) -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Row(Modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = 0.07f)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEach { (label, v) ->
