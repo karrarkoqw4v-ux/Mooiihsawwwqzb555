@@ -47,6 +47,14 @@ object QuickScan {
         return if (t < 0) 0f else t / 10f
     }
 
+    fun batteryPercent(ctx: Context): Int {
+        val i = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return -1
+        val l = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val sc = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+        val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+        return if (l < 0 || plugged) -1 else l * 100 / sc
+    }
+
     fun thermalStatus(ctx: Context): Int =
         if (Build.VERSION.SDK_INT >= 29)
             (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus

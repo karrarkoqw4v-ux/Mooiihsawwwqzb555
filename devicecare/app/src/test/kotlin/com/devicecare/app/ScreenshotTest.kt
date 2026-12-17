@@ -132,7 +132,7 @@ class ScreenshotTest {
         vm.phase = Phase.READY
     }
 
-    @Test fun game() = show("08_game", { GameScreen(PermState(ctx, allPerms)) {} }) {
+    @Test fun game() = show("08_game", { GameScreen(PermState(ctx, allPerms), onBack = {}) }) {
         val vm = vm(GameViewModel::class.java)
         vm.games = listOf(GameApp("com.tencent.ig", "PUBG MOBILE", true), GameApp("com.activision.callofduty.shooter", "Call of Duty: Mobile", true), GameApp("com.supercell.clashofclans", "Clash of Clans", true))
         vm.selected = "com.tencent.ig"
@@ -141,10 +141,12 @@ class ScreenshotTest {
         vm.rec = GamePlanner.plan(p)
     }
 
-    @Test fun game_active() = show("09_game_focus_on", { GameScreen(PermState(ctx, allPerms)) {} }) {
+    @Test fun game_active() = show("09_game_focus_on", { GameScreen(PermState(ctx, allPerms), onBack = {}) }) {
         val vm = vm(GameViewModel::class.java)
         vm.games = listOf(GameApp("com.tencent.ig", "PUBG MOBILE", true))
         vm.selected = "com.tencent.ig"
         BoostState.flow.value = BoostInfo(true, "com.tencent.ig", true, 38.2f, 17, 1_100 * MB, 120f, true, true, listOf("تم إيقاف 17 تطبيق بالخلفية"))
     }
+
+    @Test fun focus_settings() = show("10_focus_settings", { FocusSettingsScreen(PermState(ctx, allPerms)) {} })
 }

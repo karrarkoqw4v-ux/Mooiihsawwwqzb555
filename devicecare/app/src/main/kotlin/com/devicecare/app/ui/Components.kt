@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,7 +82,7 @@ fun Backdrop(glow: Color = C.accent, modifier: Modifier = Modifier, content: @Co
 fun Page(title: String, onBack: () -> Unit, glow: Color = C.accent, content: @Composable () -> Unit) {
     BackHandler(onBack = onBack)
     Backdrop(glow) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.07f))

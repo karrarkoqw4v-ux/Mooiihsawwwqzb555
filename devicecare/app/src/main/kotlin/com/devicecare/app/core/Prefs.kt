@@ -67,4 +67,14 @@ class Prefs(ctx: Context) {
     var hadPeak: Boolean
         get() = sp.getBoolean("s_had_peak", false)
         set(v) = sp.edit().putBoolean("s_had_peak", v).apply()
+
+    // ---- generic helpers for the many focus-mode settings ----
+    fun getB(k: String, d: Boolean) = sp.getBoolean(k, d)
+    fun putB(k: String, v: Boolean) = sp.edit().putBoolean(k, v).apply()
+    fun getI(k: String, d: Int) = sp.getInt(k, d)
+    fun putI(k: String, v: Int) = sp.edit().putInt(k, v).apply()
+    fun getSet(k: String): Set<String> = sp.getStringSet(k, emptySet()) ?: emptySet()
+    fun putSet(k: String, v: Set<String>) = sp.edit().putStringSet(k, v).apply()
+    fun hasI(k: String) = sp.contains(k)
+    fun remove(k: String) = sp.edit().remove(k).apply()
 }

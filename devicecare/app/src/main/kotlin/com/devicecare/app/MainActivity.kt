@@ -2,7 +2,9 @@ package com.devicecare.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +24,11 @@ import com.devicecare.app.ui.rememberPermState
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw behind the system bars (transparent) and let the UI add safe-area padding itself.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         // If a previous focus session was cut short (crash / force-stop), undo what it changed.
         GameBoostService.restoreIfStale(this)
         setContent {
@@ -37,7 +44,8 @@ class MainActivity : ComponentActivity() {
                     Screen.CLEAN -> CleanScreen(perms, back)
                     Screen.QUICK -> QuickScreen(perms, back)
                     Screen.TEMP -> TempScreen(perms, back)
-                    Screen.GAME -> GameScreen(perms, back)
+                    Screen.GAME -> GameScreen(perms, back) { screen = Screen.FOCUS.name }
+                    Screen.FOCUS -> com.devicecare.app.ui.FocusSettingsScreen(perms) { screen = Screen.GAME.name }
                     Screen.PERMS -> PermissionsScreen(perms, back)
                 }
             }

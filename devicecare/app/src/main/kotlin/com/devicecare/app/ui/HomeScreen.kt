@@ -17,6 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.height
@@ -41,7 +44,7 @@ import com.devicecare.app.perf.Boost
 import com.devicecare.app.perf.Snapshot
 import kotlinx.coroutines.launch
 
-enum class Screen { HOME, APPS, CLEAN, QUICK, TEMP, GAME, PERMS }
+enum class Screen { HOME, APPS, CLEAN, QUICK, TEMP, GAME, FOCUS, PERMS }
 
 private fun Screen.sec(): Sec? = when (this) {
     Screen.APPS -> Sec.APPS
@@ -69,7 +72,7 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
     val granted = Perm.entries.count { perms.granted(it) }
 
     Backdrop(ringColor) {
-        LazyColumn(Modifier.statusBarsPadding().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.statusBarsPadding().padding(horizontal = 16.dp), contentPadding = WindowInsets.navigationBars.asPaddingValues(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(C.accent, C.cyan))), contentAlignment = Alignment.Center) {
@@ -78,7 +81,7 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text("حارس الجهاز", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                        Text("فحص • تنظيف • تسريع • تركيز على اللعبة", color = C.dim, fontSize = 12.sp)
+                        Text("فحص • تنظيف • تسريع • تركيز على اللعبة", color = C.dim, fontSize = 12.sp, maxLines = 1)
                     }
                 }
             }

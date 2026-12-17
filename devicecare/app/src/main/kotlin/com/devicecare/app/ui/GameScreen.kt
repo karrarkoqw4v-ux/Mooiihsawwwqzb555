@@ -60,13 +60,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var profile by mutableStateOf<DeviceProfile?>(null)
     var rec by mutableStateOf<Recommendation?>(null)
 
-    var kill by mutableStateOf(prefs.killBackground)
-    var net by mutableStateOf(prefs.blockNetwork)
-    var gms by mutableStateOf(prefs.keepGoogleServices)
-    var dnd by mutableStateOf(prefs.silenceNotifications)
-    var hz by mutableStateOf(prefs.forceRefresh)
-    var auto by mutableStateOf(prefs.autoExit)
-
     fun refresh() {
         val ctx = getApplication<Application>()
         viewModelScope.launch {
@@ -105,29 +98,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
-    fun persistOptions() {
-        prefs.killBackground = kill
-        prefs.blockNetwork = net
-        prefs.keepGoogleServices = gms
-        prefs.silenceNotifications = dnd
-        prefs.forceRefresh = hz
-        prefs.autoExit = auto
-    }
-
-    /** Permissions the currently enabled options depend on. */
-    fun neededPerms(): List<Perm> = buildList {
-        if (net) add(Perm.VPN)
-        if (dnd) add(Perm.DND)
-        if (hz) add(Perm.WRITE_SETTINGS)
-        if (auto || kill) add(Perm.USAGE)
-        add(Perm.NOTIFICATIONS)
-    }.distinct()
 }
 
 /** Section 5: pick a game, see the device-tuned settings and run "focus on this game only" mode. */
 @Composable
-fun GameScreen(perms: PermState, onBack: () -> Unit) {
+fun GameScreen(perms: PermState, onBack: () -> Unit, onSettings: () -> Unit = {}) {
     val vm: GameViewModel = viewModel()
+    val focus: FocusViewModel = viewModel()
     val ctx = LocalContext.current
     val boost by BoostState.flow.collectAsStateWithLifecycle()
     var picker by remember { mutableStateOf(false) }
@@ -136,7 +113,6 @@ fun GameScreen(perms: PermState, onBack: () -> Unit) {
 
     fun launch() {
         val pkg = vm.selected ?: return
-        vm.persistOptions()
         GameBoostService.start(ctx, pkg)
         val i = GameRepo.launchIntent(ctx, pkg)
         if (i != null) ctx.startActivity(i) else Toast.makeText(ctx, "ما كدرت أفتح اللعبة", Toast.LENGTH_SHORT).show()
@@ -217,22 +193,33 @@ fun GameScreen(perms: PermState, onBack: () -> Unit) {
                 }
                 item {
                     Card {
-                        H("شنو يسوي وضع التركيز")
-                        Opt("أوقف عمليات الخلفية للتطبيقات", vm.kill) { vm.kill = it }
-                        Opt("قطع الإنترنت عن باقي التطبيقات (VPN محلي)", vm.net) { vm.net = it }
-                        if (vm.net) Opt("  خلّي خدمات جوجل شغالة (تسجيل دخول الألعاب)", vm.gms) { vm.gms = it }
-                        Opt("سكّت الإشعارات (عدم الإزعاج)", vm.dnd) { vm.dnd = it }
-                        Opt("ثبّت معدل التحديث على ${rec.refreshHz.toInt()}Hz", vm.hz) { vm.hz = it }
-                        Opt("لما تسكّر اللعبة رجّع كل شي تلقائياً", vm.auto) { vm.auto = it }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                H("إعدادات وضع التركيز")
+                                Dim("الشبكة، الإشعارات، السطوع، الهيرتز، التبريد التلقائي والمزيد")
+                            }
+                            Ghost("افتح", color = C.gold) { onSettings() }
+                        }
+                        Gap(10.dp)
+                        val c = focus.cfg
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (c.kill) Chip("إيقاف الخلفية", C.accent)
+                            if (c.net) Chip("قطع الإنترنت", C.cyan)
+                            if (c.dnd) Chip("صمت", C.gold)
+                        }
                         Gap(4.dp)
-                        Dim("اللعبة نفسها تبقى متصلة بالإنترنت. عند الإيقاف: الإنترنت، الإشعارات، والهيرتز يرجعون لحالتهم الأصلية، والتطبيقات تشتغل طبيعي.")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (c.hz) Chip("هيرتز", C.accent)
+                            if (c.autoCool && c.tempAlert > 0) Chip("تبريد ${c.tempAlert}°", C.danger)
+                            if (c.keepApps.isNotEmpty()) Chip("${c.keepApps.size} مستثنى", C.dim)
+                        }
                     }
                 }
-                item { NeedPerms(perms, vm.neededPerms()) }
+                item { NeedPerms(perms, focus.neededPerms()) }
                 item {
                     if (!boost.active) {
                         Primary("شغّل وضع التركيز وافتح ${sel.label}", Modifier.fillMaxWidth(), color = C.gold) {
-                            val miss = perms.missing(vm.neededPerms())
+                            val miss = perms.missing(focus.neededPerms())
                             if (miss.isEmpty()) launch() else missingDialog = miss
                         }
                     }
@@ -272,14 +259,6 @@ fun GameScreen(perms: PermState, onBack: () -> Unit) {
             },
             confirmButton = { TextButton(onClick = { picker = false }) { Text("إغلاق") } },
         )
-    }
-}
-
-@Composable
-private fun Opt(text: String, value: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = C.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Switch(value, onChange)
     }
 }
 

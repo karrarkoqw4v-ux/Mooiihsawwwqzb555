@@ -90,34 +90,35 @@ class GameBoostService : Service() {
             val notes = ArrayList<String>()
             var hz = 0f
             var dnd = false
+            val cfg = FocusConfig(prefs)
             val tuner = DisplayTuner(this@GameBoostService, prefs)
+            val tweaks = SystemTweaks(this@GameBoostService, prefs)
+            val keep = cfg.keepApps + game
 
-            if (prefs.silenceNotifications) {
+            if (cfg.dnd) {
                 val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                if (nm.isNotificationPolicyAccessGranted) {
-                    prefs.savedFilter = nm.currentInterruptionFilter
-                    nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
-                    dnd = true
-                } else notes.add("ما سكّتّ الإشعارات: صلاحية عدم الإزعاج مو ممنوحة")
+                if (tweaks.applyDnd(nm, cfg)) dnd = true
+                else notes.add("ما سكّتّ الإشعارات: صلاحية عدم الإزعاج مو ممنوحة")
             }
-            if (prefs.forceRefresh) {
+            if (cfg.hz) {
                 val rec = GamePlanner.plan(DeviceProbe.profile(this@GameBoostService))
-                if (tuner.apply(rec.refreshHz)) hz = rec.refreshHz
+                val target = if (cfg.hzTarget > 0) cfg.hzTarget.toFloat() else rec.refreshHz
+                if (tuner.apply(target)) hz = target
                 else notes.add("ما غيّرت الهيرتز: صلاحية تعديل إعدادات النظام مو ممنوحة")
             }
+            notes.addAll(tweaks.apply(cfg))
             var killed = 0
             var freed = 0L
-            if (prefs.killBackground) {
-                val r = Boost.killBackground(this@GameBoostService, setOf(game))
+            if (cfg.kill) {
+                val r = Boost.killBackground(this@GameBoostService, keep)
                 killed = r.signalled
                 freed = r.freed
             }
             var vpn = false
-            if (prefs.blockNetwork) {
+            if (cfg.net) {
                 if (Perms.granted(this@GameBoostService, Perm.VPN)) {
-                    val exempt = HashSet<String>()
-                    exempt.add(game)
-                    if (prefs.keepGoogleServices) exempt.addAll(listOf("com.google.android.gms", "com.google.android.gsf", "com.android.vending"))
+                    val exempt = HashSet<String>(keep)
+                    if (cfg.gms) exempt.addAll(listOf("com.google.android.gms", "com.google.android.gsf", "com.android.vending"))
                     FocusVpnService.start(this@GameBoostService, exempt)
                     vpn = true
                 } else notes.add("ما قطعت الإنترنت عن التطبيقات: موافقة الـ VPN مو ممنوحة")
@@ -139,6 +140,11 @@ class GameBoostService : Service() {
         var seen = false
         var lastSeen = startedAt
         var tick = 0
+        val cfg = FocusConfig(prefs)
+        var lastKill = startedAt
+        var hotNotified = false
+        var battNotified = false
+        var cooled = false
         val ev = UsageEvents.Event()
         while (scope.isActive) {
             delay(2000)
@@ -161,12 +167,38 @@ class GameBoostService : Service() {
                     if (!seen && now - startedAt > 90_000) { endSession("اللعبة ما انفتحت: رجّعت كل شي"); return }
                 }
             }
+            if (cfg.reKillMin > 0 && now - lastKill >= cfg.reKillMin * 60_000L) {
+                lastKill = now
+                val r = Boost.killBackground(this, cfg.keepApps + game)
+                BoostState.flow.value = BoostState.flow.value.let { it.copy(killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed) }
+            }
             if (++tick % 5 == 0) {
                 val t = QuickScan.batteryTemp(this)
                 BoostState.flow.value = BoostState.flow.value.copy(tempC = t)
+                if (cfg.tempAlert > 0 && t >= cfg.tempAlert && !hotNotified) {
+                    hotNotified = true
+                    alert("الجهاز سخن (${"%.1f".format(t)}°م)", "خفف الرسوم أو خذ استراحة قصيرة.")
+                    if (cfg.autoCool && !cooled) {
+                        cooled = true
+                        DisplayTuner(this, prefs).let { it.apply(60f) }
+                        val r = Boost.killBackground(this, cfg.keepApps + game)
+                        BoostState.flow.value = BoostState.flow.value.let { it.copy(hz = 60f, killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed, notes = it.notes + "نزّلت الهيرتز لـ 60 لتخفيف الحرارة") }
+                    }
+                }
+                if (hotNotified && cfg.tempAlert > 0 && t < cfg.tempAlert - 3) hotNotified = false
+                val b = QuickScan.batteryPercent(this)
+                if (cfg.battAlert > 0 && b in 0..cfg.battAlert && !battNotified) { battNotified = true; alert("البطارية $b%", "وصّل الشاحن قبل ما ينطفي الجهاز.") }
                 notify("الحرارة ${"%.1f".format(t)}°م" + if (BoostState.flow.value.vpn) " • الإنترنت مقطوع عن باقي التطبيقات" else "")
             }
         }
+    }
+
+    private fun alert(title: String, text: String) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (nm.getNotificationChannel(ALERT_CH) == null)
+            nm.createNotificationChannel(NotificationChannel(ALERT_CH, "تنبيهات وضع التركيز", NotificationManager.IMPORTANCE_HIGH))
+        nm.notify(ALERT_ID, NotificationCompat.Builder(this, ALERT_CH).setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle(title).setContentText(text).setAutoCancel(true).build())
     }
 
     private fun endSession(reason: String) {
@@ -190,6 +222,8 @@ class GameBoostService : Service() {
         const val EXTRA_PKG = "pkg"
         private const val CHANNEL = "focus"
         private const val NOTIF_ID = 42
+        private const val ALERT_CH = "focus_alert"
+        private const val ALERT_ID = 43
 
         fun start(ctx: Context, pkg: String) {
             ctx.startForegroundService(Intent(ctx, GameBoostService::class.java).setAction(ACTION_START).putExtra(EXTRA_PKG, pkg))
@@ -203,10 +237,8 @@ class GameBoostService : Service() {
         fun restoreAll(ctx: Context, prefs: Prefs) {
             FocusVpnService.stop(ctx)
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (prefs.savedFilter != -1 && nm.isNotificationPolicyAccessGranted) {
-                nm.setInterruptionFilter(prefs.savedFilter)
-            }
-            prefs.savedFilter = -1
+            SystemTweaks(ctx, prefs).restoreDnd(nm)
+            SystemTweaks(ctx, prefs).restore()
             DisplayTuner(ctx, prefs).restore()
             prefs.sessionActive = false
         }

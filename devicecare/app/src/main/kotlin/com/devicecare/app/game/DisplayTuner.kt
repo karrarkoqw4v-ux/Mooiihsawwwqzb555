@@ -21,12 +21,14 @@ class DisplayTuner(private val ctx: Context, private val prefs: Prefs) {
     fun apply(hz: Float): Boolean {
         if (!Settings.System.canWrite(ctx)) return false
         return try {
-            val min = read(MIN)
-            val peak = read(PEAK)
-            prefs.hadMin = min != null
-            prefs.hadPeak = peak != null
-            prefs.saveFloat("min", min)
-            prefs.saveFloat("peak", peak)
+            if (!prefs.hzApplied) { // keep the ORIGINAL values even if we re-apply (e.g. cooling down to 60Hz)
+                val min = read(MIN)
+                val peak = read(PEAK)
+                prefs.hadMin = min != null
+                prefs.hadPeak = peak != null
+                prefs.saveFloat("min", min)
+                prefs.saveFloat("peak", peak)
+            }
             Settings.System.putFloat(r, MIN, hz)
             Settings.System.putFloat(r, PEAK, hz)
             prefs.hzApplied = true

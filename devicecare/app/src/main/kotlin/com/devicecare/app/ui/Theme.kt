@@ -81,7 +81,14 @@ private val scheme = darkColorScheme(
 /** Always dark, always right-to-left, Tajawal Arabic font everywhere. */
 @Composable
 fun DeviceCareTheme(content: @Composable () -> Unit) {
+    // Same proportions on every phone: the layout is always designed for a 400dp-wide screen,
+    // whatever "display size" or "font size" the user picked in system settings.
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val fixed = if (cfg.screenWidthDp in 1..599) androidx.compose.ui.unit.Density(d.density * cfg.screenWidthDp / 400f, 1f)
+    else androidx.compose.ui.unit.Density(d.density, 1f)
     CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides fixed,
         LocalLayoutDirection provides LayoutDirection.Rtl,
         LocalTextStyle provides TextStyle(fontFamily = Tajawal, color = C.text),
     ) {
