@@ -199,13 +199,13 @@ fun AppIcon(pkg: String, size: Dp = 44.dp) {
     else Box(Modifier.size(size).clip(shape).background(C.card2))
 }
 
-/** Rounded-square gradient badge with the section icon. */
+/** Plain system emoji on a neutral glass tile (no generated colour background). */
 @Composable
 fun IconBadge(sec: Sec, size: Dp = 52.dp) {
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(size / 3.2f)).background(sec.brush),
+        Modifier.size(size).clip(RoundedCornerShape(size / 3.2f)).background(Color.White.copy(alpha = 0.08f)),
         contentAlignment = Alignment.Center,
-    ) { Glyph(sec.ic, Color.White, size * 0.54f) }
+    ) { Glyph(sec.ic, Color.White, size * 0.7f) }
 }
 
 /** Section header: dark glass panel, coloured glow orb, gradient icon badge. */
