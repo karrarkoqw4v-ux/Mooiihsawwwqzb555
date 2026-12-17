@@ -16,7 +16,7 @@ data class BoostInfo(
     val battery: Int = -1,
     val strongRuns: Int = 0,
     /** Apps the session guard stopped again after they tried to run in the background. */
-    val blocked: Int = 0,
+    val blockedNotifs: Int = 0, val blocked: Int = 0,
     val lastBlocked: String = "",
     val hzLocked: Boolean = false,
     val cooling: Boolean = false,

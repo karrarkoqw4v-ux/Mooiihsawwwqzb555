@@ -288,7 +288,7 @@ class GameBoostService : Service() {
                     val live = "${tempText(t, cfg.fahrenheit)}  •  ${hzNow.toInt()}Hz  •  ${if (batt >= 0) "$batt%" else "يشحن"}"
                     val st = BoostState.flow.value
                     notify(live + (if (st.vpn) "\nالإنترنت مقطوع عن باقي التطبيقات" else "") +
-                        "\nمنعت ${st.blocked} تطبيق من الخلفية" + (if (st.lastBlocked.isNotEmpty()) " • آخرهم ${st.lastBlocked}" else "") +
+                        "\nمنعت ${st.blocked} تطبيق من الخلفية" + (if (st.blockedNotifs > 0) " • ${st.blockedNotifs} إشعار/مكالمة" else "") + (if (st.lastBlocked.isNotEmpty()) " • آخرهم ${st.lastBlocked}" else "") +
                         (if (st.cooling) "\nوضع التبريد شغّال" else ""))
                 }
             }
@@ -301,10 +301,27 @@ class GameBoostService : Service() {
         if (!BoostState.flow.value.active) return
         scope.launch {
             val cfg = FocusConfig(prefs)
-            val r = Boost.killBackground(this@GameBoostService, cfg.keepApps + game, strong = true)
-            BoostState.flow.value = BoostState.flow.value.let {
-                it.copy(killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed, strongRuns = it.strongRuns + 1)
+            notify("تحسين أقوى: جاري إعادة التعيين…")
+            val before = Boost.memory(this@GameBoostService)
+            // 1) reset the display lock so the refresh rate is re-requested from scratch
+            if (targetHz > 0f) {
+                hzLock?.unlock()
+                hzLock?.lock(targetHz)
             }
+            // 2) stop every other package, three quick rounds (apps that restart themselves are hit again)
+            var total = 0
+            repeat(3) {
+                total += Boost.sweep(this@GameBoostService, cfg.keepApps + game, strong = true)
+                delay(500)
+            }
+            // 3) give memory back from this app and ask the system to trim
+            try { System.gc() } catch (e: Exception) { }
+            val after = Boost.memory(this@GameBoostService)
+            val freed = (after.avail - before.avail).coerceAtLeast(0)
+            BoostState.flow.value = BoostState.flow.value.let {
+                it.copy(killedApps = it.killedApps + total, freedBytes = it.freedBytes + freed, strongRuns = it.strongRuns + 1)
+            }
+            notify("تحسين أقوى خلّص: أوقفت ${total} حزمة • الرام الفاضية ${after.freePct}% (${com.devicecare.app.engine.Fmt.bytes(after.avail)})")
         }
     }
 

@@ -68,6 +68,7 @@ class FocusViewModel(app: Application) : AndroidViewModel(app) {
         val c = cfg
         if (c.net) add(Perm.VPN)
         if (c.dnd) add(Perm.DND)
+        if (c.blockCalls || c.blockNotifs) add(Perm.LISTENER)
         if (c.hzOverlay && c.hz) add(Perm.OVERLAY)
         if (c.guard || c.cpuLock) add(Perm.BATTERY)
         if (c.hz || c.brightLock || c.screenOn || c.rotate || c.hapticOff) add(Perm.WRITE_SETTINGS)
@@ -103,6 +104,13 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
                         2 -> "مطبّق: ملف الجهاز القوي (أعلى هيرتز، قفل بنافذة شفافة، قفل واي فاي ومعالج)."
                         else -> "ما اخترت ملف بعد، الإعدادات الحالية يدوية."
                     })
+                }
+            }
+            item {
+                Group("منع المكالمات والإزعاج", Ic.BELL, C.danger) {
+                    Sw("ارفض مكالمات التطبيقات تلقائياً", "واتساب، تيك توك، إنستغرام، ماسنجر، تلغرام… ينضغط عليها «رفض» بدالك ويتوقف التطبيق", c.blockCalls) { vm.setB(FocusKeys.BLOCK_CALLS, it) }
+                    Sw("أخفِ كل إشعارات التطبيقات", "تنخفي وقت اللعب وترجع بعدين (ما تنحذف)", c.blockNotifs) { vm.setB(FocusKeys.BLOCK_NOTIFS, it) }
+                    Dim("صوت اللعبة والمنبهات يظلون شغالين دائماً.")
                 }
             }
             item {
@@ -159,7 +167,7 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
                     if (c.dnd) {
                         Label("المستوى")
                         Seg(listOf("أولوية" to FocusKeys.DND_PRIORITY, "منبهات بس" to FocusKeys.DND_ALARMS, "صمت تام" to FocusKeys.DND_NONE), c.dndMode) { vm.setI(FocusKeys.DND_MODE, it) }
-                        Sw("اسمح بالمكالمات", "المكالمات من المفضّلين والمتكرّرين تدخل", c.allowCalls) { vm.setB(FocusKeys.ALLOW_CALLS, it) }
+                        Sw("اسمح بمكالمات الشبكة العادية", "المكالمات العادية من المفضّلين تدخل (غير واتساب وتيك توك وإنستغرام)", c.allowCalls) { vm.setB(FocusKeys.ALLOW_CALLS, it) }
                     }
                 }
             }

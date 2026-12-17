@@ -301,7 +301,7 @@ private fun ActiveCard(
         Labeled("معدل التحديث الحي", if (liveHz > 0) "${liveHz.toInt()}Hz" else "—", C.accent)
         Labeled("معدل التحديث المثبّت", if (hz > 0) "${hz.toInt()}Hz" else "بدون تغيير")
         Labeled("البطارية", if (battery >= 0) "$battery%" else "يشحن")
-        Labeled("تطبيقات منعها الحارس", "${st.blocked}" + (if (st.lastBlocked.isNotEmpty()) " • آخرهم ${st.lastBlocked}" else ""), if (st.blocked > 0) C.ok else C.dim)
+        Labeled("تطبيقات منعها الحارس", "${st.blocked}" + (if (st.blockedNotifs > 0) " + ${st.blockedNotifs} إشعار/مكالمة" else "") + (if (st.lastBlocked.isNotEmpty()) " • آخرهم ${st.lastBlocked}" else ""), if (st.blocked + st.blockedNotifs > 0) C.ok else C.dim)
         Labeled("قفل الهيرتز بالنافذة", if (st.hzLocked) "شغّال" else "مطفّي", if (st.hzLocked) C.ok else C.dim)
         if (st.cooling) Labeled("وضع التبريد", "شغّال (نزّلت المعدل)", C.warn)
         Labeled("تطبيقات أُوقفت خلفيتها", "$killed")

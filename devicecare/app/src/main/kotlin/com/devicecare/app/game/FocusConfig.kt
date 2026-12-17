@@ -27,6 +27,7 @@ object FocusKeys {
     const val THERMAL_LISTEN = "f_thermal"; const val COOL_HZ = "f_cool_hz"
     const val PROFILE = "f_profile"; const val BATT_SAVER_NOTE = "f_batt_note"
     const val RAM_FLOOR = "f_ram_floor"
+    const val BLOCK_CALLS = "f_block_calls"; const val BLOCK_NOTIFS = "f_block_notifs"
     const val DND_PRIORITY = 0; const val DND_ALARMS = 1; const val DND_NONE = 2
 }
 
@@ -39,7 +40,9 @@ class FocusConfig(private val p: Prefs) {
     val reKillMin get() = p.getI(FocusKeys.RE_KILL_MIN, 0)
     val dnd get() = p.getB(FocusKeys.DND, true)
     val dndMode get() = p.getI(FocusKeys.DND_MODE, FocusKeys.DND_PRIORITY)
-    val allowCalls get() = p.getB(FocusKeys.ALLOW_CALLS, true)
+    val allowCalls get() = p.getB(FocusKeys.ALLOW_CALLS, false)
+    val blockCalls get() = p.getB(FocusKeys.BLOCK_CALLS, true)
+    val blockNotifs get() = p.getB(FocusKeys.BLOCK_NOTIFS, true)
     val hz get() = p.getB(FocusKeys.HZ, true)
     /** 0 = automatic (what the planner recommends for this phone). */
     val hzTarget get() = p.getI(FocusKeys.HZ_TARGET, 0)
@@ -103,7 +106,7 @@ object FocusPresets {
         p.putB(FocusKeys.KILL, true); p.putB(FocusKeys.STRONG, true); p.putB(FocusKeys.NET, true); p.putB(FocusKeys.GMS, true)
         p.putI(FocusKeys.RE_KILL_MIN, 0)
         p.putB(FocusKeys.GUARD, true); p.putI(FocusKeys.GUARD_SEC, 2); p.putB(FocusKeys.KILL_FGS, true)
-        p.putB(FocusKeys.DND, true); p.putI(FocusKeys.DND_MODE, FocusKeys.DND_PRIORITY); p.putB(FocusKeys.ALLOW_CALLS, true)
+        p.putB(FocusKeys.DND, true); p.putI(FocusKeys.DND_MODE, FocusKeys.DND_PRIORITY); p.putB(FocusKeys.ALLOW_CALLS, false); p.putB(FocusKeys.BLOCK_CALLS, true); p.putB(FocusKeys.BLOCK_NOTIFS, true)
         p.putB(FocusKeys.HZ, true); p.putI(FocusKeys.HZ_TARGET, if (max >= 90) max else 0)
         p.putB(FocusKeys.HZ_OVERLAY, true); p.putB(FocusKeys.HZ_REAPPLY, true)
         p.putB(FocusKeys.BRIGHT_LOCK, false)

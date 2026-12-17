@@ -70,15 +70,13 @@ class SystemTweaks(private val ctx: Context, private val prefs: Prefs) {
         prefs.putI("s_pol_calls", old.priorityCallSenders)
         prefs.putI("s_pol_msg", old.priorityMessageSenders)
         prefs.putB("s_pol_set", true)
-        val cats = if (cfg.allowCalls) NotificationManager.Policy.PRIORITY_CATEGORY_CALLS or NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS else 0
-        nm.notificationPolicy = NotificationManager.Policy(cats, NotificationManager.Policy.PRIORITY_SENDERS_STARRED, NotificationManager.Policy.PRIORITY_SENDERS_ANY)
-        nm.setInterruptionFilter(
-            when (cfg.dndMode) {
-                FocusKeys.DND_ALARMS -> NotificationManager.INTERRUPTION_FILTER_ALARMS
-                FocusKeys.DND_NONE -> NotificationManager.INTERRUPTION_FILTER_NONE
-                else -> NotificationManager.INTERRUPTION_FILTER_PRIORITY
-            },
-        )
+        // Media (game sound) and alarms are always allowed through; everything else, calls included, is muted.
+        var cats = NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA or NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS
+        if (cfg.allowCalls) cats = cats or NotificationManager.Policy.PRIORITY_CATEGORY_CALLS or NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS
+        val effects = NotificationManager.Policy.SUPPRESSED_EFFECT_PEEK or NotificationManager.Policy.SUPPRESSED_EFFECT_STATUS_BAR or NotificationManager.Policy.SUPPRESSED_EFFECT_LIGHTS or NotificationManager.Policy.SUPPRESSED_EFFECT_AMBIENT
+        nm.notificationPolicy = NotificationManager.Policy(cats, NotificationManager.Policy.PRIORITY_SENDERS_STARRED, NotificationManager.Policy.PRIORITY_SENDERS_ANY, effects)
+        // "Total silence" would also mute the game, so every mode keeps the priority filter.
+        nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
         return true
     }
 
