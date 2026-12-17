@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
                     Screen.GAME -> GameScreen(perms, back) { screen = Screen.FOCUS.name }
                     Screen.FOCUS -> com.devicecare.app.ui.FocusSettingsScreen(perms) { screen = Screen.GAME.name }
                     Screen.SETTINGS -> com.devicecare.app.ui.SettingsScreen(back) { screen = Screen.FOCUS.name }
+                    Screen.FILES -> com.devicecare.app.ui.FilesScreen(perms, back)
                     Screen.PERMS -> PermissionsScreen(perms, back)
                 }
             }

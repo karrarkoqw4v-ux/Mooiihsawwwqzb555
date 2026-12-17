@@ -108,6 +108,7 @@ fun GameScreen(perms: PermState, onBack: () -> Unit, onSettings: () -> Unit = {}
     val ctx = LocalContext.current
     val boost by BoostState.flow.collectAsStateWithLifecycle()
     var picker by remember { mutableStateOf(false) }
+    var profileDialog by remember { mutableStateOf(false) }
     var missingDialog by remember { mutableStateOf<List<Perm>?>(null) }
     LaunchedEffect(Unit) { vm.refresh() }
 
@@ -121,7 +122,7 @@ fun GameScreen(perms: PermState, onBack: () -> Unit, onSettings: () -> Unit = {}
     Page(Sec.GAME.title, onBack, glow = Sec.GAME.a) {
         LazyColumn(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (boost.active) {
-                item { ActiveCard(boost.pkg, boost.gameSeen, boost.tempC, boost.hz, boost.killedApps, boost.freedBytes, boost.vpn, boost.dnd, boost.notes, boost.liveHz, boost.battery, { GameBoostService.strong(ctx) }) { GameBoostService.stop(ctx) } }
+                item { ActiveCard(boost.pkg, boost.gameSeen, boost.tempC, boost.hz, boost.killedApps, boost.freedBytes, boost.vpn, boost.dnd, boost.notes, boost.liveHz, boost.battery, boost, { GameBoostService.strong(ctx) }) { GameBoostService.stop(ctx) } }
             } else if (boost.notes.isNotEmpty()) {
                 item { Card(color = C.card2) { boost.notes.forEach { Text(it, color = C.ok, fontSize = 14.sp) } } }
             }
@@ -220,13 +221,31 @@ fun GameScreen(perms: PermState, onBack: () -> Unit, onSettings: () -> Unit = {}
                     if (!boost.active) {
                         Primary("شغّل وضع التركيز وافتح ${sel.label}", Modifier.fillMaxWidth(), color = C.gold) {
                             val miss = perms.missing(focus.neededPerms())
-                            if (miss.isEmpty()) launch() else missingDialog = miss
+                            profileDialog = true
                         }
                     }
                 }
             }
             item { Gap(28.dp) }
         }
+    }
+
+    if (profileDialog) {
+        val tier = vm.rec?.tier ?: 2
+        AlertDialog(
+            onDismissRequest = { profileDialog = false },
+            title = { Text("اختار نوع جهازك") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (tier >= 3) "جهازك يبين قوي، المناسب: «جهاز قوي»." else "جهازك يبين متوسط/ضعيف، المناسب: «جهاز ضعيف».", fontSize = 13.sp)
+                    TextButton(onClick = { focus.applyPreset(1); profileDialog = false; val miss = perms.missing(focus.neededPerms()); if (miss.isEmpty()) launch() else missingDialog = miss }) { Text("جهاز ضعيف: منع قوي وأقل حرارة وأقل حمل") }
+                    TextButton(onClick = { focus.applyPreset(2); profileDialog = false; val miss = perms.missing(focus.neededPerms()); if (miss.isEmpty()) launch() else missingDialog = miss }) { Text("جهاز قوي: أعلى هيرتز وقفل كامل") }
+                    TextButton(onClick = { profileDialog = false; val miss = perms.missing(focus.neededPerms()); if (miss.isEmpty()) launch() else missingDialog = miss }) { Text("استخدم إعداداتي الحالية") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { profileDialog = false }) { Text("إلغاء") } },
+        )
     }
 
     missingDialog?.let { miss ->
@@ -265,7 +284,7 @@ fun GameScreen(perms: PermState, onBack: () -> Unit, onSettings: () -> Unit = {}
 @Composable
 private fun ActiveCard(
     pkg: String?, seen: Boolean, temp: Float, hz: Float, killed: Int, freed: Long, vpn: Boolean, dnd: Boolean,
-    notes: List<String>, liveHz: Float, battery: Int, onStrong: () -> Unit, onStop: () -> Unit,
+    notes: List<String>, liveHz: Float, battery: Int, st: com.devicecare.app.game.BoostInfo, onStrong: () -> Unit, onStop: () -> Unit,
 ) {
     Card(color = C.card2) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -282,6 +301,9 @@ private fun ActiveCard(
         Labeled("معدل التحديث الحي", if (liveHz > 0) "${liveHz.toInt()}Hz" else "—", C.accent)
         Labeled("معدل التحديث المثبّت", if (hz > 0) "${hz.toInt()}Hz" else "بدون تغيير")
         Labeled("البطارية", if (battery >= 0) "$battery%" else "يشحن")
+        Labeled("تطبيقات منعها الحارس", "${st.blocked}" + (if (st.lastBlocked.isNotEmpty()) " • آخرهم ${st.lastBlocked}" else ""), if (st.blocked > 0) C.ok else C.dim)
+        Labeled("قفل الهيرتز بالنافذة", if (st.hzLocked) "شغّال" else "مطفّي", if (st.hzLocked) C.ok else C.dim)
+        if (st.cooling) Labeled("وضع التبريد", "شغّال (نزّلت المعدل)", C.warn)
         Labeled("تطبيقات أُوقفت خلفيتها", "$killed")
         Labeled("رام متحررة", Fmt.bytes(freed), C.ok)
         if (temp > 0) Labeled("الحرارة", "${"%.1f".format(temp)}°م", if (temp >= 41f) C.danger else C.ok)

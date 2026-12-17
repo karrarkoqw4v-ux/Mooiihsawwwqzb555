@@ -58,11 +58,18 @@ class FocusViewModel(app: Application) : AndroidViewModel(app) {
     fun setKeep(set: Set<String>) { prefs.putSet(FocusKeys.KEEP_APPS, set); tick++ }
     val supportedHz: List<Int> by lazy { DeviceProbe.profile(app).supportedHz.map { it.toInt() }.distinct().sorted() }
 
+    fun applyPreset(kind: Int) {
+        if (kind == 1) com.devicecare.app.game.FocusPresets.weak(prefs, supportedHz) else com.devicecare.app.game.FocusPresets.strong(prefs, supportedHz)
+        tick++
+    }
+
     /** Permissions the currently enabled options depend on. */
     fun neededPerms(): List<Perm> = buildList {
         val c = cfg
         if (c.net) add(Perm.VPN)
         if (c.dnd) add(Perm.DND)
+        if (c.hzOverlay && c.hz) add(Perm.OVERLAY)
+        if (c.guard || c.cpuLock) add(Perm.BATTERY)
         if (c.hz || c.brightLock || c.screenOn || c.rotate || c.hapticOff) add(Perm.WRITE_SETTINGS)
         if (c.autoExit || c.kill) add(Perm.USAGE)
         add(Perm.NOTIFICATIONS)
@@ -82,6 +89,51 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
                 Text("كل شي هنا ينحفظ ويتطبّق وقت تشغيل وضع التركيز، وينرجع لحالته الأصلية لما تطلع.", color = C.dim, fontSize = 13.sp, lineHeight = 20.sp)
             }
             item { NeedPerms(perms, vm.neededPerms()) }
+            item {
+                Group("ملف جاهز حسب جهازك", Ic.ROCKET, C.accent) {
+                    Dim("اختار نوع جهازك وتنحط كل الإعدادات المناسبة دفعة وحدة، وبعدها تقدر تعدّل أي شي.")
+                    Gap(8.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Primary("جهاز ضعيف", Modifier.weight(1f), color = if (c.profile == 1) C.accent else C.dim) { vm.applyPreset(1) }
+                        Primary("جهاز قوي", Modifier.weight(1f), color = if (c.profile == 2) C.accent else C.dim) { vm.applyPreset(2) }
+                    }
+                    Gap(6.dp)
+                    Dim(when (c.profile) {
+                        1 -> "مطبّق: ملف الجهاز الضعيف (منع قوي للخلفية، 60Hz، سطوع أقل، توفير حرارة)."
+                        2 -> "مطبّق: ملف الجهاز القوي (أعلى هيرتز، قفل بنافذة شفافة، قفل واي فاي ومعالج)."
+                        else -> "ما اخترت ملف بعد، الإعدادات الحالية يدوية."
+                    })
+                }
+            }
+            item {
+                Group("حارس الجلسة", Ic.SHIELD, C.danger) {
+                    Sw("شغّل الحارس", "أي تطبيق يحاول يشتغل بالخلفية أثناء اللعب ينوقف فوراً", c.guard) { vm.setB(FocusKeys.GUARD, it) }
+                    if (c.guard) {
+                        Label("يفحص كل")
+                        Seg(listOf("1 ث" to 1, "2 ث" to 2, "3 ث" to 3, "5 ث" to 5), c.guardSec) { vm.setI(FocusKeys.GUARD_SEC, it) }
+                        Sw("أوقف الخدمات الأمامية", "أي تطبيق يشغّل خدمة (تحديث، مزامنة، تحميل) ينوقف", c.killFgs) { vm.setB(FocusKeys.KILL_FGS, it) }
+                    }
+                    Label("نظّف تلقائياً إذا الرام الفاضية أقل من")
+                    Seg(listOf("لا" to 0, "15%" to 15, "25%" to 25, "35%" to 35), c.ramFloor) { vm.setI(FocusKeys.RAM_FLOOR, it) }
+                }
+            }
+            item {
+                Group("ثبات الهيرتز والفريمات", Ic.SCREEN, C.cyan) {
+                    Sw("قفل الهيرتز بنافذة شفافة", "أقوى طريقة: نافذة 1 بكسل تطلب أعلى معدل، حتى لو اللعبة على HDR وأعلى دقة", c.hzOverlay) { vm.setB(FocusKeys.HZ_OVERLAY, it) }
+                    Sw("أعد التثبيت كل 10 ثواني", "إذا النظام حاول يرجّع المعدل، يرجع يثبّته", c.hzReapply) { vm.setB(FocusKeys.HZ_REAPPLY, it) }
+                    Label("لما يسخن الجهاز نزّل المعدل إلى")
+                    Seg(listOf("تلقائي" to 0) + vm.supportedHz.filter { it <= 120 }.map { "${it}Hz" to it }, c.coolHz) { vm.setI(FocusKeys.COOL_HZ, it) }
+                    Dim("المعدل الأعلى المتاح على جهازك: ${vm.supportedHz.maxOrNull() ?: "—"}Hz. التطبيق ما يقدر يرفع الشاشة فوق اللي يدعمه الجهاز.")
+                }
+            }
+            item {
+                Group("الأداء والاتصال", Ic.BOLT, C.gold) {
+                    Sw("واي فاي بأقل تأخير", "يقفل الواي فاي على وضع الأداء العالي (يقلل الـ ping والتقطيع)", c.wifiLock) { vm.setB(FocusKeys.WIFI_LOCK, it) }
+                    Sw("منع نوم المعالج", "يمنع النظام من تهدئة المعالج وقت اللعب (يستهلك بطارية أكثر)", c.cpuLock) { vm.setB(FocusKeys.CPU_LOCK, it) }
+                    Sw("أوقف المزامنة التلقائية", "يوقف مزامنة الحسابات بالخلفية وقت اللعب ويرجعها بعدين", c.syncOff) { vm.setB(FocusKeys.SYNC_OFF, it) }
+                    Sw("استجب لحرارة النظام فوراً", "يتفاعل مباشرة لما النظام يعلن حرارة متوسطة أو عالية", c.thermalListen) { vm.setB(FocusKeys.THERMAL_LISTEN, it) }
+                }
+            }
 
             item {
                 Group("الشبكة والتطبيقات", Ic.NET, C.cyan) {

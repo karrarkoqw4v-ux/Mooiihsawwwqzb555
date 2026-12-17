@@ -82,9 +82,11 @@ private fun FileRow(f: FoundFile, checked: Boolean, onToggle: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked, { onToggle() })
-        Column(Modifier.weight(1f)) {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        Column(Modifier.weight(1f).then(if (f.isDir) Modifier else Modifier.clickable { openFile(ctx, f.path) })) {
             Text(f.name, color = C.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(f.rel, color = C.dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!f.isDir && f.modified > 0) Text("آخر تعديل ${fmtDate(f.modified)}", color = C.dim, fontSize = 11.sp)
             if (f.note != null) Text(f.note, color = if (f.type == JunkType.RISKY) C.danger else C.gold, fontSize = 11.sp)
         }
         Spacer(Modifier.width(6.dp))

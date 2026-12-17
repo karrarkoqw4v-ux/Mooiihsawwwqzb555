@@ -85,6 +85,15 @@ object Boost {
         return Triple(r, t0, QuickScan.batteryTemp(ctx))
     }
 
+    /** Fast pass without waiting: stops every candidate once and returns how many were asked to stop. */
+    fun sweep(ctx: Context, keep: Set<String>, strong: Boolean): Int {
+        val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val k = protectedPackages(ctx) + keep
+        val targets = if (strong) allCandidates(ctx, k) else killCandidates(ctx, k)
+        targets.forEach { try { am.killBackgroundProcesses(it) } catch (e: Exception) { } }
+        return targets.size
+    }
+
     fun stopOne(ctx: Context, pkg: String) {
         try {
             (ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).killBackgroundProcesses(pkg)

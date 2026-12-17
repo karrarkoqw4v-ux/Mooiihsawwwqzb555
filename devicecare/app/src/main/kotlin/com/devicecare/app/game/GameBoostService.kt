@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -39,6 +40,11 @@ class GameBoostService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
     private lateinit var prefs: Prefs
+    private var hzLock: HzLock? = null
+    private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
+    private var cpuLock: android.os.PowerManager.WakeLock? = null
+    private var supportedHz: List<Int> = emptyList()
+    private var targetHz = 0f
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -108,12 +114,38 @@ class GameBoostService : Service() {
                 if (tweaks.applyDnd(nm, cfg)) dnd = true
                 else notes.add("ما سكّتّ الإشعارات: صلاحية عدم الإزعاج مو ممنوحة")
             }
+            val profile = DeviceProbe.profile(this@GameBoostService)
+            supportedHz = profile.supportedHz.map { it.toInt() }.distinct().sorted()
+            var hzLocked = false
             if (cfg.hz) {
-                val rec = GamePlanner.plan(DeviceProbe.profile(this@GameBoostService))
+                val rec = GamePlanner.plan(profile)
                 val target = if (cfg.hzTarget > 0) cfg.hzTarget.toFloat() else rec.refreshHz
+                targetHz = target
                 if (tuner.apply(target)) hz = target
                 else notes.add("ما غيّرت الهيرتز: صلاحية تعديل إعدادات النظام مو ممنوحة")
+                if (cfg.hzOverlay) {
+                    hzLock = HzLock(this@GameBoostService)
+                    if (hzLock!!.lock(target)) hzLocked = true
+                    else notes.add("قفل الهيرتز بالنافذة الشفافة ما اشتغل: صلاحية الظهور فوق التطبيقات مو ممنوحة")
+                }
             }
+            if (cfg.wifiLock) try {
+                val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager
+                wifiLock = wm.createWifiLock(
+                    if (android.os.Build.VERSION.SDK_INT >= 29) android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                    else @Suppress("DEPRECATION") android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "devicecare:focus",
+                ).also { it.acquire() }
+            } catch (e: Exception) { notes.add("ما قدرت أقفل الواي فاي على الأداء العالي") }
+            if (cfg.cpuLock) try {
+                cpuLock = (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager)
+                    .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "devicecare:focus").also { it.acquire(4 * 60 * 60 * 1000L) }
+            } catch (e: Exception) { }
+            if (cfg.syncOff) try {
+                if (ContentResolver.getMasterSyncAutomatically()) {
+                    prefs.putB("s_sync_changed", true)
+                    ContentResolver.setMasterSyncAutomatically(false)
+                }
+            } catch (e: Exception) { notes.add("ما قدرت أوقف المزامنة التلقائية") }
             notes.addAll(tweaks.apply(cfg))
             var killed = 0
             var freed = 0L
@@ -132,7 +164,7 @@ class GameBoostService : Service() {
                 } else notes.add("ما قطعت الإنترنت عن التطبيقات: موافقة الـ VPN مو ممنوحة")
             }
             BoostState.flow.value = BoostState.flow.value.copy(
-                killedApps = killed, freedBytes = freed, hz = hz, dnd = dnd, vpn = vpn, notes = notes,
+                killedApps = killed, freedBytes = freed, hz = hz, dnd = dnd, vpn = vpn, hzLocked = hzLocked, notes = notes,
             )
             monitor(game)
         }
@@ -153,7 +185,14 @@ class GameBoostService : Service() {
         var hotNotified = false
         var battNotified = false
         var cooled = false
+        val protectedSet = Boost.protectedPackages(this)
+        val pm = packageManager
+        var lastGuard = startedAt
+        var lastSweep = startedAt
+        var lastReapply = startedAt
+        var blocked = 0
         val ev = UsageEvents.Event()
+        val gev = UsageEvents.Event()
         while (scope.isActive) {
             delay(1000)
             val now = System.currentTimeMillis()
@@ -181,28 +220,76 @@ class GameBoostService : Service() {
                 val r = Boost.killBackground(this, cfg.keepApps + game, strong = cfg.strong)
                 BoostState.flow.value = BoostState.flow.value.let { it.copy(killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed) }
             }
+            // ---- session guard: stop anything that tries to run behind the game ----
+            if (cfg.guard && usageOk && tick % cfg.guardSec.coerceAtLeast(1) == 0) {
+                val keepNow = cfg.keepApps + game
+                val events = usm.queryEvents(lastGuard, now)
+                lastGuard = now
+                val toStop = LinkedHashSet<String>()
+                while (events.hasNextEvent()) {
+                    events.getNextEvent(gev)
+                    val pkg = gev.packageName ?: continue
+                    if (pkg in keepNow || pkg in protectedSet) continue
+                    // 2 = app left the screen, 19 = app started a foreground service
+                    if (gev.eventType == 2 || (cfg.killFgs && gev.eventType == 19)) toStop.add(pkg)
+                }
+                if (toStop.isNotEmpty()) {
+                    val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                    toStop.forEach { try { am.killBackgroundProcesses(it) } catch (e: Exception) { } }
+                    blocked += toStop.size
+                    val name = try { pm.getApplicationLabel(pm.getApplicationInfo(toStop.last(), 0)).toString() } catch (e: Exception) { toStop.last() }
+                    BoostState.flow.value = BoostState.flow.value.copy(blocked = blocked, lastBlocked = name)
+                }
+            }
+            if (cfg.guard && now - lastSweep >= 15_000) {
+                lastSweep = now
+                Boost.sweep(this, cfg.keepApps + game, cfg.strong)
+            }
+            if (cfg.ramFloor > 0 && tick % 10 == 5 && Boost.memory(this).freePct < cfg.ramFloor) {
+                val r = Boost.killBackground(this, cfg.keepApps + game, strong = true)
+                BoostState.flow.value = BoostState.flow.value.let { it.copy(killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed) }
+            }
+            if (cfg.hz && cfg.hzReapply && !cooled && targetHz > 0 && now - lastReapply >= 10_000) {
+                lastReapply = now
+                DisplayTuner(this, prefs).apply(targetHz)
+                hzLock?.lock(targetHz)
+            }
             tick++
             run {
                 val t = QuickScan.batteryTemp(this)
                 val hzNow = liveHz()
                 val batt = QuickScan.batteryPercent(this)
                 BoostState.flow.value = BoostState.flow.value.copy(tempC = t, liveHz = hzNow, battery = batt)
-                if (cfg.tempAlert > 0 && t >= cfg.tempAlert && !hotNotified) {
+                val thermalHot = cfg.thermalListen && QuickScan.thermalStatus(this) >= 2
+                if (((cfg.tempAlert > 0 && t >= cfg.tempAlert) || thermalHot) && !hotNotified) {
                     hotNotified = true
                     alert("جهازك غير مستقر", "الحرارة ${tempText(t, cfg.fahrenheit)} — خفف الرسوم أو خذ استراحة قصيرة.")
                     if (cfg.autoCool && !cooled) {
                         cooled = true
-                        DisplayTuner(this, prefs).let { it.apply(60f) }
+                        val coolTo = coolHz(cfg)
+                        DisplayTuner(this, prefs).apply(coolTo)
+                        hzLock?.lock(coolTo)
                         val r = Boost.killBackground(this, cfg.keepApps + game, strong = cfg.strong)
-                        BoostState.flow.value = BoostState.flow.value.let { it.copy(hz = 60f, killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed, notes = it.notes + "نزّلت الهيرتز لـ 60 لتخفيف الحرارة") }
+                        BoostState.flow.value = BoostState.flow.value.let { it.copy(hz = coolTo, cooling = true, killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed, notes = it.notes + "نزّلت الهيرتز لـ ${coolTo.toInt()} لتخفيف الحرارة") }
                     }
                 }
-                if (hotNotified && cfg.tempAlert > 0 && t < cfg.tempAlert - 3) hotNotified = false
+                if (hotNotified && !thermalHot && (cfg.tempAlert <= 0 || t < cfg.tempAlert - 4)) {
+                    hotNotified = false
+                    if (cooled && targetHz > 0) { // cool again: go back to the chosen refresh rate
+                        cooled = false
+                        DisplayTuner(this, prefs).apply(targetHz)
+                        hzLock?.lock(targetHz)
+                        BoostState.flow.value = BoostState.flow.value.copy(hz = targetHz, cooling = false)
+                    }
+                }
                 val b = QuickScan.batteryPercent(this)
                 if (cfg.battAlert > 0 && b in 0..cfg.battAlert && !battNotified) { battNotified = true; alert("البطارية $b%", "وصّل الشاحن قبل ما ينطفي الجهاز.") }
                 if (tick % cfg.liveSec.coerceAtLeast(1) == 0) {
                     val live = "${tempText(t, cfg.fahrenheit)}  •  ${hzNow.toInt()}Hz  •  ${if (batt >= 0) "$batt%" else "يشحن"}"
-                    notify(live + if (BoostState.flow.value.vpn) "\nالإنترنت مقطوع عن باقي التطبيقات" else "")
+                    val st = BoostState.flow.value
+                    notify(live + (if (st.vpn) "\nالإنترنت مقطوع عن باقي التطبيقات" else "") +
+                        "\nمنعت ${st.blocked} تطبيق من الخلفية" + (if (st.lastBlocked.isNotEmpty()) " • آخرهم ${st.lastBlocked}" else "") +
+                        (if (st.cooling) "\nوضع التبريد شغّال" else ""))
                 }
             }
         }
@@ -219,6 +306,20 @@ class GameBoostService : Service() {
                 it.copy(killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed, strongRuns = it.strongRuns + 1)
             }
         }
+    }
+
+    /** Refresh rate to fall back to while hot: the user's choice, else the supported rate nearest to 90 (but lower than the target), else 60. */
+    private fun coolHz(cfg: FocusConfig): Float {
+        if (cfg.coolHz > 0) return cfg.coolHz.toFloat()
+        val lower = supportedHz.filter { it < targetHz.toInt() }
+        return (lower.filter { it <= 90 }.maxOrNull() ?: lower.maxOrNull() ?: 60).toFloat()
+    }
+
+    private fun releaseLocks() {
+        try { wifiLock?.takeIf { it.isHeld }?.release() } catch (e: Exception) { }
+        try { cpuLock?.takeIf { it.isHeld }?.release() } catch (e: Exception) { }
+        wifiLock = null; cpuLock = null
+        hzLock?.unlock(); hzLock = null
     }
 
     private fun liveHz(): Float = try {
@@ -238,6 +339,7 @@ class GameBoostService : Service() {
     private fun endSession(reason: String) {
         job?.cancel()
         job = null
+        releaseLocks()
         restoreAll(this, prefs)
         BoostState.flow.value = BoostInfo(notes = listOf(reason))
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -245,6 +347,7 @@ class GameBoostService : Service() {
     }
 
     override fun onDestroy() {
+        releaseLocks()
         if (prefs.sessionActive) restoreAll(this, prefs)
         scope.cancel()
         super.onDestroy()
@@ -279,6 +382,10 @@ class GameBoostService : Service() {
             SystemTweaks(ctx, prefs).restoreDnd(nm)
             SystemTweaks(ctx, prefs).restore()
             DisplayTuner(ctx, prefs).restore()
+            if (prefs.getB("s_sync_changed", false)) {
+                try { ContentResolver.setMasterSyncAutomatically(true) } catch (e: Exception) { }
+                prefs.putB("s_sync_changed", false)
+            }
             prefs.sessionActive = false
         }
 

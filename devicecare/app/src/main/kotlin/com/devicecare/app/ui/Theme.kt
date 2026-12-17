@@ -59,7 +59,9 @@ enum class Sec(
     TEMP("الملفات المؤقتة والمحذوفة", "سلة المحذوفات والمؤقتات والكاش", Ic.TRASH,
         Color(0xFF5B8CFF), Color(0xFF9B6BFF), Color(0xFF3B63E8), Color(0xFF7B3FE0)),
     GAME("وضع التركيز على اللعبة", "Hz و FPS ورسوم مناسبة + قطع الخلفية", Ic.GAMEPAD,
-        Color(0xFFFFB020), Color(0xFFFF5C9A), Color(0xFFE0841A), Color(0xFFD63A82));
+        Color(0xFFFFB020), Color(0xFFFF5C9A), Color(0xFFE0841A), Color(0xFFD63A82)),
+    FILES("مدير الملفات والصور", "كل ملفاتك بتواريخها: افتح، شوف، واحذف بعد التأكيد", Ic.FOLDER,
+        Color(0xFF34C8FF), Color(0xFF4F7CFF), Color(0xFF1E8FD0), Color(0xFF3558D8));
 
     val brush: Brush get() = Brush.linearGradient(listOf(a, b))
     val heroBrush: Brush get() = Brush.linearGradient(listOf(deepA, deepB))

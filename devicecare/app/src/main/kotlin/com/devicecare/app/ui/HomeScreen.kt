@@ -49,7 +49,7 @@ import com.devicecare.app.perf.Boost
 import com.devicecare.app.perf.Snapshot
 import kotlinx.coroutines.launch
 
-enum class Screen { HOME, APPS, CLEAN, QUICK, TEMP, GAME, FOCUS, SETTINGS, PERMS }
+enum class Screen { HOME, APPS, CLEAN, QUICK, TEMP, GAME, FOCUS, SETTINGS, PERMS, FILES }
 
 private fun Screen.sec(): Sec? = when (this) {
     Screen.APPS -> Sec.APPS
@@ -57,6 +57,7 @@ private fun Screen.sec(): Sec? = when (this) {
     Screen.QUICK -> Sec.QUICK
     Screen.TEMP -> Sec.TEMP
     Screen.GAME -> Sec.GAME
+    Screen.FILES -> Sec.FILES
     else -> null
 }
 
@@ -181,11 +182,12 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
                 }
             }
             item { Text("الأقسام", color = C.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
-            val tiles = listOf(listOf(Screen.APPS, Screen.CLEAN), listOf(Screen.QUICK, Screen.TEMP))
+            val tiles = listOf(listOf(Screen.APPS, Screen.CLEAN), listOf(Screen.QUICK, Screen.TEMP), listOf(Screen.FILES))
             tiles.forEach { row ->
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         row.forEach { s -> Tile(s.sec()!!, Modifier.weight(1f)) { go(s) } }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }

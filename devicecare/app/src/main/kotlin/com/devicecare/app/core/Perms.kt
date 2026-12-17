@@ -23,6 +23,8 @@ enum class Perm(val title: String, val why: String) {
     DND("عدم الإزعاج", "يسكّت الإشعارات وقت اللعب ويرجعها بعدين"),
     MEDIA("الوصول للوسائط", "يقرا الصور والفيديو والصوت مع الملفات"),
     VPN("حجب الإنترنت عن التطبيقات", "يقطع إنترنت باقي التطبيقات وقت اللعب (اللعبة تبقى شغالة)"),
+    OVERLAY("الظهور فوق التطبيقات", "نافذة شفافة 1 بكسل تساعد على تثبيت معدل التحديث (120/144Hz) فوق اللعبة"),
+    BATTERY("استثناء من توفير البطارية", "حتى النظام ما يوقف حارس وضع التركيز أثناء اللعب"),
 }
 
 object Perms {
@@ -46,6 +48,8 @@ object Perms {
                 has(ctx, Manifest.permission.READ_MEDIA_IMAGES) && has(ctx, Manifest.permission.READ_MEDIA_VIDEO) && has(ctx, Manifest.permission.READ_MEDIA_AUDIO)
             else true
         Perm.VPN -> VpnService.prepare(ctx) == null
+        Perm.OVERLAY -> Settings.canDrawOverlays(ctx)
+        Perm.BATTERY -> (ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)
     }
 
     private fun has(ctx: Context, perm: String) =
@@ -81,6 +85,8 @@ object Perms {
             Perm.DND -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
             Perm.NOTIFICATIONS, Perm.MEDIA -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
             Perm.VPN -> null
+            Perm.OVERLAY -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, uri)
+            Perm.BATTERY -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, uri)
         }
     }
 

@@ -20,6 +20,13 @@ object FocusKeys {
     const val STRONG = "f_strong"; const val LIVE_SEC = "g_live_sec"; const val UNIT_F = "g_unit_f"
     const val AUTO_BOOST_OPEN = "g_auto_boost_open"; const val AUTO_CLEAN = "g_auto_clean"; const val LARGE_MB = "g_large_mb"; const val SECURE_DEFAULT = "secure_delete"
 
+    // session guard / strong lock
+    const val GUARD = "f_guard"; const val GUARD_SEC = "f_guard_sec"; const val KILL_FGS = "f_kill_fgs"
+    const val HZ_OVERLAY = "f_hz_overlay"; const val HZ_REAPPLY = "f_hz_reapply"
+    const val WIFI_LOCK = "f_wifi_lock"; const val CPU_LOCK = "f_cpu_lock"; const val SYNC_OFF = "f_sync_off"
+    const val THERMAL_LISTEN = "f_thermal"; const val COOL_HZ = "f_cool_hz"
+    const val PROFILE = "f_profile"; const val BATT_SAVER_NOTE = "f_batt_note"
+    const val RAM_FLOOR = "f_ram_floor"
     const val DND_PRIORITY = 0; const val DND_ALARMS = 1; const val DND_NONE = 2
 }
 
@@ -46,6 +53,22 @@ class FocusConfig(private val p: Prefs) {
     val tempAlert get() = p.getI(FocusKeys.TEMP_ALERT, 43)
     val autoCool get() = p.getB(FocusKeys.AUTO_COOL, true)
     val battAlert get() = p.getI(FocusKeys.BATT_ALERT, 15)
+    /** Session guard: while playing, any other app that starts is stopped again at once. */
+    val guard get() = p.getB(FocusKeys.GUARD, true)
+    val guardSec get() = p.getI(FocusKeys.GUARD_SEC, 2)
+    val killFgs get() = p.getB(FocusKeys.KILL_FGS, true)
+    val hzOverlay get() = p.getB(FocusKeys.HZ_OVERLAY, false)
+    val hzReapply get() = p.getB(FocusKeys.HZ_REAPPLY, true)
+    val wifiLock get() = p.getB(FocusKeys.WIFI_LOCK, true)
+    val cpuLock get() = p.getB(FocusKeys.CPU_LOCK, false)
+    val syncOff get() = p.getB(FocusKeys.SYNC_OFF, true)
+    val thermalListen get() = p.getB(FocusKeys.THERMAL_LISTEN, true)
+    /** Refresh rate to drop to while cooling (0 = automatic). */
+    val coolHz get() = p.getI(FocusKeys.COOL_HZ, 0)
+    /** 0 = none chosen, 1 = weak device, 2 = strong device. */
+    val profile get() = p.getI(FocusKeys.PROFILE, 0)
+    /** Clean again when free RAM falls under this percent (0 = off). */
+    val ramFloor get() = p.getI(FocusKeys.RAM_FLOOR, 0)
     /** Strong stop: also stops apps with no launcher icon, and runs twice. */
     val strong get() = p.getB(FocusKeys.STRONG, true)
     val liveSec get() = p.getI(FocusKeys.LIVE_SEC, 1)
@@ -54,4 +77,39 @@ class FocusConfig(private val p: Prefs) {
     /** Opt-in: automatically deletes only thumbnail caches and log files (never user files). */
     val autoClean get() = p.getB(FocusKeys.AUTO_CLEAN, false)
     val largeMb get() = p.getI(FocusKeys.LARGE_MB, 100)
+}
+
+/** The two ready-made profiles shown when focus mode starts. Everything stays editable afterwards. */
+object FocusPresets {
+    /** [maxHz] = highest refresh rate this phone supports, [hasOverlay] = overlay permission granted. */
+    fun weak(p: Prefs, supportedHz: List<Int>) {
+        val sixty = supportedHz.firstOrNull { it in 55..65 } ?: 0
+        p.putI(FocusKeys.PROFILE, 1)
+        p.putB(FocusKeys.KILL, true); p.putB(FocusKeys.STRONG, true); p.putB(FocusKeys.NET, true); p.putB(FocusKeys.GMS, true)
+        p.putI(FocusKeys.RE_KILL_MIN, 3)
+        p.putB(FocusKeys.GUARD, true); p.putI(FocusKeys.GUARD_SEC, 1); p.putB(FocusKeys.KILL_FGS, true)
+        p.putB(FocusKeys.DND, true); p.putI(FocusKeys.DND_MODE, FocusKeys.DND_ALARMS)
+        p.putB(FocusKeys.HZ, true); p.putI(FocusKeys.HZ_TARGET, sixty); p.putB(FocusKeys.HZ_OVERLAY, false)
+        p.putB(FocusKeys.BRIGHT_LOCK, true); p.putI(FocusKeys.BRIGHT, 60)
+        p.putB(FocusKeys.SCREEN_ON, true); p.putB(FocusKeys.HAPTIC_OFF, true)
+        p.putB(FocusKeys.WIFI_LOCK, true); p.putB(FocusKeys.CPU_LOCK, false); p.putB(FocusKeys.SYNC_OFF, true)
+        p.putI(FocusKeys.TEMP_ALERT, 41); p.putB(FocusKeys.AUTO_COOL, true); p.putB(FocusKeys.THERMAL_LISTEN, true)
+        p.putI(FocusKeys.RAM_FLOOR, 25)
+    }
+
+    fun strong(p: Prefs, supportedHz: List<Int>) {
+        val max = supportedHz.maxOrNull() ?: 0
+        p.putI(FocusKeys.PROFILE, 2)
+        p.putB(FocusKeys.KILL, true); p.putB(FocusKeys.STRONG, true); p.putB(FocusKeys.NET, true); p.putB(FocusKeys.GMS, true)
+        p.putI(FocusKeys.RE_KILL_MIN, 0)
+        p.putB(FocusKeys.GUARD, true); p.putI(FocusKeys.GUARD_SEC, 2); p.putB(FocusKeys.KILL_FGS, true)
+        p.putB(FocusKeys.DND, true); p.putI(FocusKeys.DND_MODE, FocusKeys.DND_PRIORITY); p.putB(FocusKeys.ALLOW_CALLS, true)
+        p.putB(FocusKeys.HZ, true); p.putI(FocusKeys.HZ_TARGET, if (max >= 90) max else 0)
+        p.putB(FocusKeys.HZ_OVERLAY, true); p.putB(FocusKeys.HZ_REAPPLY, true)
+        p.putB(FocusKeys.BRIGHT_LOCK, false)
+        p.putB(FocusKeys.SCREEN_ON, true); p.putB(FocusKeys.HAPTIC_OFF, false)
+        p.putB(FocusKeys.WIFI_LOCK, true); p.putB(FocusKeys.CPU_LOCK, true); p.putB(FocusKeys.SYNC_OFF, true)
+        p.putI(FocusKeys.TEMP_ALERT, 45); p.putB(FocusKeys.AUTO_COOL, true); p.putB(FocusKeys.THERMAL_LISTEN, true)
+        p.putI(FocusKeys.RAM_FLOOR, 15)
+    }
 }

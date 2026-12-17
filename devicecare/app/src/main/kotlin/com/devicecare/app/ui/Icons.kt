@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Line icons drawn with paths (iOS-settings style: white glyph on a coloured squircle). Identical on every phone. */
-enum class Ic { SHIELD, SPARKLE, BOLT, TRASH, GAMEPAD, BACK, CHEVRON, CHECK, LOCK, ROCKET, SNOW, GEAR, FIRE, BATTERY, BELL, SCREEN, NET, TEMP }
+enum class Ic { SHIELD, SPARKLE, BOLT, TRASH, GAMEPAD, BACK, CHEVRON, CHECK, LOCK, ROCKET, SNOW, GEAR, FIRE, BATTERY, BELL, SCREEN, NET, TEMP, FOLDER }
 
 private fun path(block: Path.() -> Unit) = Path().apply(block)
 
@@ -94,6 +94,9 @@ private fun DrawScope.draw(ic: Ic, c: Color, line: Stroke) {
             drawPath(path { moveTo(8.5f, 12.5f); lineTo(5.5f, 16f); lineTo(8.8f, 15.5f) }, c, style = line)
             drawPath(path { moveTo(15.5f, 12.5f); lineTo(18.5f, 16f); lineTo(15.2f, 15.5f) }, c, style = line)
             drawPath(path { moveTo(12f, 17f); lineTo(12f, 21.5f) }, c, style = line)
+        }
+        Ic.FOLDER -> {
+            drawPath(path { moveTo(3f, 7f); lineTo(3f, 18f); lineTo(21f, 18f); lineTo(21f, 9f); lineTo(11f, 9f); lineTo(9f, 6f); lineTo(3f, 6f); close() }, c, style = line)
         }
         Ic.GEAR -> {
             drawCircle(c, 3f, Offset(12f, 12f), style = line)
