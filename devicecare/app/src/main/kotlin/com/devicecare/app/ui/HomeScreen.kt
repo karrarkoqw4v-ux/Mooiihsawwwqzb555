@@ -125,7 +125,7 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
                     Gap(14.dp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Primary(
-                            if (boosting) "جاري…" else "🚀 سرّع الآن",
+                            if (boosting) "جاري…" else "➤ سرّع الآن",
                             Modifier.weight(1f), enabled = !boosting, color = ringColor,
                         ) {
                             boosting = true
@@ -136,13 +136,13 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
                             }
                         }
                         Primary(
-                            if (boosting) "جاري…" else "❄️ برّد الجهاز",
+                            if (boosting) "جاري…" else "❄ برّد الجهاز",
                             Modifier.weight(1f), enabled = !boosting, color = C.cyan,
                         ) {
                             boosting = true
                             scope.launch {
                                 val (r, t0, t1) = Boost.coolDown(ctx)
-                                boostText = "❄️ أوقفت ${r.signalled} تطبيق يسخّن الجهاز • الحرارة ${"%.1f".format(t0)}° ← ${"%.1f".format(t1)}° (تنزل تدريجياً خلال دقائق)"
+                                boostText = "❄ أوقفت ${r.signalled} تطبيق يسخّن الجهاز • الحرارة ${"%.1f".format(t0)}° ← ${"%.1f".format(t1)}° (تنزل تدريجياً خلال دقائق)"
                                 boosting = false
                             }
                         }

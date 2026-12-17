@@ -16,13 +16,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 
 /**
- * The app's icons are the phone's own system emoji, so they look native on every device and need no
- * icon assets. Arrows (back / chevron) are plain text glyphs that take the tint colour.
+ * The app's icons are plain single-colour symbols from the phone's own system fonts (no multi-colour emoji). Arrows (back / chevron) are plain text glyphs that take the tint colour.
  */
 enum class Ic(val emoji: String, val tinted: Boolean = false) {
-    SHIELD("🛡️"), SPARKLE("🧹"), BOLT("⚡"), TRASH("🗑️"), GAMEPAD("🎮"),
-    BACK("›", true), CHEVRON("‹", true), CHECK("✅"), LOCK("🔒"), ROCKET("🚀"),
-    SNOW("❄️"), GEAR("⚙️"), FIRE("🔥"), BATTERY("🔋"), BELL("🔔"), SCREEN("📱"), NET("🌐"), TEMP("🌡️"),
+    SHIELD("⚠"), SPARKLE("♻"), BOLT("⚡"), TRASH("⌫"), GAMEPAD("⚔"),
+    BACK("›", true), CHEVRON("‹", true), CHECK("✔"), LOCK("⚿"), ROCKET("➤"),
+    SNOW("❄"), GEAR("⚙"), FIRE("♨"), BATTERY("▰"), BELL("☏"), SCREEN("▭"), NET("⇅"), TEMP("♨"),
 }
 
 /**
@@ -38,7 +37,7 @@ fun String.mono(): String {
         i += Character.charCount(cp)
         if (cp == 0xFE0F || cp == 0xFE0E) continue
         sb.appendCodePoint(cp)
-        val emoji = cp in 0x1F300..0x1FAFF || cp in setOf(0x26A1, 0x2699, 0x2705, 0x2716, 0x26A0, 0x2744, 0x2714)
+        val emoji = cp in setOf(0x26A1, 0x2699, 0x2705, 0x2716, 0x26A0, 0x2744, 0x2714, 0x267B, 0x2694, 0x2668, 0x260F, 0x26BF)
         if (emoji) sb.append('\uFE0E')
     }
     return sb.toString()
