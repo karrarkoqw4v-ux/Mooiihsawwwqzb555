@@ -129,7 +129,7 @@ fun Primary(text: String, modifier: Modifier = Modifier, enabled: Boolean = true
             .background(Brush.horizontalGradient(listOf(color, lerp(color, Color.White, 0.28f))))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text.mono(), color = Color(0xFF06140F), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, textAlign = TextAlign.Center) }
+    ) { Text(text, color = Color(0xFF06140F), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, textAlign = TextAlign.Center) }
 }
 
 /** Secondary action: glass pill. */
@@ -140,7 +140,7 @@ fun Ghost(text: String, modifier: Modifier = Modifier, color: Color = C.text, on
         modifier.height(38.dp).clip(shape).background(color.copy(alpha = 0.10f)).border(1.dp, color.copy(alpha = 0.28f), shape)
             .clickable(onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text.mono(), color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+    ) { Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
 }
 
 val LocalHeroColor = androidx.compose.runtime.compositionLocalOf { C.accent }
@@ -154,7 +154,7 @@ fun HeroButton(text: String, ink: Color, modifier: Modifier = Modifier, enabled:
             .background(Brush.horizontalGradient(listOf(c, lerp(c, Color.White, 0.25f))))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text.mono(), color = Color(0xFF07101A), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
+    ) { Text(text, color = Color(0xFF07101A), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
 }
 
 @Composable
@@ -173,7 +173,7 @@ fun Dim(text: String, modifier: Modifier = Modifier) =
 
 @Composable
 fun H(text: String, modifier: Modifier = Modifier) =
-    Text(text.mono(), color = C.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = modifier)
+    Text(text, color = C.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = modifier)
 
 @Composable
 fun Gap(h: Dp = 10.dp) = Spacer(Modifier.height(h))
@@ -199,14 +199,20 @@ fun AppIcon(pkg: String, size: Dp = 44.dp) {
     else Box(Modifier.size(size).clip(shape).background(C.card2))
 }
 
-/** Plain system emoji on a neutral glass tile (no generated colour background). */
+/** iOS-settings style icon: white line glyph on a coloured squircle. */
 @Composable
-fun IconBadge(sec: Sec, size: Dp = 52.dp) {
+fun IosBadge(ic: Ic, color: Color, size: Dp = 40.dp) {
+    val shape = RoundedCornerShape(size * 0.27f)
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(size / 3.2f)).background(Color.White.copy(alpha = 0.08f)),
+        Modifier.size(size).clip(shape)
+            .background(Brush.verticalGradient(listOf(lerp(color, Color.White, 0.16f), color)))
+            .border(0.6.dp, Color.White.copy(alpha = 0.28f), shape),
         contentAlignment = Alignment.Center,
-    ) { Glyph(sec.ic, Color.White, size * 0.7f) }
+    ) { Glyph(ic, Color.White, size * 0.58f, 1.9f) }
 }
+
+@Composable
+fun IconBadge(sec: Sec, size: Dp = 52.dp) = IosBadge(sec.ic, sec.a, size)
 
 /** Section header: dark glass panel, coloured glow orb, gradient icon badge. */
 @Composable

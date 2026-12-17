@@ -72,15 +72,15 @@ class GameBoostService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_charging)
-            .setContentTitle("⚔ وضع التركيز شغّال")
+            .setContentTitle("وضع التركيز شغّال")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
-            .addAction(0, "✖ إلغاء ورجوع", stop)
-            .addAction(0, "➤ تحسين أقوى", strong)
+            .addAction(0, "إلغاء ورجوع", stop)
+            .addAction(0, "تحسين أقوى", strong)
             .build()
     }
 
@@ -189,7 +189,7 @@ class GameBoostService : Service() {
                 BoostState.flow.value = BoostState.flow.value.copy(tempC = t, liveHz = hzNow, battery = batt)
                 if (cfg.tempAlert > 0 && t >= cfg.tempAlert && !hotNotified) {
                     hotNotified = true
-                    alert("⚠ جهازك غير مستقر ♨", "الحرارة ${tempText(t, cfg.fahrenheit)} — خفف الرسوم أو خذ استراحة قصيرة.")
+                    alert("جهازك غير مستقر", "الحرارة ${tempText(t, cfg.fahrenheit)} — خفف الرسوم أو خذ استراحة قصيرة.")
                     if (cfg.autoCool && !cooled) {
                         cooled = true
                         DisplayTuner(this, prefs).let { it.apply(60f) }
@@ -201,8 +201,8 @@ class GameBoostService : Service() {
                 val b = QuickScan.batteryPercent(this)
                 if (cfg.battAlert > 0 && b in 0..cfg.battAlert && !battNotified) { battNotified = true; alert("البطارية $b%", "وصّل الشاحن قبل ما ينطفي الجهاز.") }
                 if (tick % cfg.liveSec.coerceAtLeast(1) == 0) {
-                    val live = "♨ ${tempText(t, cfg.fahrenheit)}  •  ▭ ${hzNow.toInt()}Hz  •  ▰ ${if (batt >= 0) "$batt%" else "يشحن"}"
-                    notify(live + if (BoostState.flow.value.vpn) "\n⇅ الإنترنت مقطوع عن باقي التطبيقات" else "")
+                    val live = "${tempText(t, cfg.fahrenheit)}  •  ${hzNow.toInt()}Hz  •  ${if (batt >= 0) "$batt%" else "يشحن"}"
+                    notify(live + if (BoostState.flow.value.vpn) "\nالإنترنت مقطوع عن باقي التطبيقات" else "")
                 }
             }
         }

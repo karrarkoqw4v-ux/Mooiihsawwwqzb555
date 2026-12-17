@@ -19,7 +19,7 @@ fun SettingsScreen(onBack: () -> Unit, onFocus: () -> Unit) {
     Page("الإعدادات", onBack, glow = C.cyan) {
         LazyColumn(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Group("الإشعار الحي ☏", Ic.BELL, C.gold) {
+                Group("الإشعار الحي", Ic.BELL, C.gold) {
                     Label("تحديث الحرارة والهيرتز كل")
                     Seg(listOf("1 ث" to 1, "2 ث" to 2, "5 ث" to 5), c.liveSec) { vm.setI(FocusKeys.LIVE_SEC, it) }
                     Label("وحدة الحرارة")
@@ -27,7 +27,7 @@ fun SettingsScreen(onBack: () -> Unit, onFocus: () -> Unit) {
                 }
             }
             item {
-                Group("التنظيف ♻", Ic.SPARKLE, C.accent) {
+                Group("التنظيف", Ic.SPARKLE, C.accent) {
                     Label("اعتبر الملف «كبير» من")
                     Seg(listOf("50MB" to 50, "100MB" to 100, "250MB" to 250, "500MB" to 500), c.largeMb) { vm.setI(FocusKeys.LARGE_MB, it) }
                     Sw("حذف آمن بالكتابة فوق الملف", "أبطأ، بس يصعّب استرجاع الملف (مو مضمون على ذاكرة الفلاش)", vm.prefs.getB(FocusKeys.SECURE_DEFAULT, false)) { vm.setB(FocusKeys.SECURE_DEFAULT, it) }
@@ -36,7 +36,7 @@ fun SettingsScreen(onBack: () -> Unit, onFocus: () -> Unit) {
                 }
             }
             item {
-                Group("وضع التركيز ⚔", Ic.GAMEPAD, C.danger) {
+                Group("وضع التركيز", Ic.GAMEPAD, C.danger) {
                     Text("الشبكة، الإشعارات، السطوع، الهيرتز، التبريد التلقائي والتطبيقات المستثناة.", color = C.dim, fontSize = 13.sp, lineHeight = 19.sp)
                     Gap(8.dp)
                     Ghost("افتح إعدادات وضع التركيز", color = C.gold, modifier = Modifier) { onFocus() }

@@ -88,7 +88,7 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
                     Sw("أوقف عمليات الخلفية", "يطفّي تطبيقاتك الخلفية ويحرر رام (مو القفل ولا الكيبورد ولا المكالمات)", c.kill) { vm.setB(FocusKeys.KILL, it) }
                     Sw("قطع الإنترنت عن باقي التطبيقات", "VPN محلي: اللعبة بس تتصل، والباقي محجوب", c.net) { vm.setB(FocusKeys.NET, it) }
                     if (c.net) Sw("خلّي خدمات جوجل شغالة", "حتى يشتغل تسجيل الدخول والشراء بالألعاب", c.gms) { vm.setB(FocusKeys.GMS, it) }
-                    Sw("إيقاف قوي ⚡", "يوقف حتى التطبيقات اللي ما إلها أيقونة (خدمات خلفية) ويكرر العملية مرتين", c.strong) { vm.setB(FocusKeys.STRONG, it) }
+                    Sw("إيقاف قوي", "يوقف حتى التطبيقات اللي ما إلها أيقونة (خدمات خلفية) ويكرر العملية مرتين", c.strong) { vm.setB(FocusKeys.STRONG, it) }
                     Row(Modifier.fillMaxWidth().clickable { picker = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("تطبيقات مستثناة", color = C.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -177,9 +177,9 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
 fun Group(title: String, icon: Ic, color: Color, content: @Composable () -> Unit) {
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { Glyph(icon, color, 20.dp) }
+            IosBadge(icon, color, 36.dp)
             Spacer(Modifier.width(10.dp))
-            Text(title.mono(), color = C.text, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+            Text(title, color = C.text, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
         }
         Gap(6.dp)
         content()
@@ -190,7 +190,7 @@ fun Group(title: String, icon: Ic, color: Color, content: @Composable () -> Unit
 fun Sw(title: String, desc: String, value: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title.mono(), color = C.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = C.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(desc, color = C.dim, fontSize = 12.sp, lineHeight = 17.sp)
         }
         Spacer(Modifier.width(10.dp))

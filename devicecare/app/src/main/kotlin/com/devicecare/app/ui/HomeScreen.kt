@@ -79,9 +79,7 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
         LazyColumn(Modifier.statusBarsPadding().padding(horizontal = 16.dp), contentPadding = WindowInsets.navigationBars.asPaddingValues(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(C.accent, C.cyan))), contentAlignment = Alignment.Center) {
-                        Glyph(Ic.SHIELD, Color(0xFF04120E), 26.dp, 2.2f)
-                    }
+                    IosBadge(Ic.SHIELD, C.accent, 44.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("حارس الجهاز", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Black)
@@ -125,7 +123,7 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
                     Gap(14.dp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Primary(
-                            if (boosting) "جاري…" else "➤ سرّع الآن",
+                            if (boosting) "جاري…" else "سرّع الآن",
                             Modifier.weight(1f), enabled = !boosting, color = ringColor,
                         ) {
                             boosting = true
@@ -136,13 +134,13 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
                             }
                         }
                         Primary(
-                            if (boosting) "جاري…" else "❄ برّد الجهاز",
+                            if (boosting) "جاري…" else "برّد الجهاز",
                             Modifier.weight(1f), enabled = !boosting, color = C.cyan,
                         ) {
                             boosting = true
                             scope.launch {
                                 val (r, t0, t1) = Boost.coolDown(ctx)
-                                boostText = "❄ أوقفت ${r.signalled} تطبيق يسخّن الجهاز • الحرارة ${"%.1f".format(t0)}° ← ${"%.1f".format(t1)}° (تنزل تدريجياً خلال دقائق)"
+                                boostText = "أوقفت ${r.signalled} تطبيق يسخّن الجهاز • الحرارة ${"%.1f".format(t0)}° ← ${"%.1f".format(t1)}° (تنزل تدريجياً خلال دقائق)"
                                 boosting = false
                             }
                         }

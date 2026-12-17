@@ -279,17 +279,17 @@ private fun ActiveCard(
         Gap(8.dp)
         Labeled("الإنترنت عن باقي التطبيقات", if (vpn) "مقطوع" else "شغّال", if (vpn) C.gold else C.dim)
         Labeled("الإشعارات", if (dnd) "مسكّتة" else "عادية", if (dnd) C.gold else C.dim)
-        Labeled("▭ معدل التحديث الحي", if (liveHz > 0) "${liveHz.toInt()}Hz" else "—", C.accent)
+        Labeled("معدل التحديث الحي", if (liveHz > 0) "${liveHz.toInt()}Hz" else "—", C.accent)
         Labeled("معدل التحديث المثبّت", if (hz > 0) "${hz.toInt()}Hz" else "بدون تغيير")
-        Labeled("▰ البطارية", if (battery >= 0) "$battery%" else "يشحن")
+        Labeled("البطارية", if (battery >= 0) "$battery%" else "يشحن")
         Labeled("تطبيقات أُوقفت خلفيتها", "$killed")
         Labeled("رام متحررة", Fmt.bytes(freed), C.ok)
         if (temp > 0) Labeled("الحرارة", "${"%.1f".format(temp)}°م", if (temp >= 41f) C.danger else C.ok)
         notes.forEach { Dim("• $it") }
         Gap(8.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Primary("➤ تحسين أقوى", Modifier.weight(1f), color = C.gold, onClick = onStrong)
-            Primary("✖ إلغاء ورجوع", Modifier.weight(1f), color = C.danger, onClick = onStop)
+            Primary("تحسين أقوى", Modifier.weight(1f), color = C.gold, onClick = onStrong)
+            Primary("إلغاء ورجوع", Modifier.weight(1f), color = C.danger, onClick = onStop)
         }
     }
 }
