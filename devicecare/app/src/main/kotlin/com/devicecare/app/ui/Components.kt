@@ -55,17 +55,21 @@ import com.devicecare.app.core.AppIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Dark gradient background with a soft coloured glow at the top. */
+/** Near-black background with two soft "aurora" glows (the colour follows the current section). */
 @Composable
 fun Backdrop(glow: Color = C.accent, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     Box(
         modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(C.bg1, C.bg0)))
+            .background(Brush.verticalGradient(listOf(Color(0xFF0A1020), Color(0xFF04060C))))
             .drawBehind {
+                val r = size.width * 1.05f
                 drawCircle(
-                    Brush.radialGradient(listOf(glow.copy(alpha = 0.20f), Color.Transparent), center = Offset(size.width * 0.8f, 0f), radius = size.width * 0.9f),
-                    radius = size.width * 0.9f,
-                    center = Offset(size.width * 0.8f, 0f),
+                    Brush.radialGradient(listOf(glow.copy(alpha = 0.26f), Color.Transparent), center = Offset(size.width * 0.85f, -size.width * 0.05f), radius = r),
+                    radius = r, center = Offset(size.width * 0.85f, -size.width * 0.05f),
+                )
+                drawCircle(
+                    Brush.radialGradient(listOf(C.cyan.copy(alpha = 0.10f), Color.Transparent), center = Offset(0f, size.height * 0.92f), radius = r),
+                    radius = r, center = Offset(0f, size.height * 0.92f),
                 )
             },
         content = content,
@@ -92,13 +96,17 @@ fun Page(title: String, onBack: () -> Unit, glow: Color = C.accent, content: @Co
     }
 }
 
+/** Frosted-glass card: translucent fill, light-catching gradient hairline. */
 @Composable
 fun Card(modifier: Modifier = Modifier, color: Color = C.card, border: Color = C.line, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(26.dp)
+    val hairline = if (border == C.line) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.10f)))
+    else Brush.linearGradient(listOf(border, border.copy(alpha = border.alpha * 0.35f)))
+    val fill = if (color == C.card) Color.White.copy(alpha = 0.055f) else if (color == C.card2) Color.White.copy(alpha = 0.09f) else color.copy(alpha = 0.72f)
     Column(
-        modifier.fillMaxWidth().clip(shape)
-            .background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.045f), color)))
-            .border(1.dp, border, shape).padding(16.dp),
+        modifier.fillMaxWidth().clip(shape).background(fill)
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.04f), Color.Transparent)))
+            .border(1.dp, hairline, shape).padding(18.dp),
         content = content,
     )
 }
@@ -134,14 +142,18 @@ fun Ghost(text: String, modifier: Modifier = Modifier, color: Color = C.text, on
     ) { Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
 }
 
-/** White button used on top of a coloured hero banner. */
+val LocalHeroColor = androidx.compose.runtime.compositionLocalOf { C.accent }
+
+/** Main action inside a section hero: gradient in the section's own colour. */
 @Composable
 fun HeroButton(text: String, ink: Color, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val c = LocalHeroColor.current
     Box(
-        modifier.height(50.dp).clip(RoundedCornerShape(16.dp)).alpha(if (enabled) 1f else 0.55f)
-            .background(Color.White).clickable(enabled = enabled, onClick = onClick),
+        modifier.height(54.dp).clip(RoundedCornerShape(18.dp)).alpha(if (enabled) 1f else 0.5f)
+            .background(Brush.horizontalGradient(listOf(c, lerp(c, Color.White, 0.25f))))
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = ink, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
+    ) { Text(text, color = Color(0xFF07101A), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
 }
 
 @Composable
@@ -195,23 +207,31 @@ fun IconBadge(sec: Sec, size: Dp = 52.dp) {
     ) { Glyph(sec.ic, Color.White, size * 0.54f) }
 }
 
-/** Coloured banner at the top of a section: big icon watermark, title, explanation and optional actions. */
+/** Section header: dark glass panel, coloured glow orb, gradient icon badge. */
 @Composable
 fun SectionHero(sec: Sec, text: String, content: @Composable ColumnScope.() -> Unit = {}) {
-    val shape = RoundedCornerShape(26.dp)
-    Box(Modifier.fillMaxWidth().clip(shape).background(sec.heroBrush)) {
-        Box(Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 6.dp).alpha(0.13f)) { Glyph(sec.ic, Color.White, 150.dp, 1.2f) }
-        Column(Modifier.padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                    Glyph(sec.ic, Color.White, 26.dp)
+    val shape = RoundedCornerShape(30.dp)
+    androidx.compose.runtime.CompositionLocalProvider(LocalHeroColor provides sec.a) {
+        Box(
+            Modifier.fillMaxWidth().clip(shape)
+                .background(Color.White.copy(alpha = 0.05f))
+                .drawBehind {
+                    drawCircle(Brush.radialGradient(listOf(sec.a.copy(alpha = 0.42f), Color.Transparent), center = Offset(size.width * 0.9f, 0f), radius = size.width * 0.75f), radius = size.width * 0.75f, center = Offset(size.width * 0.9f, 0f))
+                    drawCircle(Brush.radialGradient(listOf(sec.b.copy(alpha = 0.18f), Color.Transparent), center = Offset(0f, size.height), radius = size.width * 0.6f), radius = size.width * 0.6f, center = Offset(0f, size.height))
                 }
-                Spacer(Modifier.width(12.dp))
-                Text(sec.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                .border(1.dp, Brush.linearGradient(listOf(sec.a.copy(alpha = 0.55f), Color.White.copy(alpha = 0.05f), sec.b.copy(alpha = 0.25f))), shape),
+        ) {
+            Box(Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 4.dp).alpha(0.06f)) { Glyph(sec.ic, Color.White, 170.dp, 1.2f) }
+            Column(Modifier.padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(sec, 52.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Text(sec.title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 28.sp, modifier = Modifier.weight(1f))
+                }
+                Gap(12.dp)
+                Text(text, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, lineHeight = 22.sp)
+                content()
             }
-            Gap(10.dp)
-            Text(text, color = Color.White.copy(alpha = 0.9f), fontSize = 13.5.sp, lineHeight = 20.sp)
-            content()
         }
     }
 }

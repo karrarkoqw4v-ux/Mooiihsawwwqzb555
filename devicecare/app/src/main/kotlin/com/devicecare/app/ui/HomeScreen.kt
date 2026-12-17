@@ -17,6 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,11 +83,14 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
                 }
             }
             item {
-                val shape = RoundedCornerShape(28.dp)
+                val shape = RoundedCornerShape(32.dp)
                 Column(
                     Modifier.fillMaxWidth().clip(shape)
-                        .background(Brush.linearGradient(listOf(Color(0xFF12304A), Color(0xFF0C1A30))))
-                        .border(1.dp, ringColor.copy(alpha = 0.35f), shape).padding(18.dp),
+                        .background(Color.White.copy(alpha = 0.055f))
+                        .drawBehind {
+                            drawCircle(Brush.radialGradient(listOf(ringColor.copy(alpha = 0.30f), Color.Transparent), center = Offset(size.width * 0.85f, size.height * 0.1f), radius = size.width * 0.8f), radius = size.width * 0.8f, center = Offset(size.width * 0.85f, size.height * 0.1f))
+                        }
+                        .border(1.dp, Brush.linearGradient(listOf(ringColor.copy(alpha = 0.6f), Color.White.copy(alpha = 0.05f), ringColor.copy(alpha = 0.2f))), shape).padding(20.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ScoreRing(health.score, ringColor, 124.dp, "من 100")
@@ -124,7 +130,7 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
                 val ok = granted == Perm.entries.size
                 val shape = RoundedCornerShape(18.dp)
                 Row(
-                    Modifier.fillMaxWidth().clip(shape).background(C.card2.copy(alpha = 0.7f)).border(1.dp, (if (ok) C.ok else C.gold).copy(alpha = 0.3f), shape)
+                    Modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = 0.07f)).border(1.dp, (if (ok) C.ok else C.gold).copy(alpha = 0.35f), shape)
                         .clickable { go(Screen.PERMS) }.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -140,29 +146,62 @@ fun HomeScreen(perms: PermState, snap: Snapshot, go: (Screen) -> Unit) {
                 }
             }
             item { Text("الأقسام", color = C.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
-            ORDER.forEachIndexed { i, s ->
-                val sec = s.sec()!!
+            val tiles = listOf(listOf(Screen.APPS, Screen.CLEAN), listOf(Screen.QUICK, Screen.TEMP))
+            tiles.forEach { row ->
                 item {
-                    val shape = RoundedCornerShape(22.dp)
-                    Row(
-                        Modifier.fillMaxWidth().clip(shape)
-                            .background(Brush.linearGradient(listOf(C.card2.copy(alpha = 0.95f), C.card)))
-                            .border(1.dp, sec.a.copy(alpha = 0.22f), shape)
-                            .clickable { go(s) }.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconBadge(sec, 54.dp)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(sec.title, color = C.text, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                            Gap(2.dp)
-                            Dim(sec.short)
-                        }
-                        Text("${i + 1}", color = sec.a.copy(alpha = 0.55f), fontSize = 26.sp, fontWeight = FontWeight.Black)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { s -> Tile(s.sec()!!, Modifier.weight(1f)) { go(s) } }
                     }
                 }
             }
+            item { WideTile(Sec.GAME) { go(Screen.GAME) } }
             item { Spacer(Modifier.padding(bottom = 28.dp)) }
         }
+    }
+}
+
+@Composable
+private fun Tile(sec: Sec, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Column(
+        modifier.height(176.dp).clip(shape)
+            .background(Color.White.copy(alpha = 0.055f))
+            .drawBehind {
+                drawCircle(Brush.radialGradient(listOf(sec.a.copy(alpha = 0.34f), Color.Transparent), center = Offset(size.width, 0f), radius = size.width * 0.9f), radius = size.width * 0.9f, center = Offset(size.width, 0f))
+            }
+            .border(1.dp, Brush.linearGradient(listOf(sec.a.copy(alpha = 0.5f), Color.White.copy(alpha = 0.05f))), shape)
+            .clickable(onClick = onClick).padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        IconBadge(sec, 50.dp)
+        Column {
+            Text(sec.title, color = C.text, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2)
+            Gap(3.dp)
+            Text(sec.short, color = C.dim, fontSize = 11.5.sp, lineHeight = 16.sp, maxLines = 2)
+        }
+    }
+}
+
+@Composable
+private fun WideTile(sec: Sec, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(Color.White.copy(alpha = 0.055f))
+            .drawBehind {
+                drawCircle(Brush.radialGradient(listOf(sec.a.copy(alpha = 0.34f), Color.Transparent), center = Offset(size.width, size.height / 2), radius = size.width * 0.6f), radius = size.width * 0.6f, center = Offset(size.width, size.height / 2))
+            }
+            .border(1.dp, Brush.linearGradient(listOf(sec.a.copy(alpha = 0.5f), Color.White.copy(alpha = 0.05f))), shape)
+            .clickable(onClick = onClick).padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBadge(sec, 58.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(sec.title, color = C.text, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+            Gap(3.dp)
+            Text("اختار لعبتك، وخلّي النظام يركّز عليها بس", color = C.dim, fontSize = 12.5.sp)
+        }
+        Glyph(Ic.CHEVRON, C.dim, 22.dp)
     }
 }
