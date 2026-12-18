@@ -297,7 +297,11 @@ class GameBoostService : Service() {
                 }
                 val b = QuickScan.batteryPercent(this)
                 if (cfg.battAlert > 0 && b in 0..cfg.battAlert && !battNotified) { battNotified = true; alert("البطارية $b%", "وصّل الشاحن قبل ما ينطفي الجهاز.") }
-                hud?.update("${tempText(t, cfg.fahrenheit)} • ${hzNow.toInt()}Hz\nping ${BoostState.flow.value.pingMs.let { if (it < 0) "—" else "$it ms" }} • رام ${Boost.memory(this).freePct}%")
+                hud?.update(HudData(
+                    hz = hzNow.toInt(), tempText = tempText(t, cfg.fahrenheit), tempHot = (cfg.tempAlert > 0 && t >= cfg.tempAlert) || thermalHot,
+                    pingMs = BoostState.flow.value.pingMs, ramPct = Boost.memory(this).freePct, battery = batt,
+                    blocked = BoostState.flow.value.blocked + BoostState.flow.value.blockedNotifs, cooling = BoostState.flow.value.cooling,
+                ))
                 if (tick % cfg.liveSec.coerceAtLeast(1) == 0) {
                     val live = "${tempText(t, cfg.fahrenheit)}  •  ${hzNow.toInt()}Hz  •  ${if (batt >= 0) "$batt%" else "يشحن"}" + (BoostState.flow.value.pingMs.let { if (it >= 0) "  •  ping $it ms" else "" })
                     val st = BoostState.flow.value
