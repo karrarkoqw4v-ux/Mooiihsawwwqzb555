@@ -89,9 +89,9 @@ private fun MethodButton(label: String, primary: Boolean, icon: @Composable () -
 internal fun FormRow(label: String, value: String, onChange: (String) -> Unit, placeholder: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text, last: Boolean = false) {
     var shown by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontFamily = Plex, fontWeight = FontWeight.Medium, fontSize = 17.sp, color = Color(0xFF111111), modifier = Modifier.width(100.dp))
+        Text(label, fontFamily = Plex, fontWeight = FontWeight.Medium, fontSize = 17.sp, color = Color(0xFF111111), modifier = Modifier.width(90.dp), maxLines = 1, softWrap = false)
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text(placeholder, fontFamily = Plex, fontSize = 17.sp, color = C.Hint)
+            if (value.isEmpty()) Text(placeholder, fontFamily = Plex, fontSize = 17.sp, color = C.Hint, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip)
             BasicTextField(
                 value, onChange, singleLine = true,
                 textStyle = TextStyle(fontFamily = Plex, fontSize = 17.sp, color = Color(0xFF111111)),

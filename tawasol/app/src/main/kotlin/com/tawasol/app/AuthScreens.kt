@@ -101,7 +101,7 @@ fun AuthFlow(start: AuthStep, onBack: () -> Unit, onForgot: () -> Unit, onAuthed
             }
             Spacer(Modifier.height(14.dp))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color.White)) {
-                if (recEmail) FormRow("البريد", rec, { rec = it }, "recovery@example.com", keyboard = KeyboardType.Email, last = true)
+                if (recEmail) FormRow("البريد", rec, { rec = it }, "backup@mail.com", keyboard = KeyboardType.Email, last = true)
                 else FormRow("الرقم", rec, { rec = it }, "07xxxxxxxxx", keyboard = KeyboardType.Phone, last = true)
             }
             ErrorText(error)
