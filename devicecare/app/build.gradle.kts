@@ -12,8 +12,8 @@ android {
         applicationId = "com.devicecare.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 16
-        versionName = "1.8.1"
+        versionCode = 17
+        versionName = "1.9.0"
     }
 
     buildTypes {

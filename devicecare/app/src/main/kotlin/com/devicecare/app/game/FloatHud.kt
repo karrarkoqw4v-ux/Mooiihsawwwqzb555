@@ -68,6 +68,14 @@ class FloatHud(private val ctx: Context, private val style: Int = 0, private val
         return true
     }
 
+    fun toggle() {
+        main.post {
+            val v = view ?: return@post
+            v.collapsed = !v.collapsed; v.requestLayout(); v.invalidate()
+            try { lp?.let { wm.updateViewLayout(v, it) } } catch (_: Exception) { }
+        }
+    }
+
     fun update(d: HudData) { main.post { view?.let { it.data = d; it.requestLayout(); it.invalidate() } } }
 
     fun hide() {

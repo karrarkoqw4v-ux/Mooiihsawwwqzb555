@@ -68,7 +68,7 @@ class FocusViewModel(app: Application) : AndroidViewModel(app) {
         val c = cfg
         if (c.dnd) add(Perm.DND)
         if (c.blockCalls || c.blockNotifs) add(Perm.LISTENER)
-        if ((c.hzOverlay && c.hz) || c.hud) add(Perm.OVERLAY)
+        if ((c.hzOverlay && c.hz) || c.hud || c.bubble) add(Perm.OVERLAY)
         if (c.guard || c.cpuLock) add(Perm.BATTERY)
         if (c.hz || c.brightLock || c.screenOn || c.rotate || c.hapticOff) add(Perm.WRITE_SETTINGS)
         if (c.autoExit || c.kill) add(Perm.USAGE)
@@ -127,6 +127,7 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
             item {
                 Group("ثبات الهيرتز والفريمات", Ic.SCREEN, C.cyan) {
                     Sw("قفل الهيرتز بنافذة شفافة", "أقوى طريقة: نافذة 1 بكسل تطلب أعلى معدل، حتى لو اللعبة على HDR وأعلى دقة", c.hzOverlay) { vm.setB(FocusKeys.HZ_OVERLAY, it) }
+                    Sw("دائرة التحكم السريع", "دائرة شفافة صغيرة: ضغطة = تحسين الاستجابة، ضغطة طويلة = قائمة، اسحبها لأي مكان وتثبت فيه", c.bubble) { vm.setB(FocusKeys.BUBBLE, it) }
                     Sw("عدّاد عائم فوق اللعبة", "شريط بطراز الألعاب: Hz + ping + رام + حرارة. اسحبه، ضغطتين = إخفاء/إظهار، ضغطة طويلة = تحسين أقوى", c.hud) { vm.setB(FocusKeys.HUD, it) }
                     if (c.hud) { Label("شكل العدّاد"); Seg(listOf("زجاج شفاف" to 0, "أحمر ألعاب" to 1), c.hudStyle) { vm.setI(FocusKeys.HUD_STYLE, it) } }
                     Sw("أعد التثبيت كل 10 ثواني", "إذا النظام حاول يرجّع المعدل، يرجع يثبّته", c.hzReapply) { vm.setB(FocusKeys.HZ_REAPPLY, it) }

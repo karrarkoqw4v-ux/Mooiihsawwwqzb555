@@ -42,6 +42,8 @@ class GameBoostService : Service() {
     private lateinit var prefs: Prefs
     private var hzLock: HzLock? = null
     private var hud: FloatHud? = null
+    private var bubble: FloatBubble? = null
+    @Volatile private var manualCool = false
     private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
     private var cpuLock: android.os.PowerManager.WakeLock? = null
     private var supportedHz: List<Int> = emptyList()
@@ -147,6 +149,10 @@ class GameBoostService : Service() {
                     ContentResolver.setMasterSyncAutomatically(false)
                 }
             } catch (e: Exception) { notes.add("ما قدرت أوقف المزامنة التلقائية") }
+            if (cfg.bubble) {
+                bubble = FloatBubble(this@GameBoostService, prefs, { strongNow() }, { toggleCool() }, { hud?.toggle() }, { endSession("أنهيت وضع التركيز من الدائرة") })
+                if (!bubble!!.show()) { bubble = null; notes.add("الدائرة العائمة تحتاج صلاحية الظهور فوق التطبيقات") }
+            }
             if (cfg.hud) {
                 hud = FloatHud(this@GameBoostService, cfg.hudStyle) { strongNow() }
                 if (!hud!!.show()) { hud = null; notes.add("العدّاد العائم يحتاج صلاحية الظهور فوق التطبيقات") }
@@ -256,7 +262,7 @@ class GameBoostService : Service() {
                 val r = Boost.killBackground(this, cfg.keepApps + game, strong = true)
                 BoostState.flow.value = BoostState.flow.value.let { it.copy(killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed) }
             }
-            if (cfg.hz && cfg.hzReapply && !cooled && targetHz > 0 && now - lastReapply >= 10_000) {
+            if (cfg.hz && cfg.hzReapply && !cooled && !manualCool && targetHz > 0 && now - lastReapply >= 10_000) {
                 lastReapply = now
                 DisplayTuner(this, prefs).apply(targetHz)
                 hzLock?.lock(targetHz)
@@ -313,6 +319,18 @@ class GameBoostService : Service() {
         }
     }
 
+    /** Bubble "cool" toggle: drops to the cool refresh rate, or returns to the target. */
+    private fun toggleCool() {
+        val cfg = FocusConfig(prefs)
+        if (targetHz <= 0f) return
+        manualCool = !manualCool
+        val hz = if (manualCool) coolHz(cfg) else targetHz
+        DisplayTuner(this, prefs).apply(hz)
+        hzLock?.lock(hz)
+        BoostState.flow.value = BoostState.flow.value.copy(hz = hz, cooling = manualCool)
+        if (manualCool) scope.launch { Boost.sweep(this@GameBoostService, cfg.keepApps + (BoostState.flow.value.pkg ?: ""), true) }
+    }
+
     /** "تحسين أقوى" button: stops everything it can (twice), right now. */
     private fun strongNow() {
         val game = BoostState.flow.value.pkg ?: return
@@ -356,6 +374,7 @@ class GameBoostService : Service() {
         wifiLock = null; cpuLock = null
         hzLock?.unlock(); hzLock = null
         hud?.hide(); hud = null
+        bubble?.hide(); bubble = null; manualCool = false
     }
 
     private fun liveHz(): Float = try {

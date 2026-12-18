@@ -27,7 +27,7 @@ object FocusKeys {
     const val THERMAL_LISTEN = "f_thermal"; const val COOL_HZ = "f_cool_hz"
     const val PROFILE = "f_profile"; const val BATT_SAVER_NOTE = "f_batt_note"
     const val RAM_FLOOR = "f_ram_floor"
-    const val HUD = "f_hud"; const val HUD_STYLE = "f_hud_style"; const val BLOCK_CALLS = "f_block_calls"; const val BLOCK_NOTIFS = "f_block_notifs"
+    const val BUBBLE = "f_bubble"; const val HUD = "f_hud"; const val HUD_STYLE = "f_hud_style"; const val BLOCK_CALLS = "f_block_calls"; const val BLOCK_NOTIFS = "f_block_notifs"
     const val DND_PRIORITY = 0; const val DND_ALARMS = 1; const val DND_NONE = 2
 }
 
@@ -43,6 +43,7 @@ class FocusConfig(private val p: Prefs) {
     val allowCalls get() = p.getB(FocusKeys.ALLOW_CALLS, false)
     /** 0 = frosted glass capsule, 1 = red game-console strip. */
     val hudStyle get() = p.getI(FocusKeys.HUD_STYLE, 0)
+    val bubble get() = p.getB(FocusKeys.BUBBLE, false)
     val hud get() = p.getB(FocusKeys.HUD, false)
     val blockCalls get() = p.getB(FocusKeys.BLOCK_CALLS, true)
     val blockNotifs get() = p.getB(FocusKeys.BLOCK_NOTIFS, true)
@@ -111,7 +112,7 @@ object FocusPresets {
         p.putB(FocusKeys.GUARD, true); p.putI(FocusKeys.GUARD_SEC, 2); p.putB(FocusKeys.KILL_FGS, true)
         p.putB(FocusKeys.DND, true); p.putI(FocusKeys.DND_MODE, FocusKeys.DND_PRIORITY); p.putB(FocusKeys.ALLOW_CALLS, false); p.putB(FocusKeys.BLOCK_CALLS, true); p.putB(FocusKeys.BLOCK_NOTIFS, true)
         p.putB(FocusKeys.HZ, true); p.putI(FocusKeys.HZ_TARGET, if (max >= 90) max else 0)
-        p.putB(FocusKeys.HZ_OVERLAY, true); p.putB(FocusKeys.HZ_REAPPLY, true); p.putB(FocusKeys.HUD, true)
+        p.putB(FocusKeys.HZ_OVERLAY, true); p.putB(FocusKeys.HZ_REAPPLY, true); p.putB(FocusKeys.HUD, true); p.putB(FocusKeys.BUBBLE, true)
         p.putB(FocusKeys.BRIGHT_LOCK, false)
         p.putB(FocusKeys.SCREEN_ON, true); p.putB(FocusKeys.HAPTIC_OFF, false)
         p.putB(FocusKeys.WIFI_LOCK, true); p.putB(FocusKeys.CPU_LOCK, true); p.putB(FocusKeys.SYNC_OFF, true)
