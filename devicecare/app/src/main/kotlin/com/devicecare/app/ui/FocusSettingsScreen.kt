@@ -66,7 +66,6 @@ class FocusViewModel(app: Application) : AndroidViewModel(app) {
     /** Permissions the currently enabled options depend on. */
     fun neededPerms(): List<Perm> = buildList {
         val c = cfg
-        if (c.net) add(Perm.VPN)
         if (c.dnd) add(Perm.DND)
         if (c.blockCalls || c.blockNotifs) add(Perm.LISTENER)
         if ((c.hzOverlay && c.hz) || c.hud) add(Perm.OVERLAY)
@@ -147,8 +146,6 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
             item {
                 Group("الشبكة والتطبيقات", Ic.NET, C.cyan) {
                     Sw("أوقف عمليات الخلفية", "يطفّي تطبيقاتك الخلفية ويحرر رام (مو القفل ولا الكيبورد ولا المكالمات)", c.kill) { vm.setB(FocusKeys.KILL, it) }
-                    Sw("قطع الإنترنت عن باقي التطبيقات", "VPN محلي: اللعبة بس تتصل، والباقي محجوب", c.net) { vm.setB(FocusKeys.NET, it) }
-                    if (c.net) Sw("خلّي خدمات جوجل شغالة", "حتى يشتغل تسجيل الدخول والشراء بالألعاب", c.gms) { vm.setB(FocusKeys.GMS, it) }
                     Sw("إيقاف قوي", "يوقف حتى التطبيقات اللي ما إلها أيقونة (خدمات خلفية) ويكرر العملية مرتين", c.strong) { vm.setB(FocusKeys.STRONG, it) }
                     Row(Modifier.fillMaxWidth().clickable { picker = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {

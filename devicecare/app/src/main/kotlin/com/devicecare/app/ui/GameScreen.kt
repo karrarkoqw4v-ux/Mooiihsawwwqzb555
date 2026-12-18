@@ -122,7 +122,7 @@ fun GameScreen(perms: PermState, onBack: () -> Unit, onSettings: () -> Unit = {}
     Page(Sec.GAME.title, onBack, glow = Sec.GAME.a) {
         LazyColumn(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (boost.active) {
-                item { ActiveCard(boost.pkg, boost.gameSeen, boost.tempC, boost.hz, boost.killedApps, boost.freedBytes, boost.vpn, boost.dnd, boost.notes, boost.liveHz, boost.battery, boost, { GameBoostService.strong(ctx) }) { GameBoostService.stop(ctx) } }
+                item { ActiveCard(boost.pkg, boost.gameSeen, boost.tempC, boost.hz, boost.killedApps, boost.freedBytes, boost.dnd, boost.notes, boost.liveHz, boost.battery, boost, { GameBoostService.strong(ctx) }) { GameBoostService.stop(ctx) } }
             } else if (boost.notes.isNotEmpty()) {
                 item { Card(color = C.card2) { boost.notes.forEach { Text(it, color = C.ok, fontSize = 14.sp) } } }
             }
@@ -205,7 +205,6 @@ fun GameScreen(perms: PermState, onBack: () -> Unit, onSettings: () -> Unit = {}
                         val c = focus.cfg
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (c.kill) Chip("إيقاف الخلفية", C.accent)
-                            if (c.net) Chip("قطع الإنترنت", C.cyan)
                             if (c.dnd) Chip("صمت", C.gold)
                         }
                         Gap(4.dp)
@@ -283,7 +282,7 @@ fun GameScreen(perms: PermState, onBack: () -> Unit, onSettings: () -> Unit = {}
 
 @Composable
 private fun ActiveCard(
-    pkg: String?, seen: Boolean, temp: Float, hz: Float, killed: Int, freed: Long, vpn: Boolean, dnd: Boolean,
+    pkg: String?, seen: Boolean, temp: Float, hz: Float, killed: Int, freed: Long, dnd: Boolean,
     notes: List<String>, liveHz: Float, battery: Int, st: com.devicecare.app.game.BoostInfo, onStrong: () -> Unit, onStop: () -> Unit,
 ) {
     Card(color = C.card2) {
@@ -296,7 +295,6 @@ private fun ActiveCard(
             }
         }
         Gap(8.dp)
-        Labeled("الإنترنت عن باقي التطبيقات", if (vpn) "مقطوع" else "شغّال", if (vpn) C.gold else C.dim)
         Labeled("الإشعارات", if (dnd) "مسكّتة" else "عادية", if (dnd) C.gold else C.dim)
         Labeled("معدل التحديث الحي", if (liveHz > 0) "${liveHz.toInt()}Hz" else "—", C.accent)
         Labeled("معدل التحديث المثبّت", if (hz > 0) "${hz.toInt()}Hz" else "بدون تغيير")

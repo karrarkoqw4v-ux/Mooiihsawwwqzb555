@@ -145,7 +145,7 @@ class ScreenshotTest {
         val vm = vm(GameViewModel::class.java)
         vm.games = listOf(GameApp("com.tencent.ig", "PUBG MOBILE", true))
         vm.selected = "com.tencent.ig"
-        BoostState.flow.value = BoostInfo(active = true, pkg = "com.tencent.ig", gameSeen = true, tempC = 38.2f, killedApps = 17, freedBytes = 1_100 * MB, hz = 120f, vpn = true, dnd = true, liveHz = 118f, battery = 76, notes = listOf("تم إيقاف 17 تطبيق بالخلفية"))
+        BoostState.flow.value = BoostInfo(active = true, pkg = "com.tencent.ig", gameSeen = true, tempC = 38.2f, killedApps = 17, freedBytes = 1_100 * MB, hz = 120f, dnd = true, liveHz = 118f, battery = 76, notes = listOf("تم إيقاف 17 تطبيق بالخلفية"))
     }
 
     @Test fun focus_settings() = show("10_focus_settings", { FocusSettingsScreen(PermState(ctx, allPerms)) {} })

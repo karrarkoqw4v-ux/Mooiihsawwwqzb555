@@ -89,7 +89,7 @@ object FocusPresets {
     fun weak(p: Prefs, supportedHz: List<Int>) {
         val sixty = supportedHz.firstOrNull { it in 55..65 } ?: 0
         p.putI(FocusKeys.PROFILE, 1)
-        p.putB(FocusKeys.KILL, true); p.putB(FocusKeys.STRONG, true); p.putB(FocusKeys.NET, true); p.putB(FocusKeys.GMS, true)
+        p.putB(FocusKeys.KILL, true); p.putB(FocusKeys.STRONG, true); p.putB(FocusKeys.GMS, true)
         p.putI(FocusKeys.RE_KILL_MIN, 3)
         p.putB(FocusKeys.GUARD, true); p.putI(FocusKeys.GUARD_SEC, 1); p.putB(FocusKeys.KILL_FGS, true)
         p.putB(FocusKeys.DND, true); p.putI(FocusKeys.DND_MODE, FocusKeys.DND_ALARMS)
@@ -104,7 +104,7 @@ object FocusPresets {
     fun strong(p: Prefs, supportedHz: List<Int>) {
         val max = supportedHz.maxOrNull() ?: 0
         p.putI(FocusKeys.PROFILE, 2)
-        p.putB(FocusKeys.KILL, true); p.putB(FocusKeys.STRONG, true); p.putB(FocusKeys.NET, true); p.putB(FocusKeys.GMS, true)
+        p.putB(FocusKeys.KILL, true); p.putB(FocusKeys.STRONG, true); p.putB(FocusKeys.GMS, true)
         p.putI(FocusKeys.RE_KILL_MIN, 0)
         p.putB(FocusKeys.GUARD, true); p.putI(FocusKeys.GUARD_SEC, 2); p.putB(FocusKeys.KILL_FGS, true)
         p.putB(FocusKeys.DND, true); p.putI(FocusKeys.DND_MODE, FocusKeys.DND_PRIORITY); p.putB(FocusKeys.ALLOW_CALLS, false); p.putB(FocusKeys.BLOCK_CALLS, true); p.putB(FocusKeys.BLOCK_NOTIFS, true)

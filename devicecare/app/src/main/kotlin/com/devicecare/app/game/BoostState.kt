@@ -10,7 +10,6 @@ data class BoostInfo(
     val killedApps: Int = 0,
     val freedBytes: Long = 0,
     val hz: Float = 0f,
-    val vpn: Boolean = false,
     val dnd: Boolean = false,
     val liveHz: Float = 0f,
     val battery: Int = -1,

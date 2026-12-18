@@ -1,7 +1,6 @@
 package com.devicecare.app.ui
 
 import android.content.Context
-import android.net.VpnService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -38,14 +37,10 @@ fun rememberPermState(): PermState {
     val ctx = LocalContext.current
     val state = remember { PermState(ctx) }
     val runtime = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { state.version++ }
-    val vpn = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { state.version++ }
     state.requester = { p ->
         val rt = Perms.runtimePermissions(p)
         if (rt != null) {
             runtime.launch(rt)
-        } else if (p == Perm.VPN) {
-            val i = VpnService.prepare(ctx)
-            if (i != null) vpn.launch(i) else state.version++
         } else {
             Perms.settingsIntent(ctx, p)?.let { ctx.startActivity(it) }
         }

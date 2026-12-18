@@ -159,17 +159,8 @@ class GameBoostService : Service() {
                 killed = r.signalled
                 freed = r.freed
             }
-            var vpn = false
-            if (cfg.net) {
-                if (Perms.granted(this@GameBoostService, Perm.VPN)) {
-                    val exempt = HashSet<String>(keep); exempt.add(packageName)
-                    if (cfg.gms) exempt.addAll(listOf("com.google.android.gms", "com.google.android.gsf", "com.android.vending"))
-                    FocusVpnService.start(this@GameBoostService, exempt)
-                    vpn = true
-                } else notes.add("ما قطعت الإنترنت عن التطبيقات: موافقة الـ VPN مو ممنوحة")
-            }
             BoostState.flow.value = BoostState.flow.value.copy(
-                killedApps = killed, freedBytes = freed, hz = hz, dnd = dnd, vpn = vpn, hzLocked = hzLocked, notes = notes,
+                killedApps = killed, freedBytes = freed, hz = hz, dnd = dnd, hzLocked = hzLocked, notes = notes,
             )
             monitor(game)
         }
@@ -310,7 +301,7 @@ class GameBoostService : Service() {
                 if (tick % cfg.liveSec.coerceAtLeast(1) == 0) {
                     val live = "${tempText(t, cfg.fahrenheit)}  •  ${hzNow.toInt()}Hz  •  ${if (batt >= 0) "$batt%" else "يشحن"}" + (BoostState.flow.value.pingMs.let { if (it >= 0) "  •  ping $it ms" else "" })
                     val st = BoostState.flow.value
-                    notify(live + (if (st.vpn) "\nالإنترنت مقطوع عن باقي التطبيقات" else "") +
+                    notify(live + "" +
                         "\nمنعت ${st.blocked} تطبيق من الخلفية" + (if (st.blockedNotifs > 0) " • ${st.blockedNotifs} إشعار/مكالمة" else "") + (if (st.lastBlocked.isNotEmpty()) " • آخرهم ${st.lastBlocked}" else "") +
                         (if (st.cooling) "\nوضع التبريد شغّال" else ""))
                 }
@@ -418,7 +409,6 @@ class GameBoostService : Service() {
 
         /** Puts back everything a session changed. Safe to call any number of times. */
         fun restoreAll(ctx: Context, prefs: Prefs) {
-            FocusVpnService.stop(ctx)
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             SystemTweaks(ctx, prefs).restoreDnd(nm)
             SystemTweaks(ctx, prefs).restore()

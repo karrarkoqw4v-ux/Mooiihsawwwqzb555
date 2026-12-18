@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.net.VpnService
 import android.os.Build
 import android.os.Environment
 import android.os.Process
@@ -22,7 +21,6 @@ enum class Perm(val title: String, val why: String) {
     NOTIFICATIONS("الإشعارات", "إشعار وضع التركيز وزر الإيقاف"),
     DND("عدم الإزعاج", "يسكّت الإشعارات وقت اللعب ويرجعها بعدين"),
     MEDIA("الوصول للوسائط", "يقرا الصور والفيديو والصوت مع الملفات"),
-    VPN("حجب الإنترنت عن التطبيقات", "يقطع إنترنت باقي التطبيقات وقت اللعب (اللعبة تبقى شغالة)"),
     OVERLAY("الظهور فوق التطبيقات", "نافذة شفافة 1 بكسل تساعد على تثبيت معدل التحديث (120/144Hz) فوق اللعبة"),
     LISTENER("الوصول للإشعارات", "يرفض مكالمات واتساب وتيك توك وانستغرام تلقائياً ويخفي إشعاراتها وقت اللعب"),
     BATTERY("استثناء من توفير البطارية", "حتى النظام ما يوقف حارس وضع التركيز أثناء اللعب"),
@@ -48,7 +46,6 @@ object Perms {
             if (Build.VERSION.SDK_INT >= 33)
                 has(ctx, Manifest.permission.READ_MEDIA_IMAGES) && has(ctx, Manifest.permission.READ_MEDIA_VIDEO) && has(ctx, Manifest.permission.READ_MEDIA_AUDIO)
             else true
-        Perm.VPN -> VpnService.prepare(ctx) == null
         Perm.OVERLAY -> Settings.canDrawOverlays(ctx)
         Perm.LISTENER -> androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
         Perm.BATTERY -> (ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)
@@ -86,7 +83,6 @@ object Perms {
             Perm.WRITE_SETTINGS -> Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, uri)
             Perm.DND -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
             Perm.NOTIFICATIONS, Perm.MEDIA -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
-            Perm.VPN -> null
             Perm.LISTENER -> Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             Perm.OVERLAY -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, uri)
             Perm.BATTERY -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, uri)
