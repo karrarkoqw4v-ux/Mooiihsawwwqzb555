@@ -43,8 +43,8 @@ class FocusConfig(private val p: Prefs) {
     val allowCalls get() = p.getB(FocusKeys.ALLOW_CALLS, false)
     /** 0 = frosted glass capsule, 1 = red game-console strip. */
     val hudStyle get() = p.getI(FocusKeys.HUD_STYLE, 0)
-    val bubble get() = p.getB(FocusKeys.BUBBLE, false)
-    val hud get() = p.getB(FocusKeys.HUD, false)
+    val bubble get() = p.getB(FocusKeys.BUBBLE, true)
+    val hud get() = p.getB(FocusKeys.HUD, true)
     val blockCalls get() = p.getB(FocusKeys.BLOCK_CALLS, true)
     val blockNotifs get() = p.getB(FocusKeys.BLOCK_NOTIFS, true)
     val hz get() = p.getB(FocusKeys.HZ, true)
