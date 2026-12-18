@@ -69,7 +69,7 @@ class FloatHud(private val ctx: Context, private val onStrong: () -> Unit) {
     }
 }
 
-private class HudView(ctx: Context) : View(ctx) {
+class HudView(ctx: Context) : View(ctx) {
     var data = HudData()
     var collapsed = false
     private val d = ctx.resources.displayMetrics.density
