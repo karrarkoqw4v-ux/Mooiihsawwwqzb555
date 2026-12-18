@@ -128,6 +128,7 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
                 Group("ثبات الهيرتز والفريمات", Ic.SCREEN, C.cyan) {
                     Sw("قفل الهيرتز بنافذة شفافة", "أقوى طريقة: نافذة 1 بكسل تطلب أعلى معدل، حتى لو اللعبة على HDR وأعلى دقة", c.hzOverlay) { vm.setB(FocusKeys.HZ_OVERLAY, it) }
                     Sw("عدّاد عائم فوق اللعبة", "شريط بطراز الألعاب: Hz + ping + رام + حرارة. اسحبه، ضغطتين = إخفاء/إظهار، ضغطة طويلة = تحسين أقوى", c.hud) { vm.setB(FocusKeys.HUD, it) }
+                    if (c.hud) { Label("شكل العدّاد"); Seg(listOf("زجاج شفاف" to 0, "أحمر ألعاب" to 1), c.hudStyle) { vm.setI(FocusKeys.HUD_STYLE, it) } }
                     Sw("أعد التثبيت كل 10 ثواني", "إذا النظام حاول يرجّع المعدل، يرجع يثبّته", c.hzReapply) { vm.setB(FocusKeys.HZ_REAPPLY, it) }
                     Label("لما يسخن الجهاز نزّل المعدل إلى")
                     Seg(listOf("تلقائي" to 0) + vm.supportedHz.filter { it <= 120 }.map { "${it}Hz" to it }, c.coolHz) { vm.setI(FocusKeys.COOL_HZ, it) }

@@ -148,7 +148,7 @@ class GameBoostService : Service() {
                 }
             } catch (e: Exception) { notes.add("ما قدرت أوقف المزامنة التلقائية") }
             if (cfg.hud) {
-                hud = FloatHud(this@GameBoostService) { strongNow() }
+                hud = FloatHud(this@GameBoostService, cfg.hudStyle) { strongNow() }
                 if (!hud!!.show()) { hud = null; notes.add("العدّاد العائم يحتاج صلاحية الظهور فوق التطبيقات") }
             }
             notes.addAll(tweaks.apply(cfg))

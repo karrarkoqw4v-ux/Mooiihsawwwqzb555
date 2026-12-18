@@ -27,7 +27,7 @@ object FocusKeys {
     const val THERMAL_LISTEN = "f_thermal"; const val COOL_HZ = "f_cool_hz"
     const val PROFILE = "f_profile"; const val BATT_SAVER_NOTE = "f_batt_note"
     const val RAM_FLOOR = "f_ram_floor"
-    const val HUD = "f_hud"; const val BLOCK_CALLS = "f_block_calls"; const val BLOCK_NOTIFS = "f_block_notifs"
+    const val HUD = "f_hud"; const val HUD_STYLE = "f_hud_style"; const val BLOCK_CALLS = "f_block_calls"; const val BLOCK_NOTIFS = "f_block_notifs"
     const val DND_PRIORITY = 0; const val DND_ALARMS = 1; const val DND_NONE = 2
 }
 
@@ -41,6 +41,8 @@ class FocusConfig(private val p: Prefs) {
     val dnd get() = p.getB(FocusKeys.DND, true)
     val dndMode get() = p.getI(FocusKeys.DND_MODE, FocusKeys.DND_PRIORITY)
     val allowCalls get() = p.getB(FocusKeys.ALLOW_CALLS, false)
+    /** 0 = frosted glass capsule, 1 = red game-console strip. */
+    val hudStyle get() = p.getI(FocusKeys.HUD_STYLE, 0)
     val hud get() = p.getB(FocusKeys.HUD, false)
     val blockCalls get() = p.getB(FocusKeys.BLOCK_CALLS, true)
     val blockNotifs get() = p.getB(FocusKeys.BLOCK_NOTIFS, true)
