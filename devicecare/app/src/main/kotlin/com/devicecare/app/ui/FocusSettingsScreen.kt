@@ -128,6 +128,9 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
                 Group("ثبات الهيرتز والفريمات", Ic.SCREEN, C.cyan) {
                     Sw("قفل الهيرتز بنافذة شفافة", "أقوى طريقة: نافذة 1 بكسل تطلب أعلى معدل، حتى لو اللعبة على HDR وأعلى دقة", c.hzOverlay) { vm.setB(FocusKeys.HZ_OVERLAY, it) }
                     Sw("دائرة التحكم السريع", "دائرة شفافة صغيرة: ضغطة = تحسين الاستجابة، ضغطة طويلة = قائمة، اسحبها لأي مكان وتثبت فيه", c.bubble) { vm.setB(FocusKeys.BUBBLE, it) }
+                    var testMsg by remember { mutableStateOf<String?>(null) }
+                    Ghost("جرّب الدائرة الآن", color = C.accent) { com.devicecare.app.game.FloatBubble.toggleTest(ctx) { testMsg = it } }
+                    testMsg?.let { Dim(it) }
                     Sw("عدّاد عائم فوق اللعبة", "شريط بطراز الألعاب: Hz + ping + رام + حرارة. اسحبه، ضغطتين = إخفاء/إظهار، ضغطة طويلة = تحسين أقوى", c.hud) { vm.setB(FocusKeys.HUD, it) }
                     if (c.hud) { Label("شكل العدّاد"); Seg(listOf("زجاج شفاف" to 0, "أحمر ألعاب" to 1), c.hudStyle) { vm.setI(FocusKeys.HUD_STYLE, it) } }
                     Sw("أعد التثبيت كل 10 ثواني", "إذا النظام حاول يرجّع المعدل، يرجع يثبّته", c.hzReapply) { vm.setB(FocusKeys.HZ_REAPPLY, it) }

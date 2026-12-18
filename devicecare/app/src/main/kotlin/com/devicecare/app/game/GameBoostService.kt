@@ -103,7 +103,9 @@ class GameBoostService : Service() {
         ServiceCompat.startForeground(this, NOTIF_ID, notification("يجهّز الجهاز للعبة…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         prefs.sessionActive = true
         BoostState.flow.value = BoostInfo(active = true, pkg = game)
-        job = scope.launch {
+        job = scope.launch(kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+            BoostState.flow.value = BoostState.flow.value.let { it.copy(notes = it.notes + "خطأ بالجلسة: ${e.javaClass.simpleName}: ${e.message}") }
+        }) {
             val notes = ArrayList<String>()
             var hz = 0f
             var dnd = false
@@ -151,7 +153,9 @@ class GameBoostService : Service() {
             } catch (e: Exception) { notes.add("ما قدرت أوقف المزامنة التلقائية") }
             if (cfg.bubble) {
                 bubble = FloatBubble(this@GameBoostService, prefs, { strongNow() }, { toggleCool() }, { hud?.toggle() }, { endSession("أنهيت وضع التركيز من الدائرة") })
-                if (!bubble!!.show()) { bubble = null; notes.add("الدائرة العائمة تحتاج صلاحية الظهور فوق التطبيقات") }
+                bubble!!.show { err ->
+                    if (err != null) BoostState.flow.value = BoostState.flow.value.let { it.copy(notes = it.notes + "الدائرة العائمة ما طلعت: $err") }
+                }
             }
             if (cfg.hud) {
                 hud = FloatHud(this@GameBoostService, cfg.hudStyle) { strongNow() }
