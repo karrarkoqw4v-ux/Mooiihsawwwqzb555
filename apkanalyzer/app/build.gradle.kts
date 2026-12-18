@@ -37,6 +37,9 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         resources.excludes += "/META-INF/LICENSE*"
+        resources.excludes += "/META-INF/versions/**"
+        resources.excludes += "/META-INF/*.kotlin_module"
+        resources.pickFirsts += "/META-INF/DEPENDENCIES"
     }
     lint {
         abortOnError = false
@@ -61,8 +64,19 @@ dependencies {
 
     // Real dex -> smali disassembly (the standard, legitimate reverse-engineering format:
     // no source reconstruction, no DRM/signature stripping).
+    // Real dex <-> smali: disassemble a compiled app's code to smali (the standard,
+    // legitimate reverse-engineering text format used in security research), edit it,
+    // and reassemble it back into a real classes.dex.
     implementation("com.android.tools.smali:smali-dexlib2:3.0.3")
     implementation("com.android.tools.smali:smali-baksmali:3.0.3")
+    implementation("com.android.tools.smali:smali:3.0.3")
+
+    // Real APK v1/v2/v3 signing (the same engine Android's own build tools use).
+    implementation("com.android.tools.build:apksig:8.7.3")
+    // Self-signed certificate generation for the rebuilt APK (new signature; it cannot
+    // reuse the original developer's signature, by design).
+    implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
+    implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
 
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
 
