@@ -38,13 +38,20 @@ class ScreenshotTest {
 
     @Test fun welcome() {
         rule.mainClock.autoAdvance = false
-        rule.setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { WelcomeScreen({}) } }
+        rule.setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { WelcomeScreen({ }) } }
         rule.mainClock.advanceTimeBy(1500)
         shot("1_welcome")
-        rule.onNodeWithText("المتابعة بالبريد الإلكتروني").performClick()
-        rule.mainClock.advanceTimeBy(1200)
-        shot("2_email_login")
     }
+
+    private fun auth(name: String, st: AuthStep) {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { AuthFlow(st, {}, {}, {}) } }
+        rule.mainClock.advanceTimeBy(600)
+        shot(name)
+    }
+    @Test fun login() = auth("2_login", AuthStep.LOGIN)
+    @Test fun signup() = auth("2_signup", AuthStep.SIGNUP)
+    @Test fun recovery() = auth("2_recovery", AuthStep.RECOVERY)
 
     @Test fun forgot1() {
         rule.mainClock.autoAdvance = false

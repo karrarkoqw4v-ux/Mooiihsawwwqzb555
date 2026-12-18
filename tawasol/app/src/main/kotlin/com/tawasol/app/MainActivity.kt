@@ -21,19 +21,23 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 val ctx = LocalContext.current
                 var user by remember { mutableStateOf(UserStore.current(ctx)) }
-                var forgot by remember { mutableStateOf(false) }
+                var screen by remember { mutableStateOf("welcome") }
+                val light = user != null || screen != "welcome"
                 val view = LocalView.current
                 SideEffect {
                     WindowCompat.getInsetsController(window, view).apply {
-                        isAppearanceLightStatusBars = user != null || forgot
-                        isAppearanceLightNavigationBars = user != null || forgot
+                        isAppearanceLightStatusBars = light
+                        isAppearanceLightNavigationBars = light
                     }
                 }
                 val u = user
-                val authed = { user = UserStore.current(ctx); forgot = false }
-                if (u == null && forgot) ForgotFlow(onBack = { forgot = false }, onAuthed = authed)
-                else if (u == null) WelcomeScreen(onAuthed = authed, onForgot = { forgot = true })
-                else HomeScreen(u, onLogout = { UserStore.logOut(ctx); user = null })
+                val authed = { user = UserStore.current(ctx); screen = "welcome" }
+                if (u != null) HomeScreen(u, onLogout = { UserStore.logOut(ctx); user = null; screen = "welcome" })
+                else when (screen) {
+                    "forgot" -> ForgotFlow(onBack = { screen = "login" }, onAuthed = authed)
+                    "login" -> AuthFlow(AuthStep.LOGIN, onBack = { screen = "welcome" }, onForgot = { screen = "forgot" }, onAuthed = authed)
+                    else -> WelcomeScreen(onEmail = { screen = "login" })
+                }
             }
         }
     }

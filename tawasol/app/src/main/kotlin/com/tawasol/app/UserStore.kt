@@ -94,3 +94,18 @@ fun UserStore.resetPassword(ctx: Context, email: String, newPassword: String, co
     }
     return "لا يوجد حساب بهذا البريد"
 }
+
+/** بريد أو رقم استرداد اختياري للحساب الحالي. يرجع null عند النجاح أو نص الخطأ. */
+fun UserStore.setRecovery(ctx: Context, isEmail: Boolean, value: String): String? {
+    val v = value.trim()
+    if (isEmail && !validEmail(v)) return "بريد الاسترداد غير صحيح"
+    if (!isEmail && v.filter { it.isDigit() }.length < 8) return "رقم الاسترداد غير صحيح"
+    val cur = current(ctx) ?: return "سجّل الدخول أولاً"
+    val f = java.io.File(ctx.filesDir, "users.json")
+    val arr = runCatching { org.json.JSONArray(f.readText()) }.getOrNull() ?: return "تعذّر الحفظ"
+    for (i in 0 until arr.length()) {
+        val o = arr.getJSONObject(i)
+        if (o.getString("email") == cur.email) { o.put(if (isEmail) "recoveryEmail" else "recoveryPhone", v); f.writeText(arr.toString()); return null }
+    }
+    return "تعذّر الحفظ"
+}

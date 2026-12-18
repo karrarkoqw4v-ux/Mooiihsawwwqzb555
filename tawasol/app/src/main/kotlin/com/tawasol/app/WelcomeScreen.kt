@@ -45,7 +45,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private enum class Mode { OPTIONS, LOGIN, SIGNUP }
 
 private val tileSet = listOf(
     Triple(Color(0xFFFF6A88), Color(0xFFFF99AC), 230), Triple(Color(0xFF6A8BFF), Color(0xFF99B4FF), 300),
@@ -108,24 +107,8 @@ internal fun FormRow(label: String, value: String, onChange: (String) -> Unit, p
 }
 
 @Composable
-fun WelcomeScreen(onAuthed: () -> Unit, onForgot: () -> Unit = {}) {
-    val ctx = LocalContext.current
-    var mode by remember { mutableStateOf(Mode.OPTIONS) }
-    var username by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
-    var pass2 by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
+fun WelcomeScreen(onEmail: () -> Unit) {
     var notReady by remember { mutableStateOf<String?>(null) }
-
-    fun goBack() {
-        error = null
-        mode = Mode.OPTIONS
-    }
-    BackHandler(enabled = mode != Mode.OPTIONS) { goBack() }
-
-    val inForm = mode != Mode.OPTIONS
-
     Box(Modifier.fillMaxSize().background(C.Dark)) {
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TileColumn(Modifier.weight(1f), 12, false, 0)
@@ -133,67 +116,26 @@ fun WelcomeScreen(onAuthed: () -> Unit, onForgot: () -> Unit = {}) {
             TileColumn(Modifier.weight(1f), 14, false, 0)
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x400B0B10), 0.52f to Color(0xE00B0B10), 0.8f to C.Dark)))
-
-        Column(Modifier.fillMaxSize().imePadding()) {
+        Column(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxWidth().statusBarsPadding().padding(top = 90.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("سجّل في تواصل", color = Color.White, fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 34.sp)
                 Text("أنشئ حساباً وشاهد وشارك ما تحب", color = Color(0xFFCCCCCC), fontFamily = Plex, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
             }
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                AnimatedVisibility(mode == Mode.LOGIN || mode == Mode.SIGNUP, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                    Column {
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color.White)) {
-                            if (mode == Mode.SIGNUP) FormRow("المستخدم", username, { username = it }, "اسم المستخدم")
-                            FormRow("البريد", email, { email = it }, "name@example.com", keyboard = KeyboardType.Email)
-                            FormRow("كلمة السر", pass, { pass = it }, "••••••••", password = true, last = mode == Mode.LOGIN)
-                            if (mode == Mode.SIGNUP) FormRow("التأكيد", pass2, { pass2 = it }, "أعد كتابة كلمة السر", password = true, last = true)
-                        }
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(if (mode == Mode.SIGNUP) "عندي حساب" else "نسيت كلمة السر؟", color = C.LinkDark, fontFamily = Plex, fontSize = 15.sp,
-                                modifier = Modifier.pressable { error = null; if (mode == Mode.SIGNUP) mode = Mode.LOGIN else { onForgot() } })
-                            if (mode == Mode.LOGIN) Text("إنشاء حساب جديد", color = C.LinkDark, fontFamily = Plex, fontSize = 15.sp, modifier = Modifier.pressable { mode = Mode.SIGNUP; error = null })
-                        }
-                    }
-                }
-                error?.let { Text(it, color = Color(0xFFFF8A80), fontFamily = Plex, fontSize = 15.sp, lineHeight = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) }
-                run {
-                    MethodButton(
-                        when (mode) {
-                            Mode.OPTIONS -> "المتابعة بالبريد الإلكتروني"; Mode.LOGIN -> "دخول"; Mode.SIGNUP -> "إنشاء الحساب"
-                        },
-                        primary = true,
-                        icon = { Icon(Icons.Outlined.Email, null, tint = Color.White) },
-                    ) {
-                        when (mode) {
-                            Mode.OPTIONS -> mode = Mode.LOGIN
-                            Mode.LOGIN -> UserStore.logIn(ctx, email, pass).let { error = it; if (it == null) onAuthed() }
-                            Mode.SIGNUP -> UserStore.signUp(ctx, username, email, pass, pass2).let { error = it; if (it == null) onAuthed() }
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                }
-                AnimatedVisibility(!inForm, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        MethodButton("المتابعة عبر Google", false, { GoogleLogo() }) { notReady = "Google" }
-                        MethodButton("المتابعة عبر فيسبوك", false, { FacebookLogo() }) { notReady = "فيسبوك" }
-                    }
-                }
-                AnimatedVisibility(inForm, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                    Box(Modifier.pressable { goBack() }.fillMaxWidth().height(56.dp).glass(RoundedCornerShape(28.dp), true), contentAlignment = Alignment.Center) {
-                        Text("‹ خيارات الدخول الأخرى", color = Color.White, fontFamily = Plex, fontWeight = FontWeight.Medium, fontSize = 17.sp)
-                    }
-                }
-                Text("بالمتابعة أنت توافق على الشروط وسياسة الخصوصية", color = Color.White.copy(alpha = .65f), fontFamily = Plex, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 14.dp))
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                MethodButton("المتابعة بالبريد الإلكتروني", true, { Icon(Icons.Outlined.Email, null, tint = Color.White) }) { onEmail() }
+                MethodButton("المتابعة عبر Google", false, { GoogleLogo() }) { notReady = "Google" }
+                MethodButton("المتابعة عبر فيسبوك", false, { FacebookLogo() }) { notReady = "فيسبوك" }
+                Text("بالمتابعة أنت توافق على الشروط وسياسة الخصوصية", color = Color.White.copy(alpha = .65f), fontFamily = Plex, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
             }
+            Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().background(Color(0x14FFFFFF)).border(1.dp, Color(0x33FFFFFF)).navigationBarsPadding().padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
                 Row {
                     Text("عندك حساب؟ ", color = Color(0xFFDDDDDD), fontFamily = Plex, fontSize = 16.sp)
-                    Text("سجّل دخولك", color = C.LinkDark, fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.pressable { mode = Mode.LOGIN; error = null })
+                    Text("سجّل دخولك", color = C.LinkDark, fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.pressable { onEmail() })
                 }
             }
         }
     }
-
     notReady?.let { name ->
         AlertDialog(
             onDismissRequest = { notReady = null },
