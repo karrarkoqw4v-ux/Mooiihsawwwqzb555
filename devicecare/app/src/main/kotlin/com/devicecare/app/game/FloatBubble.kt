@@ -34,7 +34,7 @@ class FloatBubble(
 
     fun hide() { main.post { try { root?.let { wm.removeView(it) } } catch (e: Exception) { }; root = null } }
 
-    private enum class G { BOLT, SNOW, STRIP, CLOSE, SHIELD }
+    private enum class G { BOLT, SNOW, STRIP, CLOSE, SHIELD, HEX }
 
     private inner class Btn(val g: G, val size: Int, val bg: Int, val edge: Int) : View(ctx) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -50,6 +50,10 @@ class FloatBubble(
                 G.SNOW -> for (k in 0 until 3) { val a = Math.toRadians(k * 60.0 + 90); val x = (Math.cos(a) * s * 1.2).toFloat(); val y = (Math.sin(a) * s * 1.2).toFloat(); c.drawLine(cx - x, cy - y, cx + x, cy + y, p) }
                 G.STRIP -> c.drawRoundRect(cx - s * 1.2f, cy - s * .55f, cx + s * 1.2f, cy + s * .55f, s * .4f, s * .4f, p)
                 G.CLOSE -> { c.drawLine(cx - s, cy - s, cx + s, cy + s, p); c.drawLine(cx + s, cy - s, cx - s, cy + s, p) }
+                G.HEX -> {
+                    p.style = Paint.Style.FILL; p.color = 0xFFFF2A46.toInt()
+                    c.drawPath(Path().apply { val q = s * 1.25f; for (k in 0 until 6) { val a = Math.toRadians(k * 60.0 - 90); val x = cx + (Math.cos(a) * q).toFloat(); val y = cy + (Math.sin(a) * q).toFloat(); if (k == 0) moveTo(x, y) else lineTo(x, y) }; close() }, p)
+                }
                 G.SHIELD -> c.drawPath(Path().apply {
                     val q = s * 1.15f
                     moveTo(cx, cy - q); lineTo(cx + q, cy - q * .55f); lineTo(cx + q, cy + q * .1f)
@@ -64,7 +68,7 @@ class FloatBubble(
         val r = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL }
         val fan = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE; gravity = Gravity.CENTER_HORIZONTAL }
         val small = (40 * d).toInt()
-        val dark = 0xD9121420.toInt(); val rim = 0x66FFFFFF
+        val dark = 0xD90A0A0E.toInt(); val rim = 0xCCFF2A46.toInt()
         fun add(g: G, shift: Float, edge: Int = rim, click: () -> Unit) {
             val b = Btn(g, small, dark, edge)
             b.translationX = shift * d
@@ -86,7 +90,7 @@ class FloatBubble(
         add(G.SNOW, 0f) { close(); onCool() }
         add(G.STRIP, 0f) { close(); onHud() }
         add(G.CLOSE, 10f, 0xCCFF5C6C.toInt()) { close(); onExit() }
-        val bubble = Btn(G.SHIELD, (50 * d).toInt(), 0x38FFFFFF, 0xA6FFFFFF.toInt())
+        val bubble = Btn(G.HEX, (50 * d).toInt(), 0x800A0A0E.toInt(), 0xFFFF2A46.toInt())
         (bubble.layoutParams as LinearLayout.LayoutParams).topMargin = 0
         (fan.layoutParams ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         r.addView(fan, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = (4 * d).toInt() })
