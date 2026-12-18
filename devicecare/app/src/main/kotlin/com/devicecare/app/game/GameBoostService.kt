@@ -266,10 +266,15 @@ class GameBoostService : Service() {
                 val r = Boost.killBackground(this, cfg.keepApps + game, strong = true)
                 BoostState.flow.value = BoostState.flow.value.let { it.copy(killedApps = it.killedApps + r.signalled, freedBytes = it.freedBytes + r.freed) }
             }
+            // Only reapply when the live rate has actually drifted away from the target: writing
+            // the same Settings value and re-locking the same mode every few seconds for no reason
+            // forces real display mode-switch hitches (a visible stutter) during gameplay.
             if (cfg.hz && cfg.hzReapply && !cooled && !manualCool && targetHz > 0 && now - lastReapply >= 10_000) {
                 lastReapply = now
-                DisplayTuner(this, prefs).apply(targetHz)
-                hzLock?.lock(targetHz)
+                if (kotlin.math.abs(liveHz() - targetHz) > 1.5f) {
+                    DisplayTuner(this, prefs).apply(targetHz)
+                    hzLock?.lock(targetHz)
+                }
             }
             tick++
             run {
