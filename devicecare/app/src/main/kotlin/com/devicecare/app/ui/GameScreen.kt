@@ -303,6 +303,8 @@ private fun ActiveCard(
         Labeled("البطارية", if (battery >= 0) "$battery%" else "يشحن")
         Labeled("تطبيقات منعها الحارس", "${st.blocked}" + (if (st.blockedNotifs > 0) " + ${st.blockedNotifs} إشعار/مكالمة" else "") + (if (st.lastBlocked.isNotEmpty()) " • آخرهم ${st.lastBlocked}" else ""), if (st.blocked + st.blockedNotifs > 0) C.ok else C.dim)
         Labeled("قفل الهيرتز بالنافذة", if (st.hzLocked) "شغّال" else "مطفّي", if (st.hzLocked) C.ok else C.dim)
+        Labeled("ping (الشبكة)", if (st.pingMs < 0) "—" else "${st.pingMs} ms", if (st.pingMs in 0..80) C.ok else if (st.pingMs < 0) C.dim else C.warn)
+        if (st.headroom >= 0) Labeled("قرب الخنق الحراري", "${(st.headroom * 100).toInt()}%", if (st.headroom < 0.8f) C.ok else C.warn)
         if (st.cooling) Labeled("وضع التبريد", "شغّال (نزّلت المعدل)", C.warn)
         Labeled("تطبيقات أُوقفت خلفيتها", "$killed")
         Labeled("رام متحررة", Fmt.bytes(freed), C.ok)

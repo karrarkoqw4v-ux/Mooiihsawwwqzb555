@@ -69,7 +69,7 @@ class FocusViewModel(app: Application) : AndroidViewModel(app) {
         if (c.net) add(Perm.VPN)
         if (c.dnd) add(Perm.DND)
         if (c.blockCalls || c.blockNotifs) add(Perm.LISTENER)
-        if (c.hzOverlay && c.hz) add(Perm.OVERLAY)
+        if ((c.hzOverlay && c.hz) || c.hud) add(Perm.OVERLAY)
         if (c.guard || c.cpuLock) add(Perm.BATTERY)
         if (c.hz || c.brightLock || c.screenOn || c.rotate || c.hapticOff) add(Perm.WRITE_SETTINGS)
         if (c.autoExit || c.kill) add(Perm.USAGE)
@@ -128,6 +128,7 @@ fun FocusSettingsScreen(perms: PermState, onBack: () -> Unit) {
             item {
                 Group("ثبات الهيرتز والفريمات", Ic.SCREEN, C.cyan) {
                     Sw("قفل الهيرتز بنافذة شفافة", "أقوى طريقة: نافذة 1 بكسل تطلب أعلى معدل، حتى لو اللعبة على HDR وأعلى دقة", c.hzOverlay) { vm.setB(FocusKeys.HZ_OVERLAY, it) }
+                    Sw("عدّاد عائم فوق اللعبة", "حرارة + ping + رام + Hz. اسحبه لأي مكان، واضغط عليه = تحسين أقوى", c.hud) { vm.setB(FocusKeys.HUD, it) }
                     Sw("أعد التثبيت كل 10 ثواني", "إذا النظام حاول يرجّع المعدل، يرجع يثبّته", c.hzReapply) { vm.setB(FocusKeys.HZ_REAPPLY, it) }
                     Label("لما يسخن الجهاز نزّل المعدل إلى")
                     Seg(listOf("تلقائي" to 0) + vm.supportedHz.filter { it <= 120 }.map { "${it}Hz" to it }, c.coolHz) { vm.setI(FocusKeys.COOL_HZ, it) }

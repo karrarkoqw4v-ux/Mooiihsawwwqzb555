@@ -41,6 +41,7 @@ class GameBoostService : Service() {
     private var job: Job? = null
     private lateinit var prefs: Prefs
     private var hzLock: HzLock? = null
+    private var hud: FloatHud? = null
     private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
     private var cpuLock: android.os.PowerManager.WakeLock? = null
     private var supportedHz: List<Int> = emptyList()
@@ -146,6 +147,10 @@ class GameBoostService : Service() {
                     ContentResolver.setMasterSyncAutomatically(false)
                 }
             } catch (e: Exception) { notes.add("ما قدرت أوقف المزامنة التلقائية") }
+            if (cfg.hud) {
+                hud = FloatHud(this@GameBoostService) { strongNow() }
+                if (!hud!!.show()) { hud = null; notes.add("العدّاد العائم يحتاج صلاحية الظهور فوق التطبيقات") }
+            }
             notes.addAll(tweaks.apply(cfg))
             var killed = 0
             var freed = 0L
@@ -157,7 +162,7 @@ class GameBoostService : Service() {
             var vpn = false
             if (cfg.net) {
                 if (Perms.granted(this@GameBoostService, Perm.VPN)) {
-                    val exempt = HashSet<String>(keep)
+                    val exempt = HashSet<String>(keep); exempt.add(packageName)
                     if (cfg.gms) exempt.addAll(listOf("com.google.android.gms", "com.google.android.gsf", "com.android.vending"))
                     FocusVpnService.start(this@GameBoostService, exempt)
                     vpn = true
@@ -191,6 +196,17 @@ class GameBoostService : Service() {
         var lastSweep = startedAt
         var lastReapply = startedAt
         var blocked = 0
+        scope.launch(Dispatchers.IO) {
+            while (isActive) {
+                val ms = try {
+                    val t0 = System.nanoTime()
+                    java.net.Socket().use { it.connect(java.net.InetSocketAddress("1.1.1.1", 443), 1500) }
+                    ((System.nanoTime() - t0) / 1_000_000).toInt()
+                } catch (e: Exception) { -1 }
+                BoostState.flow.value = BoostState.flow.value.copy(pingMs = ms)
+                delay(2000)
+            }
+        }
         val ev = UsageEvents.Event()
         val gev = UsageEvents.Event()
         while (scope.isActive) {
@@ -260,7 +276,13 @@ class GameBoostService : Service() {
                 val hzNow = liveHz()
                 val batt = QuickScan.batteryPercent(this)
                 BoostState.flow.value = BoostState.flow.value.copy(tempC = t, liveHz = hzNow, battery = batt)
-                val thermalHot = cfg.thermalListen && QuickScan.thermalStatus(this) >= 2
+                val headroom = try {
+                    if (android.os.Build.VERSION.SDK_INT >= 30 && tick % 3 == 0)
+                        (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).getThermalHeadroom(10).takeIf { !it.isNaN() } ?: -1f
+                    else BoostState.flow.value.headroom
+                } catch (e: Exception) { -1f }
+                BoostState.flow.value = BoostState.flow.value.copy(headroom = headroom)
+                val thermalHot = cfg.thermalListen && (QuickScan.thermalStatus(this) >= 2 || headroom >= 0.95f)
                 if (((cfg.tempAlert > 0 && t >= cfg.tempAlert) || thermalHot) && !hotNotified) {
                     hotNotified = true
                     alert("جهازك غير مستقر", "الحرارة ${tempText(t, cfg.fahrenheit)} — خفف الرسوم أو خذ استراحة قصيرة.")
@@ -284,8 +306,9 @@ class GameBoostService : Service() {
                 }
                 val b = QuickScan.batteryPercent(this)
                 if (cfg.battAlert > 0 && b in 0..cfg.battAlert && !battNotified) { battNotified = true; alert("البطارية $b%", "وصّل الشاحن قبل ما ينطفي الجهاز.") }
+                hud?.update("${tempText(t, cfg.fahrenheit)} • ${hzNow.toInt()}Hz\nping ${BoostState.flow.value.pingMs.let { if (it < 0) "—" else "$it ms" }} • رام ${Boost.memory(this).freePct}%")
                 if (tick % cfg.liveSec.coerceAtLeast(1) == 0) {
-                    val live = "${tempText(t, cfg.fahrenheit)}  •  ${hzNow.toInt()}Hz  •  ${if (batt >= 0) "$batt%" else "يشحن"}"
+                    val live = "${tempText(t, cfg.fahrenheit)}  •  ${hzNow.toInt()}Hz  •  ${if (batt >= 0) "$batt%" else "يشحن"}" + (BoostState.flow.value.pingMs.let { if (it >= 0) "  •  ping $it ms" else "" })
                     val st = BoostState.flow.value
                     notify(live + (if (st.vpn) "\nالإنترنت مقطوع عن باقي التطبيقات" else "") +
                         "\nمنعت ${st.blocked} تطبيق من الخلفية" + (if (st.blockedNotifs > 0) " • ${st.blockedNotifs} إشعار/مكالمة" else "") + (if (st.lastBlocked.isNotEmpty()) " • آخرهم ${st.lastBlocked}" else "") +
@@ -337,6 +360,7 @@ class GameBoostService : Service() {
         try { cpuLock?.takeIf { it.isHeld }?.release() } catch (e: Exception) { }
         wifiLock = null; cpuLock = null
         hzLock?.unlock(); hzLock = null
+        hud?.hide(); hud = null
     }
 
     private fun liveHz(): Float = try {

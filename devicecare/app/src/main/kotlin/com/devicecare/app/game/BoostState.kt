@@ -20,6 +20,8 @@ data class BoostInfo(
     val lastBlocked: String = "",
     val hzLocked: Boolean = false,
     val cooling: Boolean = false,
+    val pingMs: Int = -1,
+    val headroom: Float = -1f,
     val notes: List<String> = emptyList(),
 )
 
