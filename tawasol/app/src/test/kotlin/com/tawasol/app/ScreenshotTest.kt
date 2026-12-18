@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -77,7 +78,10 @@ class ScreenshotTest {
     @Test fun home() {
         rule.mainClock.autoAdvance = false
         rule.setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { HomeScreen(User("سارة", "sara@example.com"), {}) } }
-        rule.mainClock.advanceTimeBy(500)
+        rule.mainClock.advanceTimeBy(800)
         shot("4_home")
+        rule.onNodeWithContentDescription("الرسائل").performClick()
+        rule.mainClock.advanceTimeBy(1200)
+        shot("5_messages")
     }
 }

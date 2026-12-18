@@ -62,6 +62,13 @@ fun Modifier.glass(shape: Shape, dark: Boolean): Modifier {
         .border(1.dp, rim, shape)
 }
 
+/** زجاج شفاف للشريط العائم: تدرج خفيف جداً + حافة لامعة، فتظهر الخلفية من خلفه. */
+fun Modifier.glassClear(shape: Shape): Modifier = this
+    .shadow(14.dp, shape, ambientColor = Color(0x22000000), spotColor = Color(0x26000000))
+    .clip(shape)
+    .background(Brush.verticalGradient(listOf(Color(0x80FFFFFF), Color(0x33FFFFFF))))
+    .border(1.dp, Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0x66FFFFFF))), shape)
+
 fun Modifier.primaryFill(shape: Shape): Modifier = this
     .shadow(10.dp, shape, ambientColor = Color(0x590A6CF0), spotColor = Color(0x590A6CF0))
     .clip(shape)
