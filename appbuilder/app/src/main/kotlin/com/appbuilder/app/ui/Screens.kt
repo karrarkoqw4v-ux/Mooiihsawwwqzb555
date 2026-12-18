@@ -26,6 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -98,23 +99,18 @@ fun HomeScreen(model: AppModel) {
     Scaffold(
         containerColor = C.bg,
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF140A30)) {
-                NavigationBarItem(tab == Tab.BROWSE, {
+            FloatingTabBar(
+                tabs = listOf(
+                    Triple(Tab.BROWSE, Icons.Filled.Home, "التصفح"),
+                    Triple(Tab.PROJECTS, Icons.Filled.List, "المشاريع"),
+                    Triple(Tab.ACCOUNT, Icons.Filled.Person, "الحساب")
+                ),
+                selected = tab,
+                onSelect = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    model.tab.value = Tab.BROWSE; model.openProject.value = null
-                }, icon = { Icon(Icons.Filled.Home, null) }, label = { Text("التصفح") },
-                    colors = navColors())
-                NavigationBarItem(tab == Tab.PROJECTS, {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    model.tab.value = Tab.PROJECTS; model.openProject.value = null
-                }, icon = { Icon(Icons.Filled.List, null) }, label = { Text("المشاريع") },
-                    colors = navColors())
-                NavigationBarItem(tab == Tab.ACCOUNT, {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    model.tab.value = Tab.ACCOUNT; model.openProject.value = null
-                }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text("الحساب") },
-                    colors = navColors())
-            }
+                    model.tab.value = it; model.openProject.value = null
+                }
+            )
         }
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize().background(C.bgGradient)) {
@@ -134,12 +130,75 @@ fun HomeScreen(model: AppModel) {
     }
 }
 
+/**
+ * شريط تنقّل عائم بسلوك آبل: مؤشر (pill) واحد ينزلق فعلياً بين الأزرار بحركة نابضة
+ * (spring) بدل القفز المباشر، تماماً كتبويبات iOS الزجاجية — وليس مجرد تغيير لون ثابت.
+ */
 @Composable
-private fun navColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = Color.White, selectedTextColor = C.accentEnd,
-    unselectedIconColor = C.dim, unselectedTextColor = C.dim,
-    indicatorColor = C.accentStart.copy(alpha = 0.35f)
-)
+private fun FloatingTabBar(
+    tabs: List<Triple<Tab, androidx.compose.ui.graphics.vector.ImageVector, String>>,
+    selected: Tab,
+    onSelect: (Tab) -> Unit
+) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 50.dp, vertical = 22.dp)) {
+        var barWidthPx by remember { mutableStateOf(0) }
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val selectedIndex = tabs.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+        val slotWidth = if (barWidthPx > 0) with(density) { (barWidthPx / tabs.size).toDp() } else 0.dp
+        val indicatorOffset by animateDpAsStateSpring(slotWidth * selectedIndex)
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { barWidthPx = it.size.width }
+                .clip(RoundedCornerShape(32.dp))
+                .background(Color(0xCC140A30))
+                .padding(6.dp)
+        ) {
+            Box(Modifier.fillMaxWidth().height(52.dp)) {
+                if (slotWidth > 0.dp) {
+                    Box(
+                        Modifier
+                            .offset(x = indicatorOffset)
+                            .width(slotWidth)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(26.dp))
+                            .background(C.gradient)
+                    )
+                }
+                Row(Modifier.fillMaxSize()) {
+                    tabs.forEach { (t, icon, label) ->
+                        val isSelected = t == selected
+                        Column(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .clickable(
+                                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                    indication = null
+                                ) { onSelect(t) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(icon, null, tint = if (isSelected) Color.White else C.dim, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.height(2.dp))
+                            Text(label, fontSize = 10.sp, color = if (isSelected) Color.White else C.dim)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun animateDpAsStateSpring(target: androidx.compose.ui.unit.Dp) =
+    androidx.compose.animation.core.animateDpAsState(
+        target,
+        androidx.compose.animation.core.spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessLow
+        ),
+        label = "tabIndicator"
+    )
 
 @Composable
 fun BrowseTab() {
