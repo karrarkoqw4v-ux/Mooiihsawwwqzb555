@@ -97,31 +97,55 @@ fun Item(icon: String, text: String, trail: String = "", onClick: () -> Unit) {
     }
 }
 
+class Nt(val kind: String, val user: String, val title: String, val text: String, val time: String, val today: Boolean, val img: String = "")
+
 @Composable
 fun NotifsScreen() {
     val a = Store.m()
-    val items = listOf(
-        Triple("ahmed", "أعجب بصورتك", "منذ 5 دقائق"), Triple("noor", "علّقت: ما شاء الله إبداع!", "منذ 20 دقيقة"), Triple("sara", "بدأت بمتابعتك", "منذ ساعة"),
-        Triple("karar", "ذكرك في تعليق", "منذ ساعتين"), Triple("mohammed", "أعجب بـ 3 من منشوراتك", "أمس"), Triple("yasmin", "شاركت منشورك", "أمس"), Triple("mustafa", "بدأ بمتابعتك", "منذ 3 أيام"),
+    var f by remember { mutableIntStateOf(0) }
+    val fl = listOf("الكل", "الإعجابات", "التعليقات", "الإشارات", "المتابعون")
+    val all = listOf(
+        Nt("req", "yasmin", "طلب متابعة", "yasmin_art طلبت متابعتك", "منذ ساعتين", true),
+        Nt("like", "ahmed", "إعجاب", "ahmed_ali و ٣ آخرين أعجبوا بصورتك في شارع المتنبي", "منذ ٣ ساعات", true, "s1"),
+        Nt("comment", "noor", "تعليق", "noor_alhuda علّقت: \"التكوين مذهل! 📸🙌\"", "منذ ٥ ساعات", true, "s4"),
+        Nt("follow", "mustafa", "متابع جديد", "mustafa_h بدأ بمتابعتك", "منذ ٦ ساعات", true),
+        Nt("mention", "sara", "إشارة", "sara_mahmoud ذكرتك بتعليق: \"@${a.handle} شوف هذا!\"", "منذ يوم", false, "s6"),
+        Nt("tag", "mohammed", "إشارة بصورة", "m_alkaabi أشار إليك بصورة", "منذ يوم", false, "s9"),
+        Nt("like", "ali", "إعجاب", "ali_hussain أعجب بتعليقك", "منذ يومين", false, "s2"),
     )
+    val list = all.filter { when (f) { 1 -> it.kind == "like"; 2 -> it.kind == "comment"; 3 -> it.kind == "mention" || it.kind == "tag"; 4 -> it.kind == "follow" || it.kind == "req"; else -> true } }
+        .filter { !(it.kind == "req" && a.reqDone[it.user] == true) }
     Column(Modifier.fillMaxSize()) {
-        TopBar("الإشعارات")
-        LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp)) {
-            item {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(pal.s1).pressScale({ Store.go("requests") }, 0.98f).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(46.dp).clip(CircleShape).background(pal.s2), contentAlignment = Alignment.Center) { Ic("userplus", 24.dp) }
-                    Column(Modifier.weight(1f)) { T("طلبات المتابعة", 15.sp, 700); T("${a.reqs - a.reqDone.size} طلب جديد", 13.sp, 400, pal.m) }; Ic("chevL", 18.dp, pal.m)
+        Row(Modifier.fillMaxWidth().statusBarsPadding().height(64.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            HdrBtn("chevR") { Store.back() }
+            T("الإشعارات", 22.sp, 800, modifier = Modifier.weight(1f), align = androidx.compose.ui.text.style.TextAlign.Center)
+            HdrBtn("gear") { Store.go("setgroup", "notifs") }
+        }
+        LazyRow(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(fl.size) { i -> Chip(fl[i], f == i) { f = i } } }
+        LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+            listOf(true to "اليوم", false to "أمس").forEach { (td, title) ->
+                val sec = list.filter { it.today == td }
+                if (sec.isNotEmpty()) {
+                    item { T(title, 17.sp, 800, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
+                    items(sec.size) { i ->
+                        val n = sec[i]; val p = person(n.user)
+                        Enter(i.coerceAtMost(5)) {
+                            Column { Row(Modifier.fillMaxWidth().pressScale({ Store.go("profile", n.user) }, 0.985f).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Avatar(p.av, 54.dp)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { T(n.title, 15.5.sp, 800); T(n.text, 14.sp, 400, pal.t.copy(alpha = 0.85f), lh = 1.4f); T(n.time, 12.sp, 400, pal.m) }
+                                when (n.kind) {
+                                    "req" -> Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Btn("تأكيد", { a.reqDone[n.user] = true; Store.save(); Store.toast("تم قبول الطلب") }, style = "p", small = true, pill = true)
+                                        Btn("حذف", { a.reqDone[n.user] = true; Store.save() }, style = "o", small = true, pill = true) }
+                                    "follow" -> { val on = a.follows[n.user] == true; Btn(if (on) "تتابعه" else "متابعة بالمثل", { Store.toggleFollow(n.user) }, style = if (on) "s" else "p", small = true, pill = true) }
+                                    else -> if (n.img.isNotEmpty()) Photo(n.img, Modifier.size(58.dp).clip(RoundedCornerShape(8.dp)).pressScale({ Store.go("post", POSTS[i].id) }))
+                                }
+                            }; Divider() }
+                        }
+                    }
                 }
-                T("الأحدث", 16.sp, 800, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
             }
-            items(items.size) { i ->
-                val (u, t, tm) = items[i]; val p = person(u)
-                Enter(i.coerceAtMost(6)) { Row(Modifier.fillMaxWidth().pressScale({ Store.go("profile", u) }, 0.985f).padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Avatar(p.av, 48.dp)
-                    Column(Modifier.weight(1f)) { Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(p.first, 14.5.sp, 800); T(t, 14.5.sp, 400, modifier = Modifier.weight(1f, false)) }; T(tm, 12.sp, 400, pal.m) }
-                    if (i % 3 != 2) Photo(POSTS[i].img, Modifier.size(46.dp).clip(RoundedCornerShape(8.dp))) else FollowBtn(u)
-                } }
-            }
+            if (list.isEmpty()) item { Empty("bell", "لا توجد إشعارات") }
         }
     }
 }

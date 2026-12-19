@@ -1,5 +1,6 @@
 package com.jusoor.app
 
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -79,7 +80,8 @@ fun WelcomeScreen() {
     val e1 by animateFloatAsState(if (go) 1f else 0f, spr, label = "e1")
     val e2 by animateFloatAsState(if (go) 1f else 0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessVeryLow), label = "e2")
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(250.dp).padding(top = 18.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) { Spacer(Modifier.weight(1f)); Box(Modifier.size(44.dp).clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape).tap { Store.toast("اللغات الأخرى قريباً") }, contentAlignment = Alignment.Center) { T("AR", 13.sp, 700, pal.m, lh = 1.1f) } }
+        BoxWithConstraints(Modifier.fillMaxWidth().height(250.dp).padding(top = 10.dp)) {
             val w = maxWidth
             fun card(key: String, x: Float, y: Float, cw: Float, ch: Float, rot: Float, fl: Float, e: Float, z: Float) = @Composable {
                 Photo(key, Modifier.offset(x = w * x, y = (y + fl * 1f).dp + ((1 - e) * 120).dp).size(w * cw, ch.dp).graphicsLayer { alpha = e; shadowElevation = 24f * z }
@@ -94,18 +96,21 @@ fun WelcomeScreen() {
             Tag("♥ 14.2K", Modifier.align(Alignment.BottomEnd).offset(x = (-14).dp, y = (f2 * 0.5f).dp))
         }
         Spacer(Modifier.height(18.dp))
-        Enter(2) { LogoMark(56) }
+        Enter(2) { Ic("camera", 84.dp, pal.t, sw = 1.6f) }
         Spacer(Modifier.height(14.dp))
-        Enter(3) { T("جسور", 46.sp, 900) }
+        Enter(3) { Row(verticalAlignment = Alignment.Bottom) { T("جسور", 50.sp, 900, lh = 1.25f); T(".", 50.sp, 900, pal.m, lh = 1.25f) } }
         Enter(4) { T("وين تنبض القصص البصرية بالحياة", 15.sp, 500, pal.m) }
         Spacer(Modifier.weight(1f).defaultMinSize(minHeight = 28.dp))
-        Enter(5) { Btn("ابدأ الآن", { Store.go("signup") }, Modifier.fillMaxWidth(), "p", "arrowL") }
+        Enter(5) { Btn("ابدأ الآن", { Store.go("signup") }, Modifier.fillMaxWidth(), "s", "arrowL") }
         Spacer(Modifier.height(10.dp))
         Enter(6) {
             Btn("", { Store.go("login") }, Modifier.fillMaxWidth(), "o") { T("عندي حساب", 16.sp, 500); T("تسجيل الدخول", 16.sp, 800, underline = true) }
         }
         Enter(7) { Sep("أو تابع باستخدام") }
-        Enter(8) { SocialRow(true) }
+        Enter(8) { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Btn("", { Store.toast("الدخول عبر Apple يحتاج ربط خادم وحساب مطوّر، غير متاح بالنسخة التجريبية") }, Modifier.weight(1f), "o") { Ic("apple", 22.dp, pal.t, filled = true); T("Apple", 15.sp, 700) }
+            Btn("", { Store.toast("الدخول عبر Google يحتاج ربط خادم وحساب مطوّر، غير متاح بالنسخة التجريبية") }, Modifier.weight(1f), "o") { GoogleLogo(); T("Google", 15.sp, 700) }
+        } }
         Spacer(Modifier.height(16.dp))
         Enter(9) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
@@ -198,7 +203,7 @@ fun SignupScreen() {
             })
         }
         Spacer(Modifier.height(10.dp))
-        Enter(5) { Field(e, { e = it; err = null }, "البريد الإلكتروني", "mail", keyboard = KeyboardType.Email, ltr = true) }
+        Enter(5) { Field(e, { e = it; err = null }, "name@example.com", "mail", keyboard = KeyboardType.Email, ltr = true, label = "البريد الإلكتروني", clearable = true) }
         Spacer(Modifier.height(10.dp))
         Enter(6) { Field(p, { p = it; err = null }, "كلمة المرور", "lock", password = true, ltr = true) }
         Spacer(Modifier.height(10.dp))
@@ -239,28 +244,49 @@ fun ResetScreen() {
     val inf = rememberInfiniteTransition(label = "lock")
     val pulse by inf.animateFloat(1f, 1.08f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "p")
     AuthScaffold(trailing = { T("مساعدة", 14.sp, 700, underline = true, modifier = Modifier.tap { Store.go("help") }.padding(12.dp)) }) {
-        Box(Modifier.fillMaxWidth().padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(120.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape), contentAlignment = Alignment.Center) {
-                Crossfade(sent, label = "x") { s -> if (s) Ic("check", 54.dp, pal.green, sw = 2.6f) else Ic("lock", 54.dp) }
-            }
+        Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+            Crossfade(sent, label = "x") { s -> if (s) Box(Modifier.size(150.dp).clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape), contentAlignment = Alignment.Center) { Ic("check", 64.dp, pal.green, sw = 2.6f) } else LockArt() }
         }
         T(if (sent) "تم الإرسال!" else "استعادة كلمة المرور", 26.sp, 900, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         T(if (sent) "فحصنا حسابك وأرسلنا تعليمات إعادة التعيين إلى بريدك. افحص صندوق الوارد." else "أدخل البريد المرتبط بحسابك حتى نرسل لك تعليمات إعادة التعيين",
             14.5.sp, 400, pal.m, Modifier.fillMaxWidth().padding(bottom = 20.dp), TextAlign.Center)
         if (!sent) {
-            Field(e, { e = it; err = null }, "البريد الإلكتروني", "mail", keyboard = KeyboardType.Email, ltr = true)
+            Field(e, { e = it; err = null }, "name@example.com", "mail", keyboard = KeyboardType.Email, ltr = true, label = "البريد الإلكتروني", clearable = true)
             AnimatedVisibility(err != null) { T(err ?: "", 13.sp, 600, pal.red, Modifier.padding(top = 8.dp)) }
             Spacer(Modifier.height(14.dp))
             Btn("إرسال رابط الاستعادة", {
                 val ok = Regex("^\\S+@\\S+\\.\\S+$").matches(e.trim()) || Store.accounts.containsKey(e.trim().lowercase())
                 if (!ok) err = "اكتب بريداً صحيحاً" else sent = true
-            }, Modifier.fillMaxWidth(), "p", "arrowL")
+            }, Modifier.fillMaxWidth(), "p", "arrowL", pill = true)
             Spacer(Modifier.height(10.dp))
-            Btn("جرّب طريقة ثانية", { Store.toast("جرّب البريد الإلكتروني أو اسم المستخدم") }, Modifier.fillMaxWidth(), "s")
+            Btn("جرّب طريقة ثانية", { Store.toast("جرّب البريد الإلكتروني أو اسم المستخدم") }, Modifier.fillMaxWidth(), "o", pill = true)
         } else Btn("العودة لتسجيل الدخول", { Store.back() }, Modifier.fillMaxWidth(), "p")
         Row(Modifier.fillMaxWidth().padding(top = 22.dp).tap { Store.back() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Ic("arrowL", 18.dp); Spacer(Modifier.width(6.dp)); T("الرجوع لتسجيل الدخول", 14.sp, 700, underline = true)
+        }
+    }
+}
+
+@Composable
+fun LockArt() {
+    val tr = rememberInfiniteTransition(label = "lk")
+    val rot by tr.animateFloat(0f, 360f, infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "rot")
+    val bob by tr.animateFloat(-4f, 4f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
+    androidx.compose.foundation.Canvas(Modifier.size(240.dp, 200.dp)) {
+        val cx = size.width / 2; val cy = size.height / 2 + bob
+        listOf(30f, -30f).forEachIndexed { i, ang ->
+            withTransform({ rotate(ang + (if (i == 0) rot * 0.05f else -rot * 0.05f), androidx.compose.ui.geometry.Offset(cx, cy)) }) {
+                drawOval(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(Color(0x55FFFFFF), Color(0xCCFFFFFF), Color(0x33FFFFFF), Color(0xAAFFFFFF), Color(0x55FFFFFF))), androidx.compose.ui.geometry.Offset(cx - 118.dp.toPx(), cy - 46.dp.toPx()), androidx.compose.ui.geometry.Size(236.dp.toPx(), 92.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx()))
+            }
+        }
+        val bw = 84.dp.toPx(); val bh = 74.dp.toPx(); val bx = cx - bw / 2; val by = cy - 8.dp.toPx()
+        drawArc(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFE6E6EA), Color(0xFF8C8C94))), 180f, 180f, false, androidx.compose.ui.geometry.Offset(cx - 26.dp.toPx(), by - 50.dp.toPx()), androidx.compose.ui.geometry.Size(52.dp.toPx(), 80.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(13.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Butt))
+        drawRoundRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFF2F2F5), Color(0xFF9A9AA3), Color(0xFFD0D0D6)), androidx.compose.ui.geometry.Offset(bx, by), androidx.compose.ui.geometry.Offset(bx + bw, by + bh)), androidx.compose.ui.geometry.Offset(bx, by), androidx.compose.ui.geometry.Size(bw, bh), androidx.compose.ui.geometry.CornerRadius(20.dp.toPx()))
+        drawCircle(Color(0xFF2A2A30), 8.dp.toPx(), androidx.compose.ui.geometry.Offset(cx, by + 28.dp.toPx()))
+        drawRoundRect(Color(0xFF2A2A30), androidx.compose.ui.geometry.Offset(cx - 3.5.dp.toPx(), by + 30.dp.toPx()), androidx.compose.ui.geometry.Size(7.dp.toPx(), 22.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+        withTransform({ rotate(30f, androidx.compose.ui.geometry.Offset(cx, cy)) }) {
+            drawArc(Color(0x66FFFFFF), 10f, 70f, false, androidx.compose.ui.geometry.Offset(cx - 118.dp.toPx(), cy - 46.dp.toPx()), androidx.compose.ui.geometry.Size(236.dp.toPx(), 92.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx()))
         }
     }
 }

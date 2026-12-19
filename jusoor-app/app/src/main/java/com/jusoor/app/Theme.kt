@@ -41,7 +41,8 @@ val Cairo = FontFamily(
 
 val Salmon = Color(0xFFF0A48E)
 val SalmonText = Color(0xFF2A1410)
-val Bubble = Color(0xFF1F1F1F)
+val Bubble = Color(0xFF1E1E22)
+val MeBub = Color(0xFF2E2E34)
 
 @Composable
 fun T(

@@ -71,7 +71,7 @@ fun TabBar(cur: String) {
     val a = Store.m()
     Column(Modifier.fillMaxWidth().background(pal.bg)) {
         Divider()
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { Row(Modifier.fillMaxWidth().navigationBarsPadding().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("home" to "home", "explore" to "search", "newpost" to "plus", "reels" to "reel", "me" to "user").forEach { (r, ic) ->
                 val on = cur == r || (cur == "profile" && r == "me")
                 val sc by animateFloatAsState(if (on) 1.12f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "tab")
@@ -81,13 +81,13 @@ fun TabBar(cur: String) {
                     Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }) {
                         when (r) {
                             "newpost" -> Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).border(2.dp, pal.t, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) { Ic("plus2", 20.dp, pal.t, sw = 2.4f) }
-                            "me" -> Box(Modifier.size(30.dp).border(if (on) 2.dp else 0.dp, pal.t, CircleShape).padding(if (on) 2.dp else 0.dp)) { Avatar(a.avatar, 30.dp) }
+                            "me" -> Box(Modifier.size(30.dp).border(if (on) 2.6.dp else 1.8.dp, pal.t, CircleShape), contentAlignment = Alignment.Center) { Ic("user", 18.dp, pal.t, filled = on, sw = 2f) }
                             else -> Ic(ic, 27.dp, pal.t, filled = on && (r == "home"), sw = if (on) 2.4f else 1.8f)
                         }
                     }
                 }
             }
-        }
+        } }
     }
 }
 

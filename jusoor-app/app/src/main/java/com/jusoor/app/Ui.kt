@@ -115,15 +115,16 @@ fun Modifier.tap(onClick: () -> Unit): Modifier = composed {
 @Composable
 fun Btn(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: String = "p",
-    icon: String? = null, enabled: Boolean = true, height: Dp = 52.dp, small: Boolean = false, content: (@Composable () -> Unit)? = null
+    icon: String? = null, enabled: Boolean = true, height: Dp = 52.dp, small: Boolean = false, pill: Boolean = false, content: (@Composable () -> Unit)? = null
 ) {
+    val rad = if (pill) 40.dp else if (small) 10.dp else 14.dp
     val bgc = when (style) { "p" -> pal.t; "s" -> pal.s2; "o" -> pal.s1; else -> Color.Transparent }
     val fg = when (style) { "p" -> pal.onBtn; else -> pal.t }
     val h = if (small) 36.dp else height
     Row(
         modifier.height(h).alpha(if (enabled) 1f else 0.45f)
-            .clip(RoundedCornerShape(if (small) 10.dp else 14.dp)).background(bgc)
-            .then(if (style == "o") Modifier.border(1.dp, pal.line, RoundedCornerShape(if (small) 10.dp else 14.dp)) else Modifier)
+            .clip(RoundedCornerShape(rad)).background(bgc)
+            .then(if (style == "o") Modifier.border(1.dp, pal.line, RoundedCornerShape(rad)) else Modifier)
             .pressScale(onClick, 0.96f, enabled).padding(horizontal = if (small) 16.dp else 18.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically
     ) {
@@ -140,12 +141,12 @@ fun IconBtn(name: String, onClick: () -> Unit, size: Dp = 24.dp, tint: Color = p
 }
 
 @Composable
-fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
+fun Chip(text: String, on: Boolean, check: Boolean = false, onClick: () -> Unit) {
     val bg by animateColorAsState(if (on) pal.t else Color.Transparent, label = "c")
     val fg by animateColorAsState(if (on) pal.onBtn else pal.t, label = "c2")
     Box(
         Modifier.clip(CircleShape).background(bg).border(1.dp, if (on) pal.t else pal.line, CircleShape).pressScale(onClick, 0.94f).padding(horizontal = 16.dp, vertical = 7.dp)
-    ) { T(text, 14.sp, if (on) 700 else 500, fg) }
+    ) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { if (check && on) Ic("check", 15.dp, fg, sw = 2.8f); T(text, 14.sp, if (on) 700 else 500, fg) } }
 }
 
 @Composable
@@ -164,7 +165,7 @@ fun Field(
     value: String, onChange: (String) -> Unit, placeholder: String, icon: String? = null,
     password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text, ltr: Boolean = false,
     trailing: (@Composable () -> Unit)? = null, singleLine: Boolean = true, minLines: Int = 1, modifier: Modifier = Modifier,
-    onDone: (() -> Unit)? = null,
+    onDone: (() -> Unit)? = null, label: String? = null, clearable: Boolean = false,
 ) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
@@ -177,7 +178,9 @@ fun Field(
     ) {
         if (icon != null) Ic(icon, 22.dp, if (focused) pal.t else pal.m)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) T(placeholder, 15.sp, 400, pal.m)
+            if (value.isEmpty() && label == null) T(placeholder, 15.sp, 400, pal.m)
+            Column { if (label != null) T(label, 12.5.sp, 500, pal.m, lh = 1.2f)
+            if (value.isEmpty() && label != null) T(placeholder, 15.sp, 400, pal.m.copy(alpha = 0.6f), modifier = Modifier.padding(top = 2.dp))
             BasicTextField(
                 value, onChange, Modifier.fillMaxWidth(), singleLine = singleLine, minLines = minLines,
                 textStyle = TextStyle(fontFamily = Cairo, fontSize = 16.sp, color = pal.t, fontWeight = FontWeight.Medium,
@@ -186,8 +189,9 @@ fun Field(
                 visualTransformation = if (password && !show) PasswordVisualTransformation() else VisualTransformation.None,
                 keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone?.invoke() }, onGo = { onDone?.invoke() }, onSend = { onDone?.invoke() }),
-            )
+            ) }
         }
+        if (clearable && value.isNotEmpty()) Box(Modifier.size(24.dp).clip(CircleShape).background(pal.m).tap { onChange("") }, contentAlignment = Alignment.Center) { Ic("x", 14.dp, pal.bg, sw = 2.6f) }
         if (password) Box(Modifier.size(32.dp).tap { show = !show }, contentAlignment = Alignment.Center) { Ic(if (show) "eyeoff" else "eye", 22.dp, pal.m) }
         trailing?.invoke()
     }

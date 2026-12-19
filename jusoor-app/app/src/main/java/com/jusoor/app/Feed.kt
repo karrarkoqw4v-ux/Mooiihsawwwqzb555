@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -33,18 +34,25 @@ fun HomeScreen() {
     val grid = a.settings.layout == "grid"
     val people = PEOPLE.filter { a.blocked[it.id] != true }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            T("جسور", 28.sp, 900, modifier = Modifier.weight(1f))
-            Box { IconBtn("heart", { Store.go("notifs") }, 26.dp); Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(9.dp).clip(CircleShape).background(pal.red)) }
-            Box { IconBtn("send", { Store.go("messages") }, 25.dp)
-                val un = a.meta.values.sumOf { it.unread }
-                if (un > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp).size(17.dp).clip(CircleShape).background(pal.red), contentAlignment = Alignment.Center) { T("$un", 10.sp, 800, Color.White, lh = 1f) }
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                T("جسور", 32.sp, 900, lh = 1.2f); Ic("camera", 26.dp, pal.t, modifier = Modifier.padding(start = 4.dp).tap { Store.toast("الكاميرا المباشرة قريباً") })
+                Spacer(Modifier.weight(1f))
+                HdrBtn("plus2") { Store.go("newpost") }
+                Box { HdrBtn("bell") { Store.go("notifs") }; Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(9.dp).clip(CircleShape).background(pal.red)) }
+                Box { HdrBtn("msg") { Store.go("messages") }
+                    val un = a.meta.values.sumOf { it.unread }
+                    if (un > 0) Box(Modifier.align(Alignment.TopEnd).size(17.dp).clip(CircleShape).background(pal.red), contentAlignment = Alignment.Center) { T("$un", 10.sp, 800, Color.White, lh = 1f) }
+                }
             }
         }
         val stories: @Composable () -> Unit = {
-            LazyRow(contentPadding = PaddingValues(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                item { StoryItem("قصتك", a.avatar, add = true) { Store.toast("إضافة قصة تحتاج كاميرا مباشرة، قريباً") } }
-                items(people) { p -> StoryItem(p.first, p.av, seen = a.settings.flags["seen_${p.id}"] == true) { Store.go("story", p.id) } }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val iw = maxWidth / 7
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    people.take(6).forEach { p -> Box(Modifier.width(iw)) { StoryItem(p.first, p.av, seen = a.settings.flags["seen_${p.id}"] == true, size = iw - 14.dp) { Store.go("story", p.id) } } }
+                    Box(Modifier.width(iw)) { StoryItem("قصتك", a.avatar, add = true, size = iw - 14.dp) { Store.toast("إضافة قصة تحتاج كاميرا مباشرة، قريباً") } }
+                }
             }
         }
         if (grid) {
@@ -63,10 +71,10 @@ fun HomeScreen() {
 }
 
 @Composable
-fun StoryItem(name: String, av: String, add: Boolean = false, seen: Boolean = false, onClick: () -> Unit) {
-    Column(Modifier.width(80.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        StoryRing(av, 62.dp, seen, add, onClick)
-        T(name, 12.sp, 500, if (seen) pal.m else pal.t, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+fun StoryItem(name: String, av: String, add: Boolean = false, seen: Boolean = false, size: androidx.compose.ui.unit.Dp = 56.dp, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        StoryRing(av, size, seen, add, onClick)
+        T(name, 12.sp, 500, if (add || seen) pal.m else pal.t, maxLines = 1, modifier = Modifier.padding(top = 2.dp), lh = 1.3f)
     }
 }
 
@@ -96,7 +104,7 @@ fun PostCard(p: Post, detail: Boolean = false) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.pressScale({ if (p.user != "me") Store.go("profile", p.user) else Store.tab("profile") })) { StoryRing(Store.avatarOf(p.user), 36.dp, seen = true) }
             Column(Modifier.weight(1f).pressScale({ if (p.user != "me") Store.go("profile", p.user) else Store.tab("profile") }, 0.98f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(Store.nameOf(p.user), 14.5.sp, 700, maxLines = 1, modifier = Modifier.weight(1f, false)); if (ph?.verified == true || (p.user == "me" && a.verified)) Badge() }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(Store.handleOf(p.user), 14.5.sp, 700, maxLines = 1, modifier = Modifier.weight(1f, false)); if (ph?.verified == true || (p.user == "me" && a.verified)) Badge() }
                 if (p.place.isNotEmpty()) T(p.place, 12.sp, 400, pal.m, maxLines = 1)
             }
             IconBtn("more", { UI.optPost = p }, 22.dp)
@@ -113,20 +121,43 @@ fun PostCard(p: Post, detail: Boolean = false) {
             } else Photo(p.img, Modifier.fillMaxSize(), filter = postFilter(p.filter, p.bright, p.contrast, p.sat))
             Ic("heart", 96.dp, Color.White, filled = true, modifier = Modifier.graphicsLayer { scaleX = heartScale.value; scaleY = heartScale.value; alpha = heartScale.value.coerceIn(0f, 1f) })
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.graphicsLayer { scaleX = likeBounce.value; scaleY = likeBounce.value }) { IconBtn("heart", { like() }, 27.dp, if (liked) pal.red else pal.t, liked) }
             IconBtn("comment", { if (!detail) Store.go("post", p.id) }, 26.dp)
             IconBtn("send", { UI.sharePost = p }, 25.dp)
             Spacer(Modifier.weight(1f))
             IconBtn("bookmark", { Store.toggleSave(p) }, 26.dp, filled = saved)
-        }
-        Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            T("${fmtN(p.likes + if (liked && p.id !in listOf<String>()) 1 else 0)} إعجاب", 14.sp, 800)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { T(Store.nameOf(p.user), 14.sp, 800); T(p.caption, 14.sp, 400, modifier = Modifier.weight(1f, false), maxLines = if (detail) Int.MAX_VALUE else 2) }
-            if (!detail) { val n = Store.commentsOf(p).size; if (n > 0) T("عرض كل التعليقات ($n)", 13.sp, 400, pal.m, Modifier.tap { Store.go("post", p.id) }) }
-            T(p.time, 11.5.sp, 400, pal.m)
+        } }
+        Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            val lk = p.likes + if (liked) 1 else 0
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row { listOf("a1", "a3").forEachIndexed { i, k -> Box(Modifier.offset(x = (i * 10).dp).border(1.5.dp, pal.bg, CircleShape)) { Avatar(k, 22.dp) } } }
+                Spacer(Modifier.width(6.dp))
+                Text(androidx.compose.ui.text.buildAnnotatedString { append("أعجب بها "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)); append("أحمد"); pop(); append(" و "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)); append(arNum(fmtN(lk))); pop(); append(" آخرين") }, color = pal.t, fontSize = 14.sp, fontFamily = Cairo)
+            }
+            Rich(Store.handleOf(p.user), p.caption, maxLines = if (detail) Int.MAX_VALUE else 3)
+            if (!detail) { val n = Store.commentsOf(p).size; if (n > 0) T("عرض جميع التعليقات (${arNum(n.toString())})", 14.sp, 400, pal.m, Modifier.tap { Store.go("post", p.id) }) }
+            T(p.time, 12.sp, 400, pal.m)
+            if (!detail) Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Avatar(a.avatar, 34.dp)
+                T("إضافة تعليق...", 14.sp, 400, pal.m, Modifier.weight(1f).tap { Store.go("post", p.id) })
+                T("❤️", 18.sp, modifier = Modifier.tap { if (!liked) Store.toggleLike(p) }); T("😍", 18.sp, modifier = Modifier.tap { Store.go("post", p.id) })
+                Box(Modifier.size(22.dp).border(1.dp, pal.m, CircleShape), contentAlignment = Alignment.Center) { Ic("plus2", 12.dp, pal.m) }
+            }
         }
     }
+}
+
+fun arNum(s: String): String = s.map { if (it in '0'..'9') ('٠' + (it - '0')) else if (it == ',') '،' else it }.joinToString("")
+
+@Composable
+fun Rich(handle: String, text: String, maxLines: Int = Int.MAX_VALUE) {
+    val tag = androidx.compose.ui.graphics.Color(0xFF8FC1F0)
+    val str = androidx.compose.ui.text.buildAnnotatedString {
+        pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)); append(handle); pop(); append("  ")
+        Regex("(#\\S+)|([^#]+)").findAll(text).forEach { m -> if (m.value.startsWith("#")) { pushStyle(androidx.compose.ui.text.SpanStyle(color = tag)); append(m.value); pop() } else append(m.value) }
+    }
+    Text(str, color = pal.t, fontSize = 14.5.sp, fontFamily = Cairo, lineHeight = 22.sp, maxLines = maxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 }
 
 fun fmtN(n: Int) = "%,d".format(n)
@@ -175,46 +206,64 @@ fun StoryScreen(startId: String) {
     val a = Store.m()
     val order = remember { PEOPLE.filter { Store.m().blocked[it.id] != true }.map { it.id } }
     var idx by remember { mutableIntStateOf(order.indexOf(startId).coerceAtLeast(0)) }
-    var tick by remember { mutableIntStateOf(0) }
     val prog = remember { Animatable(0f) }
     var reply by remember { mutableStateOf("") }
     var paused by remember { mutableStateOf(false) }
     val pid = order[idx]
     val person = person(pid)
-    val imgs = remember(pid) { POSTS.filter { it.user == pid }.take(3).map { it.img }.ifEmpty { listOf("s1") } }
+    val imgs = remember(pid) { POSTS.filter { it.user == pid }.take(5).map { it.img }.ifEmpty { listOf("s1") } }
     var si by remember(pid) { mutableIntStateOf(0) }
     fun next() { if (si < imgs.size - 1) si++ else if (idx < order.size - 1) { a.settings.flags["seen_$pid"] = true; idx++ } else { a.settings.flags["seen_$pid"] = true; Store.back() } }
     fun prev() { if (si > 0) si-- else if (idx > 0) idx-- }
-    LaunchedEffect(pid, si, tick, paused) {
+    LaunchedEffect(pid, si, paused) {
         if (paused) return@LaunchedEffect
-        val remaining = (1f - prog.value) * 5000
-        if (prog.value >= 1f) prog.snapTo(0f)
-        prog.animateTo(1f, tween(if (remaining < 100) 5000 else remaining.toInt(), easing = LinearEasing))
+        val remaining = ((1f - prog.value) * 5000).toInt().coerceAtLeast(300)
+        prog.animateTo(1f, tween(remaining, easing = LinearEasing))
         prog.snapTo(0f); next()
     }
     LaunchedEffect(pid, si) { prog.snapTo(0f) }
-    Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
-        detectTapGestures(onPress = { paused = true; tryAwaitRelease(); paused = false }, onTap = { o -> if (o.x < size.width * 0.35f) next() else if (o.x > size.width * 0.65f) prev() else {} })
-    }) {
-        Photo(imgs[si], Modifier.fillMaxSize())
-        Box(Modifier.fillMaxWidth().height(180.dp).background(Brush.verticalGradient(listOf(Color(0xCC000000), Color.Transparent))))
-        Column(Modifier.statusBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                imgs.forEachIndexed { i, _ -> Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color(0x55FFFFFF))) { Box(Modifier.fillMaxHeight().fillMaxWidth(if (i < si) 1f else if (i == si) prog.value else 0f).background(Color.White)) } }
-            }
-            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Avatar(person.av, 36.dp); T(person.short, 14.sp, 700, Color.White, Modifier.weight(1f)); T("منذ ساعة", 12.sp, 400, Color(0xCCFFFFFF))
-                IconBtn("x", { Store.back() }, 24.dp, Color.White)
+    Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).pointerInput(Unit) {
+            detectTapGestures(onPress = { paused = true; tryAwaitRelease(); paused = false }, onTap = { o -> if (o.x > size.width * 0.5f) prev() else next() })
+        }) {
+            Photo(imgs[si], Modifier.fillMaxSize())
+            Box(Modifier.fillMaxWidth().height(150.dp).background(Brush.verticalGradient(listOf(Color(0xAA000000), Color.Transparent))))
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    imgs.forEachIndexed { i, _ -> Box(Modifier.weight(1f).height(2.5.dp).clip(CircleShape).background(Color(0x66FFFFFF))) { Box(Modifier.fillMaxHeight().fillMaxWidth(if (i < si) 1f else if (i == si) prog.value else 0f).background(Color.White)) } }
+                }
+                Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Avatar(person.av, 38.dp)
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(person.handle, 14.sp, 800, Color.White, lh = 1.25f); Badge() }
+                        T("${person.first} • منذ ١٥ د", 12.sp, 400, Color(0xCCFFFFFF), lh = 1.25f)
+                    }
+                    IconBtn("more", { UI.confirm = Triple("خيارات القصة", "كتم هذه القصة أو الإبلاغ عنها؟") { Store.toast("تم كتم القصة") } }, 24.dp, Color.White)
+                    IconBtn("x", { Store.back() }, 26.dp, Color.White)
+                }
             }
         }
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().imePadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f).height(46.dp).clip(CircleShape).border(1.dp, Color(0x99FFFFFF), CircleShape).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                if (reply.isEmpty()) T("أرسل رسالة...", 14.sp, 400, Color(0xCCFFFFFF))
-                androidx.compose.foundation.text.BasicTextField(reply, { reply = it; paused = true }, Modifier.fillMaxWidth(), singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 15.sp, color = Color.White), cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.weight(1f).height(46.dp).clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (reply.isEmpty()) T("إرسال رسالة...", 14.sp, 400, pal.m)
+                    androidx.compose.foundation.text.BasicTextField(reply, { reply = it; paused = it.isNotEmpty() }, Modifier.fillMaxWidth(), singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 15.sp, color = Color.White), cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White))
+                }
+                Ic("image", 22.dp, pal.t)
             }
-            if (reply.isBlank()) { IconBtn("heart", { Store.toast("أُرسل إعجابك ❤️") }, 28.dp, Color.White) }
-            else Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White).pressScale({ Store.send(pid, reply); reply = ""; paused = false; Store.toast("تم إرسال الرد") }), contentAlignment = Alignment.Center) { Ic("send", 20.dp, Color.Black) }
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBtn("heart", { Store.toast("أُرسل إعجابك ❤️") }, 27.dp, Color.White)
+                    IconBtn("smile", { reply += "😍" }, 27.dp, Color.White)
+                    IconBtn("send", { if (reply.isNotBlank()) { Store.send(pid, reply); reply = ""; paused = false; Store.toast("تم إرسال الرد") } else UI.sharePost = POSTS.first { it.user == pid } }, 26.dp, Color.White)
+                }
+            }
         }
     }
+}
+
+@Composable
+fun HdrBtn(icon: String, onClick: () -> Unit) {
+    Box(Modifier.size(42.dp).clip(CircleShape).border(1.dp, pal.line, CircleShape).pressScale(onClick, 0.88f), contentAlignment = Alignment.Center) { Ic(icon, 22.dp) }
 }

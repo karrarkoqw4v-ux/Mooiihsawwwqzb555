@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -67,29 +68,55 @@ fun ReelsScreen() {
             val scope = rememberCoroutineScope()
             val heart = remember { Animatable(0f) }
             val zoom = remember { Animatable(1.0f) }
-            LaunchedEffect(pager.currentPage == i) { if (pager.currentPage == i) zoom.animateTo(1.12f, tween(9000, easing = LinearEasing)) else zoom.snapTo(1f) }
+            val prog = remember { Animatable(0f) }
+            LaunchedEffect(pager.currentPage == i) { if (pager.currentPage == i) { prog.snapTo(0f); zoom.animateTo(1.12f, tween(9000, easing = LinearEasing)) } else zoom.snapTo(1f) }
+            LaunchedEffect(pager.currentPage == i) { if (pager.currentPage == i) prog.animateTo(1f, tween(9000, easing = LinearEasing)) }
             Box(Modifier.fillMaxSize().pointerInput(p.id) {
                 detectTapGestures(onDoubleTap = { if (a.likes[p.id] != true) Store.toggleLike(p); scope.launch { heart.snapTo(0f); heart.animateTo(1.1f, spring(Spring.DampingRatioMediumBouncy)); delay(350); heart.animateTo(0f, tween(180)) } })
             }) {
                 Photo(p.img, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom.value; scaleY = zoom.value })
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color(0xDD000000))))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xDD000000))))
                 Box(Modifier.align(Alignment.Center)) { Ic("heart", 100.dp, Color.White, filled = true, modifier = Modifier.graphicsLayer { scaleX = heart.value; scaleY = heart.value; alpha = heart.value.coerceIn(0f, 1f) }) }
-                Column(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) { IconBtn("heart", { Store.toggleLike(p) }, 32.dp, if (liked) pal.red else Color.White, liked); T(fmtK(p.likes + if (liked) 1 else 0), 12.sp, 700, Color.White) }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) { IconBtn("comment", { Store.go("post", p.id) }, 30.dp, Color.White); T("${Store.commentsOf(p).size}", 12.sp, 700, Color.White) }
-                    IconBtn("send", { UI.sharePost = p }, 30.dp, Color.White)
-                    IconBtn("bookmark", { Store.toggleSave(p) }, 30.dp, Color.White, a.saves[p.id] == true)
-                    IconBtn("more", { UI.optPost = p }, 28.dp, Color.White)
-                }
-                Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 84.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.pressScale({ if (p.user != "me") Store.go("profile", p.user) })) {
-                        Avatar(Store.avatarOf(p.user), 38.dp); T(Store.nameOf(p.user), 15.sp, 800, Color.White)
+                CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                Column(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Box(Modifier.size(52.dp).pressScale({ Store.go("profile", p.user) }, 0.9f)) {
+                        Avatar(Store.avatarOf(p.user), 48.dp, Modifier.border(2.dp, Color.White, CircleShape))
+                        Box(Modifier.align(Alignment.BottomCenter).size(20.dp).clip(CircleShape).background(pal.acc), contentAlignment = Alignment.Center) { Ic("plus2", 12.dp, Color.White, sw = 3f) }
                     }
-                    T(p.caption, 14.sp, 400, Color.White, maxLines = 2)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Ic("vol", 16.dp, Color.White); T("الصوت الأصلي • ${Store.nameOf(p.user)}", 12.sp, 500, Color(0xDDFFFFFF)) }
+                    RAct("heart", arK(p.likes * 5 + if (liked) 1 else 0), if (liked) pal.red else Color.White, liked) { Store.toggleLike(p) }
+                    RAct("comment", arNum("%,d".format(Store.commentsOf(p).size * 600 + 1220)), Color.White) { Store.go("post", p.id) }
+                    RAct("refresh", arNum("%,d".format(p.views * 3)), Color.White) { UI.sharePost = p }
+                    RAct("bookmark", arNum("%,d".format(p.views + 2000)), Color.White, a.saves[p.id] == true) { Store.toggleSave(p) }
+                    IconBtn("more", { UI.optPost = p }, 26.dp, Color.White)
+                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(9.dp)).border(2.dp, Color.White, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { Ic("vol", 18.dp, Color.White) }
                 }
+                }
+                Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 80.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Avatar(Store.avatarOf(p.user), 36.dp, Modifier.pressScale({ Store.go("profile", p.user) }))
+                        T(Store.handleOf(p.user), 15.sp, 800, Color.White, lh = 1.2f); Badge()
+                        val on = a.follows[p.user] == true
+                        Box(Modifier.clip(RoundedCornerShape(8.dp)).border(1.dp, Color.White, RoundedCornerShape(8.dp)).pressScale({ Store.toggleFollow(p.user) }, 0.92f).padding(horizontal = 12.dp, vertical = 4.dp)) { T(if (on) "تتابعه" else "متابعة", 13.sp, 700, Color.White, lh = 1.2f) }
+                    }
+                    Rich("", p.caption, maxLines = 3)
+                    Row(Modifier.clip(CircleShape).background(Color(0x66000000)).padding(horizontal = 10.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Ic("vol", 14.dp, Color.White); T("${Store.handleOf(p.user)} • الصوت الأصلي", 12.sp, 500, Color.White, maxLines = 1, lh = 1.2f) }
+                }
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(prog.value).height(2.dp).background(Color.White))
             }
         }
-        Row(Modifier.statusBarsPadding().padding(16.dp)) { T("ريلز", 24.sp, 900, Color.White, Modifier.weight(1f)); Ic("camera", 26.dp, Color.White) }
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Ic("vol", 26.dp, Color.White, modifier = Modifier.tap { Store.toast("الصوت مكتوم") })
+                T("الريلز", 22.sp, 900, Color.White, Modifier.weight(1f), TextAlign.Center)
+                Ic("camera", 26.dp, Color.White); Ic("search", 26.dp, Color.White, modifier = Modifier.tap { Store.tab("explore") })
+            }
+        }
     }
+}
+
+fun arK(n: Int): String = if (n >= 1000) arNum("%.1f".format(n / 1000.0)).replace(".", "٫") + " ألف" else arNum(n.toString())
+
+@Composable
+fun RAct(icon: String, label: String, tint: Color, filled: Boolean = false, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.pressScale(onClick, 0.85f)) { Ic(icon, 30.dp, tint, filled); T(label, 12.sp, 600, Color.White, lh = 1.2f) }
 }

@@ -22,10 +22,10 @@ fun finishOnboard() { Store.m().onboarded = true; Store.save(); Store.replace("h
 fun skipOnboard(cur: String) = when (cur) { "interests" -> Store.go("setup"); "setup" -> Store.go("friends"); "friends" -> Store.go("custom"); else -> finishOnboard() }
 
 @Composable
-fun OnbHeader(step: Int, cur: String) {
+fun OnbHeader(step: Int, cur: String, inline: Boolean = true) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(pal.s1).pressScale({ Store.back() }, 0.88f), contentAlignment = Alignment.Center) { Ic("chevR", 22.dp) }
-        Box(Modifier.weight(1f)) { Dots(4, step) }
+        if (inline) Box(Modifier.weight(1f)) { Dots(4, step) } else Spacer(Modifier.weight(1f))
         T("تخطي", 14.sp, 600, pal.m, Modifier.tap { skipOnboard(cur) }.padding(10.dp))
     }
 }
@@ -49,15 +49,19 @@ fun InterestsScreen() {
                             Modifier.clip(CircleShape).background(bg).border(1.dp, if (on) pal.t else pal.line, CircleShape)
                                 .pressScale({ if (on) a.topics.remove(i) else a.topics.add(i); Store.save() }, 0.92f).padding(horizontal = 15.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically
-                        ) { T(e, 16.sp); T(n, 14.5.sp, if (on) 700 else 500, fg) }
+                        ) { T(e, 16.sp); T(n, 14.5.sp, if (on) 700 else 500, fg); if (on) Box(Modifier.size(20.dp).clip(CircleShape).background(pal.onBtn), contentAlignment = Alignment.Center) { Ic("check", 12.dp, pal.t, sw = 3f) } }
                     }
                 }
             }
         }
-        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, pal.bg))).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            T("${a.topics.size} مواضيع مختارة", 13.sp, 400, pal.m, Modifier.padding(bottom = 8.dp))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(22.dp)).background(pal.s1).border(1.dp, pal.line, RoundedCornerShape(22.dp)).padding(14.dp), horizontalAlignment = Alignment.Start) {
+            Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row { listOf("a1", "a2", "a3").forEachIndexed { i, k -> Box(Modifier.offset(x = (i * 10).dp).border(1.5.dp, pal.s1, CircleShape)) { Avatar(k, 24.dp) } } }
+                Spacer(Modifier.width(10.dp)); T("${a.topics.size} مواضيع مختارة", 13.sp, 400, pal.m)
+            }
             Btn("متابعة (${a.topics.size})", { Store.go("setup") }, Modifier.fillMaxWidth(), "p", "arrowL", enabled = a.topics.size >= 3)
         }
+        Spacer(Modifier.navigationBarsPadding().height(8.dp))
     }
 }
 
@@ -67,18 +71,18 @@ fun SetupScreen(edit: Boolean = false) {
     var name by remember { mutableStateOf(a.name) }
     var bio by remember { mutableStateOf(a.bio) }
     var link by remember { mutableStateOf(a.link) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) saveUriImage(u, 600)?.let { a.avatar = it; Store.save() } }
-    val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { b -> if (b != null) saveBitmapImage(b, 600)?.let { a.avatar = it; Store.save() } }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) saveUriImage(u, 600)?.let { a.avatar = it; a.extra["avset"] = "1"; Store.save() } }
+    val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { b -> if (b != null) saveBitmapImage(b, 600)?.let { a.avatar = it; a.extra["avset"] = "1"; Store.save() } }
     fun done() { a.name = name.ifBlank { a.name }; a.bio = bio; a.link = link; Store.save(); if (edit) { Store.back(); Store.toast("تم حفظ التغييرات") } else Store.go("friends") }
     Column(Modifier.fillMaxSize().imePadding()) {
-        if (edit) TopBar("تعديل الملف الشخصي") else OnbHeader(1, "setup")
+        if (edit) TopBar("تعديل الملف الشخصي") else { OnbHeader(1, "setup", false); Box(Modifier.padding(horizontal = 20.dp)) { Dots(4, 2) } }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!edit) { Enter(0) { T("جهّز ملفك الشخصي", 28.sp, 900) }; Enter(1) { T("أضف صورة ونبذة حتى يتعرف عليك أصدقاؤك", 14.5.sp, 400, pal.m, Modifier.padding(bottom = 10.dp)) } }
             Spacer(Modifier.height(12.dp))
             Enter(2) {
                 Box(Modifier.size(148.dp).pressScale({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, 0.96f), contentAlignment = Alignment.Center) {
                     Box(Modifier.fillMaxSize().border(3.dp, Brush.sweepGradient(listOf(Color(0xFFF59E0B), Color(0xFFEF4444), Color(0xFFD946EF), Color(0xFF6366F1), Color(0xFFF59E0B))), CircleShape))
-                    Avatar(a.avatar, 130.dp)
+                    if (a.extra["avset"] == "1" || edit) Avatar(a.avatar, 130.dp) else Box(Modifier.size(130.dp).clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape), contentAlignment = Alignment.Center) { Ic("user", 72.dp, pal.m, sw = 1.4f) }
                     Box(Modifier.align(Alignment.BottomEnd).size(38.dp).clip(CircleShape).background(pal.t), contentAlignment = Alignment.Center) { Ic("plus2", 20.dp, pal.onBtn, sw = 2.6f) }
                 }
             }
@@ -88,14 +92,14 @@ fun SetupScreen(edit: Boolean = false) {
                 Btn("من المعرض", { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f), "s", "image", small = true)
             }
             Spacer(Modifier.height(14.dp))
-            Field(name, { name = it }, "الاسم المعروض", "edit")
+            Field(name, { name = it }, "الاسم", trailing = { Ic("edit", 20.dp, pal.m) }, label = "الاسم المعروض")
             Spacer(Modifier.height(10.dp))
-            Field(bio, { if (it.length <= 150) bio = it }, "النبذة", singleLine = false, minLines = 3)
+            Field(bio, { if (it.length <= 150) bio = it }, "اكتب نبذة عنك...", singleLine = false, minLines = 3, label = "النبذة")
             T("${bio.length}/150", 12.sp, 400, pal.m, Modifier.align(Alignment.End).padding(top = 4.dp))
             Spacer(Modifier.height(10.dp))
-            Field(link, { link = it }, "yoursite.com", "link", ltr = true)
+            Field(link, { link = it }, "yoursite.com أو رابط حساب", "link", ltr = true, label = "إضافة رابط / موقع")
         }
-        Box(Modifier.navigationBarsPadding().padding(20.dp, 10.dp)) { Btn(if (edit) "حفظ" else "إكمال الإعداد", ::done, Modifier.fillMaxWidth(), "p", if (edit) null else "arrowL") }
+        Box(Modifier.navigationBarsPadding().padding(20.dp, 10.dp)) { Btn(if (edit) "حفظ" else "إكمال الإعداد", ::done, Modifier.fillMaxWidth(), "p", if (edit) null else "arrowL", pill = true) }
     }
 }
 
@@ -103,7 +107,7 @@ fun SetupScreen(edit: Boolean = false) {
 fun FriendsScreen() {
     val a = Store.m()
     Column(Modifier.fillMaxSize()) {
-        OnbHeader(2, "friends")
+        OnbHeader(2, "friends", false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp)) {
             Enter(0) { T("لاقي أصدقاءك", 28.sp, 900) }
             Enter(1) { T("تواصل وياهم حتى تشوف صورهم", 14.5.sp, 400, pal.m, Modifier.padding(bottom = 14.dp)) }
@@ -123,7 +127,7 @@ fun FriendsScreen() {
             T("مقترحات إلك", 17.sp, 800, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
             PEOPLE.take(6).forEachIndexed { i, p -> Enter(i + 4) { PersonRow(p, sub = "${fmtK(p.followers)} متابع", right = { FollowBtn(p.id) }) } }
         }
-        Box(Modifier.navigationBarsPadding().padding(20.dp, 10.dp)) { Btn("متابعة", { Store.go("custom") }, Modifier.fillMaxWidth(), "p", "arrowL") }
+        Box(Modifier.navigationBarsPadding().padding(20.dp, 10.dp)) { Btn("المتابعة إلى الصفحة الرئيسية", { Store.go("custom") }, Modifier.fillMaxWidth(), "p", "arrowL") }
     }
 }
 
@@ -131,7 +135,7 @@ fun FriendsScreen() {
 fun CustomScreen() {
     val s = Store.m().settings
     Column(Modifier.fillMaxSize()) {
-        OnbHeader(3, "custom")
+        OnbHeader(3, "custom", false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Enter(0) { T("خصّص واجهتك", 28.sp, 900) }
             Enter(1) { T("اختر الطريقة اللي تحب تشوف فيها صفحتك", 14.5.sp, 400, pal.m) }
@@ -148,7 +152,7 @@ fun CustomScreen() {
             Enter(3) {
                 Card2("الوضع", "مظهر التطبيق") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("midnight" to "منتصف الليل (داكن)", "navy" to "أزرق", "light" to "فاتح").forEach { (k, n) -> Chip(n, s.theme == k) { s.theme = k; Store.save() } }
+                        listOf("midnight" to "منتصف الليل (داكن)", "navy" to "أزرق", "light" to "فاتح").forEach { (k, n) -> Chip(n, s.theme == k, check = true) { s.theme = k; Store.save() } }
                     }
                 }
             }
@@ -160,7 +164,7 @@ fun CustomScreen() {
                 }
             }
         }
-        Box(Modifier.navigationBarsPadding().padding(20.dp, 10.dp)) { Btn("ابدأ الاستخدام", { finishOnboard() }, Modifier.fillMaxWidth(), "p", "arrowL") }
+        Box(Modifier.navigationBarsPadding().padding(20.dp, 10.dp)) { Btn("حفظ وفتح الصفحة الرئيسية", { finishOnboard() }, Modifier.fillMaxWidth(), "p", "arrowL") }
     }
 }
 
@@ -174,9 +178,9 @@ fun Card2(title: String, sub: String, content: @Composable ColumnScope.() -> Uni
 @Composable
 fun OptBox(label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
     val bc by animateColorAsState(if (on) pal.t else pal.line, label = "o")
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(pal.s2).border(1.5.dp, bc, RoundedCornerShape(12.dp)).pressScale(onClick, 0.96f).padding(10.dp),
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(pal.s2).border(if (on) 2.dp else 1.dp, bc, RoundedCornerShape(14.dp)).pressScale(onClick, 0.96f).padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box { content() }
+        Box { content(); if (on) Box(Modifier.align(Alignment.TopEnd).offset(x = 22.dp, y = (-4).dp).size(24.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) { Ic("check", 14.dp, Color.Black, sw = 3f) } }
         T(label, 13.5.sp, if (on) 800 else 500)
     }
 }
