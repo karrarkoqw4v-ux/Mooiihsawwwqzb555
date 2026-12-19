@@ -74,7 +74,7 @@ svg.i.f{fill:currentColor}
 .h1{font-size:26px;font-weight:800;margin:6px 0 6px}
 .sub{color:var(--m);font-size:14.5px;line-height:1.7;margin:0 0 18px}
 .bars{display:flex;gap:6px;margin:-2px 0 6px}.bars i{flex:1;height:4px;border-radius:3px;background:var(--s2)}
-.link{color:var(--acc);font-weight:600}
+.link{color:var(--t);font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#8e8e9388}
 .row{display:flex;align-items:center;gap:12px}
 .sep{display:flex;align-items:center;gap:12px;color:var(--m);font-size:13px;margin:16px 0}
 .sep:before,.sep:after{content:"";flex:1;height:1px;background:var(--line)}
@@ -140,8 +140,25 @@ svg.i.f{fill:currentColor}
 .hero .tg{position:absolute;background:var(--s1);border:1px solid var(--line);padding:5px 10px;border-radius:9px;font-size:12px;white-space:nowrap}
 .logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin:14px 0 8px}
 .logo b{font-size:44px;font-weight:900;letter-spacing:-1px}
-.logo b i{color:var(--acc);font-style:normal}.logo{align-items:flex-start}
-.lockart{width:120px;height:120px;border-radius:50%;background:var(--s1);border:1px solid var(--line);display:grid;place-items:center;margin:20px auto;color:var(--acc)}
+.logo b i{color:var(--t);font-style:normal}.logo{align-items:flex-start}
+.lockart{width:120px;height:120px;border-radius:50%;background:var(--s1);border:1px solid var(--line);display:grid;place-items:center;margin:20px auto;color:var(--t)}
+
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes flt{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes shine{from{background-position:-200% 0}to{background-position:200% 0}}
+#view>*{animation:fade .35s ease both}
+.pad>*,.hd+*>*{animation:up .5s cubic-bezier(.2,.8,.2,1) both}
+.pad>*:nth-child(2){animation-delay:.05s}.pad>*:nth-child(3){animation-delay:.1s}.pad>*:nth-child(4){animation-delay:.15s}.pad>*:nth-child(5){animation-delay:.2s}.pad>*:nth-child(6){animation-delay:.25s}.pad>*:nth-child(7){animation-delay:.3s}.pad>*:nth-child(8){animation-delay:.35s}.pad>*:nth-child(9){animation-delay:.4s}.pad>*:nth-child(10){animation-delay:.45s}
+.hero .c{animation:flt 4.5s ease-in-out infinite}.hero .c:nth-child(2){animation-delay:-1.5s}.hero .c:nth-child(3){animation-delay:-3s}
+.hero .tg{animation:flt 5s ease-in-out infinite}
+.btn{transition:transform .12s,opacity .2s,background .2s}.btn:active{transform:scale(.97)}
+.btn.p{background-image:linear-gradient(110deg,transparent 40%,#00000018 50%,transparent 60%);background-size:200% 100%;animation:shine 3.5s linear infinite}
+.btn.soc{gap:10px;font-size:15px}
+.fld{transition:border-color .2s,box-shadow .2s,transform .2s}.fld:focus-within{box-shadow:0 0 0 3px #ffffff14;transform:translateY(-1px)}
+.opt,.tp button,.chip{transition:transform .15s,background .2s,border-color .2s}.tp button:active,.opt:active{transform:scale(.95)}
+.logo b{animation:up .6s .1s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -205,6 +222,8 @@ filters:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M
 crop:'<path d="M6.13 1L6 16a2 2 0 0 0 2 2h15M1 6.13L16 6a2 2 0 0 1 2 2v15"/>',
 apple:'<path d="M12 7c-.8-1.4-2.2-2-3.4-2C6.5 5 5 7 5 9.6 5 13.6 8 19 10 19c.9 0 1.2-.5 2-.5s1.1.5 2 .5c2 0 5-4.4 5-8-1-.3-2.6-1.5-2.6-3.4 0-1.7 1.2-2.6 1.6-3-1-1.3-2.4-1.6-3.2-1.6-1.2 0-2.2.7-2.8 1zM14.5 3c0 1.2-.9 2.3-2 2.5-.2-1.2.8-2.4 2-2.5z"/>'
 };
+const GO='<svg width="22" height="22" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',FB='<svg width="22" height="22" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#1877F2"/><path fill="#fff" d="M33.3 30.9l1.1-6.9h-6.6v-4.5c0-1.9.9-3.7 3.9-3.7h3V10s-2.7-.5-5.3-.5c-5.4 0-8.9 3.3-8.9 9.2V24h-6v6.9h6V48h7.4V30.9z"/></svg>';
+const soc=full=>`<div class="${full?"":"two"}" style="${full?"display:grid;gap:10px":""}"><button class="btn o soc" data-a="social" data-p="Google">${GO}<span>${full?"المتابعة عبر Google":"Google"}</span></button><button class="btn o soc" data-a="social" data-p="Facebook">${FB}<span>${full?"المتابعة عبر Facebook":"Facebook"}</span></button></div>`;
 const ic=(n,s=22,c="")=>`<svg class="i ${c}" width="${s}" height="${s}" viewBox="0 0 24 24">${P[n]}</svg>`;
 /* ---------- procedural art ---------- */
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -299,7 +318,7 @@ function render(){theme();const {n,a}=stack[stack.length-1];const v=$("#view");v
 /* ---------- components ---------- */
 const hdr=(title,{back:b=true,right=""}={})=>`<div class="hd">${b?`<button class="ib" data-a="back">${ic("chevR",24)}</button>`:""}<h1>${title}</h1>${right}</div>`;
 function fld({id,label,icon,type="text",val="",tag="",ph="",dir}){return`<div class="fld">${icon?ic(icon,22):""}<div class="in"><label>${label}</label><input id="${id}" data-b="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(ph)}" ${dir?`dir="${dir}"`:'dir="auto"'} autocomplete="off" autocapitalize="off"></div>${tag}</div>`}
-function logo(sz=22){return`<span style="display:inline-grid;place-items:center;width:${sz*2}px;height:${sz*2}px;border-radius:${sz*.6}px;background:var(--acc);color:#fff">${ic("camera",sz)}</span>`}
+function logo(sz=22){return`<span style="display:inline-grid;place-items:center;width:${sz*2}px;height:${sz*2}px;border-radius:${sz*.6}px;background:var(--t);color:var(--bg)">${ic("camera",sz)}</span>`}
 function postCard(p,ctx){const u=U(p.u),A_=A(),liked=A_.likes[p.id],sv=A_.saves[p.id];const n=p.l+(liked?1:0);const cm=(p.cm||[]).length+((A_.cm[p.id]||[]).length);
  return`<article class="post" data-id="${p.id}"><div class="ph"><button class="row" data-a="user" data-id="${u.id}">${UAV(u,38)}<span style="text-align:start"><b>${esc(u.id==="me"?u.h:u.name)}${u.verified?`<span class="badge">${ic("check",10,"")}</span>`:""}</b><small>${esc(p.pl||"")}</small></span></button><button class="ib" style="margin-inline-start:auto" data-a="more">${ic("more",22,"f")}</button></div>
 <div style="position:relative"><img class="pimg" data-a="open" data-id="${p.id}" data-dbl="1" src="${pimg(p)}" style="filter:${filt[p.f||"none"]||""}" alt=""></div>
@@ -313,7 +332,7 @@ welcome(){const cs=[`<div class="c" style="left:2%;top:40px;width:36%;height:150
  return`<div class="pad" style="min-height:100%;display:flex;flex-direction:column"><div class="hero">${cs}<span class="tg" style="left:4%;top:10px">✨ استكشاف</span><span class="tg" style="right:3%;top:2px;z-index:3">📷 بعدسة 35مم</span><span class="tg" style="left:16%;bottom:-6px">📍 بغداد، العراق</span><span class="tg" style="right:6%;bottom:6px">♥ 14.2K</span></div>
 <div class="logo">${logo(26)}<b>تواصل<i>.</i></b><span class="sub" style="margin:0">وين تنبض القصص البصرية بالحياة</span></div><div style="flex:1"></div>
 <button class="btn p" data-a="to" data-n="signup" style="margin-bottom:10px">ابدأ الآن ${ic("arrowL",20)}</button><button class="btn o" data-a="to" data-n="login">عندي حساب <span class="link">تسجيل الدخول</span></button>
-<div class="sep">أو تابع باستخدام</div><div class="two"><button class="btn o" data-a="social">${ic("apple",22)} Apple</button><button class="btn o" data-a="social"><b style="font-size:19px;color:#ea4335">G</b> Google</button></div>
+<div class="sep">أو تابع باستخدام</div>${soc(1)}
 <p class="sub" style="text-align:center;font-size:12px;margin:16px 0 0">بالمتابعة أنت توافق على <span class="link">شروط الخدمة</span> و<span class="link">سياسة الخصوصية</span></p></div>`},
 login(){return`<div class="hd"><button class="ib bg" data-a="back">${ic("chevR",22)}</button><h1></h1><button class="link" data-a="help">مساعدة</button></div><div class="pad" style="padding-top:0"><div class="logo" style="margin-top:0">${logo(22)}<b style="font-size:34px">تواصل<i>.</i></b></div>
 <h2 class="h1" style="text-align:center;font-size:24px">أهلاً بعودتك</h2><p class="sub" style="text-align:center">أدخل بياناتك حتى ترجع لعالمك البصري</p>
@@ -321,7 +340,7 @@ ${fld({id:"li_u",label:"اسم المستخدم أو البريد",icon:"mail",v
 <div class="fld">${ic("lock",22)}<div class="in"><label>كلمة المرور</label><input id="li_p" data-b="li_p" type="password" dir="ltr" value="${esc(F.li_p||"")}" autocomplete="off"></div><button data-a="eye" data-t="li_p" style="color:var(--m)">${ic("eye",22)}</button></div>
 <button class="link" data-a="to" data-n="reset" style="display:block;margin:0 0 18px;font-size:14px">نسيت كلمة المرور؟</button>
 <button class="btn p" data-a="login">تسجيل الدخول ${ic("arrowL",20)}</button><p class="sub" style="text-align:center;margin:16px 0">ما عندك حساب؟ <button class="link" data-a="to" data-n="signup">أنشئ حساب</button></p>
-<div class="sep">أو سجّل الدخول عبر</div><div class="two"><button class="btn o" data-a="social">${ic("apple",22)}</button><button class="btn o" data-a="social"><b style="font-size:19px;color:#ea4335">G</b></button></div>
+<div class="sep">أو سجّل الدخول عبر</div>${soc(0)}
 <p class="sub" style="text-align:center;font-size:12.5px;margin-top:18px">${ic("lock",13)} حسابك محفوظ على جهازك</p>
 <p class="sub" style="text-align:center;font-size:12px">للتجربة: demo@tawasul.app / 12345678</p></div>`},
 signup(){return`<div class="hd"><button class="ib" data-a="back">${ic("chevR",24)}</button><h1 style="text-align:center">${logo(14)}</h1><button class="link" data-a="to" data-n="login">دخول</button></div><div class="pad" style="padding-top:0"><h2 class="h1" style="text-align:center">أنشئ حسابك</h2><p class="sub" style="text-align:center">ابدأ بتأطير لحظاتك مع العالم</p>
@@ -331,7 +350,7 @@ ${fld({id:"su_e",label:"البريد الإلكتروني",icon:"mail",type:"ema
 <div class="fld">${ic("lock",22)}<div class="in"><label>كلمة المرور</label><input id="su_p" data-b="su_p" type="password" dir="ltr" value="${esc(F.su_p||"")}"></div><button data-a="eye" data-t="su_p" style="color:var(--m)">${ic("eye",22)}</button></div>
 <div class="bars" id="su_bars"><i></i><i></i><i></i><i></i></div><div class="row" style="justify-content:space-between;font-size:13px;color:var(--m);margin-bottom:14px"><span>قوة كلمة المرور</span><b id="su_st"></b></div>
 <label class="row" style="font-size:14px;margin-bottom:16px;gap:10px"><input type="checkbox" id="su_a" data-b="su_a" style="width:20px;height:20px;accent-color:var(--acc)" ${F.su_a?"checked":""}> <span>أوافق على <span class="link">شروط الخدمة</span> و<span class="link">سياسة الخصوصية</span></span></label>
-<button class="btn p" data-a="signup">إنشاء الحساب ${ic("arrowL",20)}</button><div class="sep">أو سجّل عبر</div><div class="two"><button class="btn o" data-a="social">${ic("apple",22)}</button><button class="btn o" data-a="social"><b style="font-size:19px;color:#ea4335">G</b></button></div>
+<button class="btn p" data-a="signup">إنشاء الحساب ${ic("arrowL",20)}</button><div class="sep">أو سجّل عبر</div>${soc(0)}
 <p class="sub" style="text-align:center;margin-top:14px">عندك حساب؟ <button class="link" data-a="to" data-n="login">سجّل الدخول</button></p></div>`},
 reset(){return`<div class="hd"><button class="ib bg" data-a="back">${ic("chevR",22)}</button><h1></h1><button class="link" data-a="help">مساعدة</button></div><div class="pad" style="padding-top:0"><div class="lockart">${ic("lock",56)}</div><h2 class="h1" style="text-align:center">استعادة كلمة المرور</h2><p class="sub" style="text-align:center">أدخل البريد المرتبط بحسابك حتى نرسل لك تعليمات إعادة التعيين</p>
 ${fld({id:"rs_e",label:"البريد الإلكتروني",icon:"mail",type:"email",val:F.rs_e||"",dir:"ltr"})}
@@ -341,7 +360,7 @@ interests(){const sel=A().topics;return`<div class="hd"><button class="ib" data-
 <div class="tp" id="tp">${TOPICS.map((t,i)=>`<button data-a="topic" data-i="${i}" class="${sel.includes(i)?"on":""}">${t[0]} ${t[1]}${sel.includes(i)?" "+ic("check",16):""}</button>`).join("")}</div><div style="height:110px"></div></div>
 <div class="foot" style="position:absolute;bottom:0;inset-inline:0;margin:0;background:var(--bg);border-top:1px solid var(--line)"><div class="sub" id="tcount" style="margin-bottom:10px;font-size:13px">${sel.length} مواضيع مختارة</div><button class="btn p" id="tbtn" data-a="topics-next" ${sel.length<3?"disabled":""}>متابعة (${sel.length}) ${ic("arrowL",20)}</button></div>`},
 setup(edit){const a=A();return`<div class="hd"><button class="ib bg" data-a="back">${ic("chevR",22)}</button><div class="prog" style="visibility:${edit?"hidden":"visible"}"><i class="on"></i><i class="on"></i><i></i><i></i></div>${edit?"":`<button style="color:var(--m)" data-a="skip">تخطي</button>`}</div><div class="pad" style="padding-top:6px"><h2 class="h1" style="text-align:center">${edit?"تعديل الملف الشخصي":"جهّز ملفك الشخصي"}</h2><p class="sub" style="text-align:center">أضف صورة ونبذة حتى يتعرف عليك أصدقاؤك</p>
-<div style="display:grid;place-items:center;margin:8px 0 18px"><div class="ring" style="padding:4px"><div class="in" style="padding:5px;position:relative"><img id="sp_av" class="av" width="130" height="130" src="${a.photo||avatar(a.seed,a.f,a.hj)}"><span style="position:absolute;bottom:2px;inset-inline-end:2px;width:36px;height:36px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#fff">${ic("plus2",20)}</span></div></div></div>
+<div style="display:grid;place-items:center;margin:8px 0 18px"><div class="ring" style="padding:4px"><div class="in" style="padding:5px;position:relative"><img id="sp_av" class="av" width="130" height="130" src="${a.photo||avatar(a.seed,a.f,a.hj)}"><span style="position:absolute;bottom:2px;inset-inline-end:2px;width:36px;height:36px;border-radius:50%;background:var(--t);display:grid;place-items:center;color:var(--bg)">${ic("plus2",20)}</span></div></div></div>
 <div class="two" style="margin-bottom:12px"><button class="btn s sm" style="width:100%" data-a="pick" data-cam="1">${ic("camera",18)} التقط صورة</button><button class="btn s sm" style="width:100%" data-a="pick">${ic("image",18)} من المعرض</button></div>
 <div class="fld"><div class="in"><label>الاسم المعروض</label><input id="sp_n" data-b="sp_n" value="${esc(a.name)}"></div>${ic("edit",20)}</div>
 <div class="fld"><div class="in"><label>النبذة</label><textarea id="sp_b" data-b="sp_b" rows="3" maxlength="150">${esc(a.bio)}</textarea><div id="sp_c" style="text-align:end;font-size:12px;color:var(--m)">${[...a.bio].length}/150</div></div></div>
@@ -432,7 +451,7 @@ function closeStory(){clearInterval(openStory.t);$("#ov").classList.remove("on")
 const ACT={
 back:()=>back(),tab:e=>toTab(e.dataset.n),to:e=>go(e.dataset.n),go:e=>go(e.dataset.n),
 toast:e=>toast(e.dataset.t),help:()=>toast("للمساعدة تواصل مع الدعم: support@tawasul.app"),
-social:()=>toast("الدخول عبر Apple/Google يحتاج ربط خادم، غير متاح بالنسخة التجريبية"),
+social:e=>toast("الدخول عبر "+(e.dataset.p||"")+" يحتاج ربط خادم وحساب مطوّر، غير متاح بالنسخة التجريبية"),
 eye:e=>{const i=$("#"+e.dataset.t);const h=i.type=="password";i.type=h?"text":"password";e.innerHTML=ic(h?"eyeoff":"eye",22)},
 login(){const u=(F.li_u||"").trim().toLowerCase(),p=F.li_p||"";const k=Object.keys(S.accts).find(h=>h==u||S.accts[h].email.toLowerCase()==u);if(!k||S.accts[k].pw!==p){toast("اسم المستخدم أو كلمة المرور غير صحيحة");return}S.cur=k;save();F.li_p="";S.accts[k].onboarded?replace("home"):go("interests")},
 signup(){const n=(F.su_n||"").trim(),h=(F.su_h||"").trim().toLowerCase(),e=(F.su_e||"").trim(),p=F.su_p||"";
