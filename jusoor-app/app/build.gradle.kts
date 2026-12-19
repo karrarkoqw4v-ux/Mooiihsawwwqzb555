@@ -11,10 +11,14 @@ android {
         applicationId = "com.jusoor.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 30
+        versionName = "2.1"
+    }
+    signingConfigs {
+        create("jusoor") { storeFile = file("jusoor.jks"); storePassword = "jusoor123"; keyAlias = "jusoor"; keyPassword = "jusoor123" }
     }
     buildTypes {
+        getByName("debug") { signingConfig = signingConfigs.getByName("jusoor") }
         release { isMinifyEnabled = false }
     }
     compileOptions {
