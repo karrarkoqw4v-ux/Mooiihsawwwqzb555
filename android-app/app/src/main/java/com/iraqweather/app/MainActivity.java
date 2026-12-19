@@ -22,6 +22,11 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
+        try {
+            for (String f : getAssets().list("")) if (f.equals("fullscreen")) {
+                getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            }
+        } catch (Exception e) { }
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         setContentView(web);
@@ -57,7 +62,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        web.evaluateJavascript("(function(){var d=document.getElementById('dim');if(d&&d.classList.contains('on')){d.classList.remove('on');return 1}if(stack.length>1){back();return 1}return 0})()",
+        web.evaluateJavascript("(function(){var d=document.getElementById('dim');if(d&&d.classList.contains('on')){d.classList.remove('on');return 1}if(typeof stack!=='undefined'&&stack.length>1){back();return 1}if(typeof G!=='undefined'&&(G.ui||G.editing)){closePanels();return 1}return 0})()",
             v -> { if ("0".equals(v)) finish(); });
     }
 }
