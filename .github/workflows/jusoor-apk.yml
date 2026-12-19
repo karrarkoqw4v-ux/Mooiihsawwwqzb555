@@ -1,5 +1,9 @@
 name: Build Jusoor (native Kotlin)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [ccr-abec024d-xgtgpy]
+    paths: [".github/workflows/jusoor-apk.yml"]
 permissions:
   contents: write
 jobs:
@@ -19,4 +23,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cp jusoor-app/app/build/outputs/apk/debug/app-debug.apk jusoor.apk
-          gh release create "jusoor-${{ github.run_number }}" jusoor.apk --title "Jusoor native ${{ github.run_number }}" --notes "Kotlin + Jetpack Compose build"
+          gh release create "jusoor-${{ github.run_number }}" jusoor.apk --target ${{ github.sha }} --title "Jusoor native ${{ github.run_number }}" --notes "Kotlin + Jetpack Compose build"
