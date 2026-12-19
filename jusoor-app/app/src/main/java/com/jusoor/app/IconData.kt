@@ -66,6 +66,8 @@ object IconData {
         "flip" to listOf("M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"),
         "info" to listOf("M2.0 12.0a10.0 10.0 0 1 0 20.0 0a10.0 10.0 0 1 0 -20.0 0", "M12 16v-4M12 8h.01"),
         "tick" to listOf("M2 12l5 5L17 6M12 15l2 2L23 6"),
+        "play" to listOf("M7 4.5v15l13-7.5z"),
+        "download" to listOf("M12 3v12M7 10l5 5 5-5M4 20h16"),
         "star" to listOf("M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"),
     )
 }

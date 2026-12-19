@@ -72,7 +72,7 @@ object Store {
 
     private fun accToJson(a: Acc): JSONObject = JSONObject().apply {
         put("handle", a.handle); put("name", a.name); put("email", a.email); put("pw", a.pw)
-        put("bio", a.bio); put("link", a.link); put("avatar", a.avatar); put("onboarded", a.onboarded); put("reqs", a.reqs)
+        put("x", JSONObject().also { o -> a.extra.forEach { (k, v) -> o.put(k, v) } }); put("bio", a.bio); put("link", a.link); put("avatar", a.avatar); put("onboarded", a.onboarded); put("reqs", a.reqs)
         put("topics", JSONArray(a.topics.toList()))
         fun mapB(m: Map<String, Boolean>) = JSONArray(m.filterValues { it }.keys.toList())
         put("follows", mapB(a.follows)); put("likes", mapB(a.likes)); put("saves", mapB(a.saves))
@@ -101,7 +101,7 @@ object Store {
             for (i in 0 until arr.length()) {
                 val j = arr.getJSONObject(i)
                 val a = Acc(j.getString("handle"), j.getString("name"), j.getString("email"), j.getString("pw"))
-                a.bio = j.optString("bio"); a.link = j.optString("link"); a.avatar = j.optString("avatar", "a5")
+                j.optJSONObject("x")?.let { o -> o.keys().forEach { k -> a.extra[k] = o.getString(k) } }; a.bio = j.optString("bio"); a.link = j.optString("link"); a.avatar = j.optString("avatar", "a5")
                 a.onboarded = j.optBoolean("onboarded"); a.reqs = j.optInt("reqs", 25)
                 j.optJSONArray("topics")?.let { for (k in 0 until it.length()) a.topics.add(it.getInt(k)) }
                 fun readB(key: String, m: MutableMap<String, Boolean>) { j.optJSONArray(key)?.let { for (k in 0 until it.length()) m[it.getString(k)] = true } }
@@ -229,7 +229,7 @@ object Store {
         m == null -> ""
         m.deleted -> "🚫 تم حذف الرسالة"
         m.isCall -> if (m.callDur > 0) "📞 مكالمة ${if (m.callKind == "video") "فيديو" else "صوتية"} • ${mmss(m.callDur)}" else if (m.me) "📞 لم يتم الرد" else "📞 مكالمة فائتة"
-        m.img.isNotEmpty() && m.text.isEmpty() -> "📷 صورة"
+        m.img.isNotEmpty() && m.text.isEmpty() -> if (m.img.contains("|")) "📷 ${m.img.split("|").size} وسائط" else if (m.img.startsWith("v:")) "🎥 فيديو" else "📷 صورة"
         else -> m.text
     }
 }
@@ -253,4 +253,14 @@ fun saveBitmapImage(b: android.graphics.Bitmap, max: Int = 1280): String? = try 
     val f = java.io.File(Store.ctx.filesDir, "img_${System.currentTimeMillis()}.jpg")
     f.outputStream().use { out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
     "f:" + f.absolutePath
+} catch (_: Throwable) { null }
+
+fun saveUriMedia(uri: android.net.Uri): String? = try {
+    val ctx = Store.ctx
+    val mime = ctx.contentResolver.getType(uri) ?: ""
+    if (mime.startsWith("video")) {
+        val f = java.io.File(ctx.filesDir, "vid_${System.nanoTime()}.mp4")
+        ctx.contentResolver.openInputStream(uri)?.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+        "v:" + f.absolutePath
+    } else saveUriImage(uri)
 } catch (_: Throwable) { null }

@@ -133,7 +133,7 @@ fun GlobalSheets() {
                 PEOPLE.filter { a.blocked[it.id] != true }.forEach { pr ->
                     var sent by remember(p.id) { mutableStateOf(false) }
                     Box(Modifier.padding(horizontal = 14.dp)) {
-                        PersonRow(pr, onClick = {}, right = { Btn(if (sent) "تم الإرسال" else "إرسال", { if (!sent) { sent = true; Store.send(pr.id, "منشور من @${Store.handleOf(p.user)}", img = p.img) } }, style = if (sent) "s" else "p", small = true) })
+                        PersonRow(pr, onClick = {}, right = { Btn(if (sent) "تم الإرسال" else "إرسال", { if (!sent) { sent = true; Store.send(pr.id, "منشور من @${Store.handleOf(p.user)}" + if (p.caption.isNotBlank()) "\n${p.caption}" else "", img = p.img.substringBefore("|")) } }, style = if (sent) "s" else "p", small = true) })
                     }
                 }
             }

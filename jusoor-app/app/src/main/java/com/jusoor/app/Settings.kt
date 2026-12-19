@@ -1,0 +1,166 @@
+package com.jusoor.app
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun SettingsScreen() {
+    val a = Store.m()
+    var confirm by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize()) {
+        TopBar("الإعدادات")
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pal.s1).pressScale({ Store.go("editprofile") }, 0.98f).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Avatar(a.avatar, 60.dp)
+                Column(Modifier.weight(1f)) { T(a.name, 17.sp, 800, maxLines = 1); T("@${a.handle}", 13.sp, 400, pal.m); T("عرض وتعديل الملف الشخصي", 12.5.sp, 600, pal.acc) }
+                Ic("chevL", 18.dp, pal.m)
+            }
+            Section("الحساب")
+            Item("user", "معلومات الحساب") { Store.go("setgroup", "account") }
+            Item("lock", "الخصوصية") { Store.go("setgroup", "privacy") }
+            Item("shield", "الأمان وكلمة السر") { Store.go("setgroup", "security") }
+            Item("ban", "الحسابات المحظورة", "${a.blocked.size}") { Store.go("blocked") }
+            Item("userplus", "طلبات المتابعة", "${(a.reqs - a.reqDone.size).coerceAtLeast(0)}") { Store.go("requests") }
+            Section("التطبيق")
+            Item("bell", "الإشعارات") { Store.go("setgroup", "notifs") }
+            Item("palette", "المظهر والعرض") { Store.go("setgroup", "display") }
+            Item("activity", "حالة النشاط") { Store.go("activity") }
+            Item("bookmark", "المحفوظات") { Store.go("saved") }
+            Item("image", "البيانات والتخزين") { Store.go("setgroup", "data") }
+            Section("الدعم")
+            Item("help", "المساعدة") { Store.go("help") }
+            Item("info", "حول جسور", "2.0") { Store.go("setgroup", "about") }
+            Spacer(Modifier.height(14.dp))
+            Btn("تسجيل الخروج", { confirm = true }, Modifier.fillMaxWidth(), "s", "logout")
+            Spacer(Modifier.height(28.dp))
+        }
+    }
+    if (confirm) Box(Modifier.fillMaxSize().background(Color(0xAA000000)).tap { confirm = false }, contentAlignment = Alignment.Center) {
+        Column(Modifier.padding(32.dp).clip(RoundedCornerShape(20.dp)).background(pal.s1).tap {}.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            T("تسجيل الخروج؟", 18.sp, 800); T("تقدر ترجع بأي وقت.", 14.sp, 400, pal.m); Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("إلغاء", { confirm = false }, Modifier.weight(1f), "s", small = true); Btn("خروج", { confirm = false; Store.logout() }, Modifier.weight(1f), "p", small = true) }
+        }
+    }
+}
+
+@Composable
+fun Sw(key: String, label: String, desc: String = "", def: Boolean = true) {
+    val s = Store.m().settings
+    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) { T(label, 15.sp, 600); if (desc.isNotEmpty()) T(desc, 12.5.sp, 400, pal.m) }
+        Toggle(s.on(key, def)) { s.flags[key] = it; Store.save() }
+    }
+}
+
+@Composable
+fun Choice(title: String, options: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) {
+    T(title, 15.sp, 600, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { options.forEach { (k, n) -> Chip(n, current == k) { onPick(k) } } }
+}
+
+@Composable
+fun SettingsGroupScreen(g: String) {
+    val a = Store.m(); val s = a.settings
+    var pwSheet by remember { mutableStateOf(false) }
+    val title = mapOf("account" to "معلومات الحساب", "privacy" to "الخصوصية", "security" to "الأمان وكلمة السر", "notifs" to "الإشعارات", "display" to "المظهر والعرض", "data" to "البيانات والتخزين", "about" to "حول جسور")[g] ?: "الإعدادات"
+    Column(Modifier.fillMaxSize().imePadding()) {
+        TopBar(title)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp)) {
+            when (g) {
+                "account" -> {
+                    var name by remember { mutableStateOf(a.name) }; var phone by remember { mutableStateOf(a.extra["phone"] ?: "") }; var bday by remember { mutableStateOf(a.extra["bday"] ?: "") }
+                    var gender by remember { mutableStateOf(a.extra["gender"] ?: "") }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Field(name, { name = it }, "الاسم", "user")
+                        Field("@${a.handle}", {}, "اسم المستخدم", "at", ltr = true, modifier = Modifier.alpha2())
+                        Field(a.email, {}, "البريد الإلكتروني", "mail", ltr = true, modifier = Modifier.alpha2())
+                        Field(phone, { phone = it }, "رقم الهاتف", "phone", keyboard = androidx.compose.ui.text.input.KeyboardType.Phone, ltr = true)
+                        Field(bday, { bday = it }, "تاريخ الميلاد (يوم/شهر/سنة)", "star", ltr = true)
+                    }
+                    Choice("الجنس", listOf("m" to "ذكر", "f" to "أنثى", "n" to "أفضل عدم الذكر"), gender) { gender = it }
+                    Spacer(Modifier.height(14.dp))
+                    Btn("حفظ التغييرات", { a.name = name.ifBlank { a.name }; a.extra["phone"] = phone; a.extra["bday"] = bday; a.extra["gender"] = gender; Store.save(); Store.toast("تم حفظ معلومات الحساب") }, Modifier.fillMaxWidth())
+                    Section("منطقة الخطر")
+                    Item("lock", "إيقاف الحساب مؤقتاً") { UI.confirm = Triple("إيقاف الحساب؟", "راح تتسجل خروج، وتقدر ترجع بأي وقت.") { Store.logout() } }
+                    Item("trash", "حذف الحساب نهائياً") { UI.confirm = Triple("حذف الحساب؟", "راح تنمسح كل بياناتك من هذا الجهاز ولا ترجع.") { val h = a.handle; Store.logout(); Store.accounts.remove(h); Store.save() } }
+                }
+                "privacy" -> {
+                    Sw("private", "حساب خاص", "فقط المتابعين المقبولين يشوفون منشوراتك", false)
+                    Sw("showActive", "حالة النشاط", "إظهار متى كنت متصلاً")
+                    Sw("readRcpt", "إيصالات القراءة", "إظهار تمت المشاهدة للرسائل")
+                    Sw("showLikes", "إظهار عدد الإعجابات")
+                    Sw("tagging", "السماح بالإشارة إلي")
+                    Sw("mention", "السماح بالمنشن بالتعليقات")
+                    Sw("shareStory", "السماح بمشاركة قصتي")
+                    Choice("من يقدر يراسلني", listOf("all" to "الجميع", "fol" to "المتابعين", "none" to "لا أحد"), a.extra["msgwho"] ?: "all") { a.extra["msgwho"] = it; Store.save() }
+                    Choice("من يقدر يتصل بي", listOf("all" to "الجميع", "fol" to "المتابعين", "none" to "لا أحد"), a.extra["callwho"] ?: "fol") { a.extra["callwho"] = it; Store.save() }
+                    Item("ban", "الحسابات المحظورة", "${a.blocked.size}") { Store.go("blocked") }
+                    Item("x", "المنشورات المخفية", "${a.hidden.size}") { a.hidden.clear(); Store.save(); Store.toast("أُعيدت المنشورات المخفية") }
+                }
+                "security" -> {
+                    Item("lock", "تغيير كلمة السر") { pwSheet = true }
+                    Sw("twofa", "المصادقة الثنائية", "رمز إضافي عند تسجيل الدخول", false)
+                    Sw("loginAlert", "تنبيهات تسجيل الدخول", "أبلغني عند دخول من جهاز جديد")
+                    Sw("biometric", "الدخول بالبصمة", "", false)
+                    Section("الأجهزة النشطة")
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(pal.s1).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Ic("phone", 26.dp); Column(Modifier.weight(1f)) { T("هذا الجهاز", 15.sp, 700); T("نشط الآن • ${android.os.Build.MODEL}", 12.5.sp, 400, pal.green) }
+                    }
+                }
+                "notifs" -> {
+                    Section("التفاعل")
+                    Sw("nLikes", "الإعجابات"); Sw("nCmts", "التعليقات"); Sw("nFol", "متابعون جدد"); Sw("nMention", "الإشارات والمنشن")
+                    Section("الرسائل والمكالمات")
+                    Sw("nMsgs", "الرسائل"); Sw("nCalls", "المكالمات"); Sw("nReq", "طلبات المراسلة")
+                    Section("المحتوى")
+                    Sw("nNew", "منشورات جديدة ممن تتابعهم"); Sw("nStory", "القصص"); Sw("nWeekly", "الملخص الأسبوعي", "", false)
+                    Section("الطريقة")
+                    Sw("nSound", "الصوت"); Sw("nVib", "الاهتزاز"); Sw("nEmail", "إشعارات البريد", "", false)
+                }
+                "display" -> {
+                    Choice("الوضع", listOf("midnight" to "داكن", "navy" to "أزرق", "light" to "فاتح"), s.theme) { s.theme = it; Store.save() }
+                    Choice("شكل الصفحة الرئيسية", listOf("cards" to "بطاقات", "grid" to "شبكة"), s.layout) { s.layout = it; Store.save() }
+                    val fs = if (s.on("fs_l", false)) "l" else if (s.on("fs_s", false)) "s" else "m"
+                    Choice("حجم الخط", listOf("s" to "صغير", "m" to "عادي", "l" to "كبير"), fs) { s.flags["fs_s"] = it == "s"; s.flags["fs_l"] = it == "l"; Store.save() }
+                    Choice("اللغة", listOf("ar" to "العربية"), "ar") { Store.toast("لغات أخرى قريباً") }
+                    Spacer(Modifier.height(8.dp))
+                    Sw("autoplay", "تشغيل الفيديو تلقائياً"); Sw("reduce", "تقليل الحركة", "", false); Sw("haptic", "الاهتزاز عند اللمس")
+                }
+                "data" -> {
+                    val size = remember { (Store.ctx.filesDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } + Store.ctx.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }) / 1024 }
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(pal.s1).padding(14.dp)) { T("المساحة المستخدمة", 15.sp, 600, modifier = Modifier.weight(1f)); T(if (size > 1024) "${size / 1024} MB" else "$size KB", 15.sp, 800) }
+                    Sw("autoSave", "حفظ الصور المستلمة بالمعرض", "", false); Sw("dataSaver", "توفير البيانات", "", false); Sw("hq", "رفع بأعلى جودة")
+                    Item("trash", "مسح الذاكرة المؤقتة") { Store.ctx.cacheDir.deleteRecursively(); Store.toast("تم مسح الذاكرة المؤقتة") }
+                    Item("refresh", "مسح سجل البحث") { Store.toast("تم مسح سجل البحث") }
+                }
+                else -> {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { LogoMark(64); T("جسور", 28.sp, 900); T("الإصدار 2.0 • Kotlin + Jetpack Compose", 13.sp, 400, pal.m) }
+                    Item("info", "شروط الاستخدام") { Store.toast("شروط الاستخدام") }
+                    Item("shield", "سياسة الخصوصية") { Store.toast("سياسة الخصوصية") }
+                    Item("book", "التراخيص", "Cairo (OFL)") { Store.toast("خط Cairo بترخيص SIL OFL") }
+                    Item("mail", "تواصل معنا") { Store.toast("support@jusoor.app") }
+                }
+            }
+            Spacer(Modifier.height(28.dp))
+        }
+    }
+    var o by remember { mutableStateOf("") }; var n1 by remember { mutableStateOf("") }; var n2 by remember { mutableStateOf("") }
+    Sheet(pwSheet, { pwSheet = false }) {
+        Column(Modifier.padding(14.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            T("تغيير كلمة السر", 18.sp, 800)
+            Field(o, { o = it }, "كلمة السر الحالية", "lock", password = true); Field(n1, { n1 = it }, "كلمة السر الجديدة (٨ أحرف+)", "lock", password = true); Field(n2, { n2 = it }, "تأكيد كلمة السر", "lock", password = true)
+            Btn("تغيير", { when { o != a.pw -> Store.toast("كلمة السر الحالية غير صحيحة"); n1.length < 8 -> Store.toast("٨ أحرف على الأقل"); n1 != n2 -> Store.toast("غير متطابقتين"); else -> { a.pw = n1; Store.save(); pwSheet = false; o = ""; n1 = ""; n2 = ""; Store.toast("تم تغيير كلمة السر") } } }, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+fun Modifier.alpha2(): Modifier = this.alpha(0.55f)

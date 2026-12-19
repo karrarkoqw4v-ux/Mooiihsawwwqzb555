@@ -38,8 +38,17 @@ import kotlinx.coroutines.withContext
 
 // ---------- images ----------
 @Composable
-fun Photo(key: String, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop, filter: ColorFilter? = null) {
-    if (key.startsWith("f:")) {
+fun Photo(key0: String, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop, filter: ColorFilter? = null) {
+    val key = key0.substringBefore("|")
+    if (key.startsWith("v:")) {
+        val bmp by produceState<ImageBitmap?>(null, key) {
+            value = withContext(Dispatchers.IO) { try { val r = android.media.MediaMetadataRetriever(); r.setDataSource(key.removePrefix("v:")); val b = r.getFrameAtTime(0); r.release(); b?.asImageBitmap() } catch (_: Throwable) { null } }
+        }
+        Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+            bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = scale) }
+            Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) { Ic("play", 22.dp, Color.White, filled = true) }
+        }
+    } else if (key.startsWith("f:")) {
         val bmp by produceState<ImageBitmap?>(null, key) {
             value = withContext(Dispatchers.IO) {
                 try {

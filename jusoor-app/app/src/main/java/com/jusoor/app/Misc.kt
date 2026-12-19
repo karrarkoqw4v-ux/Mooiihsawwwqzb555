@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 @Composable
 fun NewPostScreen() {
@@ -34,7 +35,10 @@ fun NewPostScreen() {
     var ct by remember { mutableFloatStateOf(1f) }
     var st by remember { mutableFloatStateOf(1f) }
     var tool by remember { mutableIntStateOf(0) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) saveUriImage(u)?.let { img = it } }
+    var busy by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { us ->
+        if (us.isNotEmpty()) { busy = true; Store.scope.launch(kotlinx.coroutines.Dispatchers.IO) { val r = us.mapNotNull { saveUriMedia(it) }; kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { if (r.isNotEmpty()) img = r.joinToString("|"); busy = false } } }
+    }
     val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { b -> if (b != null) saveBitmapImage(b)?.let { img = it } }
     fun publish() {
         val p = Post("m${System.currentTimeMillis()}", "me", img, cap.ifBlank { "منشور جديد" }, place, 0, "الآن", "تصوير", 0, 1.1f, emptyList(), filter, br, ct, st)
@@ -47,7 +51,8 @@ fun NewPostScreen() {
                 val pulse by rememberInfiniteTransition(label = "p").animateFloat(1f, 1.08f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "p")
                 Box(Modifier.size(110.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.clip(CircleShape).background(pal.s1), contentAlignment = Alignment.Center) { Ic("image", 50.dp, pal.t) }
                 Spacer(Modifier.height(18.dp)); T("شارك لحظتك", 22.sp, 800); T("اختر صورة من المعرض أو التقط صورة جديدة", 14.sp, 400, pal.m, Modifier.padding(bottom = 22.dp))
-                Btn("اختيار من المعرض", { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth(), "p", "image")
+                if (busy) T("جارٍ التحضير...", 14.sp, 600, pal.m)
+                Btn("صور وفيديوهات من المعرض", { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }, Modifier.fillMaxWidth(), "p", "image")
                 Spacer(Modifier.height(10.dp))
                 Btn("التقاط صورة", { cam.launch(null) }, Modifier.fillMaxWidth(), "s", "camera")
                 Spacer(Modifier.height(10.dp))
@@ -57,6 +62,7 @@ fun NewPostScreen() {
         } else {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Photo(img, Modifier.fillMaxWidth().aspectRatio(1f), filter = postFilter(filter, br, ct, st))
+                if (mediaList(img).size > 1) LazyRow(contentPadding = PaddingValues(12.dp, 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(mediaList(img)) { k -> Photo(k, Modifier.size(54.dp).clip(RoundedCornerShape(10.dp))) } }
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) { listOf("فلاتر", "تعديل").forEachIndexed { i, n -> Chip(n, tool == i) { tool = i } } }
                 if (tool == 0) LazyRow(contentPadding = PaddingValues(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(FILTERS.size) { i -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.pressScale({ filter = i }, 0.92f)) {
@@ -79,50 +85,6 @@ fun Sl(label: String, v: Float, r: ClosedFloatingPointRange<Float>, onChange: (F
     Row(verticalAlignment = Alignment.CenterVertically) {
         T(label, 14.sp, 600, modifier = Modifier.width(64.dp))
         Slider(v, onChange, Modifier.weight(1f), valueRange = r, colors = SliderDefaults.colors(thumbColor = pal.t, activeTrackColor = pal.t, inactiveTrackColor = pal.s2))
-    }
-}
-
-@Composable
-fun SettingsScreen() {
-    val a = Store.m()
-    val s = a.settings
-    var confirm by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
-        TopBar("الإعدادات")
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Avatar(a.avatar, 56.dp); Column { T(a.name, 16.sp, 800); T("@${a.handle}", 13.sp, 400, pal.m) }
-            }
-            Section("الحساب")
-            Item("edit", "تعديل الملف الشخصي") { Store.go("editprofile") }
-            Item("bookmark", "المحفوظات") { Store.go("saved") }
-            Item("activity", "حالة النشاط") { Store.go("activity") }
-            Item("userplus", "طلبات المتابعة", "${a.reqs - a.reqDone.size}") { Store.go("requests") }
-            Section("المظهر")
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("midnight" to "داكن", "navy" to "أزرق", "light" to "فاتح").forEach { (k, n) -> Chip(n, s.theme == k) { s.theme = k; Store.save() } }
-            }
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("بطاقات", s.layout == "cards") { s.layout = "cards"; Store.save() }; Chip("شبكة", s.layout == "grid") { s.layout = "grid"; Store.save() }
-            }
-            Section("الخصوصية والإشعارات")
-            listOf("private" to "حساب خاص", "nLikes" to "إشعارات الإعجابات", "nMsgs" to "إشعارات الرسائل", "nNew" to "منشورات جديدة").forEach { (k, n) ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { T(n, 15.sp, 500, modifier = Modifier.weight(1f)); Toggle(s.on(k, k != "private")) { s.flags[k] = it; Store.save() } }
-            }
-            Item("ban", "الحسابات المحظورة") { Store.go("blocked") }
-            Section("الدعم")
-            Item("help", "المساعدة") { Store.go("help") }
-            Item("info", "عن جسور", "2.0") { Store.toast("جسور — تطبيق تواصل اجتماعي") }
-            Spacer(Modifier.height(10.dp))
-            Btn("تسجيل الخروج", { confirm = true }, Modifier.fillMaxWidth(), "s", "logout")
-            Spacer(Modifier.height(24.dp))
-        }
-    }
-    if (confirm) Box(Modifier.fillMaxSize().background(Color(0xAA000000)).tap { confirm = false }, contentAlignment = Alignment.Center) {
-        Column(Modifier.padding(32.dp).clip(RoundedCornerShape(20.dp)).background(pal.s1).tap {}.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            T("تسجيل الخروج؟", 18.sp, 800); T("تقدر ترجع بأي وقت.", 14.sp, 400, pal.m); Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("إلغاء", { confirm = false }, Modifier.weight(1f), "s", small = true); Btn("خروج", { confirm = false; Store.logout() }, Modifier.weight(1f), "p", small = true) }
-        }
     }
 }
 

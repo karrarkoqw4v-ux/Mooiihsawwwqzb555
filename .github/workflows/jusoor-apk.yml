@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ccr-abec024d-xgtgpy]
-    paths: [".github/workflows/jusoor-apk.yml"]
+    paths: [".github/workflows/jusoor-apk.yml", "jusoor-app/**"]
 permissions:
   contents: write
 jobs:

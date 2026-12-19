@@ -72,7 +72,7 @@ fun StoryItem(name: String, av: String, add: Boolean = false, seen: Boolean = fa
 
 @Composable
 fun GridTile(p: Post) {
-    Box(Modifier.fillMaxWidth().aspectRatio(1f / minOf(p.ratio, 1.4f)).clip(RoundedCornerShape(14.dp)).pressScale({ Store.go("post", p.id) }, 0.96f)) {
+    Box(Modifier.fillMaxWidth().aspectRatio(1f / (if (p.ratio < 1.1f) 1f else minOf(p.ratio, 1.35f))).clip(RoundedCornerShape(14.dp)).pressScale({ Store.go("post", p.id) }, 0.96f)) {
         Photo(p.img, Modifier.fillMaxSize(), filter = postFilter(p.filter, p.bright, p.contrast, p.sat))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xAA000000)))))
         Row(Modifier.align(Alignment.BottomStart).padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -101,10 +101,16 @@ fun PostCard(p: Post, detail: Boolean = false) {
             }
             IconBtn("more", { UI.optPost = p }, 22.dp)
         }
-        Box(Modifier.fillMaxWidth().aspectRatio(1f / minOf(p.ratio, 1.35f)).pointerInput(p.id) {
-            detectTapGestures(onDoubleTap = { if (a.likes[p.id] != true) like(); burst() }, onTap = { if (!detail) Store.go("post", p.id) })
+        Box(Modifier.fillMaxWidth().aspectRatio(1f / (if (p.ratio < 1.05f) 1f else minOf(p.ratio, 1.35f))).pointerInput(p.id) {
+            detectTapGestures(onDoubleTap = { if (a.likes[p.id] != true) like(); burst() }, onTap = { if (!detail) Store.go("post", p.id) else Store.go("viewer", p.img, "0#${p.caption}") })
         }, contentAlignment = Alignment.Center) {
-            Photo(p.img, Modifier.fillMaxSize(), filter = postFilter(p.filter, p.bright, p.contrast, p.sat))
+            val ml = remember(p.img) { mediaList(p.img) }
+            if (ml.size > 1) {
+                val pg = androidx.compose.foundation.pager.rememberPagerState { ml.size }
+                androidx.compose.foundation.pager.HorizontalPager(pg, Modifier.fillMaxSize()) { i -> Photo(ml[i], Modifier.fillMaxSize(), filter = postFilter(p.filter, p.bright, p.contrast, p.sat)) }
+                Box(Modifier.align(Alignment.TopStart).padding(10.dp).clip(CircleShape).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 3.dp)) { T("${pg.currentPage + 1}/${ml.size}", 12.sp, 700, Color.White, lh = 1.2f) }
+                Row(Modifier.align(Alignment.BottomCenter).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) { ml.indices.forEach { i -> Box(Modifier.size(if (i == pg.currentPage) 7.dp else 6.dp).clip(CircleShape).background(if (i == pg.currentPage) Color.White else Color(0x88FFFFFF))) } }
+            } else Photo(p.img, Modifier.fillMaxSize(), filter = postFilter(p.filter, p.bright, p.contrast, p.sat))
             Ic("heart", 96.dp, Color.White, filled = true, modifier = Modifier.graphicsLayer { scaleX = heartScale.value; scaleY = heartScale.value; alpha = heartScale.value.coerceIn(0f, 1f) })
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

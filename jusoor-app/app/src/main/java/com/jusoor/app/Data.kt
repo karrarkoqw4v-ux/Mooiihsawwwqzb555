@@ -118,8 +118,10 @@ class Settings {
 }
 
 class Acc(
-    val handle: String, name: String, val email: String, val pw: String,
+    val handle: String, name: String, val email: String, pw: String,
 ) {
+    var pw by mutableStateOf(pw)
+    val extra: SnapshotStateMap<String, String> = mutableStateMapOf()
     var name by mutableStateOf(name)
     var bio by mutableStateOf("")
     var link by mutableStateOf("")
