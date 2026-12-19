@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0a0a0b">
-<title>تواصل</title>
+<title>جسور</title>
 <style>
 @font-face{font-family:Cairo;src:url(fonts/Cairo.ttf) format('truetype');font-weight:200 1000;font-display:swap}
 :root{--bg:#0b0b0c;--s1:#1c1c1e;--s2:#2a2a2d;--line:#2c2c2f;--t:#f5f5f7;--m:#8e8e93;--acc:#3b82f6;--red:#ef4444;--on:#fff}
@@ -64,11 +64,11 @@ svg.i.f{fill:currentColor}
 .btn.o{border:1px solid var(--line);background:var(--s1);color:var(--t)}
 .btn[disabled]{opacity:.45}
 .btn.sm{height:34px;font-size:14px;border-radius:9px;width:auto;padding:0 16px}
-.fld{display:flex;align-items:center;gap:12px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:12px;color:var(--m);transition:.15s}
+.fld{display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid transparent;border-radius:14px;padding:5px 14px;min-height:46px;margin-bottom:10px;color:var(--m);transition:.15s}
 .fld:focus-within{border-color:#6b6b73}
 .fld .in{flex:1;min-width:0}
-.fld label{display:block;font-size:12px;color:var(--m)}
-.fld input,.fld textarea{width:100%;background:none;border:0;outline:0;font-size:16px;padding:2px 0;color:var(--t);resize:none}
+.fld label{display:none}
+.fld input,.fld textarea{width:100%;background:none;border:0;outline:0;font-size:15px;padding:6px 0;color:var(--t);resize:none}
 .fld .tag{font-size:13px;white-space:nowrap}
 .ok{color:#22c55e}.bad{color:var(--red)}
 .h1{font-size:26px;font-weight:800;margin:6px 0 6px}
@@ -317,7 +317,7 @@ function tabbar(cur){const t=[["home","home"],["explore","search"],["newpost","p
 function render(){theme();const {n,a}=stack[stack.length-1];const v=$("#view");v.innerHTML=(V[n]||V.home)(a);v.scrollTop=0;const show=TABS.includes(n);$("#tabs").style.display=show?"flex":"none";if(show)$("#tabs").innerHTML=tabbar(n);(AF[n]||(()=>{}))(a)}
 /* ---------- components ---------- */
 const hdr=(title,{back:b=true,right=""}={})=>`<div class="hd">${b?`<button class="ib" data-a="back">${ic("chevR",24)}</button>`:""}<h1>${title}</h1>${right}</div>`;
-function fld({id,label,icon,type="text",val="",tag="",ph="",dir}){return`<div class="fld">${icon?ic(icon,22):""}<div class="in"><label>${label}</label><input id="${id}" data-b="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(ph)}" ${dir?`dir="${dir}"`:'dir="auto"'} autocomplete="off" autocapitalize="off"></div>${tag}</div>`}
+function fld({id,label,icon,type="text",val="",tag="",ph="",dir}){return`<div class="fld">${icon?ic(icon,22):""}<div class="in"><label>${label}</label><input id="${id}" data-b="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(ph||label)}" ${dir?`dir="${dir}"`:'dir="auto"'} autocomplete="off" autocapitalize="off"></div>${tag}</div>`}
 function logo(sz=22){return`<span style="display:inline-grid;place-items:center;width:${sz*2}px;height:${sz*2}px;border-radius:${sz*.6}px;background:var(--t);color:var(--bg)">${ic("camera",sz)}</span>`}
 function postCard(p,ctx){const u=U(p.u),A_=A(),liked=A_.likes[p.id],sv=A_.saves[p.id];const n=p.l+(liked?1:0);const cm=(p.cm||[]).length+((A_.cm[p.id]||[]).length);
  return`<article class="post" data-id="${p.id}"><div class="ph"><button class="row" data-a="user" data-id="${u.id}">${UAV(u,38)}<span style="text-align:start"><b>${esc(u.id==="me"?u.h:u.name)}${u.verified?`<span class="badge">${ic("check",10,"")}</span>`:""}</b><small>${esc(p.pl||"")}</small></span></button><button class="ib" style="margin-inline-start:auto" data-a="more">${ic("more",22,"f")}</button></div>
@@ -330,14 +330,14 @@ const F={};
 const V={
 welcome(){const cs=[`<div class="c" style="left:2%;top:40px;width:36%;height:150px;transform:rotate(-8deg)"><img src="${scene("river",5,1)}"></div>`,`<div class="c" style="left:50%;margin-left:-20%;top:8px;width:40%;height:200px;z-index:2"><img src="${scene("street",9,3)}"></div>`,`<div class="c" style="right:2%;top:40px;width:36%;height:150px;transform:rotate(8deg)"><img src="${scene("mosque",3,0)}"></div>`].join("");
  return`<div class="pad" style="min-height:100%;display:flex;flex-direction:column"><div class="hero">${cs}<span class="tg" style="left:4%;top:10px">✨ استكشاف</span><span class="tg" style="right:3%;top:2px;z-index:3">📷 بعدسة 35مم</span><span class="tg" style="left:16%;bottom:-6px">📍 بغداد، العراق</span><span class="tg" style="right:6%;bottom:6px">♥ 14.2K</span></div>
-<div class="logo">${logo(26)}<b>تواصل<i>.</i></b><span class="sub" style="margin:0">وين تنبض القصص البصرية بالحياة</span></div><div style="flex:1"></div>
+<div class="logo">${logo(26)}<b>جسور<i>.</i></b><span class="sub" style="margin:0">وين تنبض القصص البصرية بالحياة</span></div><div style="flex:1"></div>
 <button class="btn p" data-a="to" data-n="signup" style="margin-bottom:10px">ابدأ الآن ${ic("arrowL",20)}</button><button class="btn o" data-a="to" data-n="login">عندي حساب <span class="link">تسجيل الدخول</span></button>
 <div class="sep">أو تابع باستخدام</div>${soc(1)}
 <p class="sub" style="text-align:center;font-size:12px;margin:16px 0 0">بالمتابعة أنت توافق على <span class="link">شروط الخدمة</span> و<span class="link">سياسة الخصوصية</span></p></div>`},
-login(){return`<div class="hd"><button class="ib bg" data-a="back">${ic("chevR",22)}</button><h1></h1><button class="link" data-a="help">مساعدة</button></div><div class="pad" style="padding-top:0"><div class="logo" style="margin-top:0">${logo(22)}<b style="font-size:34px">تواصل<i>.</i></b></div>
+login(){return`<div class="hd"><button class="ib bg" data-a="back">${ic("chevR",22)}</button><h1></h1><button class="link" data-a="help">مساعدة</button></div><div class="pad" style="padding-top:0"><div class="logo" style="margin-top:0">${logo(22)}<b style="font-size:34px">جسور<i>.</i></b></div>
 <h2 class="h1" style="text-align:center;font-size:24px">أهلاً بعودتك</h2><p class="sub" style="text-align:center">أدخل بياناتك حتى ترجع لعالمك البصري</p>
 ${fld({id:"li_u",label:"اسم المستخدم أو البريد",icon:"mail",val:F.li_u||"",dir:"ltr"})}
-<div class="fld">${ic("lock",22)}<div class="in"><label>كلمة المرور</label><input id="li_p" data-b="li_p" type="password" dir="ltr" value="${esc(F.li_p||"")}" autocomplete="off"></div><button data-a="eye" data-t="li_p" style="color:var(--m)">${ic("eye",22)}</button></div>
+<div class="fld">${ic("lock",22)}<div class="in"><label>كلمة المرور</label><input id="li_p" data-b="li_p" placeholder="كلمة المرور" type="password" dir="ltr" value="${esc(F.li_p||"")}" autocomplete="off"></div><button data-a="eye" data-t="li_p" style="color:var(--m)">${ic("eye",22)}</button></div>
 <button class="link" data-a="to" data-n="reset" style="display:block;margin:0 0 18px;font-size:14px">نسيت كلمة المرور؟</button>
 <button class="btn p" data-a="login">تسجيل الدخول ${ic("arrowL",20)}</button><p class="sub" style="text-align:center;margin:16px 0">ما عندك حساب؟ <button class="link" data-a="to" data-n="signup">أنشئ حساب</button></p>
 <div class="sep">أو سجّل الدخول عبر</div>${soc(0)}
@@ -347,7 +347,7 @@ signup(){return`<div class="hd"><button class="ib" data-a="back">${ic("chevR",24
 ${fld({id:"su_n",label:"الاسم الكامل",icon:"user",val:F.su_n||""})}
 ${fld({id:"su_h",label:"اسم المستخدم",icon:"at",val:F.su_h||"",dir:"ltr",tag:'<span class="tag" id="su_ht"></span>'})}
 ${fld({id:"su_e",label:"البريد الإلكتروني",icon:"mail",type:"email",val:F.su_e||"",dir:"ltr"})}
-<div class="fld">${ic("lock",22)}<div class="in"><label>كلمة المرور</label><input id="su_p" data-b="su_p" type="password" dir="ltr" value="${esc(F.su_p||"")}"></div><button data-a="eye" data-t="su_p" style="color:var(--m)">${ic("eye",22)}</button></div>
+<div class="fld">${ic("lock",22)}<div class="in"><label>كلمة المرور</label><input id="su_p" data-b="su_p" placeholder="كلمة المرور" type="password" dir="ltr" value="${esc(F.su_p||"")}"></div><button data-a="eye" data-t="su_p" style="color:var(--m)">${ic("eye",22)}</button></div>
 <div class="bars" id="su_bars"><i></i><i></i><i></i><i></i></div><div class="row" style="justify-content:space-between;font-size:13px;color:var(--m);margin-bottom:14px"><span>قوة كلمة المرور</span><b id="su_st"></b></div>
 <label class="row" style="font-size:14px;margin-bottom:16px;gap:10px"><input type="checkbox" id="su_a" data-b="su_a" style="width:20px;height:20px;accent-color:var(--acc)" ${F.su_a?"checked":""}> <span>أوافق على <span class="link">شروط الخدمة</span> و<span class="link">سياسة الخصوصية</span></span></label>
 <button class="btn p" data-a="signup">إنشاء الحساب ${ic("arrowL",20)}</button><div class="sep">أو سجّل عبر</div>${soc(0)}
@@ -362,11 +362,11 @@ interests(){const sel=A().topics;return`<div class="hd"><button class="ib" data-
 setup(edit){const a=A();return`<div class="hd"><button class="ib bg" data-a="back">${ic("chevR",22)}</button><div class="prog" style="visibility:${edit?"hidden":"visible"}"><i class="on"></i><i class="on"></i><i></i><i></i></div>${edit?"":`<button style="color:var(--m)" data-a="skip">تخطي</button>`}</div><div class="pad" style="padding-top:6px"><h2 class="h1" style="text-align:center">${edit?"تعديل الملف الشخصي":"جهّز ملفك الشخصي"}</h2><p class="sub" style="text-align:center">أضف صورة ونبذة حتى يتعرف عليك أصدقاؤك</p>
 <div style="display:grid;place-items:center;margin:8px 0 18px"><div class="ring" style="padding:4px"><div class="in" style="padding:5px;position:relative"><img id="sp_av" class="av" width="130" height="130" src="${a.photo||avatar(a.seed,a.f,a.hj)}"><span style="position:absolute;bottom:2px;inset-inline-end:2px;width:36px;height:36px;border-radius:50%;background:var(--t);display:grid;place-items:center;color:var(--bg)">${ic("plus2",20)}</span></div></div></div>
 <div class="two" style="margin-bottom:12px"><button class="btn s sm" style="width:100%" data-a="pick" data-cam="1">${ic("camera",18)} التقط صورة</button><button class="btn s sm" style="width:100%" data-a="pick">${ic("image",18)} من المعرض</button></div>
-<div class="fld"><div class="in"><label>الاسم المعروض</label><input id="sp_n" data-b="sp_n" value="${esc(a.name)}"></div>${ic("edit",20)}</div>
-<div class="fld"><div class="in"><label>النبذة</label><textarea id="sp_b" data-b="sp_b" rows="3" maxlength="150">${esc(a.bio)}</textarea><div id="sp_c" style="text-align:end;font-size:12px;color:var(--m)">${[...a.bio].length}/150</div></div></div>
+<div class="fld"><div class="in"><label>الاسم المعروض</label><input id="sp_n" data-b="sp_n" placeholder="الاسم المعروض" value="${esc(a.name)}"></div>${ic("edit",20)}</div>
+<div class="fld"><div class="in"><label>النبذة</label><textarea id="sp_b" data-b="sp_b" placeholder="النبذة" rows="3" maxlength="150">${esc(a.bio)}</textarea><div id="sp_c" style="text-align:end;font-size:12px;color:var(--m)">${[...a.bio].length}/150</div></div></div>
 ${fld({id:"sp_l",label:"رابط / موقع",icon:"link",val:a.link,ph:"yoursite.com",dir:"ltr"})}
 <button class="btn p" data-a="setup-save" data-edit="${edit?1:0}">${edit?"حفظ التعديلات":"إكمال الإعداد"} ${ic("arrowL",20)}</button></div>`},
-friends(){const a=A();return`<div class="hd"><button class="ib bg" data-a="back">${ic("chevR",22)}</button><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><button style="color:var(--m)" data-a="skip">تخطي</button></div><div class="pad" style="padding-top:6px"><h2 class="h1">لاقي أصدقاءك<span style="color:var(--acc)">.</span></h2><p class="sub">تواصل ويا الناس اللي تعرفهم حتى تشوف صورهم.</p>
+friends(){const a=A();return`<div class="hd"><button class="ib bg" data-a="back">${ic("chevR",22)}</button><div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><button style="color:var(--m)" data-a="skip">تخطي</button></div><div class="pad" style="padding-top:6px"><h2 class="h1">لاقي أصدقاءك<span style="color:var(--acc)">.</span></h2><p class="sub">جسور ويا الناس اللي تعرفهم حتى تشوف صورهم.</p>
 <div class="lrow"><span style="width:46px;height:46px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center">${ic("book",22)}</span><div class="tt"><b>مزامنة جهات الاتصال</b><small>لاقي أصدقاءك من دفتر العناوين</small></div><button class="btn sm ${a._c1?"s":"p"}" data-a="connect" data-k="_c1">${a._c1?"تم الربط":"ربط"}</button></div>
 <div class="lrow"><span style="width:46px;height:46px;border-radius:50%;background:#1877f2;color:#fff;display:grid;place-items:center;font-weight:900;font-size:22px">f</span><div class="tt"><b>الربط مع فيسبوك</b><small>شوف مين من أصدقاء فيسبوك موجود</small></div><button class="btn sm ${a._c2?"s":"p"}" data-a="connect" data-k="_c2">${a._c2?"تم الربط":"ربط"}</button></div>
 <h3 style="margin:20px 0 6px;font-size:16px">مقترحات إلك</h3><div class="list" style="margin:0 -16px">${PEOPLE.filter(p=>["karar","sara","yasmin","zain","mustafa"].includes(p.id)).map(p=>`<div class="li">${UAV(p,52)}<div style="flex:1"><b>@${p.h}</b><small>${p.id=="karar"?"مصور مشهور • تصوير":"متابَع من ١٢ صديق"}</small></div><button class="btn sm ${a.follows[p.id]?"s":"p"}" data-a="follow" data-id="${p.id}" data-re="1">${a.follows[p.id]?"أتابعه":"متابعة"}</button></div>`).join("")}</div>
@@ -387,7 +387,7 @@ newpost(){const d=F.np;return`${hdr("منشور جديد",{right:`<button class=
 home(){const a=A(),s=a.settings,fl=Object.keys(a.follows);const list=[...a.posts,...POSTS];
  const stories=`<div class="stories"><button class="st" data-a="story" data-id="me"><div style="position:relative">${storyRing(U("me"),58,true)}<span style="position:absolute;bottom:0;inset-inline-end:0;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;border:2px solid var(--bg)">${ic("plus2",14)}</span></div>قصتك</button>${PEOPLE.map(p=>`<button class="st" data-a="story" data-id="${p.id}">${storyRing(p,58)}<span style="max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name.split(" ")[0])}</span></button>`).join("")}</div>`;
  const body=s.layout=="grid"?`<div class="grid3" style="margin-top:4px">${list.slice(0,30).map(p=>`<button class="g" data-a="open" data-id="${p.id}"><img src="${pimg(p)}"></button>`).join("")}</div>`:list.slice(0,14).map(p=>postCard(p)).join("");
- return`<div class="hd"><button class="ib" data-a="go" data-n="messages" style="position:relative">${ic("msg",24)}<i class="dot"></i></button><button class="ib" data-a="go" data-n="notifs" style="position:relative">${ic("bell",24)}<i class="dot"></i></button><h1 style="text-align:end;font-size:26px">تواصل</h1></div>${stories}${body}`},
+ return`<div class="hd"><button class="ib" data-a="go" data-n="messages" style="position:relative">${ic("msg",24)}<i class="dot"></i></button><button class="ib" data-a="go" data-n="notifs" style="position:relative">${ic("bell",24)}<i class="dot"></i></button><h1 style="text-align:end;font-size:26px">جسور</h1></div>${stories}${body}`},
 explore(){const q=(F.xq||"").trim(),cat=F.xc||"الكل";let l=POSTS.filter(p=>(cat=="الكل"||p.cat==cat)&&(!q||(p.c+U(p.u).name+p.pl).includes(q)));
  return`<div class="hd"><h1 style="font-size:26px">استكشاف</h1></div><div class="search">${ic("search",20)}<input id="xq" data-b="xq" placeholder="بحث..." value="${esc(F.xq||"")}"></div><div class="chips">${["الكل",...CATS].map(c=>`<button class="chip ${cat==c?"on":""}" data-a="xcat" data-c="${c}">${c}</button>`).join("")}</div>
  <div class="masonry" id="xm">${l.length?l.map(p=>`<button class="tile" data-a="open" data-id="${p.id}"><img src="${pimg(p)}" style="aspect-ratio:1/${p.ratio}"><span>${ic("eye",12)} ${nf(p.v)}</span></button>`).join(""):""}</div>${l.length?"":`<div class="empty">ما لقيت نتائج</div>`}`},
@@ -474,7 +474,7 @@ user(e){e.dataset.id=="me"?replace("profile"):go("profile",e.dataset.id)},
 open(e){go("post",e.dataset.id)},
 like(e){like(e.dataset.id);e.dataset.re=="0"?e.innerHTML=ic("heart",32,A().likes[e.dataset.id]?"f":""):rer()},
 save(e){const a=A(),id=e.dataset.id;a.saves[id]?delete a.saves[id]:a.saves[id]=1;save();toast(a.saves[id]?"تم الحفظ":"أُزيل من المحفوظات");rer()},
-share(){if(navigator.share)navigator.share({title:"تواصل",text:"جرّب تطبيق تواصل"}).catch(()=>{});else toast("تم نسخ الرابط")},
+share(){if(navigator.share)navigator.share({title:"جسور",text:"جرّب تطبيق جسور"}).catch(()=>{});else toast("تم نسخ الرابط")},
 more:()=>toast("خيارات المنشور قريباً"),
 emo(e){const i=$("#cin");i.value+=e.dataset.e;F.cin=i.value;i.focus()},
 comment(e){const t=(F.cin||"").trim();if(!t)return;const a=A(),id=e.dataset.id;(a.cm[id]=a.cm[id]||[]).push({u:"me",t});save();F.cin="";rer();toast("تم نشر تعليقك")},

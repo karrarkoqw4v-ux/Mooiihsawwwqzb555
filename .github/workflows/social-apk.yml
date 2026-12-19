@@ -28,7 +28,7 @@ jobs:
           cp -r social/fonts $A/assets/fonts
           cp social/res/ic_launcher.png $A/res/mipmap-xxhdpi/ic_launcher.png
           sed -i "s/applicationId 'com.iraqweather.app'/applicationId 'com.iraqweather.social'/" android-social/app/build.gradle
-          sed -i 's/android:label="الطقس"/android:label="تواصل"/' $A/AndroidManifest.xml
+          sed -i 's/android:label="الطقس"/android:label="جسور"/' $A/AndroidManifest.xml
           grep -n "applicationId" android-social/app/build.gradle
       - name: Build debug APK
         working-directory: android-social
