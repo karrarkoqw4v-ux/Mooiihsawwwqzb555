@@ -80,7 +80,7 @@ fun ReelsScreen() {
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
                 Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 22.dp).width(60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     RAct("heart", arK(p.likes * 5 + if (liked) 1 else 0), if (liked) pal.red else Color.White, liked) { Store.toggleLike(p) }
-                    RAct("comment", arNum("%,d".format(Store.commentsOf(p).size * 600 + 1220)), Color.White) { Store.go("post", p.id) }
+                    RAct("comment", arNum("%,d".format(Store.commentsOf(p).size * 600 + 1220)), Color.White) { UI.commentPost = p }
                     RAct("refresh", arNum("%,d".format(p.views * 3)), Color.White) { UI.sharePost = p }
                     RAct("bookmark", arNum("%,d".format(p.views + 2000)), Color.White, a.saves[p.id] == true) { Store.toggleSave(p) }
                     IconBtn("more", { UI.optPost = p }, 26.dp, Color.White)
@@ -88,11 +88,14 @@ fun ReelsScreen() {
                 }
                 }
                 Column(Modifier.align(Alignment.BottomEnd).fillMaxWidth().padding(start = 76.dp, end = 14.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Avatar(Store.avatarOf(p.user), 36.dp, Modifier.pressScale({ Store.go("profile", p.user) }))
-                        T(Store.handleOf(p.user), 15.sp, 800, Color.White, lh = 1.2f, maxLines = 1, modifier = Modifier.weight(1f, false)); Badge()
-                        val on = a.follows[p.user] == true
-                        Box(Modifier.clip(RoundedCornerShape(8.dp)).border(1.dp, Color.White, RoundedCornerShape(8.dp)).pressScale({ Store.toggleFollow(p.user) }, 0.92f).widthIn(min = 76.dp).padding(horizontal = 12.dp, vertical = 5.dp), contentAlignment = Alignment.Center) { T(if (on) "تتابعه" else "متابعة", 13.sp, 700, Color.White, lh = 1.2f, maxLines = 1, align = TextAlign.Center) }
+                    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Avatar(Store.avatarOf(p.user), 36.dp, Modifier.pressScale({ Store.go("profile", p.user) }))
+                            T(Store.handleOf(p.user), 15.sp, 800, Color.White, lh = 1.2f, maxLines = 1, modifier = Modifier.weight(1f, false)); Badge()
+                            Spacer(Modifier.weight(1f))
+                            val on = a.follows[p.user] == true
+                            Box(Modifier.clip(RoundedCornerShape(8.dp)).border(1.dp, Color.White, RoundedCornerShape(8.dp)).pressScale({ Store.toggleFollow(p.user) }, 0.92f).widthIn(min = 76.dp).padding(horizontal = 12.dp, vertical = 5.dp), contentAlignment = Alignment.Center) { T(if (on) "تتابعه" else "متابعة", 13.sp, 700, Color.White, lh = 1.2f, maxLines = 1, align = TextAlign.Center) }
+                        }
                     }
                     Rich("", p.caption, maxLines = 3)
                     Row(Modifier.clip(CircleShape).background(Color(0x66000000)).padding(horizontal = 10.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Ic("vol", 14.dp, Color.White); T("${Store.handleOf(p.user)} • الصوت الأصلي", 12.sp, 500, Color.White, maxLines = 1, lh = 1.2f) }
@@ -100,13 +103,7 @@ fun ReelsScreen() {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(prog.value).height(2.dp).background(Color.White))
             }
         }
-        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Ic("vol", 26.dp, Color.White, modifier = Modifier.tap { Store.toast("الصوت مكتوم") })
-                T("الريلز", 22.sp, 900, Color.White, Modifier.weight(1f), TextAlign.Center)
-                Ic("camera", 26.dp, Color.White); Ic("search", 26.dp, Color.White, modifier = Modifier.tap { Store.tab("explore") })
-            }
-        }
+        T("الريلز", 22.sp, 900, Color.White, Modifier.fillMaxWidth().statusBarsPadding().padding(vertical = 14.dp), TextAlign.Center)
     }
 }
 

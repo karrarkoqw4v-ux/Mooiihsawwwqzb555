@@ -289,45 +289,39 @@ fun CallScreen() {
         if (c.state == "ring") { delay(3200); if (Store.call === c) { if ((p.id.hashCode() and 3) == 0) { Store.endCall(); Store.back() } else c.state = "on" } }
     }
     LaunchedEffect(c.state) { if (c.state == "on") { while (true) { delay(1000); c.sec++ } } }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF16181D), Color(0xFF08080A), Color(0xFF08080A))))) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    HdrBtn("chevL") { Store.back() }
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        T(if (c.video) "مكالمة فيديو" else if (c.state == "on") "اتصال صوتي نشط" else "اتصال صوتي", 16.sp, 800, lh = 1.25f)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) { T(if (c.state == "on") "مكالمة جارية" else if (c.state == "in") "مكالمة واردة" else "جارٍ الاتصال", 12.sp, 400, pal.m, lh = 1.25f); Ic("lock", 12.dp, pal.m) }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { HdrBtn("userplus") { Store.toast("إضافة شخص للمكالمة قريباً") }; HdrBtn("more") { Store.toast("خيارات المكالمة") } }
-                }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Photo(p.av, Modifier.fillMaxSize().blur(50.dp).alpha(0.75f))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x55000000), Color(0xCC000000)))))
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBtn("userplus", { Store.toast("إضافة شخص للمكالمة قريباً") }, 26.dp, Color.White)
+                Spacer(Modifier.weight(1f))
+                IconBtn("shrink", { Store.back() }, 26.dp, Color.White)
             }
-            Spacer(Modifier.weight(0.7f))
-            val tr = rememberInfiniteTransition(label = "pulse")
-            val br by tr.animateFloat(1f, 1.04f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "r")
-            Box(Modifier.graphicsLayer { scaleX = br; scaleY = br }) { Avatar(p.av, 200.dp) }
-            Spacer(Modifier.height(10.dp))
-            T(p.short, 28.sp, 900, align = TextAlign.Center, lh = 1.3f)
-            T(p.handle, 15.sp, 400, pal.m, lh = 1.3f)
-            Spacer(Modifier.height(16.dp))
-            T("\u202A" + (if (c.state == "on") arNum(mmss(c.sec)) else "--:--") + "\u202C", 24.sp, 800, lh = 1.2f)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(if (c.state == "on") "متصل" else if (c.state == "in") "يتصل بك..." else "جارٍ الرنين...", 14.sp, 400, pal.m); Ic("phone", 14.dp, pal.m) }
             Spacer(Modifier.weight(1f))
-            if (c.state == "in") Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                CallBtn("endcall", Color(0xFFB83232), "رفض", big = true) { Store.endCall(); Store.back() }
-                CallBtn("phone", Color(0xFF2E9E57), "قبول", big = true) { c.state = "on" }
-            } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    CallBtn("sliders", Color(0xFF1C1C21), "لوحة المفاتيح") { Store.toast("لوحة المفاتيح") }
-                    CallBtn(if (c.camOff || !c.video) "videooff" else "video", if (c.video && !c.camOff) Color(0xFFEDEDED) else Color(0xFF1C1C21), "فيديو", if (c.video && !c.camOff) Color(0xFF111111) else Color.White) { if (!c.video) c.video = true else c.camOff = !c.camOff }
-                    CallBtn("vol", if (c.spk) Color(0xFFEDEDED) else Color(0xFF1C1C21), "مكبر الصوت", if (c.spk) Color(0xFF111111) else Color.White) { c.spk = !c.spk }
-                    CallBtn(if (c.mute) "micoff" else "mic", if (c.mute) Color(0xFFEDEDED) else Color(0xFF1C1C21), "كتم", if (c.mute) Color(0xFF111111) else Color.White) { c.mute = !c.mute }
-                }
-                Spacer(Modifier.height(26.dp))
-                CallBtn("endcall", Color(0xFFB83232), "إنهاء المكالمة", big = true) { Store.endCall(); Store.back() }
+            val tr = rememberInfiniteTransition(label = "pulse")
+            val br by tr.animateFloat(1f, 1.035f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "r")
+            Box(Modifier.graphicsLayer { scaleX = br; scaleY = br }) { Avatar(p.av, 150.dp) }
+            Spacer(Modifier.height(18.dp))
+            T(p.handle, 26.sp, 800, Color.White, lh = 1.3f)
+            T(when (c.state) { "on" -> "\u202A" + arNum(mmss(c.sec)) + "\u202C"; "in" -> "مكالمة واردة..."; else -> "جارٍ الاتصال..." }, 16.sp, 500, Color(0xCCFFFFFF), lh = 1.3f)
+            Spacer(Modifier.weight(1.3f))
+            if (c.state == "in") Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                CallBtn("endcall", Color(0xFFE23B3B), "رفض", big = true) { Store.endCall(); Store.back() }
+                CallBtn("phone", Color(0xFF2EB86B), "قبول", big = true) { c.state = "on" }
+            } else Row(Modifier.fillMaxWidth().padding(bottom = 18.dp).clip(RoundedCornerShape(40.dp)).background(Color(0x40FFFFFF)).padding(horizontal = 18.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                IG("endcall", Color(0xFFE23B3B), Color.White) { Store.endCall(); Store.back() }
+                IG(if (c.mute) "micoff" else "mic", if (c.mute) Color.White else Color(0x40FFFFFF), if (c.mute) Color.Black else Color.White) { c.mute = !c.mute }
+                IG("vol", if (c.spk) Color.White else Color(0x40FFFFFF), if (c.spk) Color.Black else Color.White) { c.spk = !c.spk }
+                IG(if (c.video && !c.camOff) "video" else "videooff", if (c.video && !c.camOff) Color.White else Color(0x40FFFFFF), if (c.video && !c.camOff) Color.Black else Color.White) { if (!c.video) c.video = true else c.camOff = !c.camOff }
             }
-            Spacer(Modifier.height(8.dp))
         }
     }
+}
+
+@Composable
+fun IG(icon: String, bg: Color, tint: Color, onClick: () -> Unit) {
+    Box(Modifier.size(62.dp).clip(CircleShape).background(bg).pressScale(onClick, 0.86f), contentAlignment = Alignment.Center) { Ic(icon, 28.dp, tint) }
 }
 
 @Composable

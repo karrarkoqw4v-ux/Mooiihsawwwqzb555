@@ -39,12 +39,13 @@ fun ProfileScreen(id: String) {
     val shown = when (tab) { 1 -> if (mine) POSTS.filter { a.saves[it.id] == true } else posts.filter { it.ratio >= 1.1f }; 2 -> posts.reversed().take(4); else -> posts }
     var menu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        if (mine) Row(Modifier.fillMaxWidth().statusBarsPadding().height(60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            T(handle, 22.sp, 900, maxLines = 1, lh = 1.3f, modifier = Modifier.weight(1f, false))
-            if (a.verified) Badge()
-            Box(Modifier.graphicsLayer { rotationZ = -90f }) { Ic("chevL", 18.dp, pal.m) }
-            Spacer(Modifier.weight(1f))
-            IconBtn("plus", { Store.go("newpost") }, 28.dp); IconBtn("menu", { Store.go("settings") }, 28.dp)
+        if (mine) Box(Modifier.fillMaxWidth().statusBarsPadding().height(58.dp).padding(horizontal = 12.dp)) {
+            Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                T(handle, 21.sp, 900, maxLines = 1, lh = 1.3f, modifier = Modifier.widthIn(max = 220.dp))
+                if (a.verified) Badge()
+                Box(Modifier.graphicsLayer { rotationZ = -90f }) { Ic("chevL", 16.dp, pal.t) }
+            }
+            Row(Modifier.align(Alignment.CenterEnd)) { IconBtn("menu", { Store.go("settings") }, 28.dp); IconBtn("plus", { Store.go("newpost") }, 28.dp) }
         } else TopBar(handle, right = { IconBtn("more", { menu = true }, 24.dp) })
         Box(Modifier.weight(1f)) {
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

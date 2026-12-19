@@ -34,21 +34,15 @@ fun HomeScreen() {
     val grid = a.settings.layout == "grid"
     val people = PEOPLE.filter { a.blocked[it.id] != true }
     Column(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                T("جسور", 32.sp, 900, lh = 1.2f); Ic("camera", 26.dp, pal.t, modifier = Modifier.padding(start = 4.dp).tap { Store.toast("الكاميرا المباشرة قريباً") })
-                Spacer(Modifier.weight(1f))
-                HdrBtn("plus2") { Store.go("newpost") }
-                Box { HdrBtn("bell") { Store.go("notifs") }; Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(9.dp).clip(CircleShape).background(pal.red)) }
-            }
+        Box(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 6.dp)) {
+            T("جسور", 30.sp, 900, modifier = Modifier.align(Alignment.Center), lh = 1.25f)
+            IconBtn("plus", { Store.go("newpost") }, 30.dp, modifier = Modifier.align(Alignment.CenterStart))
+            Box(Modifier.align(Alignment.CenterEnd)) { IconBtn("heart", { Store.go("notifs") }, 28.dp); Box(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 8.dp).size(10.dp).clip(CircleShape).background(pal.red)) }
         }
         val stories: @Composable () -> Unit = {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val iw = (maxWidth - 8.dp) / 7
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 4.dp)) {
-                    people.take(6).forEach { p -> Box(Modifier.width(iw)) { StoryItem(p.first, p.av, seen = a.settings.flags["seen_${p.id}"] == true, size = iw - 14.dp) { Store.go("story", p.id) } } }
-                    Box(Modifier.width(iw)) { StoryItem("قصتك", a.avatar, add = true, size = iw - 14.dp) { Store.toast("إضافة قصة تحتاج كاميرا مباشرة، قريباً") } }
-                }
+            LazyRow(contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                item { Box(Modifier.width(84.dp)) { StoryItem("قصتك", a.avatar, add = true, size = 70.dp) { Store.toast("إضافة قصة تحتاج كاميرا مباشرة، قريباً") } } }
+                items(people) { p -> Box(Modifier.width(84.dp)) { StoryItem(p.first, p.av, seen = a.settings.flags["seen_${p.id}"] == true, size = 70.dp) { Store.go("story", p.id) } } }
             }
         }
         if (grid) {
@@ -70,7 +64,7 @@ fun HomeScreen() {
 fun StoryItem(name: String, av: String, add: Boolean = false, seen: Boolean = false, size: androidx.compose.ui.unit.Dp = 56.dp, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         StoryRing(av, size, seen, add, onClick)
-        T(name, 11.sp, 500, if (add || seen) pal.m else pal.t, maxLines = 1, modifier = Modifier.padding(top = 2.dp), lh = 1.3f, align = androidx.compose.ui.text.style.TextAlign.Center)
+        T(name, 12.sp, 500, if (add || seen) pal.m else pal.t, maxLines = 1, modifier = Modifier.padding(top = 2.dp), lh = 1.3f, align = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -103,7 +97,7 @@ fun PostCard(p: Post, detail: Boolean = false) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(Store.handleOf(p.user), 14.5.sp, 700, maxLines = 1, modifier = Modifier.weight(1f, false)); if (ph?.verified == true || (p.user == "me" && a.verified)) Badge() }
                 if (p.place.isNotEmpty()) T(p.place, 12.sp, 400, pal.m, maxLines = 1)
             }
-            IconBtn("more", { UI.optPost = p }, 22.dp)
+            IconBtn("menu", { UI.optPost = p }, 22.dp)
         }
         Box(Modifier.fillMaxWidth().aspectRatio(1f / (if (p.ratio < 1.05f) 1f else minOf(p.ratio, if (detail) 1.1f else 1.35f))).pointerInput(p.id) {
             detectTapGestures(onLongPress = { UI.optPost = p }, onDoubleTap = { if (a.likes[p.id] != true) like(); burst() }, onTap = { if (!detail) Store.go("post", p.id) else Store.go("viewer", p.img, "0#${p.caption}") })
@@ -117,7 +111,7 @@ fun PostCard(p: Post, detail: Boolean = false) {
             } else Photo(p.img, Modifier.fillMaxSize(), filter = postFilter(p.filter, p.bright, p.contrast, p.sat))
             Ic("heart", 96.dp, Color.White, filled = true, modifier = Modifier.graphicsLayer { scaleX = heartScale.value; scaleY = heartScale.value; alpha = heartScale.value.coerceIn(0f, 1f) })
         }
-        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) { Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.graphicsLayer { scaleX = likeBounce.value; scaleY = likeBounce.value }) { IconBtn("heart", { like() }, 27.dp, if (liked) pal.red else pal.t, liked) }
             IconBtn("comment", { if (!detail) Store.go("post", p.id) }, 26.dp)
             IconBtn("send", { UI.sharePost = p }, 25.dp)

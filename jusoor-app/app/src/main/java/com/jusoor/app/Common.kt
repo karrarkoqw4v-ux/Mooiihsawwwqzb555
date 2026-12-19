@@ -39,6 +39,7 @@ fun postFilter(f: Int, bright: Float, contrast: Float, sat: Float): ColorFilter?
 }
 
 object UI {
+    var commentPost by mutableStateOf<Post?>(null)
     var optPost by mutableStateOf<Post?>(null)
     var sharePost by mutableStateOf<Post?>(null)
     var editPost by mutableStateOf<Post?>(null)
@@ -71,8 +72,8 @@ fun TabBar(cur: String) {
     val a = Store.m()
     Column(Modifier.fillMaxWidth().background(pal.bg)) {
         Divider()
-        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { Row(Modifier.fillMaxWidth().navigationBarsPadding().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("home" to "home", "explore" to "search", "messages" to "send", "reels" to "reel", "me" to "user").forEach { (r, ic) ->
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) { Row(Modifier.fillMaxWidth().navigationBarsPadding().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf("home" to "home", "reels" to "reel", "messages" to "send", "explore" to "search", "me" to "user").forEach { (r, ic) ->
                 val on = cur == r || (cur == "profile" && r == "me")
                 val sc by animateFloatAsState(if (on) 1.12f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "tab")
                 Box(Modifier.weight(1f).fillMaxHeight().pressScale({
@@ -81,7 +82,7 @@ fun TabBar(cur: String) {
                     Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }) {
                         when (r) {
                             "messages" -> Box { Ic("send", 27.dp, pal.t, sw = 1.9f); val un = a.meta.values.sumOf { it.unread }; if (un > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp).size(17.dp).clip(CircleShape).background(pal.red), contentAlignment = Alignment.Center) { T("$un", 10.sp, 800, Color.White, lh = 1f) } }
-                            "me" -> Box(Modifier.size(30.dp).border(if (on) 2.6.dp else 1.8.dp, pal.t, CircleShape), contentAlignment = Alignment.Center) { Ic("user", 18.dp, pal.t, filled = on, sw = 2f) }
+                            "me" -> Box(Modifier.size(32.dp).border(if (on) 2.dp else 0.dp, pal.t, CircleShape).padding(if (on) 2.dp else 0.dp)) { Avatar(a.avatar, 28.dp) }
                             else -> Ic(ic, 27.dp, pal.t, filled = on && (r == "home"), sw = if (on) 2.4f else 1.8f)
                         }
                     }
@@ -146,6 +147,31 @@ fun GlobalSheets() {
                         PersonRow(pr, onClick = {}, right = { Btn(if (sent) "تم الإرسال" else "إرسال", { if (!sent) { sent = true; Store.send(pr.id, "منشور من @${Store.handleOf(p.user)}" + if (p.caption.isNotBlank()) "\n${p.caption}" else "", img = p.img.substringBefore("|")) } }, style = if (sent) "s" else "p", small = true) })
                     }
                 }
+            }
+        }
+    }
+    val cp = UI.commentPost
+    var lastC by remember { mutableStateOf<Post?>(null) }
+    if (cp != null) lastC = cp
+    Sheet(cp != null, { UI.commentPost = null }) {
+        val p = lastC
+        if (p != null) {
+            var txt by remember(p.id) { mutableStateOf("") }
+            T("التعليقات", 17.sp, 800, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), align = androidx.compose.ui.text.style.TextAlign.Center)
+            Divider()
+            Column(Modifier.heightIn(min = 160.dp, max = 360.dp).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp)) {
+                val cs = Store.commentsOf(p)
+                if (cs.isEmpty()) Empty("comment", "لا توجد تعليقات بعد", "كن أول من يعلّق")
+                cs.forEach { c -> Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Avatar(Store.avatarOf(c.user), 34.dp)
+                    Column(Modifier.weight(1f)) { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { T(Store.handleOf(c.user), 13.5.sp, 700); T("الآن", 12.sp, 400, pal.m) }; T(c.text, 14.sp, 400) }
+                } }
+            }
+            Row(Modifier.fillMaxWidth().imePadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Avatar(a.avatar, 36.dp)
+                Box(Modifier.weight(1f)) { Field(txt, { txt = it }, "أضف تعليقاً...") }
+                val ok = txt.isNotBlank()
+                Box(Modifier.size(44.dp).clip(CircleShape).background(if (ok) pal.t else pal.s2).pressScale({ if (ok) { a.cmts[p.id] = (a.cmts[p.id] ?: emptyList()) + Cmt("me", txt.trim()); txt = ""; Store.save() } }, 0.88f), contentAlignment = Alignment.Center) { Ic("send", 20.dp, if (ok) pal.onBtn else pal.m) }
             }
         }
     }

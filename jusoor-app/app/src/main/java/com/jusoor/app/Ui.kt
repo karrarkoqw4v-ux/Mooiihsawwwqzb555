@@ -91,9 +91,9 @@ fun StoryRing(key: String, size: Dp, seen: Boolean = false, add: Boolean = false
         )
         Avatar(key, size)
         if (add) Box(
-            Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape).background(pal.bg).padding(2.dp).clip(CircleShape).background(pal.acc),
+            Modifier.align(Alignment.BottomEnd).size(24.dp).clip(CircleShape).background(pal.bg).padding(2.dp).clip(CircleShape).background(Color.White),
             contentAlignment = Alignment.Center
-        ) { Ic("plus2", 14.dp, Color.White, sw = 2.6f) }
+        ) { Ic("plus2", 14.dp, Color.Black, sw = 2.8f) }
     }
 }
 
