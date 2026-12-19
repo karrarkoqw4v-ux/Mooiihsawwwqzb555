@@ -1,9 +1,6 @@
 name: Build Social APK
 
 on:
-  push:
-    branches: [ccr-abec024d-xgtgpy]
-    paths: ['social/**', 'android-app/**', '.github/workflows/social-apk.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,6 +24,7 @@ jobs:
           A=android-social/app/src/main
           mkdir -p $A/assets
           cp social/index.html $A/assets/index.html
+          cp -r social/img $A/assets/img
           cp social/res/ic_launcher.png $A/res/mipmap-xxhdpi/ic_launcher.png
           sed -i "s/applicationId 'com.iraqweather.app'/applicationId 'com.iraqweather.social'/" android-social/app/build.gradle
           sed -i 's/android:label="الطقس"/android:label="تواصل"/' $A/AndroidManifest.xml
