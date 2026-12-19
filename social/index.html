@@ -299,6 +299,7 @@ svg.i.f{fill:currentColor}
 #call .bigav img{width:170px;height:170px;background:#ffffff40}
 #call h2{font-size:22px}
 #call .cbt{padding-bottom:6px}
+span.se{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:1.3em;line-height:1;vertical-align:-.1em;display:inline-block}.chips2 span.se,.bub.emo1 span.se{font-size:1.25em}
 img.em{width:1.18em;height:1.18em;vertical-align:-.2em;display:inline-block;margin:0 .04em;-webkit-user-drag:none}.rxr img.em{width:30px;height:30px}.emop img.em{width:28px;height:28px}
 </style>
 </head>
@@ -799,8 +800,8 @@ ACT.newchat=()=>toast("اختر شخصاً من القائمة");
 const RX=/(?:[\u{1F1E6}-\u{1F1FF}]{2}|(?:[\u00a9\u00ae\u203c-\u3299\u{1F000}-\u{1FAFF}]\ufe0f?(?:\u200d[\u2190-\u3299\u{1F000}-\u{1FAFF}]\ufe0f?)*))/gu;
 const cp=e=>{const a=[...e].map(c=>c.codePointAt(0).toString(16)).join("-");return SET.has(a)?a:SET.has(a.replace(/-fe0f/g,""))?a.replace(/-fe0f/g,""):null};
 let busy=0;
-function conv(root){if(busy)return;busy=1;try{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;return p&&!/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(p.nodeName)&&n.nodeValue.search(RX)>=0?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});const L=[];while(w.nextNode())L.push(w.currentNode);
-for(const n of L){const t=n.nodeValue;let last=0,fr=document.createDocumentFragment(),hit=0;t.replace(RX,(m,off)=>{const f=cp(m);if(!f)return m;hit=1;if(off>last)fr.appendChild(document.createTextNode(t.slice(last,off)));const im=document.createElement("img");im.className="em";im.alt=m;im.draggable=false;im.src="emoji/"+f+".svg";fr.appendChild(im);last=off+m.length;return m});
+function conv(root){if(busy)return;busy=1;try{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;return p&&!(p.classList&&p.classList.contains("se"))&&!/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(p.nodeName)&&n.nodeValue.search(RX)>=0?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});const L=[];while(w.nextNode())L.push(w.currentNode);
+for(const n of L){const t=n.nodeValue;let last=0,fr=document.createDocumentFragment(),hit=0;t.replace(RX,(m,off)=>{const f=cp(m);if(!f)return m;hit=1;if(off>last)fr.appendChild(document.createTextNode(t.slice(last,off)));let el;if(n.parentNode.closest&&n.parentNode.closest(".rxr,.rxb,.emop")){el=document.createElement("img");el.className="em";el.alt=m;el.draggable=false;el.src="emoji/"+f+".svg"}else{el=document.createElement("span");el.className="se";el.textContent=m}fr.appendChild(el);last=off+m.length;return m});
 if(hit){if(last<t.length)fr.appendChild(document.createTextNode(t.slice(last)));n.parentNode.replaceChild(fr,n)}}}finally{busy=0}}
 new MutationObserver(ms=>{if(busy)return;for(const m of ms){m.addedNodes.forEach(n=>{if(n.nodeType==1)conv(n);else if(n.nodeType==3&&n.parentNode)conv(n.parentNode)})}}).observe(document.body,{childList:true,subtree:true});
 conv(document.body)})();
