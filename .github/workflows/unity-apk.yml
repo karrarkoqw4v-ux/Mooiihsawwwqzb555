@@ -20,9 +20,13 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+          MISSING=""
+          [ -z "$UNITY_LICENSE" ] && MISSING="$MISSING UNITY_LICENSE"
+          [ -z "$UNITY_EMAIL" ] && MISSING="$MISSING UNITY_EMAIL"
+          [ -z "$UNITY_PASSWORD" ] && MISSING="$MISSING UNITY_PASSWORD"
+          if [ -n "$MISSING" ]; then
             echo "ok=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Unity secrets (UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD) are not set. See unity-game/README.md. Skipping build."
+            echo "::warning::Missing repository secrets:$MISSING (see unity-game/README.md). Skipping build."
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
