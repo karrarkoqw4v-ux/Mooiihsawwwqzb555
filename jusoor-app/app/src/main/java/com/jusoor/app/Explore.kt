@@ -51,7 +51,8 @@ fun ExploreScreen() {
 @Composable
 fun ReelsScreen() {
     val a = Store.m()
-    val items = remember { POSTS.filter { it.ratio >= 1.1f }.ifEmpty { POSTS } }
+    val mineR = a.posts.filter { it.cat == "ريلز" }
+    val items = remember(mineR.size) { mineR + POSTS.filter { it.ratio >= 1.1f }.ifEmpty { POSTS } }
     val pager = rememberPagerState { items.size }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         VerticalPager(pager, Modifier.fillMaxSize()) { i ->
@@ -66,7 +67,8 @@ fun ReelsScreen() {
             Box(Modifier.fillMaxSize().pointerInput(p.id) {
                 detectTapGestures(onDoubleTap = { if (a.likes[p.id] != true) Store.toggleLike(p); scope.launch { heart.snapTo(0f); heart.animateTo(1.1f, spring(Spring.DampingRatioMediumBouncy)); delay(350); heart.animateTo(0f, tween(180)) } })
             }) {
-                Photo(p.img, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom.value; scaleY = zoom.value })
+                Photo(p.img, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom.value; scaleY = zoom.value }, filter = postFilter(p.filter, p.bright, p.contrast, p.sat))
+                a.extra["ov_${p.id}"]?.let { OvLayer(remember(it) { decOv(it) }, false) }
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xDD000000))))
                 Box(Modifier.align(Alignment.Center)) { Ic("heart", 100.dp, Color.White, filled = true, modifier = Modifier.graphicsLayer { scaleX = heart.value; scaleY = heart.value; alpha = heart.value.coerceIn(0f, 1f) }) }
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {

@@ -17,9 +17,9 @@ fun JusoorApp() {
     val theme = Store.me?.settings?.theme ?: "midnight"
     val p = when (theme) { "navy" -> PalNavy; "light" -> PalLight; else -> PalMidnight }
     val fl = Store.me?.settings?.flags
-    val fs = if (fl?.get("fs_l") == true) 1.12f else if (fl?.get("fs_s") == true) 0.92f else 1f
+    val fs = if (fl?.get("fs_l") == true) 1.25f else if (fl?.get("fs_s") == true) 1.0f else 1.12f
     val d = androidx.compose.ui.platform.LocalDensity.current
-    CompositionLocalProvider(LocalPal provides p, LocalLayoutDirection provides LayoutDirection.Rtl, androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale.coerceAtMost(1.3f) * fs)) {
+    CompositionLocalProvider(LocalPal provides p, LocalLayoutDirection provides LayoutDirection.Rtl, androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale.coerceAtMost(1.2f) * fs)) {
         Box(Modifier.fillMaxSize().background(p.bg), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.fillMaxHeight().widthIn(max = 560.dp).fillMaxWidth()) {
                 BackHandler(Store.stack.size > 1) { Store.back() }
@@ -55,7 +55,8 @@ fun ScreenHost(r: Route) {
         "explore" -> TabShell("explore") { ExploreScreen() }
         "reels" -> TabShell("reels") { ReelsScreen() }
         "profile" -> if (r.a.isEmpty()) TabShell("profile") { ProfileScreen("me") } else ProfileScreen(r.a)
-        "newpost" -> NewPostScreen()
+        "newpost" -> NewPostScreen(r.a)
+        "create" -> CreateScreen(r.a.ifEmpty { "post" })
         "post" -> PostScreen(r.a)
         "story" -> StoryScreen(r.a)
         "settings" -> SettingsScreen()

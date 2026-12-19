@@ -36,12 +36,12 @@ fun HomeScreen() {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 6.dp)) {
             T("جسور", 30.sp, 900, modifier = Modifier.align(Alignment.Center), lh = 1.25f)
-            IconBtn("plus", { Store.go("newpost") }, 30.dp, modifier = Modifier.align(Alignment.CenterStart))
+            IconBtn("plus", { UI.createMenu = true }, 30.dp, modifier = Modifier.align(Alignment.CenterStart))
             Box(Modifier.align(Alignment.CenterEnd)) { IconBtn("heart", { Store.go("notifs") }, 28.dp); Box(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 8.dp).size(10.dp).clip(CircleShape).background(pal.red)) }
         }
         val stories: @Composable () -> Unit = {
             LazyRow(contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                item { Box(Modifier.width(84.dp)) { StoryItem("قصتك", a.avatar, add = true, size = 70.dp) { Store.toast("إضافة قصة تحتاج كاميرا مباشرة، قريباً") } } }
+                item { val has = !a.extra["story"].isNullOrEmpty(); Box(Modifier.width(84.dp)) { StoryItem("قصتك", a.avatar, add = !has, size = 70.dp) { if (has) Store.go("story", "me") else Store.go("create", "story") } } }
                 items(people) { p -> Box(Modifier.width(84.dp)) { StoryItem(p.first, p.av, seen = a.settings.flags["seen_${p.id}"] == true, size = 70.dp) { Store.go("story", p.id) } } }
             }
         }
@@ -194,14 +194,18 @@ fun rememberLazyListStateCompat() = androidx.compose.foundation.lazy.rememberLaz
 @Composable
 fun StoryScreen(startId: String) {
     val a = Store.m()
-    val order = remember { PEOPLE.filter { Store.m().blocked[it.id] != true }.map { it.id } }
+    val order = remember { if (startId == "me") listOf("me") else PEOPLE.filter { Store.m().blocked[it.id] != true }.map { it.id } }
     var idx by remember { mutableIntStateOf(order.indexOf(startId).coerceAtLeast(0)) }
     val prog = remember { Animatable(0f) }
     var reply by remember { mutableStateOf("") }
     var paused by remember { mutableStateOf(false) }
     val pid = order[idx]
+    val isMe = pid == "me"
     val person = person(pid)
-    val imgs = remember(pid) { POSTS.filter { it.user == pid }.take(5).map { it.img }.ifEmpty { listOf("s1") } }
+    val pAv = if (isMe) a.avatar else person.av
+    val pHandle = if (isMe) a.handle else person.handle
+    val pFirst = if (isMe) "قصتك" else person.first
+    val imgs = remember(pid, a.extra["story"]) { if (isMe) myStories().ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else POSTS.filter { it.user == pid }.take(5).map { SEntry(it.img, 0, emptyList()) }.ifEmpty { listOf(SEntry("s1", 0, emptyList())) } }
     var si by remember(pid) { mutableIntStateOf(0) }
     fun next() { if (si < imgs.size - 1) si++ else if (idx < order.size - 1) { a.settings.flags["seen_$pid"] = true; idx++ } else { a.settings.flags["seen_$pid"] = true; Store.back() } }
     fun prev() { if (si > 0) si-- else if (idx > 0) idx-- }
@@ -216,24 +220,26 @@ fun StoryScreen(startId: String) {
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).pointerInput(Unit) {
             detectTapGestures(onPress = { paused = true; tryAwaitRelease(); paused = false }, onTap = { o -> if (o.x > size.width * 0.5f) prev() else next() })
         }) {
-            Photo(imgs[si], Modifier.fillMaxSize())
+            StoryMedia(imgs[si].media, Modifier.fillMaxSize(), imgs[si].filter)
+            OvLayer(imgs[si].ovs, false)
             Box(Modifier.fillMaxWidth().height(150.dp).background(Brush.verticalGradient(listOf(Color(0xAA000000), Color.Transparent))))
             Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     imgs.forEachIndexed { i, _ -> Box(Modifier.weight(1f).height(2.5.dp).clip(CircleShape).background(Color(0x66FFFFFF))) { Box(Modifier.fillMaxHeight().fillMaxWidth(if (i < si) 1f else if (i == si) prog.value else 0f).background(Color.White)) } }
                 }
                 Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Avatar(person.av, 38.dp)
+                    Avatar(pAv, 38.dp)
                     Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(person.handle, 14.sp, 800, Color.White, lh = 1.25f); Badge() }
-                        T("${person.first} • منذ ١٥ د", 12.sp, 400, Color(0xCCFFFFFF), lh = 1.25f)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(pHandle, 14.sp, 800, Color.White, lh = 1.25f); Badge() }
+                        T("$pFirst • منذ ١٥ د", 12.sp, 400, Color(0xCCFFFFFF), lh = 1.25f)
                     }
-                    IconBtn("more", { UI.confirm = Triple("خيارات القصة", "كتم هذه القصة أو الإبلاغ عنها؟") { Store.toast("تم كتم القصة") } }, 24.dp, Color.White)
+                    IconBtn("more", { if (isMe) UI.confirm = Triple("حذف القصة؟", "راح تنحذف قصتك الحالية.") { val l = (a.extra["story"] ?: "").split("\n").filter { it.isNotBlank() }.toMutableList(); if (si < l.size) l.removeAt(si); a.extra["story"] = l.joinToString("\n"); Store.save(); Store.back() } else UI.confirm = Triple("خيارات القصة", "كتم هذه القصة أو الإبلاغ عنها؟") { Store.toast("تم كتم القصة") } }, 24.dp, Color.White)
                     IconBtn("x", { Store.back() }, 26.dp, Color.White)
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (isMe) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ic("eye", 22.dp, Color.White); T("٠ مشاهدة", 15.sp, 600, Color.White) }
+        else Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.weight(1f).height(46.dp).clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (reply.isEmpty()) T("إرسال رسالة...", 14.sp, 400, pal.m)

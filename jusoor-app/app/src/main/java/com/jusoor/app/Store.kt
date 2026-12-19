@@ -36,7 +36,8 @@ object Store {
     var chatTick by mutableIntStateOf(0)
 
     val me: Acc? get() = cur?.let { accounts[it] }
-    fun m() = me!!
+    private var lastMe: Acc? = null
+    fun m(): Acc { me?.let { lastMe = it; return it }; return lastMe ?: Acc("guest", "", "", "") }
 
     // ---------- init / persistence ----------
     fun init(c: Context) {

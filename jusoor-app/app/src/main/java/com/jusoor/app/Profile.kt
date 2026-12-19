@@ -45,7 +45,7 @@ fun ProfileScreen(id: String) {
                 if (a.verified) Badge()
                 Box(Modifier.graphicsLayer { rotationZ = -90f }) { Ic("chevL", 16.dp, pal.t) }
             }
-            Row(Modifier.align(Alignment.CenterEnd)) { IconBtn("menu", { Store.go("settings") }, 28.dp); IconBtn("plus", { Store.go("newpost") }, 28.dp) }
+            Row(Modifier.align(Alignment.CenterEnd)) { IconBtn("menu", { Store.go("settings") }, 28.dp); IconBtn("plus", { UI.createMenu = true }, 28.dp) }
         } else TopBar(handle, right = { IconBtn("more", { menu = true }, 24.dp) })
         Box(Modifier.weight(1f)) {
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

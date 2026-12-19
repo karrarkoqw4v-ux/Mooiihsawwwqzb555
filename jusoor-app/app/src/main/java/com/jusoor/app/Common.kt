@@ -42,6 +42,7 @@ object UI {
     var commentPost by mutableStateOf<Post?>(null)
     var optPost by mutableStateOf<Post?>(null)
     var sharePost by mutableStateOf<Post?>(null)
+    var createMenu by mutableStateOf(false)
     var editPost by mutableStateOf<Post?>(null)
     var confirm by mutableStateOf<Triple<String, String, () -> Unit>?>(null)
 }
@@ -109,6 +110,13 @@ fun GlobalSheets() {
     val sp = UI.sharePost
     var lastShare by remember { mutableStateOf<Post?>(null) }
     if (sp != null) lastShare = sp
+    Sheet(UI.createMenu, { UI.createMenu = false }) {
+        T("إنشاء", 18.sp, 800, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+        SheetRow("image", "منشور") { UI.createMenu = false; Store.go("create", "post") }
+        SheetRow("reel", "ريلز") { UI.createMenu = false; Store.go("create", "reel") }
+        SheetRow("camera", "قصة") { UI.createMenu = false; Store.go("create", "story") }
+        Spacer(Modifier.height(8.dp))
+    }
     Sheet(op != null, { UI.optPost = null }) {
         val p = lastOpt
         if (p != null) {

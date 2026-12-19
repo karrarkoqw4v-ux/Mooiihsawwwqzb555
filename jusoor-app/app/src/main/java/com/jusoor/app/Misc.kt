@@ -26,9 +26,9 @@ import androidx.compose.material3.Text
 import kotlinx.coroutines.launch
 
 @Composable
-fun NewPostScreen() {
+fun NewPostScreen(initial: String = "") {
     val a = Store.m()
-    var img by remember { mutableStateOf("") }
+    var img by remember { mutableStateOf(initial) }
     var cap by remember { mutableStateOf("") }
     var place by remember { mutableStateOf("") }
     var filter by remember { mutableIntStateOf(0) }
