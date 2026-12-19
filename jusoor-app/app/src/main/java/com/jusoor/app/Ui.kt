@@ -118,8 +118,8 @@ fun Btn(
     icon: String? = null, enabled: Boolean = true, height: Dp = 52.dp, small: Boolean = false, pill: Boolean = false, content: (@Composable () -> Unit)? = null
 ) {
     val rad = if (pill) 40.dp else if (small) 10.dp else 14.dp
-    val bgc = when (style) { "p" -> pal.t; "s" -> pal.s2; "o" -> pal.s1; else -> Color.Transparent }
-    val fg = when (style) { "p" -> pal.onBtn; else -> pal.t }
+    val bgc = when (style) { "p" -> pal.t; "b" -> Color(0xFF0095F6); "s" -> pal.s2; "o" -> pal.s1; else -> Color.Transparent }
+    val fg = when (style) { "p" -> pal.onBtn; "b" -> Color.White; else -> pal.t }
     val h = if (small) 36.dp else height
     Row(
         modifier.height(h).alpha(if (enabled) 1f else 0.45f)

@@ -29,29 +29,21 @@ import kotlinx.coroutines.launch
 fun ExploreScreen() {
     val a = Store.m()
     var q by remember { mutableStateOf("") }
-    var cat by remember { mutableIntStateOf(0) }
-    val cats = listOf("الكل") + CATS
-    val list = visiblePosts().filter { p -> (cat == 0 || p.cat == cats[cat]) && (q.isBlank() || p.caption.contains(q) || Store.nameOf(p.user).contains(q) || Store.handleOf(p.user).contains(q, true)) }
+    val list = visiblePosts().filter { p -> q.isBlank() || p.caption.contains(q) || Store.nameOf(p.user).contains(q) || Store.handleOf(p.user).contains(q, true) }
     val people = if (q.isBlank()) emptyList() else PEOPLE.filter { it.name.contains(q) || it.handle.contains(q, true) }
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)) { Field(q, { q = it }, "بحث", "search") }
-        LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(cats.size) { i -> Chip(cats[i], cat == i) { cat = i } } }
-        Spacer(Modifier.height(10.dp))
-        LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalItemSpacing = 8.dp) {
-            if (people.isNotEmpty()) item(span = StaggeredGridItemSpan.FullLine) {
-                Column { people.forEach { PersonRow(it) { Store.go("profile", it.id) } } }
-            }
-            items(list, key = { it.id }) { p ->
-                val ph = if (p.ratio < 1.1f) 1f else minOf(p.ratio, 1.5f)
-                Box(Modifier.fillMaxWidth().aspectRatio(1f / ph).clip(RoundedCornerShape(14.dp)).pressScale({ Store.go("post", p.id) }, 0.96f)) {
+        Box(Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) { Field(q, { q = it }, "بحث", "search") }
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(3), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (people.isNotEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(3) }) { Column(Modifier.padding(horizontal = 16.dp)) { people.forEach { PersonRow(it) { Store.go("profile", it.id) } } } }
+            items(list.size, key = { list[it].id }) { i ->
+                val p = list[i]
+                Box(Modifier.aspectRatio(1f).pressScale({ Store.go("post", p.id) }, 0.96f)) {
                     Photo(p.img, Modifier.fillMaxSize(), filter = postFilter(p.filter, p.bright, p.contrast, p.sat))
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
-                    Row(Modifier.align(Alignment.BottomStart).padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Ic("hmm".let { "heart" }, 14.dp, Color.White, filled = true); T(fmtK(p.views), 12.sp, 700, Color.White)
-                    }
+                    if (mediaList(p.img).size > 1) Ic("grid", 18.dp, Color.White, filled = true, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
+                    else if (i % 4 == 1) Ic("reel", 20.dp, Color.White, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
                 }
             }
-            if (list.isEmpty() && people.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Empty("search", "ما لقينا نتائج", "جرّب كلمة ثانية") }
+            if (list.isEmpty() && people.isEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(3) }) { Empty("search", "ما لقينا نتائج", "جرّب كلمة ثانية") }
         }
     }
 }

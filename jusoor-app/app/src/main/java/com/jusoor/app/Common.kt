@@ -50,7 +50,7 @@ object UI {
 fun FollowBtn(id: String, small: Boolean = true) {
     val a = Store.m()
     val on = a.follows[id] == true
-    Btn(if (on) "تتابعه" else "متابعة", { Store.toggleFollow(id) }, style = if (on) "s" else "p", small = small)
+    Btn(if (on) "تتابعه" else "متابعة", { Store.toggleFollow(id) }, style = if (on) "s" else "b", small = small)
 }
 
 @Composable

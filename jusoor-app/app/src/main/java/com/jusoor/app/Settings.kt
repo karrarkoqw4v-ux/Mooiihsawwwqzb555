@@ -16,38 +16,44 @@ import androidx.compose.ui.unit.sp
 fun SettingsScreen() {
     val a = Store.m()
     var confirm by remember { mutableStateOf(false) }
+    var q by remember { mutableStateOf("") }
+    fun show(t: String) = q.isBlank() || t.contains(q)
     Column(Modifier.fillMaxSize()) {
-        TopBar("الإعدادات")
+        TopBar("الإعدادات والنشاط")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pal.s1).pressScale({ Store.go("editprofile") }, 0.98f).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Avatar(a.avatar, 60.dp)
-                Column(Modifier.weight(1f)) { T(a.name, 17.sp, 800, maxLines = 1); T("@${a.handle}", 13.sp, 400, pal.m); T("عرض وتعديل الملف الشخصي", 12.5.sp, 600, pal.acc) }
+            Field(q, { q = it }, "بحث", "search")
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(16.dp)).background(pal.s1).pressScale({ Store.go("editprofile") }, 0.98f).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Avatar(a.avatar, 56.dp)
+                Column(Modifier.weight(1f)) { T(a.name, 16.sp, 800, maxLines = 1, lh = 1.3f); T("@${a.handle}", 13.sp, 400, pal.m, lh = 1.3f); T("تعديل الملف الشخصي", 12.5.sp, 700, Color(0xFF3797F0), lh = 1.3f) }
                 Ic("chevL", 18.dp, pal.m)
             }
-            Section("الحساب")
-            Item("user", "معلومات الحساب") { Store.go("setgroup", "account") }
-            Item("lock", "الخصوصية") { Store.go("setgroup", "privacy") }
-            Item("shield", "الأمان وكلمة السر") { Store.go("setgroup", "security") }
-            Item("ban", "الحسابات المحظورة", "${a.blocked.size}") { Store.go("blocked") }
-            Item("userplus", "طلبات المتابعة", "${(a.reqs - a.reqDone.size).coerceAtLeast(0)}") { Store.go("requests") }
-            Section("التطبيق")
-            Item("bell", "الإشعارات") { Store.go("setgroup", "notifs") }
-            Item("palette", "المظهر والعرض") { Store.go("setgroup", "display") }
-            Item("activity", "حالة النشاط") { Store.go("activity") }
-            Item("bookmark", "المحفوظات") { Store.go("saved") }
-            Item("image", "البيانات والتخزين") { Store.go("setgroup", "data") }
-            Section("الدعم")
-            Item("help", "المساعدة") { Store.go("help") }
-            Item("info", "حول جسور", "2.0") { Store.go("setgroup", "about") }
+            Section("كيف تستخدم جسور")
+            if (show("المحفوظات")) Item("bookmark", "المحفوظات") { Store.go("saved") }
+            if (show("حالة النشاط")) Item("activity", "حالة النشاط") { Store.go("activity") }
+            if (show("الإشعارات")) Item("bell", "الإشعارات") { Store.go("setgroup", "notifs") }
+            Section("من يمكنه رؤية محتواك")
+            if (show("خصوصية الحساب")) Item("lock", "خصوصية الحساب", if (a.settings.on("private", false)) "خاص" else "عام") { Store.go("setgroup", "privacy") }
+            if (show("المحظورون")) Item("ban", "الحسابات المحظورة", "${a.blocked.size}") { Store.go("blocked") }
+            Section("كيف يمكن للآخرين التفاعل معك")
+            if (show("طلبات المتابعة")) Item("userplus", "طلبات المتابعة", "${(a.reqs - a.reqDone.size).coerceAtLeast(0)}") { Store.go("requests") }
+            Section("حسابك")
+            if (show("معلومات الحساب")) Item("user", "معلومات الحساب") { Store.go("setgroup", "account") }
+            if (show("الأمان")) Item("shield", "الأمان وكلمة السر") { Store.go("setgroup", "security") }
+            Section("ما تراه")
+            if (show("المظهر")) Item("palette", "المظهر والعرض") { Store.go("setgroup", "display") }
+            if (show("البيانات")) Item("image", "البيانات والتخزين") { Store.go("setgroup", "data") }
+            Section("مساعدة وحول")
+            if (show("المساعدة")) Item("help", "المساعدة") { Store.go("help") }
+            if (show("حول")) Item("info", "حول جسور", "2.0") { Store.go("setgroup", "about") }
             Spacer(Modifier.height(14.dp))
-            Btn("تسجيل الخروج", { confirm = true }, Modifier.fillMaxWidth(), "s", "logout")
+            T("تسجيل الخروج", 16.sp, 700, Color(0xFF3797F0), Modifier.tap { confirm = true }.padding(vertical = 10.dp))
             Spacer(Modifier.height(28.dp))
         }
     }
     if (confirm) Box(Modifier.fillMaxSize().background(Color(0xAA000000)).tap { confirm = false }, contentAlignment = Alignment.Center) {
         Column(Modifier.padding(32.dp).clip(RoundedCornerShape(20.dp)).background(pal.s1).tap {}.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             T("تسجيل الخروج؟", 18.sp, 800); T("تقدر ترجع بأي وقت.", 14.sp, 400, pal.m); Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("إلغاء", { confirm = false }, Modifier.weight(1f), "s", small = true); Btn("خروج", { confirm = false; Store.logout() }, Modifier.weight(1f), "p", small = true) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("إلغاء", { confirm = false }, Modifier.weight(1f), "s", small = true); Btn("خروج", { confirm = false; Store.logout() }, Modifier.weight(1f), "b", small = true) }
         }
     }
 }

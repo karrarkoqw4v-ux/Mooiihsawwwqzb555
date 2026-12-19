@@ -45,23 +45,26 @@ fun MessagesScreen() {
     val ps = PEOPLE.filter { a.blocked[it.id] != true && (q.isBlank() || it.name.contains(q) || it.handle.contains(q, true)) }
         .sortedByDescending { Store.lastMsg(it.id)?.ts ?: 0L }
     Column(Modifier.fillMaxSize()) {
-        TopBar("الرسائل", right = { IconBtn("edit", { Store.toast("اختر شخصاً من القائمة لبدء محادثة") }, 24.dp) })
-        Box(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) { Field(q, { q = it }, "بحث", "search") }
-        Spacer(Modifier.height(6.dp))
-        LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBtn("chevR", { Store.back() }, 26.dp)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(a.handle, 21.sp, 800, maxLines = 1, lh = 1.3f, modifier = Modifier.weight(1f, false)); Box(Modifier.graphicsLayer { rotationZ = -90f }) { Ic("chevL", 16.dp) } }
+            IconBtn("edit", { Store.toast("اختر شخصاً من القائمة لبدء محادثة") }, 25.dp)
+        }
+        Box(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) { Field(q, { q = it }, "بحث", "search") }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            T("الرسائل", 16.sp, 800, modifier = Modifier.weight(1f)); T("الطلبات", 15.sp, 700, Color(0xFF3797F0), Modifier.tap { Store.toast("لا توجد طلبات رسائل") })
+        }
+        LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
             items(ps, key = { it.id }) { p ->
                 val last = Store.lastMsg(p.id); val mt = Store.meta(p.id)
-                Row(Modifier.fillMaxWidth().animateItem().clip(RoundedCornerShape(14.dp)).pressScale({ Store.go("chat", p.id) }, 0.985f).padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Avatar(p.av, 54.dp, online = p.online)
+                Row(Modifier.fillMaxWidth().animateItem().pressScale({ Store.go("chat", p.id) }, 0.985f).padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Avatar(p.av, 58.dp, online = p.online)
                     Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(p.short, 15.5.sp, if (mt.unread > 0) 800 else 600, maxLines = 1, modifier = Modifier.weight(1f, false)); if (p.verified) Badge(); if (mt.muted) Ic("bell", 14.dp, pal.m) }
+                        T(p.short, 15.sp, if (mt.unread > 0) 800 else 500, maxLines = 1, lh = 1.3f)
                         val typing = Store.typing[p.id] == true
-                        T(if (typing) "يكتب الآن..." else (if (last?.me == true && last.deleted.not()) "أنت: " else "") + Store.preview(last), 13.5.sp, if (mt.unread > 0) 700 else 400, if (typing) pal.green else if (mt.unread > 0) pal.t else pal.m, maxLines = 1)
+                        T(if (typing) "يكتب الآن..." else (if (last?.me == true && !last.deleted) "أنت: " else "") + Store.preview(last) + (if (last != null) " · " + arNum(fmtTime(last.ts)) else ""), 13.5.sp, if (mt.unread > 0) 700 else 400, if (typing) pal.green else if (mt.unread > 0) pal.t else pal.m, maxLines = 1, lh = 1.3f)
                     }
-                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        if (last != null) T(fmtTime(last.ts), 11.5.sp, 400, pal.m)
-                        if (mt.unread > 0) Box(Modifier.defaultMinSize(20.dp, 20.dp).clip(CircleShape).background(pal.acc).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) { T("${mt.unread}", 11.sp, 800, Color.White, lh = 1.2f) }
-                    }
+                    if (mt.unread > 0) Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF0095F6))) else Ic("camera", 24.dp, pal.m)
                 }
             }
         }
@@ -149,20 +152,20 @@ fun ChatScreen(id: String) {
                         IconBtn("x", { reply = null; editing = null; txt = "" }, 20.dp)
                     }
                 }
-                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    IconBtn("plus", { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }, 26.dp)
-                    IconBtn("camera", { cam.launch(null) }, 26.dp)
-                    Row(Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(24.dp)).background(pal.s1).border(1.dp, pal.line, RoundedCornerShape(24.dp)).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF0095F6)).pressScale({ cam.launch(null) }, 0.88f), contentAlignment = Alignment.Center) { Ic("camera", 23.dp, Color.White) }
+                    Row(Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF262626)).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(Modifier.weight(1f)) {
-                            if (txt.isEmpty()) T("اكتب رسالة...", 15.sp, 400, pal.m)
+                            if (txt.isEmpty()) T("رسالة...", 15.sp, 400, pal.m)
                             androidx.compose.foundation.text.BasicTextField(txt, { txt = it }, Modifier.fillMaxWidth(), maxLines = 5,
                                 textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 16.sp, color = pal.t), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.t))
                         }
-                        Box(Modifier.size(30.dp).tap { emoji = !emoji }, contentAlignment = Alignment.Center) { Ic("smile", 24.dp, if (emoji) pal.t else pal.m) }
-                        Box(Modifier.size(30.dp).tap { Store.toast("تسجيل الصوت غير متاح بهذه النسخة") }, contentAlignment = Alignment.Center) { Ic("mic", 23.dp, pal.m) }
+                        if (txt.isBlank()) {
+                            Box(Modifier.size(28.dp).tap { Store.toast("تسجيل الصوت غير متاح بهذه النسخة") }, contentAlignment = Alignment.Center) { Ic("mic", 24.dp) }
+                            Box(Modifier.size(28.dp).tap { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }, contentAlignment = Alignment.Center) { Ic("image", 24.dp) }
+                            Box(Modifier.size(28.dp).tap { emoji = !emoji }, contentAlignment = Alignment.Center) { Ic("smile", 24.dp) }
+                        } else T("إرسال", 15.sp, 800, Color(0xFF3797F0), Modifier.tap { doSend() }.padding(4.dp))
                     }
-                    val has = txt.isNotBlank()
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(if (has) Color.White else Color(0x66FFFFFF)).pressScale({ if (has) doSend() }, 0.88f), contentAlignment = Alignment.Center) { Ic("send", 22.dp, Color.Black) }
                 }
                 AnimatedVisibility(emoji) {
                     Row(Modifier.fillMaxWidth().background(pal.s1).padding(8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) { EMOJI_PANEL.forEach { e -> T(e, 28.sp, modifier = Modifier.pressScale({ txt += e }, 0.8f).padding(6.dp)) } }
@@ -257,7 +260,7 @@ fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean
                 val hasMedia = m.img.isNotEmpty() && !m.deleted
                 Column(horizontalAlignment = if (m.me) Alignment.Start else Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (hasMedia) MediaBlock(m.img, m.text, onLong)
-                    if (m.deleted || m.text.isNotEmpty() || quoted != null) Column(Modifier.clip(shape).background(if (m.deleted) Color.Transparent else if (m.me) MeBub else Bubble).then(if (m.deleted) Modifier.border(1.dp, pal.line, shape) else Modifier)
+                    if (m.deleted || m.text.isNotEmpty() || quoted != null) Column(Modifier.clip(RoundedCornerShape(22.dp)).then(if (m.deleted) Modifier else if (m.me) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF8A3FF0), Color(0xFF3B8CF5)))) else Modifier.background(Color(0xFF262626))).then(if (m.deleted) Modifier.border(1.dp, pal.line, shape) else Modifier)
                         .combinedClickable(onClick = { if (m.status == 3) onRetry() }, onLongClick = onLong).padding(12.dp, 8.dp)) {
                         if (m.deleted) T("🚫 تم حذف الرسالة", 13.5.sp, 400, pal.m)
                         else {

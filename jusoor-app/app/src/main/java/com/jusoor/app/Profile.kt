@@ -63,9 +63,10 @@ fun ProfileScreen(id: String) {
                         Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (mine) {
                                 Btn("تعديل الملف", { Store.go("editprofile") }, Modifier.weight(1f), "s", small = true); Btn("مشاركة الملف", { Store.toast("تم نسخ رابط الملف") }, Modifier.weight(1f), "s", small = true)
+                                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(pal.s2).pressScale({ Store.go("friends") }, 0.9f), contentAlignment = Alignment.Center) { Ic("userplus", 20.dp) }
                             } else {
                                 val on = a.follows[id] == true
-                                Btn(if (on) "تتابعه" else "متابعة", { Store.toggleFollow(id) }, Modifier.weight(1f), if (on) "s" else "p", small = true)
+                                Btn(if (on) "تتابعه" else "متابعة", { Store.toggleFollow(id) }, Modifier.weight(1f), if (on) "s" else "b", small = true)
                                 Btn("رسالة", { Store.go("chat", id) }, Modifier.weight(1f), "s", small = true)
                             }
                         }
@@ -100,11 +101,27 @@ fun ProfileScreen(id: String) {
 @Composable
 fun FollowListScreen(id: String, kind: String) {
     val a = Store.m()
-    val list = if (id == "me") (if (kind == "following") PEOPLE.filter { a.follows[it.id] == true } else PEOPLE.take(6)) else PEOPLE.filter { it.id != id }.let { if (kind == "following") it.take(5) else it.take(7) }
+    var tab by remember { mutableIntStateOf(if (kind == "following") 1 else 0) }
+    var q by remember { mutableStateOf("") }
+    val base = if (id == "me") (if (tab == 1) PEOPLE.filter { a.follows[it.id] == true } else PEOPLE.take(6)) else PEOPLE.filter { it.id != id }.let { if (tab == 1) it.take(5) else it.take(7) }
+    val list = base.filter { q.isBlank() || it.name.contains(q) || it.handle.contains(q, true) }
+    val h = if (id == "me") a.handle else person(id).handle
     Column(Modifier.fillMaxSize()) {
-        TopBar(if (kind == "following") "يتابع" else "المتابعون")
+        TopBar(h)
+        Row(Modifier.fillMaxWidth()) {
+            listOf("المتابعون", "يتابع").forEachIndexed { i, t ->
+                Box(Modifier.weight(1f).height(46.dp).pressScale({ tab = i }, 0.95f), contentAlignment = Alignment.Center) {
+                    T(t, 15.sp, if (tab == i) 800 else 500, if (tab == i) pal.t else pal.m)
+                    if (tab == i) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(pal.t))
+                }
+            }
+        }
+        Divider()
+        Box(Modifier.padding(14.dp)) { Field(q, { q = it }, "بحث", "search") }
         LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp)) {
-            items(list) { p -> PersonRow(p, right = { if (kind == "following" && id == "me") Btn("إلغاء", { Store.toggleFollow(p.id) }, style = "s", small = true) else FollowBtn(p.id) }) }
+            items(list, key = { it.id }) { pr -> PersonRow(pr, sub = pr.short, right = {
+                if (tab == 0 && id == "me") Btn("إزالة", { Store.toast("تمت إزالة المتابع") }, style = "s", small = true)
+                else { val on = a.follows[pr.id] == true; Btn(if (on) "يتابع" else "متابعة", { Store.toggleFollow(pr.id) }, style = if (on) "s" else "b", small = true) } }) }
             if (list.isEmpty()) item { Empty("user", "لا أحد هنا بعد") }
         }
     }

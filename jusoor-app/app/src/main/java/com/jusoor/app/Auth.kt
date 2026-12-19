@@ -138,36 +138,30 @@ fun LoginScreen() {
         val e = Store.login(u, p)
         if (e != null) { err = e; scope.launch { repeat(3) { shake.animateTo(12f, tween(50)); shake.animateTo(-12f, tween(50)) }; shake.animateTo(0f, tween(50)) } }
     }
-    AuthScaffold(trailing = { T("مساعدة", 14.sp, 700, underline = true, modifier = Modifier.tap { Store.go("help") }.padding(12.dp)) }) {
-        Enter(0) { LogoMark(52) }
-        Spacer(Modifier.height(18.dp))
-        Enter(1) { T("أهلاً بعودتك", 28.sp, 900) }
-        Enter(2) { T("أدخل بياناتك حتى ترجع لعالمك البصري", 14.5.sp, 400, pal.m) }
-        Spacer(Modifier.height(22.dp))
-        Column(Modifier.graphicsLayer { translationX = shake.value }) {
-            Enter(3) { Field(u, { u = it; err = null }, "اسم المستخدم أو البريد", "mail", ltr = true) }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) { T("العربية", 14.sp, 500, pal.m); Ic("chevL", 14.dp, pal.m, modifier = Modifier.graphicsLayer { rotationZ = -90f }) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(36.dp))
+            Enter(0) { T("جسور", 64.sp, 900, lh = 1.2f) }
+            Spacer(Modifier.height(34.dp))
+            Column(Modifier.graphicsLayer { translationX = shake.value }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Enter(1) { Field(u, { u = it; err = null }, "رقم الهاتف أو اسم المستخدم أو البريد", ltr = true) }
+                Enter(2) { Field(p, { p = it; err = null }, "كلمة السر", password = true, ltr = true, onDone = ::submit) }
+            }
+            AnimatedVisibility(err != null) { T(err ?: "", 13.sp, 600, pal.red, Modifier.padding(top = 8.dp)) }
             Spacer(Modifier.height(10.dp))
-            Enter(4) { Field(p, { p = it; err = null }, "كلمة المرور", "lock", password = true, ltr = true, onDone = ::submit) }
+            Enter(3) { Row(Modifier.fillMaxWidth()) { T("هل نسيت كلمة السر؟", 13.5.sp, 600, Color(0xFF6AB6F5), modifier = Modifier.tap { Store.go("reset") }.padding(vertical = 4.dp)) } }
+            Spacer(Modifier.height(14.dp))
+            Enter(4) { Btn("تسجيل الدخول", ::submit, Modifier.fillMaxWidth(), "b") }
+            Spacer(Modifier.height(18.dp))
+            Enter(5) { Sep("أو") }
+            Enter(6) { Row(Modifier.tap { Store.toast("الدخول عبر Facebook يحتاج ربط خادم، غير متاح بالنسخة التجريبية") }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { FacebookLogo(22.dp); T("المتابعة بحساب فيسبوك", 15.sp, 700, Color(0xFF6AB6F5)) } }
+            Spacer(Modifier.height(8.dp))
+            T("للتجربة: demo@jusoor.app / 12345678", 12.sp, 400, pal.m)
         }
-        AnimatedVisibility(err != null) { T(err ?: "", 13.sp, 600, pal.red, Modifier.padding(top = 8.dp)) }
-        Spacer(Modifier.height(10.dp))
-        Enter(5) { T("نسيت كلمة المرور؟", 14.sp, 700, underline = true, modifier = Modifier.tap { Store.go("reset") }.padding(vertical = 4.dp)) }
-        Spacer(Modifier.height(16.dp))
-        Enter(6) { Btn("تسجيل الدخول", ::submit, Modifier.fillMaxWidth(), "p", "arrowL") }
-        Spacer(Modifier.height(14.dp))
-        Enter(7) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                T("ما عندك حساب؟ ", 14.sp, 400, pal.m); T("أنشئ حساب", 14.sp, 800, underline = true, modifier = Modifier.tap { Store.go("signup") })
-            }
-        }
-        Enter(8) { Sep("أو سجّل الدخول عبر") }
-        Enter(9) { SocialRow(false) }
-        Spacer(Modifier.height(18.dp))
-        Enter(10) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Ic("lock", 13.dp, pal.m); T("حسابك محفوظ على جهازك", 12.5.sp, 400, pal.m) }
-                T("للتجربة: demo@jusoor.app / 12345678", 12.sp, 400, pal.m)
-            }
+        Divider()
+        Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.Center) {
+            T("ليس لديك حساب؟ ", 14.sp, 400, pal.m); T("إنشاء حساب جديد", 14.sp, 800, Color(0xFF6AB6F5), modifier = Modifier.tap { Store.go("signup") })
         }
     }
 }
@@ -190,10 +184,9 @@ fun SignupScreen() {
     }
     val score = listOf(p.length >= 8, p.any { it.isUpperCase() } && p.any { it.isLowerCase() }, p.any { it.isDigit() }, p.any { !it.isLetterOrDigit() }).count { it }
     AuthScaffold(trailing = { T("دخول", 14.sp, 800, underline = true, modifier = Modifier.tap { Store.go("login") }.padding(12.dp)) }) {
-        Enter(0) { LogoMark(44) }
-        Spacer(Modifier.height(14.dp))
-        Enter(1) { T("أنشئ حسابك", 28.sp, 900) }
-        Enter(2) { T("ابدأ بتأطير لحظاتك مع العالم", 14.5.sp, 400, pal.m) }
+        Enter(0) { T("جسور", 54.sp, 900, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center, lh = 1.2f) }
+        Spacer(Modifier.height(8.dp))
+        Enter(2) { T("سجّل لمشاهدة صور وفيديوهات أصدقائك.", 15.sp, 600, pal.m, Modifier.fillMaxWidth(), TextAlign.Center) }
         Spacer(Modifier.height(20.dp))
         Enter(3) { Field(n, { n = it; err = null }, "الاسم الكامل", "user") }
         Spacer(Modifier.height(10.dp))
@@ -226,11 +219,11 @@ fun SignupScreen() {
         AnimatedVisibility(err != null) { T(err ?: "", 13.sp, 600, pal.red, Modifier.padding(bottom = 8.dp)) }
         Btn("إنشاء الحساب", {
             if (!ok) err = "وافق على الشروط أولاً" else err = Store.signup(n, h, e, p)
-        }, Modifier.fillMaxWidth(), "p", "arrowL")
+        }, Modifier.fillMaxWidth(), "b")
         Sep("أو سجّل عبر")
         SocialRow(false)
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.Center) {
-            T("عندك حساب؟ ", 14.sp, 400, pal.m); T("سجّل الدخول", 14.sp, 800, underline = true, modifier = Modifier.tap { Store.go("login") })
+            T("عندك حساب؟ ", 14.sp, 400, pal.m); T("تسجيل الدخول", 14.sp, 800, Color(0xFF6AB6F5), modifier = Modifier.tap { Store.go("login") })
         }
     }
 }

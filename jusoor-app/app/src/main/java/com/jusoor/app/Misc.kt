@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
 import kotlinx.coroutines.launch
 
 @Composable
@@ -45,7 +46,7 @@ fun NewPostScreen() {
         a.posts.add(0, p); Store.save(); Store.tab("profile"); Store.toast("تم نشر المنشور 🎉")
     }
     Column(Modifier.fillMaxSize().imePadding()) {
-        TopBar("منشور جديد", right = { if (img.isNotEmpty()) Btn("نشر", ::publish, style = "p", small = true) })
+        TopBar("منشور جديد", right = { if (img.isNotEmpty()) Btn("مشاركة", ::publish, style = "b", small = true) })
         if (img.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 val pulse by rememberInfiniteTransition(label = "p").animateFloat(1f, 1.08f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "p")
@@ -97,55 +98,51 @@ fun Item(icon: String, text: String, trail: String = "", onClick: () -> Unit) {
     }
 }
 
-class Nt(val kind: String, val user: String, val title: String, val text: String, val time: String, val today: Boolean, val img: String = "")
+class Nt(val kind: String, val user: String, val text: String, val time: String, val week: Boolean, val img: String = "")
 
 @Composable
 fun NotifsScreen() {
     val a = Store.m()
-    var f by remember { mutableIntStateOf(0) }
-    val fl = listOf("الكل", "الإعجابات", "التعليقات", "الإشارات", "المتابعون")
     val all = listOf(
-        Nt("req", "yasmin", "طلب متابعة", "yasmin_art طلبت متابعتك", "منذ ساعتين", true),
-        Nt("like", "ahmed", "إعجاب", "ahmed_ali و ٣ آخرين أعجبوا بصورتك في شارع المتنبي", "منذ ٣ ساعات", true, "s1"),
-        Nt("comment", "noor", "تعليق", "noor_alhuda علّقت: \"التكوين مذهل! 📸🙌\"", "منذ ٥ ساعات", true, "s4"),
-        Nt("follow", "mustafa", "متابع جديد", "mustafa_h بدأ بمتابعتك", "منذ ٦ ساعات", true),
-        Nt("mention", "sara", "إشارة", "sara_mahmoud ذكرتك بتعليق: \"@${a.handle} شوف هذا!\"", "منذ يوم", false, "s6"),
-        Nt("tag", "mohammed", "إشارة بصورة", "m_alkaabi أشار إليك بصورة", "منذ يوم", false, "s9"),
-        Nt("like", "ali", "إعجاب", "ali_hussain أعجب بتعليقك", "منذ يومين", false, "s2"),
+        Nt("follow", "mustafa", "بدأ بمتابعتك.", "٥ س", true),
+        Nt("like", "ahmed", "و٣ آخرين أعجبوا بصورتك.", "٣ س", true, "s1"),
+        Nt("comment", "noor", "علّقت: \"التكوين مذهل! 📸🙌\"", "٥ س", true, "s4"),
+        Nt("mention", "sara", "ذكرتك بتعليق: @${a.handle} شوف هذا!", "١ ي", true, "s6"),
+        Nt("tag", "mohammed", "أشار إليك بصورة.", "٢ ي", true, "s9"),
+        Nt("like", "ali", "أعجب بتعليقك.", "٣ أ", false, "s2"),
+        Nt("follow", "yasmin", "بدأت بمتابعتك.", "٣ أ", false),
+        Nt("like", "zain", "أعجب بمنشورك.", "٤ أ", false, "s7"),
     )
-    val list = all.filter { when (f) { 1 -> it.kind == "like"; 2 -> it.kind == "comment"; 3 -> it.kind == "mention" || it.kind == "tag"; 4 -> it.kind == "follow" || it.kind == "req"; else -> true } }
-        .filter { !(it.kind == "req" && a.reqDone[it.user] == true) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().height(64.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            HdrBtn("chevR") { Store.back() }
-            T("الإشعارات", 22.sp, 800, modifier = Modifier.weight(1f), align = androidx.compose.ui.text.style.TextAlign.Center)
-            HdrBtn("gear") { Store.go("setgroup", "notifs") }
+        Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBtn("chevR", { Store.back() }, 26.dp)
+            T("الإشعارات", 22.sp, 800, modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
         }
-        LazyRow(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(fl.size) { i -> Chip(fl[i], f == i) { f = i } } }
-        LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
-            listOf(true to "اليوم", false to "أمس").forEach { (td, title) ->
-                val sec = list.filter { it.today == td }
-                if (sec.isNotEmpty()) {
-                    item { T(title, 17.sp, 800, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
-                    items(sec.size) { i ->
-                        val n = sec[i]; val p = person(n.user)
-                        Enter(i.coerceAtMost(5)) {
-                            Column { Row(Modifier.fillMaxWidth().pressScale({ Store.go("profile", n.user) }, 0.985f).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Avatar(p.av, 54.dp)
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { T(n.title, 15.5.sp, 800); T(n.text, 14.sp, 400, pal.t.copy(alpha = 0.85f), lh = 1.4f); T(n.time, 12.sp, 400, pal.m) }
-                                when (n.kind) {
-                                    "req" -> Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Btn("تأكيد", { a.reqDone[n.user] = true; Store.save(); Store.toast("تم قبول الطلب") }, style = "p", small = true, pill = true)
-                                        Btn("حذف", { a.reqDone[n.user] = true; Store.save() }, style = "o", small = true, pill = true) }
-                                    "follow" -> { val on = a.follows[n.user] == true; Btn(if (on) "تتابعه" else "متابعة بالمثل", { Store.toggleFollow(n.user) }, style = if (on) "s" else "p", small = true, pill = true) }
-                                    else -> if (n.img.isNotEmpty()) Photo(n.img, Modifier.size(58.dp).clip(RoundedCornerShape(8.dp)).pressScale({ Store.go("post", POSTS[i].id) }))
-                                }
-                            }; Divider() }
+        LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+            item {
+                val left = (a.reqs - a.reqDone.size).coerceAtLeast(0)
+                Row(Modifier.fillMaxWidth().pressScale({ Store.go("requests") }, 0.98f).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(54.dp)) { Avatar("a3", 40.dp, Modifier.align(Alignment.TopStart)); Avatar("a2", 40.dp, Modifier.align(Alignment.BottomEnd).border(2.dp, pal.bg, CircleShape)) }
+                    Column(Modifier.weight(1f)) { T("طلبات المتابعة", 15.sp, 700, lh = 1.3f); T("${a.reqDone.keys.let { PEOPLE.firstOrNull { p -> p.id !in it }?.handle ?: "" }} و${left - 1} آخرين", 13.sp, 400, pal.m, lh = 1.3f, maxLines = 1) }
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(Color(0xFF0095F6)))
+                }
+            }
+            listOf(true to "هذا الأسبوع", false to "هذا الشهر").forEach { (wk, title) ->
+                val sec = all.filter { it.week == wk }
+                item { T(title, 16.sp, 800, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp)) }
+                items(sec.size) { i ->
+                    val n = sec[i]; val p = person(n.user)
+                    Enter(i.coerceAtMost(5)) {
+                        Row(Modifier.fillMaxWidth().pressScale({ Store.go("profile", n.user) }, 0.985f).padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Avatar(p.av, 46.dp)
+                            Text(androidx.compose.ui.text.buildAnnotatedString { pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)); append(p.handle); pop(); append(" "); append(n.text); pushStyle(androidx.compose.ui.text.SpanStyle(color = pal.m)); append("  ${n.time}"); pop() },
+                                Modifier.weight(1f), color = pal.t, fontSize = 14.sp, fontFamily = Cairo, lineHeight = 21.sp)
+                            if (n.kind == "follow") { val on = a.follows[n.user] == true; Btn(if (on) "تتابعه" else "متابعة", { Store.toggleFollow(n.user) }, style = if (on) "s" else "b", small = true) }
+                            else if (n.img.isNotEmpty()) Photo(n.img, Modifier.size(46.dp).clip(RoundedCornerShape(6.dp)))
                         }
                     }
                 }
             }
-            if (list.isEmpty()) item { Empty("bell", "لا توجد إشعارات") }
         }
     }
 }
