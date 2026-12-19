@@ -1,0 +1,315 @@
+package com.jusoor.app
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+fun fmtTime(ts: Long): String = SimpleDateFormat("h:mm a", Locale("ar")).format(Date(ts))
+fun fmtDay(ts: Long): String {
+    val d = (System.currentTimeMillis() - ts) / 86400000L
+    return if (d < 1 && SimpleDateFormat("d", Locale.US).format(Date(ts)) == SimpleDateFormat("d", Locale.US).format(Date())) "اليوم" else if (d < 2) "أمس" else SimpleDateFormat("d MMMM", Locale("ar")).format(Date(ts))
+}
+
+@Composable
+fun MessagesScreen() {
+    val a = Store.m()
+    var q by remember { mutableStateOf("") }
+    Store.chatTick
+    val ps = PEOPLE.filter { a.blocked[it.id] != true && (q.isBlank() || it.name.contains(q) || it.handle.contains(q, true)) }
+        .sortedByDescending { Store.lastMsg(it.id)?.ts ?: 0L }
+    Column(Modifier.fillMaxSize()) {
+        TopBar("الرسائل", right = { IconBtn("edit", { Store.toast("اختر شخصاً من القائمة لبدء محادثة") }, 24.dp) })
+        Box(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) { Field(q, { q = it }, "بحث", "search") }
+        Spacer(Modifier.height(6.dp))
+        LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+            items(ps, key = { it.id }) { p ->
+                val last = Store.lastMsg(p.id); val mt = Store.meta(p.id)
+                Row(Modifier.fillMaxWidth().animateItem().clip(RoundedCornerShape(14.dp)).pressScale({ Store.go("chat", p.id) }, 0.985f).padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Avatar(p.av, 54.dp, online = p.online)
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(p.short, 15.5.sp, if (mt.unread > 0) 800 else 600, maxLines = 1, modifier = Modifier.weight(1f, false)); if (p.verified) Badge(); if (mt.muted) Ic("bell", 14.dp, pal.m) }
+                        val typing = Store.typing[p.id] == true
+                        T(if (typing) "يكتب الآن..." else (if (last?.me == true && last.deleted.not()) "أنت: " else "") + Store.preview(last), 13.5.sp, if (mt.unread > 0) 700 else 400, if (typing) pal.green else if (mt.unread > 0) pal.t else pal.m, maxLines = 1)
+                    }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        if (last != null) T(fmtTime(last.ts), 11.5.sp, 400, pal.m)
+                        if (mt.unread > 0) Box(Modifier.defaultMinSize(20.dp, 20.dp).clip(CircleShape).background(pal.acc).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) { T("${mt.unread}", 11.sp, 800, Color.White, lh = 1.2f) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+val OLDER = listOf(false to "صباح الخير 🌞", true to "صباح النور", false to "شلون الأحوال؟", true to "الحمد لله، الله يسلمك")
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ChatScreen(id: String) {
+    val a = Store.m()
+    val p = person(id)
+    val msgs = Store.conv(id)
+    val mt = Store.meta(id)
+    var txt by remember { mutableStateOf("") }
+    var reply by remember { mutableStateOf<Msg?>(null) }
+    var editing by remember { mutableStateOf<Msg?>(null) }
+    var sel by remember { mutableStateOf<Msg?>(null) }
+    var fwd by remember { mutableStateOf<Msg?>(null) }
+    var emoji by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
+    var q by remember { mutableStateOf("") }
+    var menu by remember { mutableStateOf(false) }
+    var wall by remember { mutableStateOf(false) }
+    val ls = rememberLazyListState()
+    val typing = Store.typing[id] == true
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) saveUriImage(u)?.let { Store.send(id, "", img = it) } }
+    DisposableEffect(id) { Store.curChat = id; mt.unread = 0; onDispose { Store.curChat = "" } }
+    val list = if (q.isBlank()) msgs.toList() else msgs.filter { it.text.contains(q) }
+    LaunchedEffect(msgs.size, typing) { if (list.isNotEmpty()) ls.animateScrollToItem(list.size + (if (typing) 1 else 0)) }
+    fun doSend() {
+        val t = txt.trim(); if (t.isEmpty()) return
+        val e = editing
+        if (e != null) { e.text = t; e.edited = true; editing = null; Store.save() } else Store.send(id, t, replyTo = reply?.id ?: "")
+        txt = ""; reply = null
+    }
+    Box(Modifier.fillMaxSize()) {
+        if (mt.bg != "dark") { Photo(mt.bg, Modifier.fillMaxSize()); Box(Modifier.fillMaxSize().background(Color(0xBB000000))) }
+        Column(Modifier.fillMaxSize().imePadding()) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().height(60.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBtn("chevR", { Store.back() }, 26.dp)
+                if (searching) { Box(Modifier.weight(1f)) { Field(q, { q = it }, "بحث في المحادثة", "search") }; IconBtn("x", { searching = false; q = "" }, 22.dp) }
+                else {
+                    Row(Modifier.weight(1f).pressScale({ Store.go("profile", id) }, 0.98f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Avatar(p.av, 40.dp, online = p.online)
+                        Column { Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { T(p.short, 16.sp, 800, maxLines = 1); if (p.verified) Badge() }
+                            T(if (typing) "يكتب الآن..." else if (p.online) "نشط الآن" else p.seen, 12.sp, 400, if (typing || p.online) pal.green else pal.m) }
+                    }
+                    IconBtn("phone", { Store.call = CallState(id, false, "ring"); Store.go("call") }, 24.dp)
+                    IconBtn("video", { Store.call = CallState(id, true, "ring"); Store.go("call") }, 26.dp)
+                    IconBtn("more", { menu = true }, 24.dp)
+                }
+            }
+            Divider()
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = ls, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                item {
+                    if (!mt.older) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Btn("تحميل الرسائل الأقدم", {
+                        mt.older = true; val t0 = (msgs.firstOrNull()?.ts ?: System.currentTimeMillis()) - 86400000L * 3
+                        OLDER.reversed().forEachIndexed { i, (m, t) -> msgs.add(0, Msg(Store.uid(), m, t, t0 - i * 60000L, 2)) }; Store.save()
+                    }, style = "s", small = true) }
+                }
+                items(list.size) { i ->
+                    val m = list[i]; val prev = list.getOrNull(i - 1)
+                    if (prev == null || fmtDay(prev.ts) != fmtDay(m.ts)) Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) { T(fmtDay(m.ts), 12.sp, 600, pal.m) }
+                    val lastMine = m.me && list.lastOrNull { it.me && !it.isCall } == m
+                    Bubble(m, msgs, p, lastMine, showAv = !m.me && (list.getOrNull(i + 1)?.me != false).not().not() && (list.getOrNull(i + 1)?.me ?: true),
+                        onLong = { sel = m }, onRetry = { m.status = 0; Store.deliver(id, m) })
+                }
+                if (typing) item { Row(Modifier.padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Avatar(p.av, 28.dp); TypingDots() } }
+            }
+            // composer
+            Column(Modifier.fillMaxWidth().background(if (mt.bg == "dark") pal.bg else Color.Transparent)) {
+                AnimatedVisibility(reply != null || editing != null) {
+                    val m = reply ?: editing
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.width(3.dp).height(34.dp).background(Salmon))
+                        Column(Modifier.weight(1f)) { T(if (editing != null) "تعديل الرسالة" else "رد على ${if (m?.me == true) "نفسك" else p.first}", 12.sp, 700, Salmon); T(m?.text ?: "", 13.sp, 400, pal.m, maxLines = 1) }
+                        IconBtn("x", { reply = null; editing = null; txt = "" }, 20.dp)
+                    }
+                }
+                if (txt.isEmpty() && reply == null && editing == null) LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf("❤️", "السلام عليكم 👋", "شكراً 🙏", "تمام 👍", "وين أنت؟")) { s -> Box(Modifier.clip(CircleShape).background(pal.s1).pressScale({ Store.send(id, s) }, 0.92f).padding(horizontal = 14.dp, vertical = 7.dp)) { T(s, 13.5.sp, 500) } }
+                }
+                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(pal.s1).pressScale({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, 0.88f), contentAlignment = Alignment.Center) { Ic("image", 22.dp) }
+                    Row(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(24.dp)).background(pal.s1).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            if (txt.isEmpty()) T("رسالة...", 15.sp, 400, pal.m)
+                            androidx.compose.foundation.text.BasicTextField(txt, { txt = it }, Modifier.fillMaxWidth(), maxLines = 5,
+                                textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 16.sp, color = pal.t), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.t))
+                        }
+                        Box(Modifier.size(32.dp).tap { emoji = !emoji }, contentAlignment = Alignment.Center) { Ic("smile", 24.dp, if (emoji) pal.t else pal.m) }
+                    }
+                    val has = txt.isNotBlank()
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(if (has) Salmon else pal.s1).pressScale({ if (has) doSend() else Store.toast("تسجيل الصوت غير متاح بهذه النسخة") }, 0.88f), contentAlignment = Alignment.Center) {
+                        AnimatedContent(has, label = "sm", transitionSpec = { (scaleIn() + fadeIn()) togetherWith (scaleOut() + fadeOut()) }) { h -> if (h) Ic("send", 22.dp, SalmonText) else Ic("mic", 22.dp) }
+                    }
+                }
+                AnimatedVisibility(emoji) {
+                    Row(Modifier.fillMaxWidth().background(pal.s1).padding(8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) { EMOJI_PANEL.forEach { e -> T(e, 28.sp, modifier = Modifier.pressScale({ txt += e }, 0.8f).padding(6.dp)) } }
+                }
+            }
+        }
+        // message actions
+        val sm = sel
+        var last by remember { mutableStateOf<Msg?>(null) }
+        if (sm != null) last = sm
+        Sheet(sm != null, { sel = null }) {
+            val m = last
+            if (m != null && !m.isCall) {
+                if (!m.deleted) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        REACTIONS.forEach { e -> Box(Modifier.pressScale({ m.reaction = if (m.reaction == e) "" else e; sel = null; Store.save() }, 0.75f).padding(6.dp)) { Reaction(e, 34.dp) } }
+                    }
+                    SheetRow("reply", "رد") { reply = m; editing = null; sel = null }
+                    SheetRow("copy", "نسخ") { sel = null; Store.toast("تم النسخ") }
+                    SheetRow("fwd", "إعادة توجيه") { sel = null; fwd = m }
+                    if (m.me && m.img.isEmpty()) SheetRow("edit", "تعديل") { editing = m; reply = null; txt = m.text; sel = null }
+                    if (m.me) SheetRow("trash", "حذف", pal.red) { m.deleted = true; m.text = ""; sel = null; Store.save() }
+                }
+            }
+        }
+        Sheet(fwd != null, { fwd = null }) {
+            T("إعادة توجيه إلى", 18.sp, 800, modifier = Modifier.padding(14.dp))
+            Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
+                PEOPLE.filter { it.id != id }.forEach { pr -> var sent by remember { mutableStateOf(false) }
+                    PersonRow(pr, onClick = {}, right = { Btn(if (sent) "تم" else "إرسال", { if (!sent) { sent = true; fwd?.let { Store.send(pr.id, it.text, img = it.img, fwd = true) } } }, style = if (sent) "s" else "p", small = true) }) }
+            }
+        }
+        Sheet(menu, { menu = false }) {
+            SheetRow("search", "بحث في المحادثة") { menu = false; searching = true }
+            SheetRow("palette", "خلفية المحادثة") { menu = false; wall = true }
+            SheetRow("bell", if (mt.muted) "إلغاء كتم الإشعارات" else "كتم الإشعارات") { mt.muted = !mt.muted; menu = false; Store.save() }
+            SheetRow("trash", "مسح المحادثة", pal.red) { menu = false; msgs.clear(); a.chats.remove(id); Store.save(); Store.back() }
+            SheetRow("ban", "حظر ${p.first}", pal.red) { menu = false; a.blocked[id] = true; Store.save(); Store.back() }
+        }
+        Sheet(wall, { wall = false }) {
+            T("خلفية المحادثة", 18.sp, 800, modifier = Modifier.padding(14.dp))
+            LazyRow(contentPadding = PaddingValues(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(listOf("dark", "s1", "s3", "s5", "s8", "s10", "s12")) { k ->
+                    Box(Modifier.size(70.dp, 100.dp).clip(RoundedCornerShape(12.dp)).border(if (mt.bg == k) 2.dp else 0.dp, pal.t, RoundedCornerShape(12.dp)).background(pal.bg).pressScale({ mt.bg = k; wall = false; Store.save() }, 0.92f)) { if (k != "dark") Photo(k, Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { T("داكن", 12.sp) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TypingDots() {
+    Row(Modifier.clip(RoundedCornerShape(18.dp)).background(Bubble).padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        val tr = rememberInfiniteTransition(label = "t")
+        repeat(3) { i -> val y by tr.animateFloat(0f, -5f, infiniteRepeatable(tween(420, delayMillis = i * 130), RepeatMode.Reverse), label = "d")
+            Box(Modifier.size(7.dp).graphicsLayer { translationY = y.dp.toPx() }.clip(CircleShape).background(Color(0xFFAAAAAA))) }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean, onLong: () -> Unit, onRetry: () -> Unit) {
+    if (m.isCall) {
+        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+            Row(Modifier.clip(CircleShape).background(pal.s1).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Ic(if (m.callKind == "video") "video" else "phone", 16.dp, if (m.callDur == 0) pal.red else pal.green)
+                T(if (m.callDur > 0) "مكالمة ${if (m.callKind == "video") "فيديو" else "صوتية"} • ${mmss(m.callDur)}" else if (m.me) "لم يتم الرد" else "مكالمة فائتة", 13.sp, 600); T(fmtTime(m.ts), 11.sp, 400, pal.m)
+            }
+        }
+        return
+    }
+    val ent = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { ent.animateTo(1f, spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMedium)) }
+    val quoted = if (m.replyTo.isNotEmpty()) all.firstOrNull { it.id == m.replyTo } else null
+    Row(Modifier.fillMaxWidth().graphicsLayer { alpha = ent.value.coerceIn(0f, 1f); scaleX = 0.92f + 0.08f * ent.value; scaleY = 0.92f + 0.08f * ent.value }, horizontalArrangement = if (m.me) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.Bottom) {
+        if (!m.me) { if (showAv) Avatar(p.av, 28.dp) else Spacer(Modifier.width(28.dp)); Spacer(Modifier.width(6.dp)) }
+        Column(horizontalAlignment = if (m.me) Alignment.Start else Alignment.End, modifier = Modifier.widthIn(max = 290.dp)) {
+            if (m.fwd) T("↪ معاد توجيهها", 11.sp, 400, pal.m)
+            Box {
+                val shape = RoundedCornerShape(20.dp)
+                Column(Modifier.clip(shape).background(if (m.deleted) Color.Transparent else if (m.me) Salmon else Bubble).then(if (m.deleted) Modifier.border(1.dp, pal.line, shape) else Modifier)
+                    .combinedClickable(onClick = { if (m.status == 3) onRetry() }, onLongClick = onLong).padding(if (m.img.isNotEmpty() && m.text.isEmpty() && !m.deleted) 3.dp else 12.dp, if (m.img.isNotEmpty() && m.text.isEmpty() && !m.deleted) 3.dp else 8.dp)) {
+                    if (m.deleted) T("🚫 تم حذف الرسالة", 13.5.sp, 400, pal.m)
+                    else {
+                        if (quoted != null) Row(Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22000000)).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.width(3.dp).height(26.dp).background(if (m.me) SalmonText else Salmon)); T(if (quoted.deleted) "رسالة محذوفة" else Store.preview(quoted), 12.5.sp, 400, if (m.me) SalmonText else pal.m, maxLines = 1)
+                        }
+                        if (m.img.isNotEmpty()) Photo(m.img, Modifier.width(200.dp).height(220.dp).clip(RoundedCornerShape(17.dp)))
+                        if (m.text.isNotEmpty()) T(m.text, 15.sp, 500, if (m.me) SalmonText else Color(0xFFF5F5F5), modifier = Modifier.padding(top = if (m.img.isNotEmpty()) 6.dp else 0.dp, start = if (m.img.isNotEmpty()) 8.dp else 0.dp))
+                    }
+                }
+                if (m.reaction.isNotEmpty()) Box(Modifier.align(Alignment.BottomEnd).offset(y = 12.dp, x = (-6).dp).clip(CircleShape).background(pal.bg).padding(2.dp)) { Reaction(m.reaction, 18.dp) }
+            }
+            Row(Modifier.padding(top = if (m.reaction.isNotEmpty()) 14.dp else 2.dp, start = 4.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                T(fmtTime(m.ts) + if (m.edited) " • معدّلة" else "", 10.5.sp, 400, pal.m)
+                if (m.me && m.status == 3) T("فشل الإرسال • اضغط للإعادة", 10.5.sp, 700, pal.red)
+                else if (lastMine) T(when (m.status) { 0 -> "جارٍ الإرسال..."; 1 -> "تم الإرسال"; else -> "تمت المشاهدة" }, 10.5.sp, 500, if (m.status == 2) pal.green else pal.m)
+            }
+        }
+    }
+}
+
+// ---------------- CALL ----------------
+@Composable
+fun CallScreen() {
+    val c = Store.call
+    if (c == null) { LaunchedEffect(Unit) { Store.back() }; return }
+    val p = person(c.id)
+    val bg = Store.meta(c.id).bg
+    LaunchedEffect(c) {
+        if (c.state == "ring") { delay(3200); if (Store.call === c) { if ((p.id.hashCode() and 3) == 0) { Store.endCall(); Store.back() } else c.state = "on" } }
+    }
+    LaunchedEffect(c.state) { if (c.state == "on") { while (true) { delay(1000); c.sec++ } } }
+    val key = if (bg != "dark") bg else p.av
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Photo(key, Modifier.fillMaxSize().blur(36.dp).alpha(0.9f))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x66000000), Color(0xAA000000)))))
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth()) { Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0x33FFFFFF)).pressScale({ Store.back() }, 0.88f), contentAlignment = Alignment.Center) { Ic("shrink", 20.dp, Color.White) }; Spacer(Modifier.weight(1f)); T(if (c.video) "مكالمة فيديو" else "مكالمة صوتية", 13.sp, 600, Color(0xCCFFFFFF)) }
+            Spacer(Modifier.weight(1f))
+            val tr = rememberInfiniteTransition(label = "pulse")
+            Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
+                if (c.state != "on") repeat(2) { i -> val s by tr.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1800, delayMillis = i * 900), RepeatMode.Restart), label = "r")
+                    Box(Modifier.fillMaxSize().graphicsLayer { scaleX = s; scaleY = s; alpha = 1f - s }.border(2.dp, Color.White, CircleShape)) }
+                Avatar(p.av, 130.dp)
+            }
+            Spacer(Modifier.height(20.dp))
+            T(p.short, 26.sp, 800, Color.White, align = TextAlign.Center)
+            T(when (c.state) { "ring" -> "جارٍ الاتصال..."; "in" -> "مكالمة واردة"; else -> mmss(c.sec) }, 16.sp, 500, Color(0xCCFFFFFF))
+            Spacer(Modifier.weight(1.2f))
+            if (c.state == "in") Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                CallBtn("endcall", Color(0xFFEF4444), "رفض") { Store.endCall(); Store.back() }
+                CallBtn("phone", Color(0xFF34C759), "قبول") { c.state = "on" }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    CallBtn(if (c.mute) "micoff" else "mic", if (c.mute) Color.White else Color(0x33FFFFFF), "كتم", if (c.mute) Color.Black else Color.White) { c.mute = !c.mute }
+                    CallBtn("vol", if (c.spk) Color.White else Color(0x33FFFFFF), "السماعة", if (c.spk) Color.Black else Color.White) { c.spk = !c.spk }
+                    CallBtn(if (c.camOff || !c.video) "videooff" else "video", if (c.video && !c.camOff) Color(0x33FFFFFF) else Color.White, "الكاميرا", if (c.video && !c.camOff) Color.White else Color.Black) { if (!c.video) c.video = true else c.camOff = !c.camOff }
+                }
+                Spacer(Modifier.height(24.dp))
+                CallBtn("endcall", Color(0xFFEF4444), "إنهاء", big = true) { Store.endCall(); Store.back() }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+fun CallBtn(icon: String, bg: Color, label: String, tint: Color = Color.White, big: Boolean = false, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(if (big) 72.dp else 62.dp).clip(CircleShape).background(bg).pressScale(onClick, 0.86f), contentAlignment = Alignment.Center) { Ic(icon, if (big) 32.dp else 28.dp, tint) }
+        T(label, 12.sp, 500, Color(0xCCFFFFFF))
+    }
+}

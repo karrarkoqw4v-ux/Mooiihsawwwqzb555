@@ -1,0 +1,256 @@
+package com.jusoor.app
+
+import android.content.Context
+import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import kotlinx.coroutines.*
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+class Route(val name: String, val a: String = "", val b: String = "") 
+
+class CallState(val id: String, video: Boolean, state: String, val incoming: Boolean = false) {
+    var video by mutableStateOf(video)
+    var state by mutableStateOf(state)      // ring | in | on
+    var sec by mutableIntStateOf(0)
+    var mute by mutableStateOf(false)
+    var spk by mutableStateOf(false)
+    var camOff by mutableStateOf(false)
+    var min by mutableStateOf(false)
+}
+
+object Store {
+    lateinit var ctx: Context
+    private lateinit var prefs: android.content.SharedPreferences
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    val accounts = mutableStateMapOf<String, Acc>()
+    var cur by mutableStateOf<String?>(null)
+    val stack: SnapshotStateList<Route> = mutableStateListOf()
+    var dir by mutableIntStateOf(1)               // 1 forward, -1 back (for transitions)
+    var toastMsg by mutableStateOf<String?>(null)
+    val typing = mutableStateMapOf<String, Boolean>()
+    var call by mutableStateOf<CallState?>(null)
+    var curChat by mutableStateOf("")
+    var chatTick by mutableIntStateOf(0)
+
+    val me: Acc? get() = cur?.let { accounts[it] }
+    fun m() = me!!
+
+    // ---------- init / persistence ----------
+    fun init(c: Context) {
+        ctx = c.applicationContext
+        prefs = ctx.getSharedPreferences("jusoor_v2", Context.MODE_PRIVATE)
+        load()
+        if (!accounts.containsKey("user_iraq")) seedDemo()
+        stack.clear()
+        val a = me
+        stack.add(Route(if (a == null) "welcome" else if (a.onboarded) "home" else "interests"))
+    }
+
+    private fun seedDemo() {
+        val a = Acc("user_iraq", "مصمم محتوى", "demo@jusoor.app", "12345678")
+        a.bio = "مصمم وصانع محتوى | بغداد 📍\nشغوف بالتصوير والتقنية 📸✨"
+        a.avatar = "a5"; a.onboarded = true
+        listOf("ahmed", "noor", "sara").forEach { a.follows[it] = true }
+        (0 until 6).forEach { i ->
+            a.posts.add(Post("m$i", "me", "s${(i * 2) % 12 + 1}", CAPS[(i + 2) % 8], PLACES[i], 120 + i * 34, "منذ ${i + 1} أيام", "تصوير", 800, 1f))
+        }
+        accounts[a.handle] = a
+        save()
+    }
+
+    fun save() {
+        val root = JSONObject()
+        root.put("cur", cur ?: "")
+        val arr = JSONArray()
+        accounts.values.forEach { arr.put(accToJson(it)) }
+        root.put("accounts", arr)
+        prefs.edit().putString("db", root.toString()).apply()
+    }
+
+    private fun accToJson(a: Acc): JSONObject = JSONObject().apply {
+        put("handle", a.handle); put("name", a.name); put("email", a.email); put("pw", a.pw)
+        put("bio", a.bio); put("link", a.link); put("avatar", a.avatar); put("onboarded", a.onboarded); put("reqs", a.reqs)
+        put("topics", JSONArray(a.topics.toList()))
+        fun mapB(m: Map<String, Boolean>) = JSONArray(m.filterValues { it }.keys.toList())
+        put("follows", mapB(a.follows)); put("likes", mapB(a.likes)); put("saves", mapB(a.saves))
+        put("hidden", mapB(a.hidden)); put("blocked", mapB(a.blocked)); put("reqDone", mapB(a.reqDone))
+        put("posts", JSONArray().also { ar -> a.posts.forEach { p -> ar.put(postToJson(p)) } })
+        put("cmts", JSONObject().also { o -> a.cmts.forEach { (k, v) -> o.put(k, JSONArray().also { ar -> v.forEach { c -> ar.put(JSONObject().put("u", c.user).put("t", c.text)) } }) } })
+        put("chats", JSONObject().also { o -> a.chats.forEach { (k, v) -> o.put(k, JSONArray().also { ar -> v.forEach { m -> ar.put(msgToJson(m)) } }) } })
+        put("meta", JSONObject().also { o -> a.meta.forEach { (k, v) -> o.put(k, JSONObject().put("u", v.unread).put("m", v.muted).put("f", v.fav).put("b", v.bg).put("o", v.older)) } })
+        put("set", JSONObject().put("theme", a.settings.theme).put("layout", a.settings.layout)
+            .put("flags", JSONObject().also { o -> a.settings.flags.forEach { (k, v) -> o.put(k, v) } }))
+    }
+
+    private fun postToJson(p: Post) = JSONObject().put("id", p.id).put("u", p.user).put("img", p.img).put("c", p.caption)
+        .put("pl", p.place).put("l", p.likes).put("t", p.time).put("cat", p.cat).put("v", p.views).put("r", p.ratio.toDouble())
+        .put("f", p.filter).put("b", p.bright.toDouble()).put("ct", p.contrast.toDouble()).put("s", p.sat.toDouble())
+
+    private fun msgToJson(m: Msg) = JSONObject().put("id", m.id).put("me", m.me).put("t", m.text).put("ts", m.ts).put("st", m.status)
+        .put("img", m.img).put("re", m.replyTo).put("fw", m.fwd).put("ck", m.callKind).put("cd", m.callDur)
+        .put("ed", m.edited).put("dl", m.deleted).put("rx", m.reaction)
+
+    private fun load() {
+        val s = prefs.getString("db", null) ?: return
+        try {
+            val root = JSONObject(s)
+            val arr = root.getJSONArray("accounts")
+            for (i in 0 until arr.length()) {
+                val j = arr.getJSONObject(i)
+                val a = Acc(j.getString("handle"), j.getString("name"), j.getString("email"), j.getString("pw"))
+                a.bio = j.optString("bio"); a.link = j.optString("link"); a.avatar = j.optString("avatar", "a5")
+                a.onboarded = j.optBoolean("onboarded"); a.reqs = j.optInt("reqs", 25)
+                j.optJSONArray("topics")?.let { for (k in 0 until it.length()) a.topics.add(it.getInt(k)) }
+                fun readB(key: String, m: MutableMap<String, Boolean>) { j.optJSONArray(key)?.let { for (k in 0 until it.length()) m[it.getString(k)] = true } }
+                readB("follows", a.follows); readB("likes", a.likes); readB("saves", a.saves)
+                readB("hidden", a.hidden); readB("blocked", a.blocked); readB("reqDone", a.reqDone)
+                j.optJSONArray("posts")?.let { for (k in 0 until it.length()) a.posts.add(jsonToPost(it.getJSONObject(k))) }
+                j.optJSONObject("cmts")?.let { o -> o.keys().forEach { k -> val ar = o.getJSONArray(k); a.cmts[k] = (0 until ar.length()).map { n -> val c = ar.getJSONObject(n); Cmt(c.getString("u"), c.getString("t")) } } }
+                j.optJSONObject("chats")?.let { o -> o.keys().forEach { k -> val ar = o.getJSONArray(k); val l = mutableStateListOf<Msg>(); for (n in 0 until ar.length()) l.add(jsonToMsg(ar.getJSONObject(n))); a.chats[k] = l } }
+                j.optJSONObject("meta")?.let { o -> o.keys().forEach { k -> val m = o.getJSONObject(k); a.meta[k] = Meta().also { x -> x.unread = m.optInt("u"); x.muted = m.optBoolean("m"); x.fav = m.optBoolean("f"); x.bg = m.optString("b", "dark"); x.older = m.optBoolean("o") } } }
+                j.optJSONObject("set")?.let { o -> a.settings.theme = o.optString("theme", "midnight"); a.settings.layout = o.optString("layout", "cards"); o.optJSONObject("flags")?.let { f -> f.keys().forEach { k -> a.settings.flags[k] = f.getBoolean(k) } } }
+                accounts[a.handle] = a
+            }
+            val c = root.optString("cur"); cur = if (c.isNotEmpty() && accounts.containsKey(c)) c else null
+        } catch (_: Exception) { accounts.clear() }
+    }
+
+    private fun jsonToPost(j: JSONObject) = Post(j.getString("id"), j.getString("u"), j.getString("img"), j.getString("c"), j.optString("pl"),
+        j.optInt("l"), j.optString("t"), j.optString("cat", "تصوير"), j.optInt("v"), j.optDouble("r", 1.0).toFloat(), emptyList(),
+        j.optInt("f"), j.optDouble("b", 1.0).toFloat(), j.optDouble("ct", 1.0).toFloat(), j.optDouble("s", 1.0).toFloat())
+
+    private fun jsonToMsg(j: JSONObject) = Msg(j.getString("id"), j.getBoolean("me"), j.optString("t"), j.optLong("ts"), j.optInt("st", 2),
+        j.optString("img"), j.optString("re"), j.optBoolean("fw"), j.optString("ck"), j.optInt("cd")).also {
+        it.edited = j.optBoolean("ed"); it.deleted = j.optBoolean("dl"); it.reaction = j.optString("rx")
+    }
+
+    // ---------- navigation ----------
+    fun go(name: String, a: String = "", b: String = "") { dir = 1; stack.add(Route(name, a, b)) }
+    fun replace(name: String, a: String = "", b: String = "") { dir = 1; stack.clear(); stack.add(Route(name, a, b)) }
+    fun back(): Boolean { if (stack.size > 1) { dir = -1; stack.removeAt(stack.lastIndex); return true }; return false }
+    fun tab(name: String) { dir = 1; stack.clear(); stack.add(Route(name)) }
+    fun toast(t: String) { toastMsg = t; scope.launch { delay(2200); if (toastMsg == t) toastMsg = null } }
+
+    // ---------- auth ----------
+    fun login(u: String, p: String): String? {
+        val k = accounts.values.firstOrNull { it.handle.equals(u.trim(), true) || it.email.equals(u.trim(), true) }
+            ?: return "ما لقينا حساب بهذا الاسم"
+        if (k.pw != p) return "كلمة المرور غير صحيحة"
+        cur = k.handle; save(); replace(if (k.onboarded) "home" else "interests"); return null
+    }
+    fun signup(name: String, handle: String, email: String, pw: String): String? {
+        val h = handle.trim().lowercase()
+        if (name.isBlank()) return "اكتب اسمك"
+        if (!Regex("^[a-z0-9_.]{3,20}$").matches(h)) return "اسم المستخدم غير صالح"
+        if (accounts.containsKey(h) || PEOPLE.any { it.handle == h }) return "اسم المستخدم مستخدم"
+        if (!Regex("^\\S+@\\S+\\.\\S+$").matches(email.trim())) return "البريد غير صالح"
+        if (pw.length < 8) return "كلمة المرور قصيرة (٨ أحرف على الأقل)"
+        val a = Acc(h, name.trim(), email.trim(), pw)
+        a.avatar = "a${(accounts.size % 8) + 1}"
+        accounts[h] = a; cur = h; save(); replace("interests"); return null
+    }
+    fun logout() { cur = null; save(); replace("welcome") }
+
+    // ---------- helpers ----------
+    fun avatarOf(id: String): String = if (id == "me") m().avatar else person(id).av
+    fun nameOf(id: String): String = if (id == "me") m().name else person(id).short
+    fun handleOf(id: String): String = if (id == "me") m().handle else person(id).handle
+    fun postById(id: String): Post? = m().posts.firstOrNull { it.id == id } ?: POSTS.firstOrNull { it.id == id }
+    fun allPosts(): List<Post> = m().posts.toList() + POSTS
+    fun toggleFollow(id: String) { val a = m(); if (a.follows[id] == true) a.follows.remove(id) else a.follows[id] = true; save() }
+    fun toggleLike(p: Post) { val a = m(); if (a.likes[p.id] == true) a.likes.remove(p.id) else a.likes[p.id] = true; save() }
+    fun toggleSave(p: Post) { val a = m(); if (a.saves[p.id] == true) a.saves.remove(p.id) else a.saves[p.id] = true; save(); toast(if (a.saves[p.id] == true) "تم الحفظ" else "أُزيل من المحفوظات") }
+    fun commentsOf(p: Post): List<Cmt> = p.cm + (m().cmts[p.id] ?: emptyList())
+
+    // ---------- chat ----------
+    private val HIST: Map<String, List<List<Any>>> = mapOf(
+        "ahmed" to listOf(listOf(0, "هلا كرار، شلونك؟", 1500), listOf(1, "هلا أحمد، تمام الحمد لله 🙏 وانت؟", 1495), listOf(0, "شفت صورة شارع المتنبي؟ تحفة 🔥", 1490), listOf(1, "شكراً! صورتها الصبح بدري 📸", 1486), listOf(0, "أهلاً كرار، تم إرسال الصور...", 300), listOf("call", "in", "voice", 0, 120)),
+        "noor" to listOf(listOf(1, "شكراً على التعليق الحلو 🌷", 900), listOf(0, "شكراً جزيلاً على المساعدة!", 640), listOf("call", "out", "voice", 184, 600)),
+        "mustafa" to listOf(listOf(0, "الصورة الأخيرة ممتازة جداً 🔥", 420), listOf(1, "تسلم! إن شاء الله نطلع تصوير نهاية الأسبوع", 400)),
+        "sara" to listOf(listOf(0, "أرسل لك منشوراً", 230), listOf(1, "وصل، شكراً سارة 🌸", 220), listOf("call", "in", "video", 312, 200)),
+        "mohammed" to listOf(listOf(1, "نلتقي غداً إن شاء الله", 1700), listOf(0, "تمام، شكراً لك", 1690)),
+        "ali" to listOf(listOf(0, "تلتقي غداً إن شاء الله", 2900), listOf(1, "أكيد، موعدنا الساعة ٥", 2880)),
+    )
+
+    fun uid() = UUID.randomUUID().toString().take(8)
+
+    fun conv(id: String): SnapshotStateList<Msg> {
+        val a = m()
+        val ex = a.chats[id]
+        if (ex != null && ex.isNotEmpty()) { a.meta.getOrPut(id) { Meta() }; return ex }
+        val now = System.currentTimeMillis()
+        val h = HIST[id] ?: listOf(listOf(0, "هلا بيك، شلونك؟", 600), listOf(1, "هلا، تمام الحمد لله", 590))
+        val l = mutableStateListOf<Msg>()
+        h.forEach { x ->
+            if (x[0] == "call") l.add(Msg(uid(), x[1] == "out", ts = now - (x[4] as Int) * 60000L, callKind = x[2] as String, callDur = x[3] as Int))
+            else l.add(Msg(uid(), x[0] == 1, x[1] as String, now - (x[2] as Int) * 60000L, 2))
+        }
+        a.chats[id] = l
+        a.meta[id] = Meta().also { it.unread = if (id == "ahmed") 2 else if (id == "mustafa") 1 else 0 }
+        save()
+        return l
+    }
+    fun meta(id: String): Meta = m().meta.getOrPut(id) { Meta() }
+
+    private val REPLIES = listOf("تمام 👍", "شكراً لك!", "ما شاء الله", "إن شاء الله", "هههه حلو 😂", "أكيد 🙌", "ابعثلي الصورة", "وين الصورة؟ 📸", "الله يسلمك ❤️", "ماشي، نحكي بعدين")
+
+    fun send(id: String, text: String, img: String = "", replyTo: String = "", fwd: Boolean = false, online: Boolean = true) {
+        val c = conv(id)
+        val m = Msg(uid(), true, text, System.currentTimeMillis(), if (online) 0 else 3, img, replyTo, fwd)
+        c.add(m); save(); chatTick++
+        if (online) deliver(id, m)
+    }
+
+    fun deliver(id: String, m: Msg) {
+        scope.launch {
+            delay(500); if (m.status != 3) m.status = 1
+            delay(800); m.status = 2; typing[id] = true
+            delay(1700); typing[id] = false
+            val c = conv(id)
+            c.add(Msg(uid(), false, REPLIES.random(), System.currentTimeMillis(), 2))
+            val mt = meta(id)
+            if (Store.curChat != id) { mt.unread++; if (!mt.muted) toast("رسالة جديدة من ${person(id).first}") }
+            save(); chatTick++
+        }
+    }
+
+    fun endCall() {
+        val c = call ?: return
+        val dur = if (c.state == "on") c.sec else 0
+        conv(c.id).add(Msg(uid(), !c.incoming, "", System.currentTimeMillis(), 2, callKind = if (c.video) "video" else "voice", callDur = dur))
+        call = null; save(); chatTick++
+    }
+
+    fun lastMsg(id: String): Msg? = conv(id).lastOrNull()
+    fun preview(m: Msg?): String = when {
+        m == null -> ""
+        m.deleted -> "🚫 تم حذف الرسالة"
+        m.isCall -> if (m.callDur > 0) "📞 مكالمة ${if (m.callKind == "video") "فيديو" else "صوتية"} • ${mmss(m.callDur)}" else if (m.me) "📞 لم يتم الرد" else "📞 مكالمة فائتة"
+        m.img.isNotEmpty() && m.text.isEmpty() -> "📷 صورة"
+        else -> m.text
+    }
+}
+
+fun mmss(s: Int) = "%02d:%02d".format(s / 60, s % 60)
+
+// ---------- image saving ----------
+fun saveUriImage(uri: android.net.Uri, max: Int = 1280): String? = try {
+    val ctx = Store.ctx
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    ctx.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+    var ss = 1
+    while (bounds.outWidth / ss > max * 2) ss *= 2
+    val bmp = ctx.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = ss }) }
+    bmp?.let { saveBitmapImage(it, max) }
+} catch (_: Throwable) { null }
+
+fun saveBitmapImage(b: android.graphics.Bitmap, max: Int = 1280): String? = try {
+    val sc = minOf(1f, max.toFloat() / maxOf(b.width, b.height))
+    val out = if (sc < 1f) android.graphics.Bitmap.createScaledBitmap(b, (b.width * sc).toInt(), (b.height * sc).toInt(), true) else b
+    val f = java.io.File(Store.ctx.filesDir, "img_${System.currentTimeMillis()}.jpg")
+    f.outputStream().use { out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
+    "f:" + f.absolutePath
+} catch (_: Throwable) { null }

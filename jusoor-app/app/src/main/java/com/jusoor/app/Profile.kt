@@ -1,0 +1,118 @@
+package com.jusoor.app
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun Stat(n: String, label: String, onClick: () -> Unit = {}) {
+    Column(Modifier.pressScale(onClick, 0.92f).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) { T(n, 18.sp, 900); T(label, 12.5.sp, 400, pal.m) }
+}
+
+@Composable
+fun ProfileScreen(id: String) {
+    val a = Store.m()
+    val mine = id.isEmpty() || id == "me"
+    val ph = if (mine) null else person(id)
+    val name = if (mine) a.name else ph!!.short
+    val handle = if (mine) a.handle else ph!!.handle
+    val bio = if (mine) a.bio.ifEmpty { "أهلاً بك في جسور 👋" } else ph!!.bio
+    val av = if (mine) a.avatar else ph!!.av
+    val posts = if (mine) a.posts.toList() else POSTS.filter { it.user == id }
+    val followers = if (mine) 0 + (a.follows.size.coerceAtMost(0)) else ph!!.followers + if (a.follows[id] == true) 1 else 0
+    val following = if (mine) a.follows.size else ph!!.following
+    var tab by remember { mutableIntStateOf(0) }
+    val shown = when (tab) { 1 -> if (mine) POSTS.filter { a.saves[it.id] == true } else posts.filter { it.ratio >= 1.1f }; 2 -> posts.reversed().take(4); else -> posts }
+    var menu by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize()) {
+        TopBar(handle, onBack = if (mine) null else { { Store.back() } }, right = {
+            if (mine) { IconBtn("plus", { Store.go("newpost") }, 26.dp); IconBtn("menu", { Store.go("settings") }, 26.dp) } else IconBtn("more", { menu = true }, 24.dp)
+        })
+        Box(Modifier.weight(1f)) {
+            LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                item(span = { GridItemSpan(3) }) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Box(Modifier.pressScale({ if (!mine) Store.go("story", id) })) { StoryRing(av, 78.dp, seen = mine) }
+                            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                Stat("${posts.size}", "منشور"); Stat(fmtK(followers), "متابع") { Store.go("flist", if (mine) "me" else id, "followers") }; Stat(fmtK(following), "يتابع") { Store.go("flist", if (mine) "me" else id, "following") }
+                            }
+                        }
+                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { T(name, 16.sp, 800); if ((mine && a.verified) || ph?.verified == true) Badge() }
+                        T(bio, 14.sp, 400, modifier = Modifier.padding(top = 2.dp))
+                        if (mine && a.link.isNotBlank()) T(a.link, 13.5.sp, 600, pal.acc, Modifier.padding(top = 2.dp))
+                        Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (mine) {
+                                Btn("تعديل الملف", { Store.go("editprofile") }, Modifier.weight(1f), "s", small = true); Btn("مشاركة الملف", { Store.toast("تم نسخ رابط الملف") }, Modifier.weight(1f), "s", small = true)
+                            } else {
+                                val on = a.follows[id] == true
+                                Btn(if (on) "تتابعه" else "متابعة", { Store.toggleFollow(id) }, Modifier.weight(1f), if (on) "s" else "p", small = true)
+                                Btn("رسالة", { Store.go("chat", id) }, Modifier.weight(1f), "s", small = true)
+                            }
+                        }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                            val hl = listOf("بغداد" to "s1", "سفر" to "s5", "غروب" to "s8", "ناس" to "s3", "جديد" to "s11")
+                            items(hl) { (n, im) -> Column(horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(66.dp).border(1.5.dp, pal.line, CircleShape).padding(3.dp).clip(CircleShape)) { Photo(im, Modifier.fillMaxSize()) }; T(n, 12.sp, 400, modifier = Modifier.padding(top = 4.dp)) } }
+                        }
+                        Row(Modifier.fillMaxWidth()) {
+                            listOf("grid", if (mine) "bookmark" else "reel", "tag").forEachIndexed { i, ic ->
+                                Box(Modifier.weight(1f).height(46.dp).pressScale({ tab = i }, 0.9f), contentAlignment = Alignment.Center) {
+                                    Ic(ic, 25.dp, if (tab == i) pal.t else pal.m); if (tab == i) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(pal.t))
+                                }
+                            }
+                        }
+                        Divider()
+                    }
+                }
+                if (shown.isEmpty()) item(span = { GridItemSpan(3) }) { Empty(if (tab == 1) "bookmark" else "camera", if (tab == 1) "لا توجد عناصر محفوظة" else "لا توجد منشورات بعد", if (mine) "شارك أول صورة لك" else "") }
+                items(shown, key = { it.id + tab }) { p ->
+                    Box(Modifier.aspectRatio(1f).pressScale({ Store.go("post", p.id) }, 0.96f)) { Photo(p.img, Modifier.fillMaxSize(), filter = postFilter(p.filter, p.bright, p.contrast, p.sat)) }
+                }
+            }
+        }
+    }
+    Sheet(menu, { menu = false }) {
+        SheetRow("send", "إرسال رسالة") { menu = false; Store.go("chat", id) }
+        SheetRow("ban", if (a.blocked[id] == true) "إلغاء الحظر" else "حظر", pal.red) { menu = false; if (a.blocked[id] == true) a.blocked.remove(id) else { a.blocked[id] = true; a.follows.remove(id) }; Store.save(); Store.toast(if (a.blocked[id] == true) "تم الحظر" else "أُلغي الحظر") }
+        SheetRow("info", "إبلاغ", pal.red) { menu = false; Store.toast("تم إرسال البلاغ") }
+    }
+}
+
+@Composable
+fun FollowListScreen(id: String, kind: String) {
+    val a = Store.m()
+    val list = if (id == "me") (if (kind == "following") PEOPLE.filter { a.follows[it.id] == true } else PEOPLE.take(6)) else PEOPLE.filter { it.id != id }.let { if (kind == "following") it.take(5) else it.take(7) }
+    Column(Modifier.fillMaxSize()) {
+        TopBar(if (kind == "following") "يتابع" else "المتابعون")
+        LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp)) {
+            items(list) { p -> PersonRow(p, right = { if (kind == "following" && id == "me") Btn("إلغاء", { Store.toggleFollow(p.id) }, style = "s", small = true) else FollowBtn(p.id) }) }
+            if (list.isEmpty()) item { Empty("user", "لا أحد هنا بعد") }
+        }
+    }
+}
+
+@Composable
+fun SavedScreen() {
+    val a = Store.m()
+    val l = POSTS.filter { a.saves[it.id] == true }
+    Column(Modifier.fillMaxSize()) {
+        TopBar("المحفوظات")
+        if (l.isEmpty()) Empty("bookmark", "لا توجد عناصر محفوظة", "اضغط على علامة الحفظ في أي منشور")
+        else LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            items(l, key = { it.id }) { p -> Box(Modifier.aspectRatio(1f).pressScale({ Store.go("post", p.id) }, 0.96f)) { Photo(p.img, Modifier.fillMaxSize()) } }
+        }
+    }
+}
