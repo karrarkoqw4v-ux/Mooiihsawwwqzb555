@@ -80,8 +80,10 @@ class ScreenshotTest {
         rule.setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { HomeScreen(User("سارة", "sara@example.com"), {}) } }
         rule.mainClock.advanceTimeBy(800)
         shot("4_home")
-        rule.onNodeWithContentDescription("الرسائل").performClick()
-        rule.mainClock.advanceTimeBy(1200)
-        shot("5_messages")
+        for ((i, name) in listOf("بحث" to "5_search", "الرسائل" to "6_messages", "حسابي" to "7_profile").withIndex()) {
+            rule.onNodeWithContentDescription(name.first).performClick()
+            rule.mainClock.advanceTimeBy(1200)
+            shot(name.second)
+        }
     }
 }

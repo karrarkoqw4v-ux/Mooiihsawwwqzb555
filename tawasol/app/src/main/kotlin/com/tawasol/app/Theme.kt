@@ -16,6 +16,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -52,34 +54,44 @@ object C {
     val PrimaryBrush = Brush.verticalGradient(listOf(BlueTop, Blue))
 }
 
+/** لمعان علوي يشبه قطرة ماء زجاجية، يُرسم تحت المحتوى وفوق الخلفية. */
+private fun Modifier.specular(strength: Float): Modifier = drawWithContent {
+    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f * strength), Color.Transparent), endY = size.height * 0.55f), size = Size(size.width, size.height * 0.55f))
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.18f * strength)), startY = size.height * 0.7f, endY = size.height), topLeft = Offset(0f, size.height * 0.7f), size = Size(size.width, size.height * 0.3f))
+    drawContent()
+}
+
 fun Modifier.glass(shape: Shape, dark: Boolean): Modifier {
     val fill = if (dark) listOf(Color(0x38FFFFFF), Color(0x14FFFFFF)) else listOf(Color(0xB8FFFFFF), Color(0x7AFFFFFF))
-    val rim = if (dark) Color(0x4DFFFFFF) else Color(0xE6FFFFFF)
+    val rim = if (dark) listOf(Color(0x99FFFFFF), Color(0x33FFFFFF)) else listOf(Color(0xFFFFFFFF), Color(0x99FFFFFF))
     return this
         .shadow(8.dp, shape, ambientColor = Color(0x33000000), spotColor = Color(0x33000000))
         .clip(shape)
         .background(Brush.verticalGradient(fill))
-        .border(1.dp, rim, shape)
+        .specular(if (dark) 0.5f else 0.7f)
+        .border(1.dp, Brush.verticalGradient(rim), shape)
 }
 
-/** زجاج شفاف للشريط العائم: تدرج خفيف جداً + حافة لامعة، فتظهر الخلفية من خلفه. */
+/** زجاج شفاف للشريط العائم. */
 fun Modifier.glassClear(shape: Shape): Modifier = this
     .shadow(14.dp, shape, ambientColor = Color(0x22000000), spotColor = Color(0x26000000))
     .clip(shape)
     .background(Brush.verticalGradient(listOf(Color(0x80FFFFFF), Color(0x33FFFFFF))))
+    .specular(0.6f)
     .border(1.dp, Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0x66FFFFFF))), shape)
 
 fun Modifier.primaryFill(shape: Shape): Modifier = this
     .shadow(10.dp, shape, ambientColor = Color(0x590A6CF0), spotColor = Color(0x590A6CF0))
     .clip(shape)
     .background(C.PrimaryBrush)
-    .border(1.dp, Color(0x73FFFFFF), shape)
+    .specular(0.8f)
+    .border(1.dp, Brush.verticalGradient(listOf(Color(0xCCFFFFFF), Color(0x66FFFFFF))), shape)
 
 @Composable
 fun Modifier.pressable(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "press")
+    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, spring(dampingRatio = 0.38f, stiffness = 420f), label = "press")
     val haptic = LocalHapticFeedback.current
     return this
         .graphicsLayer { scaleX = scale; scaleY = scale }

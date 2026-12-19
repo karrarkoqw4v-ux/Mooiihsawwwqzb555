@@ -22,7 +22,8 @@ class MainActivity : ComponentActivity() {
                 val ctx = LocalContext.current
                 var user by remember { mutableStateOf(UserStore.current(ctx)) }
                 var screen by remember { mutableStateOf("welcome") }
-                val light = user != null || screen != "welcome"
+                var homeLight by remember { mutableStateOf(false) }
+                val light = if (user != null) homeLight else screen != "welcome"
                 val view = LocalView.current
                 SideEffect {
                     WindowCompat.getInsetsController(window, view).apply {
@@ -32,7 +33,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val u = user
                 val authed = { user = UserStore.current(ctx); screen = "welcome" }
-                if (u != null) HomeScreen(u, onLogout = { UserStore.logOut(ctx); user = null; screen = "welcome" })
+                if (u != null) HomeScreen(u, onLogout = { UserStore.logOut(ctx); user = null; screen = "welcome" }, onLightBars = { homeLight = it })
                 else when (screen) {
                     "forgot" -> ForgotFlow(onBack = { screen = "login" }, onAuthed = authed)
                     "login" -> AuthFlow(AuthStep.LOGIN, onBack = { screen = "welcome" }, onForgot = { screen = "forgot" }, onAuthed = authed)

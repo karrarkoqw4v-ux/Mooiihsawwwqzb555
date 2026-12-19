@@ -109,3 +109,35 @@ fun UserStore.setRecovery(ctx: Context, isEmail: Boolean, value: String): String
     }
     return "تعذّر الحفظ"
 }
+
+// ===== بحث، متابعة، بحث أخير، خلفية: كلها محلية على الجهاز =====
+private fun UserStore.allUsers(ctx: Context): List<JSONObject> {
+    val f = File(ctx.filesDir, "users.json")
+    val arr = runCatching { JSONArray(f.readText()) }.getOrNull() ?: return emptyList()
+    return (0 until arr.length()).map { arr.getJSONObject(it) }
+}
+fun UserStore.search(ctx: Context, q: String, excludeEmail: String): List<String> {
+    val s = q.trim().lowercase(); if (s.isEmpty()) return emptyList()
+    return allUsers(ctx).filter { it.getString("email") != excludeEmail && it.getString("username").lowercase().contains(s) }.map { it.getString("username") }
+}
+private fun p(ctx: Context) = ctx.getSharedPreferences("social", Context.MODE_PRIVATE)
+fun UserStore.following(ctx: Context, me: String): Set<String> = p(ctx).getStringSet("follow_" + me.lowercase(), emptySet()) ?: emptySet()
+fun UserStore.isFollowing(ctx: Context, me: String, other: String) = following(ctx, me).any { it.equals(other, true) }
+fun UserStore.toggleFollow(ctx: Context, me: String, other: String) {
+    val s = following(ctx, me).toMutableSet()
+    val hit = s.firstOrNull { it.equals(other, true) }
+    if (hit != null) s.remove(hit) else s.add(other)
+    p(ctx).edit().putStringSet("follow_" + me.lowercase(), s).apply()
+}
+fun UserStore.followersOf(ctx: Context, username: String): Int =
+    allUsers(ctx).count { following(ctx, it.getString("username")).any { f -> f.equals(username, true) } }
+fun UserStore.recents(ctx: Context): List<String> = (p(ctx).getString("recents", "") ?: "").split("\n").filter { it.isNotBlank() }
+fun UserStore.addRecent(ctx: Context, name: String) {
+    val l = (listOf(name) + recents(ctx).filter { !it.equals(name, true) }).take(8)
+    p(ctx).edit().putString("recents", l.joinToString("\n")).apply()
+}
+fun UserStore.clearRecents(ctx: Context) = p(ctx).edit().remove("recents").apply()
+fun UserStore.coverIndex(ctx: Context, me: String) = p(ctx).getInt("cover_" + me.lowercase(), 0)
+fun UserStore.nextCover(ctx: Context, me: String, n: Int) = p(ctx).edit().putInt("cover_" + me.lowercase(), (coverIndex(ctx, me) + 1) % n).apply()
+fun UserStore.recovery(ctx: Context, email: String): String? =
+    allUsers(ctx).firstOrNull { it.getString("email") == email }?.let { it.optString("recoveryEmail").ifEmpty { it.optString("recoveryPhone") } }?.takeIf { it.isNotEmpty() }
