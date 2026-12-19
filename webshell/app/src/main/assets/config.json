@@ -1,0 +1,10 @@
+{
+  "appName": "APPBUILDER_LABEL_PLACEHOLDER_TOKEN_0001",
+  "entryFile": "index.html",
+  "permissions": {
+    "camera": false,
+    "microphone": false,
+    "location": false
+  },
+  "updateCheckUrl": ""
+}
