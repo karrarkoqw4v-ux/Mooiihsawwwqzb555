@@ -25,6 +25,7 @@ jobs:
           mkdir -p $A/assets
           cp social/index.html $A/assets/index.html
           cp -r social/img $A/assets/img
+          cp -r social/fonts $A/assets/fonts
           cp social/res/ic_launcher.png $A/res/mipmap-xxhdpi/ic_launcher.png
           sed -i "s/applicationId 'com.iraqweather.app'/applicationId 'com.iraqweather.social'/" android-social/app/build.gradle
           sed -i 's/android:label="الطقس"/android:label="تواصل"/' $A/AndroidManifest.xml
