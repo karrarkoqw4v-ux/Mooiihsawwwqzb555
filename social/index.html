@@ -159,6 +159,47 @@ svg.i.f{fill:currentColor}
 .opt,.tp button,.chip{transition:transform .15s,background .2s,border-color .2s}.tp button:active,.opt:active{transform:scale(.95)}
 .logo b{animation:up .6s .1s cubic-bezier(.2,.8,.2,1) both}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.chatw{height:100%;display:flex;flex-direction:column;background:var(--bg)}
+.chatw .hd{position:relative}
+#cb{flex:1;overflow-y:auto;padding:6px 14px 10px;display:flex;flex-direction:column}
+#cb::-webkit-scrollbar{display:none}
+.dsep{text-align:center;margin:12px 0 6px}.dsep span{background:var(--s1);color:var(--m);font-size:12px;padding:3px 12px;border-radius:999px}
+.bw{display:flex;flex-direction:column;margin:2px 0;max-width:80%}.bw.me{align-self:flex-start;align-items:flex-start}.bw.th{align-self:flex-end;align-items:flex-end}
+.bw .bub{max-width:100%;margin:0;position:relative;padding:8px 12px 6px;animation:up .25s both}
+.bub .mt{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:10.5px;opacity:.6;margin-top:2px}
+.bub.me .mt{opacity:.55}.tk{display:inline-flex;color:inherit}.tk.rd{color:#3b82f6;opacity:1}.bub.me .tk.rd{color:#2563eb}
+.bub.dl{font-style:italic;opacity:.7;background:transparent;border:1px dashed var(--line);color:var(--m)}
+.bub.hl{outline:2px solid #f59e0b}
+.mimg{width:220px;max-width:100%;border-radius:12px;display:block;margin-bottom:4px}
+.qt{background:#00000022;border-inline-start:3px solid #8e8e93;border-radius:8px;padding:5px 8px;margin-bottom:6px;font-size:12.5px}.qt b{display:block;font-size:12px}
+.bub.me .qt{background:#0000001a}
+.fw{font-size:11px;opacity:.7;display:flex;gap:4px;align-items:center;margin-bottom:3px}
+.rxb{position:absolute;bottom:-12px;inset-inline-end:10px;background:var(--s2);border:2px solid var(--bg);border-radius:999px;font-size:13px;padding:0 5px;line-height:20px}
+.bw:has(.rxb){margin-bottom:12px}
+.flash .bub{animation:fl 1.2s}@keyframes fl{0%,60%{filter:brightness(1.6)}100%{filter:none}}
+.retry{color:var(--red);font-size:12px;display:flex;gap:4px;align-items:center;margin-top:3px}
+.typing{display:flex;gap:4px;padding:12px 14px!important}.typing i{width:7px;height:7px;border-radius:50%;background:var(--m);animation:tp 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes tp{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.older{align-self:center;color:var(--m);font-size:12.5px;display:flex;gap:6px;align-items:center;margin:4px 0 6px;padding:6px 14px;border-radius:999px;background:var(--s1)}
+.cl{align-self:center;display:flex;gap:10px;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:8px 0;min-width:220px}
+.cl .ci{width:34px;height:34px;border-radius:50%;background:var(--s2);display:grid;place-items:center}.cl.miss .ci{color:var(--red)}.cl.miss b{color:var(--red)}
+.cl b{display:block;font-size:14px}.cl small{color:var(--m);font-size:12px}.cb2{margin-inline-start:auto;background:var(--t);color:var(--bg);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700}
+.ctx{display:flex;gap:10px;align-items:center;padding:8px 14px;background:var(--s1);border-top:1px solid var(--line);font-size:13px}.ctx div{flex:1;min-width:0}.ctx b{display:block}.ctx small{color:var(--m);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chatw .cbar{position:static}
+.ub{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:var(--acc);color:#fff;font-size:11px;padding:0 6px;margin-top:6px}
+#sheet{position:absolute;inset:0;z-index:70;display:flex;flex-direction:column;justify-content:flex-end}
+#sheet .bd{position:absolute;inset:0;background:#000a;animation:fade .2s}
+#sheet .pn{position:relative;background:var(--s1);border-radius:22px 22px 0 0;padding:10px 8px calc(env(safe-area-inset-bottom) + 14px);animation:sup .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes sup{from{transform:translateY(100%)}}
+.rxr{display:flex;justify-content:space-around;background:var(--s2);border-radius:999px;margin:4px 10px 10px;padding:6px}.rxr button{font-size:26px;width:44px;height:44px;border-radius:50%}.rxr button.on{background:var(--line)}.rxr button:active{transform:scale(1.25)}
+.sa{display:flex;align-items:center;gap:14px;width:100%;padding:13px 16px;font-size:16px;border-radius:12px;text-align:start}.sa:active{background:var(--s2)}
+#call{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 70px) 20px 50px;color:#fff;animation:fade .3s;overflow:hidden}
+#call .cbg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(28px) brightness(.45);transform:scale(1.2)}
+#call .ctop{position:relative;text-align:center}#call h2{margin:16px 0 4px;font-size:26px}#call p{margin:0;opacity:.8;font-size:16px}
+.pulse{border-radius:50%;animation:pls 1.6s infinite}@keyframes pls{0%{box-shadow:0 0 0 0 #ffffff55}100%{box-shadow:0 0 0 40px #ffffff00}}
+.pip{position:absolute;top:calc(env(safe-area-inset-top) + 20px);inset-inline-start:16px;border-radius:14px;overflow:hidden;border:2px solid #fff6;animation:up .4s}
+.cbt{position:relative;display:flex;gap:18px;justify-content:center;flex-wrap:wrap}.cbn{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px}
+.cbn button{width:62px;height:62px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;backdrop-filter:blur(8px)}.cbn button.on{background:#fff;color:#111}.cbn button.red{background:#ef4444}.cbn button.grn{background:#22c55e}
 </style>
 </head>
 <body>
@@ -496,12 +537,134 @@ logout(){S.cur=null;save();stack=[];replace("welcome")},
 document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;const fn=ACT[t.dataset.a];if(fn){if(t.dataset.dbl){}fn(t,e)}});
 let lastTap=0;
 document.addEventListener("click",e=>{const im=e.target.closest("img[data-dbl]");if(!im)return;const now=Date.now();if(now-lastTap<320){const id=im.dataset.id||im.closest("[data-id]")?.dataset.id;const a=A();if(id&&!a.likes[id]){a.likes[id]=1;save()}pop(im);e.stopPropagation();setTimeout(rer,500)}lastTap=now},true);
-document.addEventListener("input",e=>{const el=e.target,k=el.dataset.b;if(!k)return;F[k]=el.type=="checkbox"?el.checked:el.value;if(k=="su_p"||k=="su_h")upSU();if(k=="sp_b"){const c=$("#sp_c");if(c)c.textContent=[...el.value].length+"/150"}if(k=="np_c"||k=="np_l"){F.np[k=="np_c"?"c":"pl"]=el.value}
+document.addEventListener("input",e=>{const el=e.target,k=el.dataset.b;if(!k)return;if(k=="csq"||k=="mq"){F[k]=el.value;const n=stack[stack.length-1].n;n=="chat"?crr(1):rer();return}F[k]=el.type=="checkbox"?el.checked:el.value;if(k=="su_p"||k=="su_h")upSU();if(k=="sp_b"){const c=$("#sp_c");if(c)c.textContent=[...el.value].length+"/150"}if(k=="np_c"||k=="np_l"){F.np[k=="np_c"?"c":"pl"]=el.value}
  if(k=="xq"){V.explore.q=el.value;const m=$("#xm");const q=el.value.trim(),cat=F.xc||"الكل";const l=POSTS.filter(p=>(cat=="الكل"||p.cat==cat)&&(!q||(p.c+U(p.u).name+p.pl).includes(q)));m.innerHTML=l.map(p=>`<button class="tile" data-a="open" data-id="${p.id}"><img src="${pimg(p)}" style="aspect-ratio:1/${p.ratio}"><span>${ic("eye",12)} ${nf(p.v)}</span></button>`).join("")}});
-$("#file").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const np=e.target.dataset.np;resize(f,np?1000:300,d=>{if(np){F.np.img=d;rer()}else{A().photo=d;save();$("#sp_av").src=d}})});
+$("#file").addEventListener("change",e=>{const f=e.target.files[0],cid=e.target.dataset.chat;e.target.value="";if(!f)return;if(cid){e.target.dataset.chat="";resize(f,800,d=>{const c=conv(cid),m={id:uid(),me:1,img:d,ts:Date.now(),st:"sending"};c.push(m);save();crr();deliver(cid,m.id)});return}const np=e.target.dataset.np;resize(f,np?1000:300,d=>{if(np){F.np.img=d;rer()}else{A().photo=d;save();$("#sp_av").src=d}})});
 document.addEventListener("keydown",e=>{if(e.key=="Enter"){const n=stack[stack.length-1].n;if(n=="login")ACT.login();else if(n=="chat"){const b=$('[data-a="send-msg"]');b&&b.click()}else if(n=="post"){const b=$('[data-a="comment"]');b&&b.click()}}});
 /* ---------- boot ---------- */
 F.np={k:"street",s:7,c:"",pl:"",tags:[],aud:"الجميع",sh:[0,0,0],f:"none",img:""};
+/* ================= CHAT MODULE ================= */
+Object.assign(P,{
+phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+video:'<rect x="2" y="6" width="14" height="12" rx="3"/><path d="M22 8l-6 4 6 4z"/>',
+videooff:'<rect x="2" y="6" width="14" height="12" rx="3"/><path d="M22 8l-6 4 6 4zM3 3l18 18"/>',
+reply:'<path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
+copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+trash:'<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+fwd:'<path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>',
+refresh:'<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/>',
+mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10a7 7 0 0 1-14 0M12 19v3"/>',
+micoff:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10a7 7 0 0 1-14 0M12 19v3M3 3l18 18"/>',
+vol:'<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+endcall:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 2.1 4.18 2 2 0 0 1 4.11 2h3"/><path d="M3 3l18 18"/>',
+smile:'<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+pinned:'<path d="M12 17v5M9 3h6l-1 7 3 3H7l3-3z"/>',
+flip:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/>',
+info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+tick:'<path d="M2 12l5 5L17 6M12 15l2 2L23 6"/>'
+});
+const tm=ts=>new Date(ts).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+const dayLbl=ts=>{const d=new Date(ts),n=new Date(),k=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();const df=Math.round((k(n)-k(d))/864e5);return df==0?"اليوم":df==1?"أمس":d.toLocaleDateString("ar-IQ",{day:"numeric",month:"long"})};
+const mmss=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+const uid=()=>Math.random().toString(36).slice(2,9);
+const TYP={},T_REPL={};
+const PRES={ahmed:"on",noor:"on",sara:"on",mohammed:"آخر ظهور منذ ٢٠ دقيقة",mustafa:"آخر ظهور منذ ساعة",ali:"آخر ظهور أمس",karar:"on",yasmin:"آخر ظهور منذ ٣ ساعات",zain:"آخر ظهور منذ ٥ ساعات"};
+const HIST={
+ahmed:[[0,"هلا كرار، شلونك؟",1500],[1,"هلا أحمد، تمام الحمد لله 🙏 وانت؟",1495],[0,"شفت صورة شارع المتنبي؟ تحفة 🔥",1490],[1,"شكراً! صورتها الصبح بدري 📸",1486],[0,"أهلاً كرار، تم إرسال الصور...",300],["call","in","voice",0,120]],
+noor:[[1,"شكراً على التعليق الحلو 🌷",900],[0,"شكراً جزيلاً على المساعدة!",640],["call","out","voice",184,600]],
+mustafa:[[0,"الصورة الأخيرة ممتازة جداً 🔥",420],[1,"تسلم! إن شاء الله نطلع تصوير نهاية الأسبوع",400]],
+sara:[[0,"أرسل لك منشوراً",230],[1,"وصل، شكراً سارة 🌸",220],["call","in","video",312,200]],
+mohammed:[[1,"نلتقي غداً إن شاء الله",1700],[0,"تمام، شكراً لك",1690]],
+ali:[[0,"تلتقي غداً إن شاء الله",2900],[1,"أكيد، موعدنا الساعة ٥",2880]]
+};
+function conv(id){const a=A();a.meta=a.meta||{};if(!a.msgs[id]||!a.msgs[id].length){const now=Date.now(),h=HIST[id]||[[0,"هلا بيك، شلونك؟",600],[1,"هلا، تمام الحمد لله",590]];a.msgs[id]=h.map(x=>x[0]=="call"?{id:uid(),call:1,me:x[1]=="out",kind:x[2],dur:x[3],ts:now-x[4]*60000}:{id:uid(),me:!!x[0],t:x[1],ts:now-x[2]*60000,st:"read"});a.meta[id]={unread:id=="ahmed"?2:id=="mustafa"?1:0};save()}a.meta[id]=a.meta[id]||{unread:0};return a.msgs[id]}
+const inChat=id=>{const s=stack[stack.length-1];return s&&s.n=="chat"&&s.a==id};
+const mById=(c,i)=>c.find(m=>m.id==i);
+function preview(m){if(!m)return "";if(m.del)return "🚫 تم حذف الرسالة";if(m.call)return m.dur?"📞 مكالمة "+(m.kind=="video"?"فيديو":"صوتية")+" • "+mmss(m.dur):(m.me?"📞 لم يتم الرد":"📞 مكالمة فائتة");if(m.img)return "📷 صورة";return m.t}
+function presTxt(id){if(TYP[id])return `<span style="color:#22c55e">يكتب الآن...</span>`;const p=PRES[id]||"آخر ظهور اليوم";return p=="on"?`<span style="color:#22c55e">نشط الآن</span>`:`<span style="color:var(--m)">${p}</span>`}
+function bubble(m,i,c,q){
+ if(m.call){const miss=!m.dur;const txt=m.dur?(m.kind=="video"?"مكالمة فيديو":"مكالمة صوتية")+" • "+mmss(m.dur):(m.me?"لم يتم الرد":"مكالمة فائتة");return`<div class="cl ${miss&&!m.me?"miss":""}"><span class="ci">${ic(m.kind=="video"?"video":"phone",16)}</span><div><b>${txt}</b><small>${m.me?"صادرة":"واردة"} • ${tm(m.ts)}</small></div><button data-a="call" data-k="${m.kind}" data-id="${m.cid||""}" class="cb2">اتصال</button></div>`}
+ if(m.del)return`<div class="bub ${m.me?"me":"th"} dl" id="m_${m.id}">🚫 ${m.me?"حذفت هذه الرسالة":"تم حذف هذه الرسالة"}<span class="mt">${tm(m.ts)}</span></div>`;
+ const re=m.re&&mById(c,m.re);const hl=q&&m.t&&m.t.includes(q);
+ const st=m.me?(m.st=="failed"?`<span class="tk" style="color:var(--red)">${ic("info",14)}</span>`:m.st=="sending"?`<span class="tk">◔</span>`:`<span class="tk ${m.st=="read"?"rd":""}">${ic(m.st=="sent"?"check":"tick",14)}</span>`):"";
+ return`<div class="bw ${m.me?"me":"th"}" id="m_${m.id}"><div class="bub ${m.me?"me":"th"} ${hl?"hl":""}" data-a="mopen" data-i="${i}">${m.fw?`<div class="fw">${ic("fwd",12)} محوّلة</div>`:""}${re?`<div class="qt" data-a="mjump" data-m="${re.id}"><b>${re.me?"أنت":esc(U(CUR_CHAT).name.split(" ")[0])}</b>${esc(preview(re)).slice(0,60)}</div>`:""}${m.img?`<img class="mimg" src="${m.img}">`:""}${m.t?`<span>${esc(m.t)}</span>`:""}<span class="mt">${m.ed?"معدّلة • ":""}${tm(m.ts)} ${st}</span>${m.rx?`<span class="rxb">${m.rx}</span>`:""}</div>${m.st=="failed"?`<button class="retry" data-a="mretry" data-i="${i}">${ic("refresh",14)} فشل الإرسال • إعادة المحاولة</button>`:""}</div>`}
+let CUR_CHAT="";
+V.chat=function(id){CUR_CHAT=id;const u=U(id),c=conv(id),a=A();a.meta[id].unread=0;const q=(F.csq||"").trim();
+ let list=c;let h="",last="";
+ c.forEach((m,i)=>{if(q&&!(m.t||"").includes(q))return;const d=dayLbl(m.ts);if(d!=last){h+=`<div class="dsep"><span>${d}</span></div>`;last=d}h+=bubble(m,i,c,q)});
+ const ed=F.edit!=null?c[F.edit]:null,rp=F.reply!=null?c[F.reply]:null;
+ return`<div class="chatw"><div class="hd" style="gap:8px"><button class="ib" data-a="back">${ic("chevR",24)}</button><button class="row" data-a="user" data-id="${id}" style="flex:1;min-width:0"><div class="${PRES[id]=="on"?"online":""}">${UAV(u,40)}</div><span style="text-align:start;min-width:0"><b style="display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.name.split("|")[0].trim())}${u.verified?`<span class="badge">${ic("check",10)}</span>`:""}</b><small style="display:block;font-size:12px">${presTxt(id)}</small></span></button><button class="ib" data-a="call" data-k="voice" data-id="${id}">${ic("phone",22)}</button><button class="ib" data-a="call" data-k="video" data-id="${id}">${ic("video",24)}</button><button class="ib" data-a="cmenu" data-id="${id}">${ic("more",22,"f")}</button></div>
+ ${F.cs?`<div class="search" style="margin:0 16px 8px">${ic("search",18)}<input id="csq" data-b="csq" placeholder="ابحث في المحادثة..." value="${esc(F.csq||"")}"></div>`:""}
+ <div id="cb"><button class="older" data-a="older" data-id="${id}">${ic("refresh",14)} تحميل رسائل أقدم</button>${h}${TYP[id]?`<div class="bw th"><div class="bub th typing"><i></i><i></i><i></i></div></div>`:""}</div>
+ ${ed?`<div class="ctx">${ic("edit",16)}<div><b>تعديل الرسالة</b><small>${esc(ed.t)}</small></div><button data-a="cancelctx">${ic("x",18)}</button></div>`:""}${rp?`<div class="ctx">${ic("reply",16)}<div><b>${rp.me?"الرد على نفسك":"الرد على "+esc(u.name.split(" ")[0])}</b><small>${esc(preview(rp)).slice(0,70)}</small></div><button data-a="cancelctx">${ic("x",18)}</button></div>`:""}
+ <div class="cbar"><button class="ib" data-a="cpick" data-id="${id}" style="color:var(--m)">${ic("image",24)}</button><input id="cmi" data-b="cmi" placeholder="اكتب رسالة..." value="${esc(F.cmi||"")}" autocomplete="off"><button class="ib" style="background:var(--t);color:var(--bg)" data-a="send-msg" data-id="${id}">${ic(ed?"check":"send",20)}</button></div></div>`};
+AF.chat=function(id){const cb=$("#cb");if(cb){cb.scrollTop=F.ks!=null?F.ks:cb.scrollHeight;F.ks=null}};
+function crr(keep){const cb=$("#cb");F.ks=keep&&cb?cb.scrollTop:null;const act=document.activeElement&&document.activeElement.id,ss=act=="cmi"||act=="csq"?document.activeElement.selectionStart:null;render();if(act){const e=document.getElementById(act);if(e){e.focus();if(ss!=null)try{e.setSelectionRange(ss,ss)}catch(_){}}}}
+function sheet(html){closeSheet();const d=document.createElement("div");d.id="sheet";d.innerHTML=`<div class="bd" data-a="closesheet"></div><div class="pn">${html}</div>`;$("#app").appendChild(d)}
+function closeSheet(){const s=$("#sheet");if(s)s.remove()}
+Object.assign(ACT,{
+closesheet:closeSheet,
+mopen(e){const id=CUR_CHAT,c=conv(id),i=+e.dataset.i,m=c[i];if(!m)return;
+ const act=(k,ico,t,col)=>`<button class="sa" data-a="msg-${k}" data-i="${i}" ${col?`style="color:${col}"`:""}>${ic(ico,22)}<span>${t}</span></button>`;
+ if(m.del){sheet(`<div class="sh">${act("delme","trash","حذف من عندي","var(--red)")}</div>`);return}
+ sheet(`<div class="rxr">${["❤️","😂","😮","😢","🔥","👍"].map(x=>`<button data-a="msg-rx" data-i="${i}" data-e="${x}" class="${m.rx==x?"on":""}">${x}</button>`).join("")}</div><div class="sh">${act("reply","reply","رد")}${m.t?act("copy","copy","نسخ"):""}${act("fwd","fwd","إعادة توجيه")}${m.me&&m.t?act("edit","edit","تعديل"):""}${act("delme","trash","حذف من عندي","var(--red)")}${m.me?act("delall","trash","حذف للجميع","var(--red)"):""}</div>`)},
+"msg-reply"(e){F.reply=+e.dataset.i;F.edit=null;closeSheet();crr(1);setTimeout(()=>$("#cmi")&&$("#cmi").focus(),50)},
+"msg-copy"(e){const m=conv(CUR_CHAT)[+e.dataset.i];closeSheet();try{navigator.clipboard.writeText(m.t);toast("تم النسخ")}catch(_){toast("تعذر النسخ")}},
+"msg-edit"(e){const m=conv(CUR_CHAT)[+e.dataset.i];F.edit=+e.dataset.i;F.reply=null;F.cmi=m.t;closeSheet();crr(1);setTimeout(()=>{const i=$("#cmi");i&&i.focus()},50)},
+"msg-rx"(e){const m=conv(CUR_CHAT)[+e.dataset.i];m.rx=m.rx==e.dataset.e?"":e.dataset.e;save();closeSheet();crr(1)},
+"msg-delme"(e){const c=conv(CUR_CHAT);c.splice(+e.dataset.i,1);save();closeSheet();crr(1);toast("تم الحذف من عندك")},
+"msg-delall"(e){const m=conv(CUR_CHAT)[+e.dataset.i];m.del=1;m.t="";m.img="";m.rx="";save();closeSheet();crr(1);toast("تم حذف الرسالة للجميع")},
+"msg-fwd"(e){const i=+e.dataset.i;sheet(`<h4 style="margin:4px 16px 8px">إعادة توجيه إلى</h4><div class="sh" style="max-height:50vh;overflow:auto">${PEOPLE.filter(p=>p.id!=CUR_CHAT).slice(0,7).map(p=>`<button class="sa" data-a="msg-fwdto" data-i="${i}" data-to="${p.id}">${UAV(p,36)}<span>${esc(p.name.split("|")[0])}</span></button>`).join("")}</div>`)},
+"msg-fwdto"(e){const m=conv(CUR_CHAT)[+e.dataset.i],to=e.dataset.to,c=conv(to);c.push({id:uid(),me:1,t:m.t,img:m.img,fw:1,ts:Date.now(),st:"sent"});save();closeSheet();toast("تمت إعادة التوجيه")},
+mjump(e){const el=document.getElementById("m_"+e.dataset.m);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1200)}},
+mretry(e){const c=conv(CUR_CHAT),m=c[+e.dataset.i];if(navigator.onLine===false){toast("ما اكو اتصال بالإنترنت");return}m.st="sending";m.ts=Date.now();save();crr();deliver(CUR_CHAT,m.id)},
+cancelctx(){F.edit=null;F.reply=null;F.cmi="";crr(1)},
+older(e){const id=e.dataset.id,c=conv(id),a=A();const first=c[0]?c[0].ts:Date.now();const O=[["ما شاء الله على الشغل الجديد",0],["الله يسلمك، تعبت عليه شوية",1],["صدق يستاهل 👏",0],["نشوفك قريب إن شاء الله",1]];const add=O.map((x,j)=>({id:uid(),me:!!x[1],t:x[0],ts:first-(O.length-j)*3600e3*7,st:"read"}));const b=$("#cb"),h0=b.scrollHeight;e.innerHTML=ic("refresh",14)+" جارٍ التحميل...";setTimeout(()=>{if(!a.meta[id].older){c.unshift(...add);a.meta[id].older=1;save();crr();const nb=$("#cb");nb.scrollTop=nb.scrollHeight-h0;F.ks=null;toast("تم تحميل رسائل أقدم")}else{crr(1);toast("وصلت لبداية المحادثة")}},700)},
+cpick(e){const f=$("#file");f.dataset.np="";f.dataset.chat=e.dataset.id;f.removeAttribute("capture");f.click()},
+cmenu(e){const id=e.dataset.id,m=A().meta[id];sheet(`<div class="sh"><button class="sa" data-a="csearch">${ic("search",22)}<span>بحث في المحادثة</span></button><button class="sa" data-a="cmute" data-id="${id}">${ic("bell",22)}<span>${m.muted?"إلغاء كتم الإشعارات":"كتم الإشعارات"}</span></button><button class="sa" data-a="incoming" data-id="${id}">${ic("phone",22)}<span>محاكاة مكالمة واردة</span></button><button class="sa" data-a="user" data-id="${id}">${ic("user",22)}<span>عرض الملف الشخصي</span></button><button class="sa" data-a="cclear" data-id="${id}" style="color:var(--red)">${ic("trash",22)}<span>مسح المحادثة</span></button><button class="sa" data-a="cblock" style="color:var(--red)">${ic("ban",22)}<span>حظر</span></button></div>`)},
+csearch(){closeSheet();F.cs=!F.cs;F.csq="";crr(1)},
+cmute(e){const m=A().meta[e.dataset.id];m.muted=!m.muted;save();closeSheet();toast(m.muted?"تم كتم الإشعارات":"تم إلغاء الكتم")},
+cclear(e){A().msgs[e.dataset.id]=[{id:uid(),me:1,t:"👋",ts:Date.now(),st:"sent"}];A().meta[e.dataset.id].older=0;save();closeSheet();crr();toast("تم مسح المحادثة")},
+cblock(){closeSheet();toast("تم الحظر (تجريبي)")}
+});
+/* send / deliver */
+function deliver(id,mid){const c=conv(id);const set=s=>{const m=mById(c,mid);if(m&&m.st!="failed"){m.st=s;save()}};
+ setTimeout(()=>{set("sent");if(inChat(id))crr(0)},500);
+ setTimeout(()=>{set("read");TYP[id]=1;if(inChat(id))crr(0)},1300);
+ setTimeout(()=>{TYP[id]=0;const R=["تمام 👍","شكراً لك!","ما شاء الله","إن شاء الله","هههه حلو 😂","أكيد 🙌","ابعثلي الصورة","وين الصورة؟ 📸","الله يسلمك ❤️","ماشي، نحكي بعدين"];const r={id:uid(),me:0,t:R[Math.floor(Math.random()*R.length)],ts:Date.now(),st:"read"};c.push(r);const mm=A().meta[id];if(!inChat(id)){mm.unread=(mm.unread||0)+1;if(!mm.muted)toast("رسالة جديدة من "+U(id).name.split(" ")[0])}save();if(inChat(id))crr(0)},3000)}
+ACT["send-msg"]=function(e){const id=e.dataset.id,t=(F.cmi||"").trim();if(!t)return;const c=conv(id);
+ if(F.edit!=null){const m=c[F.edit];if(m&&m.me&&!m.del){m.t=t;m.ed=1}F.edit=null;F.cmi="";save();crr(1);toast("تم تعديل الرسالة");return}
+ const m={id:uid(),me:1,t,ts:Date.now(),st:navigator.onLine===false?"failed":"sending"};if(F.reply!=null&&c[F.reply])m.re=c[F.reply].id;F.reply=null;F.cmi="";c.push(m);save();crr();if(m.st!="failed")deliver(id,m.id)};
+/* image from gallery */
+/* calls */
+let CALL=null;
+function callUI(){let el=$("#call");if(!el){el=document.createElement("div");el.id="call";$("#app").appendChild(el)}const C=CALL;if(!C){el.remove();return}const u=U(C.id);
+ const st=C.state=="ring"?"يرن...":C.state=="in"?"مكالمة "+(C.video?"فيديو":"صوتية")+" واردة":mmss(C.sec);
+ const btn=(a,ico,t,on,cls="")=>`<div class="cbn"><button class="${on?"on":""} ${cls}" data-a="${a}">${ic(ico,26)}</button><small>${t}</small></div>`;
+ el.innerHTML=`<div class="cbg" style="background-image:url('${C.video&&C.state=="on"?scene("street",u.seed,1):UAV(u,10).match(/src="([^"]+)"/)[1]}')"></div><div class="ctop"><div class="${C.state=="on"?"":"pulse"}">${UAV(u,C.video&&C.state=="on"?64:128)}</div><h2>${esc(u.name.split("|")[0].trim())}</h2><p>${C.state=="on"&&C.video?"فيديو • ":""}${st}</p></div>
+ ${C.video&&C.state=="on"&&!C.camoff?`<div class="pip">${UAV(U("me"),90)}</div>`:""}
+ <div class="cbt">${C.state=="in"?btn("c-decline","endcall","رفض",0,"red")+btn("c-accept","phone","قبول",0,"grn"):btn("c-mute",C.mute?"micoff":"mic","كتم",C.mute)+btn("c-spk","vol","السماعة",C.spk)+(C.video?btn("c-cam",C.camoff?"videooff":"video","الكاميرا",C.camoff):btn("c-vid","video","فيديو",0))+btn("c-end","endcall","إنهاء",0,"red")}</div>`}
+function endCall(auto){if(!CALL)return;const C=CALL;clearInterval(C.t);clearTimeout(C.r);const dur=C.state=="on"?C.sec:0;const c=conv(C.id);if(C.state!="in"||auto!="skip")c.push({id:uid(),call:1,me:!C.incoming,kind:C.video?"video":"voice",dur,ts:Date.now(),cid:C.id});save();CALL=null;callUI();if(inChat(C.id))crr();else if(stack[stack.length-1].n=="messages")render()}
+function startOn(){CALL.state="on";CALL.sec=0;CALL.t=setInterval(()=>{CALL.sec++;const p=$("#call .ctop p");if(p)p.textContent=(CALL.video?"فيديو • ":"")+mmss(CALL.sec)},1000);callUI()}
+Object.assign(ACT,{
+call(e){if(CALL)return;const id=e.dataset.id||CUR_CHAT,video=e.dataset.k=="video";CALL={id,video,state:"ring",incoming:0};callUI();CALL.r=setTimeout(()=>{if(!CALL)return;if(Math.random()<.2){toast("لم يرد "+U(id).name.split(" ")[0]);endCall()}else startOn()},2500)},
+incoming(e){closeSheet();if(CALL)return;const id=e.dataset.id||CUR_CHAT;CALL={id,video:false,state:"in",incoming:1};callUI()},
+"c-accept"(){clearTimeout(CALL.r);startOn()},
+"c-decline"(){const C=CALL;C.state="in";endCall()},
+"c-end"(){endCall()},
+"c-mute"(){CALL.mute=!CALL.mute;callUI()},"c-spk"(){CALL.spk=!CALL.spk;callUI()},
+"c-vid"(){CALL.video=true;if(CALL.state=="on")callUI();else callUI()},
+"c-cam"(){CALL.camoff=!CALL.camoff;callUI()}
+});
+/* chat list */
+V.messages=function(){const a=A();const ids=PEOPLE.slice(0,6).map(p=>p.id);ids.forEach(conv);
+ const rows=ids.map(id=>{const c=a.msgs[id],l=c[c.length-1],mm=a.meta[id];return{id,l,mm,ts:l?l.ts:0}}).sort((x,y)=>y.ts-x.ts);
+ const ago=ts=>{const d=Date.now()-ts,m=Math.floor(d/6e4);return m<1?"الآن":m<60?"منذ "+m+" د":m<1440?tm(ts):dayLbl(ts)};
+ return`<div class="hd"><button class="ib" data-a="newchat">${ic("edit",24)}</button><h1>الرسائل</h1><button class="ib" data-a="back">${ic("chevR",24)}</button></div><div class="search">${ic("search",20)}<input id="mq" data-b="mq" placeholder="بحث في الرسائل..." value="${esc(F.mq||"")}"></div>
+ <h4 style="margin:6px 16px 8px;font-size:15px">متصلون الآن</h4><div class="stories">${PEOPLE.filter(p=>PRES[p.id]=="on").map(p=>`<button class="st" data-a="chat" data-id="${p.id}"><div class="online">${storyRing(p,52)}</div>${esc(p.name.split(" ")[0])}</button>`).join("")}</div>
+ <div class="list" style="border-top:1px solid var(--line);margin-top:6px">${rows.filter(r=>{const q=(F.mq||"").trim();return !q||U(r.id).name.includes(q)||preview(r.l).includes(q)}).map(({id,l,mm})=>{const p=U(id);const un=mm.unread;return`<button class="li" data-a="chat" data-id="${id}"><div class="${PRES[id]=="on"?"online":""}">${UAV(p,56)}</div><div style="flex:1;min-width:0"><b>${esc(p.name.split("|")[0].trim())}${mm.muted?` <span style="color:var(--m)">${ic("bell",13)}</span>`:""}</b><small style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${un?"color:var(--t);font-weight:700":""}">${TYP[id]?`<span style="color:#22c55e">يكتب...</span>`:(l&&l.me&&!l.call?"أنت: ":"")+esc(preview(l))}</small></div><div class="meta">${l?ago(l.ts):""}${un?`<br><span class="ub">${un}</span>`:l&&l.me&&!l.call&&!l.del?`<br><span class="tk ${l.st=="read"?"rd":""}">${ic(l.st=="sent"?"check":"tick",14)}</span>`:""}</div></button>`}).join("")}</div>`};
+ACT.newchat=()=>toast("اختر شخصاً من القائمة");
+
 if(S.cur&&S.accts[S.cur]){stack=[{n:S.accts[S.cur].onboarded?"home":"interests"}]}else stack=[{n:"welcome"}];
 render();
 </script>
