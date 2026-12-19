@@ -141,3 +141,14 @@ fun UserStore.coverIndex(ctx: Context, me: String) = p(ctx).getInt("cover_" + me
 fun UserStore.nextCover(ctx: Context, me: String, n: Int) = p(ctx).edit().putInt("cover_" + me.lowercase(), (coverIndex(ctx, me) + 1) % n).apply()
 fun UserStore.recovery(ctx: Context, email: String): String? =
     allUsers(ctx).firstOrNull { it.getString("email") == email }?.let { it.optString("recoveryEmail").ifEmpty { it.optString("recoveryPhone") } }?.takeIf { it.isNotEmpty() }
+
+fun UserStore.bio(ctx: Context, me: String): String = p(ctx).getString("bio_" + me.lowercase(), "") ?: ""
+fun UserStore.setBio(ctx: Context, me: String, v: String) = p(ctx).edit().putString("bio_" + me.lowercase(), v.trim().take(120)).apply()
+fun UserStore.videos(ctx: Context): List<String> = (p(ctx).getString("videos", "") ?: "").split("\n").filter { it.isNotBlank() }
+fun UserStore.addVideo(ctx: Context, uri: String) = p(ctx).edit().putString("videos", (listOf(uri) + videos(ctx).filter { it != uri }).joinToString("\n")).apply()
+fun UserStore.removeVideo(ctx: Context, uri: String) = p(ctx).edit().putString("videos", videos(ctx).filter { it != uri }.joinToString("\n")).apply()
+fun UserStore.likedVideos(ctx: Context): Set<String> = p(ctx).getStringSet("liked", emptySet()) ?: emptySet()
+fun UserStore.toggleLike(ctx: Context, uri: String) {
+    val s = likedVideos(ctx).toMutableSet(); if (!s.remove(uri)) s.add(uri)
+    p(ctx).edit().putStringSet("liked", s).apply()
+}
