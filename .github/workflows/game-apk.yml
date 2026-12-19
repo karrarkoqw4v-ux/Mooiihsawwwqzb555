@@ -28,7 +28,7 @@ jobs:
           mkdir -p $A/assets
           cp -r game/index.html game/js game/lib $A/assets/
           touch $A/assets/fullscreen
-          sed -i "s/com.iraqweather.app/com.iraqweather.game/" android-game/app/build.gradle
+          sed -i "s/applicationId .com.iraqweather.app./applicationId 'com.iraqweather.game'/" android-game/app/build.gradle
           sed -i 's/android:label="الطقس"/android:label="مدينة بغداد"/' $A/AndroidManifest.xml
           sed -i 's/android:exported="true"/android:exported="true" android:screenOrientation="sensorLandscape"/' $A/AndroidManifest.xml
       - name: Build debug APK
