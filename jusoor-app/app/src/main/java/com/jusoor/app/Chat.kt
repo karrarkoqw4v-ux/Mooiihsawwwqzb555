@@ -137,7 +137,7 @@ fun ChatScreen(id: String) {
                     Bubble(m, msgs, p, lastMine, showAv = !m.me && (list.getOrNull(i + 1)?.me != false).not().not() && (list.getOrNull(i + 1)?.me ?: true),
                         onLong = { sel = m }, onRetry = { m.status = 0; Store.deliver(id, m) })
                 }
-                if (typing) item { Row(Modifier.padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Avatar(p.av, 28.dp); TypingDots() } }
+                if (typing) item { Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) { TypingDots() } }
             }
             // composer
             Column(Modifier.fillMaxWidth().background(if (mt.bg == "dark") pal.bg else Color.Transparent)) {
@@ -292,7 +292,7 @@ fun CallScreen() {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF16181D), Color(0xFF08080A), Color(0xFF08080A))))) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     HdrBtn("chevL") { Store.back() }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         T(if (c.video) "مكالمة فيديو" else if (c.state == "on") "اتصال صوتي نشط" else "اتصال صوتي", 16.sp, 800, lh = 1.25f)
@@ -303,21 +303,14 @@ fun CallScreen() {
             }
             Spacer(Modifier.weight(0.7f))
             val tr = rememberInfiniteTransition(label = "pulse")
-            Box(Modifier.size(300.dp), contentAlignment = Alignment.Center) {
-                listOf(1f, 0.86f, 0.72f, 0.6f).forEachIndexed { i, sc ->
-                    val br by tr.animateFloat(0.985f, 1.015f, infiniteRepeatable(tween(2200, delayMillis = i * 250, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "r")
-                    Box(Modifier.size(300.dp * sc).graphicsLayer { scaleX = br; scaleY = br }.border(1.dp, Color.White.copy(alpha = 0.10f + 0.05f * i), CircleShape))
-                }
-                Avatar(p.av, 190.dp)
-            }
+            val br by tr.animateFloat(1f, 1.04f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "r")
+            Box(Modifier.graphicsLayer { scaleX = br; scaleY = br }) { Avatar(p.av, 200.dp) }
             Spacer(Modifier.height(10.dp))
             T(p.short, 28.sp, 900, align = TextAlign.Center, lh = 1.3f)
             T(p.handle, 15.sp, 400, pal.m, lh = 1.3f)
             Spacer(Modifier.height(16.dp))
-            T(if (c.state == "on") arNum(mmss(c.sec)) else "--:--", 22.sp, 800, lh = 1.2f)
+            T("\u202A" + (if (c.state == "on") arNum(mmss(c.sec)) else "--:--") + "\u202C", 24.sp, 800, lh = 1.2f)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(if (c.state == "on") "متصل" else if (c.state == "in") "يتصل بك..." else "جارٍ الرنين...", 14.sp, 400, pal.m); Ic("phone", 14.dp, pal.m) }
-            Spacer(Modifier.height(18.dp))
-            Waveform(c.state == "on" && !c.mute)
             Spacer(Modifier.weight(1f))
             if (c.state == "in") Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 CallBtn("endcall", Color(0xFFB83232), "رفض", big = true) { Store.endCall(); Store.back() }
@@ -325,9 +318,9 @@ fun CallScreen() {
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     CallBtn("sliders", Color(0xFF1C1C21), "لوحة المفاتيح") { Store.toast("لوحة المفاتيح") }
-                    CallBtn(if (c.camOff || !c.video) "videooff" else "video", if (c.video && !c.camOff) Color.White else Color(0xFF1C1C21), "فيديو", if (c.video && !c.camOff) Color.Black else Color.White) { if (!c.video) c.video = true else c.camOff = !c.camOff }
-                    CallBtn("vol", if (c.spk) Color.White else Color(0xFF1C1C21), "مكبر الصوت", if (c.spk) Color.Black else Color.White) { c.spk = !c.spk }
-                    CallBtn(if (c.mute) "micoff" else "mic", if (c.mute) Color.White else Color(0xFF1C1C21), "كتم", if (c.mute) Color.Black else Color.White) { c.mute = !c.mute }
+                    CallBtn(if (c.camOff || !c.video) "videooff" else "video", if (c.video && !c.camOff) Color(0xFFEDEDED) else Color(0xFF1C1C21), "فيديو", if (c.video && !c.camOff) Color(0xFF111111) else Color.White) { if (!c.video) c.video = true else c.camOff = !c.camOff }
+                    CallBtn("vol", if (c.spk) Color(0xFFEDEDED) else Color(0xFF1C1C21), "مكبر الصوت", if (c.spk) Color(0xFF111111) else Color.White) { c.spk = !c.spk }
+                    CallBtn(if (c.mute) "micoff" else "mic", if (c.mute) Color(0xFFEDEDED) else Color(0xFF1C1C21), "كتم", if (c.mute) Color(0xFF111111) else Color.White) { c.mute = !c.mute }
                 }
                 Spacer(Modifier.height(26.dp))
                 CallBtn("endcall", Color(0xFFB83232), "إنهاء المكالمة", big = true) { Store.endCall(); Store.back() }
@@ -357,7 +350,7 @@ fun Waveform(active: Boolean) {
 @Composable
 fun CallBtn(icon: String, bg: Color, label: String, tint: Color = Color.White, big: Boolean = false, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(if (big) 76.dp else 64.dp).clip(CircleShape).background(bg).border(if (bg == Color(0xFF1C1C21)) 1.dp else 0.dp, pal.line, CircleShape).pressScale(onClick, 0.86f), contentAlignment = Alignment.Center) { Ic(icon, if (big) 32.dp else 27.dp, tint) }
+        Box(Modifier.size(if (big) 76.dp else 64.dp).clip(CircleShape).background(bg).border(1.dp, Color(0xFF3A3A42), CircleShape).pressScale(onClick, 0.86f), contentAlignment = Alignment.Center) { Ic(icon, if (big) 32.dp else 27.dp, tint) }
         T(label, 12.5.sp, 500, pal.m, lh = 1.2f)
     }
 }

@@ -72,15 +72,15 @@ fun TabBar(cur: String) {
     Column(Modifier.fillMaxWidth().background(pal.bg)) {
         Divider()
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { Row(Modifier.fillMaxWidth().navigationBarsPadding().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("home" to "home", "explore" to "search", "newpost" to "plus", "reels" to "reel", "me" to "user").forEach { (r, ic) ->
+            listOf("home" to "home", "explore" to "search", "messages" to "send", "reels" to "reel", "me" to "user").forEach { (r, ic) ->
                 val on = cur == r || (cur == "profile" && r == "me")
                 val sc by animateFloatAsState(if (on) 1.12f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "tab")
                 Box(Modifier.weight(1f).fillMaxHeight().pressScale({
-                    when (r) { "newpost" -> Store.go("newpost"); "me" -> Store.tab("profile"); else -> if (!on) Store.tab(r) }
+                    when (r) { "messages" -> Store.go("messages"); "me" -> Store.tab("profile"); else -> if (!on) Store.tab(r) }
                 }, 0.82f), contentAlignment = Alignment.Center) {
                     Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }) {
                         when (r) {
-                            "newpost" -> Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).border(2.dp, pal.t, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) { Ic("plus2", 20.dp, pal.t, sw = 2.4f) }
+                            "messages" -> Box { Ic("send", 27.dp, pal.t, sw = 1.9f); val un = a.meta.values.sumOf { it.unread }; if (un > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp).size(17.dp).clip(CircleShape).background(pal.red), contentAlignment = Alignment.Center) { T("$un", 10.sp, 800, Color.White, lh = 1f) } }
                             "me" -> Box(Modifier.size(30.dp).border(if (on) 2.6.dp else 1.8.dp, pal.t, CircleShape), contentAlignment = Alignment.Center) { Ic("user", 18.dp, pal.t, filled = on, sw = 2f) }
                             else -> Ic(ic, 27.dp, pal.t, filled = on && (r == "home"), sw = if (on) 2.4f else 1.8f)
                         }
@@ -112,17 +112,27 @@ fun GlobalSheets() {
         val p = lastOpt
         if (p != null) {
             val mine = p.user == "me"
-            SheetRow("bookmark", if (a.saves[p.id] == true) "إزالة من المحفوظات" else "حفظ المنشور") { Store.toggleSave(p); UI.optPost = null }
-            SheetRow("link", "نسخ الرابط") { UI.optPost = null; Store.toast("تم نسخ الرابط") }
-            SheetRow("fwd", "مشاركة") { UI.optPost = null; UI.sharePost = p }
-            if (mine) {
-                SheetRow("edit", "تعديل التعليق") { UI.optPost = null; UI.editPost = p }
-                SheetRow("trash", "حذف المنشور", pal.red) { UI.optPost = null; UI.confirm = Triple("حذف المنشور؟", "ما تقدر ترجعه بعد الحذف.") { a.posts.remove(p); Store.save(); Store.toast("تم حذف المنشور") } }
-            } else {
-                SheetRow("x", "إخفاء هذا المنشور") { a.hidden[p.id] = true; UI.optPost = null; Store.save(); Store.toast("تم إخفاء المنشور") }
-                SheetRow("userplus", if (a.follows[p.user] == true) "إلغاء متابعة ${Store.nameOf(p.user)}" else "متابعة ${Store.nameOf(p.user)}") { Store.toggleFollow(p.user); UI.optPost = null }
-                SheetRow("info", "إبلاغ", pal.red) { UI.optPost = null; Store.toast("شكراً، راح نراجع المنشور") }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                OptTile(if (a.saves[p.id] == true) "bookmark" else "bookmark", if (a.saves[p.id] == true) "إزالة الحفظ" else "حفظ", a.saves[p.id] == true) { Store.toggleSave(p); UI.optPost = null }
+                OptTile("send", "مشاركة") { UI.optPost = null; UI.sharePost = p }
+                OptTile("link", "نسخ الرابط") { UI.optPost = null; Store.toast("تم نسخ الرابط") }
+                OptTile("download", "حفظ الصورة") { UI.optPost = null; saveToGallery(p.img.substringBefore("|")) }
             }
+            Column(Modifier.padding(horizontal = 10.dp).clip(RoundedCornerShape(16.dp)).background(pal.s2)) {
+                if (mine) {
+                    OptRow("edit", "تعديل") { UI.optPost = null; UI.editPost = p }
+                    OptRow("eye", "إخفاء عدد الإعجابات") { UI.optPost = null; Store.toast("تم إخفاء عدد الإعجابات") }
+                    OptRow("comment", "إيقاف التعليقات") { UI.optPost = null; Store.toast("تم إيقاف التعليقات") }
+                    Divider(); OptRow("trash", "حذف", pal.red) { UI.optPost = null; UI.confirm = Triple("حذف المنشور؟", "ما تقدر ترجع المنشور بعد الحذف.") { a.posts.remove(p); Store.save(); Store.toast("تم حذف المنشور") } }
+                } else {
+                    OptRow("star", if (a.settings.on("fav_${p.user}", false)) "إزالة من المفضلة" else "إضافة إلى المفضلة") { a.settings.flags["fav_${p.user}"] = !a.settings.on("fav_${p.user}", false); Store.save(); UI.optPost = null; Store.toast("تم التحديث") }
+                    OptRow("userplus", if (a.follows[p.user] == true) "إلغاء المتابعة" else "متابعة") { Store.toggleFollow(p.user); UI.optPost = null }
+                    OptRow("info", "حول هذا الحساب") { UI.optPost = null; Store.go("profile", p.user) }
+                    OptRow("x", "إخفاء") { a.hidden[p.id] = true; UI.optPost = null; Store.save(); Store.toast("لن تظهر لك منشورات مماثلة") }
+                    Divider(); OptRow("info", "إبلاغ", pal.red) { UI.optPost = null; Store.toast("شكراً، راح نراجع المنشور") }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
         }
     }
     Sheet(sp != null, { UI.sharePost = null }) {
@@ -160,5 +170,20 @@ fun GlobalSheets() {
                 }
             }
         }
+    }
+}
+
+@Composable
+fun OptTile(icon: String, label: String, on: Boolean = false, onClick: () -> Unit) {
+    Column(Modifier.width(84.dp).pressScale(onClick, 0.9f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(58.dp).clip(CircleShape).background(pal.s2), contentAlignment = Alignment.Center) { Ic(icon, 26.dp, pal.t, filled = on) }
+        T(label, 12.sp, 500, align = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, lh = 1.2f)
+    }
+}
+
+@Composable
+fun OptRow(icon: String, text: String, color: Color = pal.t, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().pressScale(onClick, 0.99f).padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Ic(icon, 22.dp, color); T(text, 15.5.sp, 600, color, Modifier.weight(1f), lh = 1.25f)
     }
 }

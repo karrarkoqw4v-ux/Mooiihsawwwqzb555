@@ -40,16 +40,12 @@ fun HomeScreen() {
                 Spacer(Modifier.weight(1f))
                 HdrBtn("plus2") { Store.go("newpost") }
                 Box { HdrBtn("bell") { Store.go("notifs") }; Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(9.dp).clip(CircleShape).background(pal.red)) }
-                Box { HdrBtn("msg") { Store.go("messages") }
-                    val un = a.meta.values.sumOf { it.unread }
-                    if (un > 0) Box(Modifier.align(Alignment.TopEnd).size(17.dp).clip(CircleShape).background(pal.red), contentAlignment = Alignment.Center) { T("$un", 10.sp, 800, Color.White, lh = 1f) }
-                }
             }
         }
         val stories: @Composable () -> Unit = {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val iw = maxWidth / 7
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                val iw = (maxWidth - 8.dp) / 7
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 4.dp)) {
                     people.take(6).forEach { p -> Box(Modifier.width(iw)) { StoryItem(p.first, p.av, seen = a.settings.flags["seen_${p.id}"] == true, size = iw - 14.dp) { Store.go("story", p.id) } } }
                     Box(Modifier.width(iw)) { StoryItem("قصتك", a.avatar, add = true, size = iw - 14.dp) { Store.toast("إضافة قصة تحتاج كاميرا مباشرة، قريباً") } }
                 }
@@ -74,7 +70,7 @@ fun HomeScreen() {
 fun StoryItem(name: String, av: String, add: Boolean = false, seen: Boolean = false, size: androidx.compose.ui.unit.Dp = 56.dp, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         StoryRing(av, size, seen, add, onClick)
-        T(name, 12.sp, 500, if (add || seen) pal.m else pal.t, maxLines = 1, modifier = Modifier.padding(top = 2.dp), lh = 1.3f)
+        T(name, 11.sp, 500, if (add || seen) pal.m else pal.t, maxLines = 1, modifier = Modifier.padding(top = 2.dp), lh = 1.3f, align = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -109,8 +105,8 @@ fun PostCard(p: Post, detail: Boolean = false) {
             }
             IconBtn("more", { UI.optPost = p }, 22.dp)
         }
-        Box(Modifier.fillMaxWidth().aspectRatio(1f / (if (p.ratio < 1.05f) 1f else minOf(p.ratio, 1.35f))).pointerInput(p.id) {
-            detectTapGestures(onDoubleTap = { if (a.likes[p.id] != true) like(); burst() }, onTap = { if (!detail) Store.go("post", p.id) else Store.go("viewer", p.img, "0#${p.caption}") })
+        Box(Modifier.fillMaxWidth().aspectRatio(1f / (if (p.ratio < 1.05f) 1f else minOf(p.ratio, if (detail) 1.1f else 1.35f))).pointerInput(p.id) {
+            detectTapGestures(onLongPress = { UI.optPost = p }, onDoubleTap = { if (a.likes[p.id] != true) like(); burst() }, onTap = { if (!detail) Store.go("post", p.id) else Store.go("viewer", p.img, "0#${p.caption}") })
         }, contentAlignment = Alignment.Center) {
             val ml = remember(p.img) { mediaList(p.img) }
             if (ml.size > 1) {
@@ -184,8 +180,8 @@ fun PostScreen(id: String) {
             if (cs.isEmpty()) item { Empty("comment", "لا توجد تعليقات بعد", "كن أول من يعلّق") }
         }
         Divider()
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("❤️", "🙌", "🔥", "👏", "😍", "😮", "😂").forEach { e -> T(e, 26.sp, modifier = Modifier.pressScale({ txt += e }, 0.8f).padding(4.dp)) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            listOf("❤️", "🙌", "🔥", "👏", "😍", "😮", "😂").forEach { e -> T(e, 24.sp, modifier = Modifier.pressScale({ txt += e }, 0.8f).padding(2.dp), lh = 1.2f) }
         }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Avatar(a.avatar, 36.dp)

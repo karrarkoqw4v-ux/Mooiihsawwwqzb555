@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -38,9 +39,13 @@ fun ProfileScreen(id: String) {
     val shown = when (tab) { 1 -> if (mine) POSTS.filter { a.saves[it.id] == true } else posts.filter { it.ratio >= 1.1f }; 2 -> posts.reversed().take(4); else -> posts }
     var menu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        TopBar(handle, onBack = if (mine) null else { { Store.back() } }, right = {
-            if (mine) { IconBtn("plus", { Store.go("newpost") }, 26.dp); IconBtn("menu", { Store.go("settings") }, 26.dp) } else IconBtn("more", { menu = true }, 24.dp)
-        })
+        if (mine) Row(Modifier.fillMaxWidth().statusBarsPadding().height(60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            T(handle, 22.sp, 900, maxLines = 1, lh = 1.3f, modifier = Modifier.weight(1f, false))
+            if (a.verified) Badge()
+            Box(Modifier.graphicsLayer { rotationZ = -90f }) { Ic("chevL", 18.dp, pal.m) }
+            Spacer(Modifier.weight(1f))
+            IconBtn("plus", { Store.go("newpost") }, 28.dp); IconBtn("menu", { Store.go("settings") }, 28.dp)
+        } else TopBar(handle, right = { IconBtn("more", { menu = true }, 24.dp) })
         Box(Modifier.weight(1f)) {
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item(span = { GridItemSpan(3) }) {
