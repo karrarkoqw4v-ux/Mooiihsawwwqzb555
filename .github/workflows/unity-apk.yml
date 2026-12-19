@@ -1,0 +1,83 @@
+name: Build Unity Game APK
+
+on:
+  push:
+    branches: [ccr-abec024d-xgtgpy]
+    paths: ['unity-game/**', '.github/workflows/unity-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Unity license secrets
+        id: lic
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          MISSING=""
+          [ -z "$UNITY_LICENSE" ] && MISSING="$MISSING UNITY_LICENSE"
+          [ -z "$UNITY_EMAIL" ] && MISSING="$MISSING UNITY_EMAIL"
+          [ -z "$UNITY_PASSWORD" ] && MISSING="$MISSING UNITY_PASSWORD"
+          if [ -n "$MISSING" ]; then
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Missing repository secrets:$MISSING (see unity-game/README.md). Skipping build."
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.lic.outputs.ok == 'true'
+
+      - name: Free disk space (Android build needs it)
+        if: steps.lic.outputs.ok == 'true'
+        uses: jlumbroso/free-disk-space@v1.3.1
+
+      - uses: actions/cache@v4
+        if: steps.lic.outputs.ok == 'true'
+        with:
+          path: unity-game/Library
+          key: Library-Android-${{ hashFiles('unity-game/Assets/**', 'unity-game/Packages/**', 'unity-game/ProjectSettings/**') }}
+          restore-keys: Library-Android-
+
+      - name: Build with Unity 6 (GameCI)
+        if: steps.lic.outputs.ok == 'true'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: unity-game
+          unityVersion: 6000.0.58f2
+          targetPlatform: Android
+          buildMethod: BuildScript.BuildAndroid
+          androidExportType: androidPackage
+
+      - name: Collect APK
+        if: steps.lic.outputs.ok == 'true'
+        run: |
+          APK=$(find build unity-game/build -name '*.apk' 2>/dev/null | head -1)
+          echo "APK: $APK"
+          test -n "$APK"
+          cp "$APK" baghdad-city-unity.apk
+
+      - uses: actions/upload-artifact@v4
+        if: steps.lic.outputs.ok == 'true'
+        with:
+          name: unity-game-apk
+          path: baghdad-city-unity.apk
+
+      - name: Publish release
+        if: steps.lic.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "unity-${{ github.run_number }}" baghdad-city-unity.apk \
+            --title "Baghdad City (Unity 6) #${{ github.run_number }}" \
+            --notes "Android APK built with Unity 6 + URP via GameCI."
