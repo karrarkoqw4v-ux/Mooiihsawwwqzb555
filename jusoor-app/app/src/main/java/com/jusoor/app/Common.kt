@@ -83,9 +83,9 @@ fun TabBar(cur: String) {
                 }, 0.82f), contentAlignment = Alignment.Center) {
                     Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }) {
                         when (r) {
-                            "messages" -> Box { Ic("ig_send", 26.dp, pal.t, sw = 2.0f); val un = a.meta.values.sumOf { it.unread }; if (un > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp).size(17.dp).clip(CircleShape).background(pal.red), contentAlignment = Alignment.Center) { T("$un", 10.sp, 800, Color.White, lh = 1f) } }
-                            "me" -> Box(Modifier.size(32.dp).border(if (on) 2.dp else 0.dp, pal.t, CircleShape).padding(if (on) 2.dp else 0.dp)) { Avatar(a.avatar, 28.dp) }
-                            else -> Ic(ic, 27.dp, pal.t, filled = on && (r == "home"), sw = if (on) 2.6f else 2.0f)
+                            "messages" -> Box { Ic("ig_send", 30.dp, pal.t, sw = 2.5f); val un = a.meta.values.sumOf { it.unread }; if (un > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp).size(17.dp).clip(CircleShape).background(pal.red), contentAlignment = Alignment.Center) { T("$un", 10.sp, 800, Color.White, lh = 1f) } }
+                            "me" -> Box(Modifier.size(34.dp).border(if (on) 2.dp else 0.dp, pal.t, CircleShape).padding(if (on) 3.dp else 0.dp)) { Avatar(a.avatar, if (on) 28.dp else 34.dp) }
+                            else -> Ic(ic, 30.dp, pal.t, filled = on && (r == "home"), sw = 2.5f)
                         }
                     }
                 }

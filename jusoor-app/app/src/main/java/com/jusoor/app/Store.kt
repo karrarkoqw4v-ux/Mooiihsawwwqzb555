@@ -46,8 +46,7 @@ object Store {
         Cloud.init(c)
         load()
         accounts.remove("user_iraq")
-        if (Cloud.enabled && Cloud.uid == null) cur = null
-        else if (cur == "user_iraq") cur = null
+        if (!Cloud.enabled) { accounts.clear(); cur = null } else if (Cloud.uid == null) cur = null
         stack.clear()
         val a = me
         stack.add(Route(if (a == null) "welcome" else if (a.onboarded) "home" else "interests"))
@@ -141,12 +140,14 @@ object Store {
 
     // ---------- auth ----------
     fun login(u: String, p: String): String? {
+        if (!Cloud.enabled) return "السيرفر غير مربوط بعد"
         val k = accounts.values.firstOrNull { it.handle.equals(u.trim(), true) || it.email.equals(u.trim(), true) }
             ?: return "ما لقينا حساب بهذا الاسم"
         if (k.pw != p) return "كلمة المرور غير صحيحة"
         cur = k.handle; save(); replace(if (k.onboarded) "home" else "interests"); return null
     }
     fun signup(name: String, handle: String, email: String, pw: String): String? {
+        if (!Cloud.enabled) return "السيرفر غير مربوط بعد"
         val h = handle.trim().lowercase()
         if (name.isBlank()) return "اكتب اسمك"
         if (!Regex("^[a-z0-9_.]{3,20}$").matches(h)) return "اسم المستخدم غير صالح"

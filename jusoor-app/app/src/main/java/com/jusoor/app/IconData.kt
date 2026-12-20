@@ -3,11 +3,11 @@ package com.jusoor.app
 // Generated from the design icon set (24x24 viewport, stroke style)
 object IconData {
     val paths: Map<String, List<String>> = mapOf(
-        "ig_send" to listOf("M22 3L9.218 10.083", "M11.698 20.334L22 3.001L2 3.001L9.218 10.083Z"),
-        "ig_reel" to listOf("M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2z", "M10 8.2v7.6l6.2-3.8z"),
-        "ig_home" to listOf("M22 23h-6v-5.5a3 3 0 0 0-6 0V23H2V11.5L12 2l10 9.5z"),
+        "ig_send" to listOf("M21 3.5L9.4 10.6", "M11.6 20.3L21 3.5L3 3.5L9.4 10.6Z"),
+        "ig_reel" to listOf("M8.5 3h7A5.5 5.5 0 0 1 21 8.5v7a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 15.5v-7A5.5 5.5 0 0 1 8.5 3z", "M10.4 9v6l4.9-3z"),
+        "ig_home" to listOf("M4 11.2L12 3.6l8 7.6V20a1.2 1.2 0 0 1-1.2 1.2H15v-5.2a3 3 0 0 0-6 0v5.2H5.2A1.2 1.2 0 0 1 4 20z"),
         "home" to listOf("M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M9 22V12h6v10"),
-        "search" to listOf("M3.0 11.0a8.0 8.0 0 1 0 16.0 0a8.0 8.0 0 1 0 -16.0 0", "M21 21l-4.35-4.35"),
+        "search" to listOf("M3.5 10.8a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0 -14.6 0", "M16.2 16.2L21 21"),
         "plus" to listOf("M8.0 3.0h8.0a5.0 5.0 0 0 1 5.0 5.0v8.0a5.0 5.0 0 0 1 -5.0 5.0h-8.0a5.0 5.0 0 0 1 -5.0 -5.0v-8.0a5.0 5.0 0 0 1 5.0 -5.0z", "M12 8v8M8 12h8"),
         "plus2" to listOf("M12 5v14M5 12h14"),
         "reel" to listOf("M8.0 3.0h8.0a5.0 5.0 0 0 1 5.0 5.0v8.0a5.0 5.0 0 0 1 -5.0 5.0h-8.0a5.0 5.0 0 0 1 -5.0 -5.0v-8.0a5.0 5.0 0 0 1 5.0 -5.0z", "M3 9h18M9 3l3 6M15 3l3 6", "M10 13l5 3-5 3z"),
