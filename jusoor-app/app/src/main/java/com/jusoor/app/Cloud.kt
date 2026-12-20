@@ -22,7 +22,7 @@ object Cloud {
     private var idToken = ""
     private var refresh = ""
     private var exp = 0L
-    val enabled get() = apiKey.isNotBlank()
+    val enabled get() = true
 
     val FAIL = Any()
     val stories = mutableStateMapOf<String, List<SEntry>>()
@@ -38,12 +38,11 @@ object Cloud {
     fun init(c: Context) {
         ctx = c.applicationContext
         sp = ctx.getSharedPreferences("jusoor_cloud", Context.MODE_PRIVATE)
-        apiKey = sp.getString("key", "")?.ifBlank { DEFAULT_KEY } ?: DEFAULT_KEY
         uid = sp.getString("uid", null); idToken = sp.getString("tok", "") ?: ""; refresh = sp.getString("ref", "") ?: ""; exp = sp.getLong("exp", 0L)
     }
 
     fun setKey(k: String) { apiKey = k.trim(); sp.edit().putString("key", apiKey).apply() }
-    private fun saveSession() { sp.edit().putString("uid", uid).putString("tok", idToken).putString("ref", refresh).putLong("exp", exp).apply() }
+    private fun saveSession() { sp.edit().putString("uid", uid).putString("tok", "").apply() }
     fun clearSession() { uid = null; idToken = ""; refresh = ""; exp = 0; saveSession(); loop?.cancel(); stories.clear(); notifs.clear(); syncTs.clear() }
 
     // ---------- http ----------
@@ -75,44 +74,53 @@ object Cloud {
         }
     }
 
-    // ---------- auth ----------
-    private fun takeSession(j: JSONObject) {
-        uid = j.getString("localId"); idToken = j.getString("idToken"); refresh = j.getString("refreshToken")
-        exp = System.currentTimeMillis() + j.optString("expiresIn", "3600").toLong() * 1000L; saveSession()
-    }
+    // ---------- auth (accounts live in the database itself) ----------
+    private fun sha(s: String): String = java.security.MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+    private fun ekey(email: String) = email.trim().lowercase().replace(".", ",").replace("#", "_").replace("$", "_").replace("[", "_").replace("]", "_").replace("/", "_")
+    private fun rid(): String { val cs = "abcdefghijklmnopqrstuvwxyz0123456789"; val r = java.security.SecureRandom(); return (1..20).map { cs[r.nextInt(cs.length)] }.joinToString("") }
+    private fun takeUid(id: String) { uid = id; saveSession() }
 
     /** returns error text or null on success */
     suspend fun signUp(email: String, pw: String): String? {
-        val (c, b) = http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$apiKey", JSONObject().put("email", email).put("password", pw).put("returnSecureToken", true).toString())
-        if (c != 200) return arabicError(b)
-        takeSession(JSONObject(b)); return null
+        val e = email.trim().lowercase()
+        if (!Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(e)) return "البريد غير صالح"
+        if (pw.length < 6) return "كلمة المرور ضعيفة (٦ أحرف على الأقل)"
+        val ex = get("emailIndex/${ekey(e)}")
+        if (ex === FAIL) return "ما في اتصال بالإنترنت"
+        if (ex != null) return "هذا البريد مسجّل من قبل"
+        val id = rid(); val salt = rid()
+        val acc = JSONObject().put("email", e).put("salt", salt).put("ph", sha(salt + pw)).put("ts", System.currentTimeMillis())
+        if (!put("accounts/$id", acc)) return "تعذّر إنشاء الحساب، تأكد من نشر القواعد"
+        if (!put("emailIndex/${ekey(e)}", id)) { del("accounts/$id"); return "تعذّر إنشاء الحساب" }
+        takeUid(id); return null
     }
 
-    suspend fun signIn(email: String, pw: String): String? {
-        val (c, b) = http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$apiKey", JSONObject().put("email", email).put("password", pw).put("returnSecureToken", true).toString())
-        if (c != 200) return arabicError(b)
-        takeSession(JSONObject(b)); return null
+    /** id may be an email or a username */
+    suspend fun signIn(id: String, pw: String): String? {
+        val k = id.trim().lowercase().removePrefix("@")
+        val u = get(if (k.contains("@")) "emailIndex/${ekey(k)}" else "handles/$k")
+        if (u === FAIL) return "ما في اتصال بالإنترنت"
+        val uidv = u as? String ?: return "البريد أو كلمة المرور غير صحيحة"
+        val acc = get("accounts/$uidv")
+        if (acc === FAIL) return "ما في اتصال بالإنترنت"
+        val j = acc as? JSONObject ?: return "البريد أو كلمة المرور غير صحيحة"
+        if (j.optString("ph") != sha(j.optString("salt") + pw)) return "البريد أو كلمة المرور غير صحيحة"
+        takeUid(uidv); return null
     }
 
-    suspend fun resetPassword(email: String): String? {
-        val (c, b) = http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=$apiKey", JSONObject().put("requestType", "PASSWORD_RESET").put("email", email).toString())
-        return if (c == 200) null else arabicError(b)
-    }
+    suspend fun resetPassword(email: String): String? = "تغيير كلمة المرور غير متاح حالياً"
 
     suspend fun deleteAccount(): Boolean {
-        val t = token() ?: return false
-        return http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=$apiKey", JSONObject().put("idToken", t).toString()).first == 200
+        val id = uid ?: return false
+        val acc = get("accounts/$id") as? JSONObject
+        acc?.optString("email")?.takeIf { it.isNotBlank() }?.let { del("emailIndex/${ekey(it)}") }
+        val me = get("users/$id") as? JSONObject
+        me?.optString("handle")?.takeIf { it.isNotBlank() }?.let { del("handles/$it") }
+        del("users/$id"); del("userPrivate/$id")
+        return del("accounts/$id")
     }
 
-    private suspend fun token(): String? {
-        if (uid == null) return null
-        if (System.currentTimeMillis() < exp - 60_000) return idToken
-        val (c, b) = http("POST", "https://securetoken.googleapis.com/v1/token?key=$apiKey", "grant_type=refresh_token&refresh_token=" + URLEncoder.encode(refresh, "UTF-8"), form = true)
-        if (c != 200) return if (c == -1) idToken else null
-        val j = JSONObject(b)
-        idToken = j.getString("id_token"); refresh = j.getString("refresh_token"); exp = System.currentTimeMillis() + j.optString("expires_in", "3600").toLong() * 1000L; saveSession()
-        return idToken
-    }
+    private suspend fun token(): String? = null
 
     // ---------- database ----------
     private fun enc(v: Any?): String = when (v) { null -> "null"; is JSONObject -> v.toString(); is JSONArray -> v.toString(); is String -> JSONObject.quote(v); else -> v.toString() }

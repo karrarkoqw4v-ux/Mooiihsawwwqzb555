@@ -103,7 +103,7 @@ fun WelcomeScreen() {
         Enter(2) { Ic("camera", 84.dp, pal.t, sw = 1.6f) }
         Spacer(Modifier.height(14.dp))
         Enter(3) { Row(verticalAlignment = Alignment.Bottom) { T("جسور", 50.sp, 900, lh = 1.25f); T(".", 50.sp, 900, pal.m, lh = 1.25f) } }
-        Enter(4) { T("وين تنبض القصص البصرية بالحياة", 15.sp, 500, pal.m, Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { if (!Cloud.enabled) keyOpen = true }) }) }
+        Enter(4) { T("وين تنبض القصص البصرية بالحياة", 15.sp, 500, pal.m) }
         Spacer(Modifier.weight(1f).defaultMinSize(minHeight = 28.dp))
         Enter(5) { Btn("ابدأ الآن", { Store.go("signup") }, Modifier.fillMaxWidth(), "s", "arrowL") }
         Spacer(Modifier.height(10.dp))
@@ -160,7 +160,7 @@ fun LoginScreen() {
             Enter(0) { T("جسور", 64.sp, 900, lh = 1.2f) }
             Spacer(Modifier.height(34.dp))
             Column(Modifier.graphicsLayer { translationX = shake.value }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Enter(1) { Field(u, { u = it; err = null }, if (Cloud.enabled) "البريد الإلكتروني" else "رقم الهاتف أو اسم المستخدم أو البريد", ltr = true) }
+                Enter(1) { Field(u, { u = it; err = null }, if (Cloud.enabled) "البريد الإلكتروني أو اسم المستخدم" else "رقم الهاتف أو اسم المستخدم أو البريد", ltr = true) }
                 Enter(2) { Field(p, { p = it; err = null }, "كلمة السر", password = true, ltr = true, onDone = ::submit) }
             }
             AnimatedVisibility(err != null) { T(err ?: "", 13.sp, 600, pal.red, Modifier.padding(top = 8.dp)) }
