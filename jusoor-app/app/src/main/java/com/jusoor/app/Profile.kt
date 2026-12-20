@@ -51,7 +51,10 @@ fun ProfileScreen(id: String) {
         Box(Modifier.weight(1f)) {
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item(span = { GridItemSpan(3) }) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    var otherBg by remember { mutableStateOf("") }
+                    if (!mine) LaunchedEffect(id) { otherBg = (Cloud.get("users/$id/pbg") as? String) ?: "" }
+                    val bgB = pbgBrush(if (mine) (a.extra["pbg"] ?: "none") else otherBg)
+                    Column(Modifier.fillMaxWidth().then(if (bgB != null) Modifier.background(bgB) else Modifier).padding(horizontal = 16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             val hasStory = if (mine) myStories().isNotEmpty() else Cloud.stories.containsKey(id)
                             if (hasStory) Box(Modifier.pressScale({ Store.go("story", id) })) { StoryRing(av, 78.dp, seen = mine) }

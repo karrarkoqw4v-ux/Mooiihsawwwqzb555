@@ -23,6 +23,7 @@ class CallState(val id: String, video: Boolean, state: String, val incoming: Boo
 
 object Store {
     lateinit var ctx: Context
+    var fg = true
     private lateinit var prefs: android.content.SharedPreferences
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 

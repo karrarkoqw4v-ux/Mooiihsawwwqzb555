@@ -95,6 +95,7 @@ fun EditProfileScreen() {
             Divider()
             T(if (a.extra["pro"] == "1") "حسابك احترافي ✓" else "تبديل إلى حساب احترافي", 15.sp, 600, IGBLUE, Modifier.fillMaxWidth().tap { if (a.extra["pro"] != "1") Store.go("pro") }.padding(vertical = 12.dp), lh = 1.3f)
             Divider()
+            PbgPicker()
             T("إعدادات المعلومات الشخصية", 15.sp, 600, IGBLUE, Modifier.fillMaxWidth().tap { Store.go("setgroup", "account") }.padding(vertical = 12.dp), lh = 1.3f)
             Spacer(Modifier.height(30.dp).navigationBarsPadding())
         }

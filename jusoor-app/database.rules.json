@@ -902,6 +902,12 @@
         ".read": true,
         ".write": true
       }
+    },
+    "typing": {
+      "$c": {
+        ".read": true,
+        ".write": true
+      }
     }
   }
 }

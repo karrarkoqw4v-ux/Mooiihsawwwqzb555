@@ -13,6 +13,7 @@ class MainActivity : ComponentActivity() {
         Store.init(this)
         setContent { JusoorApp() }
         Social.act = this
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         handleAuth(intent)
     }
 
@@ -21,6 +22,9 @@ class MainActivity : ComponentActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         Social.cm.onActivityResult(requestCode, resultCode, data)
     }
+
+    override fun onStart() { super.onStart(); Store.fg = true }
+    override fun onStop() { super.onStop(); Store.fg = false }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

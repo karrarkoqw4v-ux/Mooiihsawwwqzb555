@@ -175,7 +175,7 @@ fun ChatScreen(id: String) {
                     Row(Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF262626)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(Modifier.weight(1f).padding(start = 4.dp)) {
                             if (txt.isEmpty()) T("مراسلة...", 15.sp, 400, pal.m)
-                            androidx.compose.foundation.text.BasicTextField(txt, { txt = it }, Modifier.fillMaxWidth(), maxLines = 5,
+                            androidx.compose.foundation.text.BasicTextField(txt, { txt = it; if (it.isNotEmpty()) Cloud.sendTyping(id) }, Modifier.fillMaxWidth(), maxLines = 5,
                                 textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 16.sp, color = pal.t), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.t))
                         }
                         if (txt.isBlank()) {

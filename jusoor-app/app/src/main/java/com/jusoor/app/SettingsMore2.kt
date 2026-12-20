@@ -29,6 +29,7 @@ fun EditNameScreen() {
             Field(name, { name = it }, "الاسم", "user")
             Field(bio, { bio = it }, "النبذة", singleLine = false, minLines = 3)
             Field(link, { link = it }, "رابط", "link", ltr = true)
+            PbgPicker()
             Btn("حفظ", { a.name = name.ifBlank { a.name }; a.bio = bio; a.link = link; Store.save(); Store.scope.launch { Cloud.saveProfile(a) }; Store.toast("تم الحفظ"); Store.back() }, Modifier.fillMaxWidth(), "b")
         }
     }

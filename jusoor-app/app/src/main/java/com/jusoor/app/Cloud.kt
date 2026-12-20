@@ -294,7 +294,7 @@ object Cloud {
             val ts = j.optLong("ts"); val from = j.optString("from")
             if (j.optString("state") == "ring" && from.isNotBlank() && ts != lastCallTs && System.currentTimeMillis() - ts < 40_000) {
                 lastCallTs = ts; loadUser(from); pendingOffers[from] = j.optString("offer")
-                withContext(Dispatchers.Main) { if (Store.call == null) { Store.call = CallState(from, j.optBoolean("video"), "in", incoming = true); Store.go("call") } }
+                withContext(Dispatchers.Main) { if (Store.call == null) { Store.call = CallState(from, j.optBoolean("video"), "in", incoming = true); Store.go("call"); if (!Store.fg) Notifier.post(9001, person(from).first, "مكالمة واردة") } }
             }
         } else {
             val callee = if (c.incoming) me else c.id
@@ -344,6 +344,8 @@ object Cloud {
         put("userPrivate/$id", JSONObject().put("email", email).put("createdAt", System.currentTimeMillis()))
         return true
     }
+
+    suspend fun setPbg(k: String) { val id = uid ?: return; patch("users/$id", JSONObject().put("pbg", k)) }
 
     suspend fun saveProfile(a: Acc) {
         val id = uid ?: return
@@ -471,12 +473,24 @@ object Cloud {
         put("notifications/$to/n${System.currentTimeMillis()}_${me.take(4)}", JSONObject().put("from", me).put("kind", kind).put("text", text).put("ref", ref).put("ts", System.currentTimeMillis()))
     }
 
+    private var lastNotifTs = 0L
+    private var lastTyping = 0L
+    fun sendTyping(other: String) { val me = uid ?: return; val n = System.currentTimeMillis(); if (n - lastTyping < 2500) return; lastTyping = n; Store.scope.launch { put("typing/${cid(other)}/$me", n) } }
+    private suspend fun pollTyping() { val cur = Store.curChat; val me = uid ?: return; if (cur.isEmpty()) return; val t = (get("typing/${cid(cur)}/$cur") as? Number)?.toLong() ?: 0L; withContext(Dispatchers.Main) { Store.typing[cur] = System.currentTimeMillis() - t < 4500 } }
+
     private suspend fun loadNotifs() {
         val me = uid ?: return
         val o = get("notifications/$me", "orderBy=${qs("\"ts\"")}&limitToLast=40") as? JSONObject ?: return
         val l = o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.sortedByDescending { it.optLong("ts") }.toList()
         l.forEach { loadUser(it.optString("from")) }
         val out = l.map { j -> val ts = j.optLong("ts"); Nt(j.optString("kind"), j.optString("from"), j.optString("text"), ago(ts), System.currentTimeMillis() - ts < 7 * 86400_000L, "") }
+        val newest = l.maxOfOrNull { it.optLong("ts") } ?: 0L
+        if (lastNotifTs == 0L) lastNotifTs = System.currentTimeMillis()
+        if (!Store.fg) l.filter { it.optLong("ts") > lastNotifTs && it.optString("from") != me }.forEach { j ->
+            val nm = person(j.optString("from")).first
+            Notifier.post(j.optString("ts").hashCode(), nm, when (j.optString("kind")) { "like" -> "أعجب بمنشورك"; "follow" -> "بدأ بمتابعتك"; "comment" -> "علّق: ${j.optString("text")}"; else -> j.optString("text").ifEmpty { "إشعار جديد" } })
+        }
+        if (newest > lastNotifTs) lastNotifTs = newest
         withContext(Dispatchers.Main) { notifs.clear(); notifs.addAll(out) }
     }
 
@@ -540,7 +554,7 @@ object Cloud {
                     val img = j.optString("img").let { if (it.isEmpty()) "" else it }
                     conv.add(Msg(mid, mineMsg, j.optString("text"), j.optLong("ts"), 2, "", j.optString("re"), j.optBoolean("fw")))
                     if (img.isNotEmpty()) Store.scope.launch { val k = unpackMedia("cm_$mid", img); val i = conv.indexOfFirst { it.id == mid }; if (i >= 0) { val old = conv[i]; conv[i] = Msg(old.id, old.me, old.text, old.ts, old.status, k, old.replyTo, old.fwd) } }
-                    if (!mineMsg) { changed = true; if (Store.curChat != other) { mt.unread++; if (!mt.muted) Store.toast("رسالة جديدة من ${person(other).first}") } }
+                    if (!mineMsg) { changed = true; if (Store.curChat != other) { mt.unread++; if (!mt.muted) { if (Store.fg) Store.toast("رسالة جديدة من ${person(other).first}") else Notifier.post(other.hashCode(), person(other).first, j.optString("text").ifEmpty { "📎" }) } } }
                 }
                 conv.sortBy { it.ts }
                 if (changed) Store.chatTick++
@@ -554,6 +568,7 @@ object Cloud {
     fun startSync() {
         loop?.cancel()
         if (uid == null) return
+        try { androidx.core.content.ContextCompat.startForegroundService(Store.ctx, android.content.Intent(Store.ctx, SyncService::class.java)) } catch (_: Throwable) {}
         callLoop?.cancel()
         callLoop = Store.scope.launch { while (isActive && uid != null) { try { pollCalls() } catch (_: Throwable) {}; delay(if (Store.call != null) 700L else 1500L) } }
         loop = Store.scope.launch {
@@ -561,10 +576,10 @@ object Cloud {
             while (isActive && uid != null) {
                 try {
                     if (n % 3 == 0) { touch(); refreshPresence(PEOPLE.filter { Store.lastMsg(it.id) != null || Store.curChat == it.id }.map { it.id }) }
-                    if (n % 8 == 0) { refreshFeed(); refreshStories(); loadNotifs(); if (n == 0) loadSuggestions() }
-                    pollChats()
+                    if (n % 4 == 0) { refreshFeed(); refreshStories(); loadNotifs(); if (n == 0) loadSuggestions() }
+                    pollChats(); pollTyping()
                 } catch (_: Throwable) { }
-                n++; delay(4000)
+                n++; delay(2000)
             }
         }
     }
