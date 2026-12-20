@@ -116,7 +116,8 @@
         "$other": {
           ".validate": true
         }
-      }
+      },
+      ".read": true
     },
     "userStatus": {
       "$uid": {
@@ -225,7 +226,8 @@
         "$other": {
           ".validate": true
         }
-      }
+      },
+      ".read": true
     },
     "postMedia": {
       "$pid": {
@@ -404,7 +406,8 @@
         "$o": {
           ".validate": false
         }
-      }
+      },
+      ".read": true
     },
     "storyMedia": {
       "$sid": {
@@ -618,7 +621,8 @@
           ".write": true,
           ".validate": "newData.isNumber()"
         }
-      }
+      },
+      ".read": true
     },
     "saved_searches": {
       "$uid": {
@@ -693,7 +697,8 @@
         "$o": {
           ".validate": false
         }
-      }
+      },
+      ".read": true
     },
     "communityMembers": {
       "$cid": {
