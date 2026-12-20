@@ -15,7 +15,7 @@ object Social {
 
     fun start(provider: String) {
         val a = act ?: return
-        if (provider == "google") googleBrowser() else facebookIn(a)
+        if (provider == "google") googleIn(a) else facebookIn(a)
     }
 
     private fun googleBrowser() {
@@ -40,7 +40,7 @@ object Social {
                     if (email.isEmpty()) Store.toast("الحساب ما رجّع بريد") else Store.socialLogin(email, g.displayName ?: email.substringBefore("@"))
                 } else Store.toast("نوع الدخول غير مدعوم")
             } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
-            } catch (e: Throwable) { Store.toast("فشل الدخول بـ Google: ${e.javaClass.simpleName}") }
+            } catch (e: Throwable) { Store.toast("فشل الدخول بـ Google: ${e.javaClass.simpleName} ${e.message?.take(80) ?: ""}") }
         }
     }
 

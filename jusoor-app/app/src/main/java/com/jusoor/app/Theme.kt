@@ -55,9 +55,10 @@ fun T(
     maxLines: Int = Int.MAX_VALUE,
     lh: Float = 1.5f,
     underline: Boolean = false,
+    tr: Boolean = true,
 ) {
     Text(
-        text = text,
+        text = if (tr) Lang.tr(text) else text,
         modifier = modifier,
         color = color,
         maxLines = maxLines,

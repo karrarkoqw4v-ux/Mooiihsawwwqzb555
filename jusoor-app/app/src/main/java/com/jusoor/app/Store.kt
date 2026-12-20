@@ -45,6 +45,7 @@ object Store {
         ctx = c.applicationContext
         prefs = ctx.getSharedPreferences("jusoor_v2", Context.MODE_PRIVATE)
         Cloud.init(c)
+        Lang.init()
         load()
         accounts.remove("user_iraq")
         if (!Cloud.enabled) { accounts.clear(); cur = null } else if (Cloud.uid == null) cur = null

@@ -308,7 +308,7 @@ fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean
                             if (quoted != null) Row(Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22000000)).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(Modifier.width(3.dp).height(26.dp).background(Salmon)); T(if (quoted.deleted) "رسالة محذوفة" else Store.preview(quoted), 12.5.sp, 400, pal.m, maxLines = 1)
                             }
-                            if (m.text.isNotEmpty()) T(m.text, 15.sp, 500, Color(0xFFF5F5F5))
+                            if (m.text.isNotEmpty()) T(m.text, 15.sp, 500, Color(0xFFF5F5F5), tr = false)
                         }
                     }
                 }

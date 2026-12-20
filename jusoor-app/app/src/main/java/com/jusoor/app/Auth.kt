@@ -61,12 +61,14 @@ fun LogoMark(size: Int = 52) {
 
 @Composable
 fun AuthScaffold(back: Boolean = true, trailing: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    AuthBackdrop {
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (back) Box(Modifier.size(40.dp).clip(CircleShape).background(pal.s1).pressScale({ Store.back() }, 0.88f), contentAlignment = Alignment.Center) { Ic("chevR", 22.dp) }
             Spacer(Modifier.weight(1f)); trailing?.invoke()
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 24.dp), content = content)
+    }
     }
 }
 
@@ -84,8 +86,10 @@ fun WelcomeScreen() {
     val spr = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)
     val e1 by animateFloatAsState(if (go) 1f else 0f, spr, label = "e1")
     val e2 by animateFloatAsState(if (go) 1f else 0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessVeryLow), label = "e2")
+    AuthBackdrop {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) { Spacer(Modifier.weight(1f)); Box(Modifier.size(44.dp).clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape).tap { Store.toast("اللغات الأخرى قريباً") }, contentAlignment = Alignment.Center) { T("AR", 13.sp, 700, pal.m, lh = 1.1f) } }
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) { LangButton() }
+        if (false) Row(Modifier.fillMaxWidth().padding(top = 8.dp)) { Spacer(Modifier.weight(1f)); Box(Modifier.size(44.dp).clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape).tap { Store.toast("اللغات الأخرى قريباً") }, contentAlignment = Alignment.Center) { T("AR", 13.sp, 700, pal.m, lh = 1.1f) } }
         BoxWithConstraints(Modifier.fillMaxWidth().height(250.dp).padding(top = 10.dp)) {
             val w = maxWidth
             fun card(key: String, x: Float, y: Float, cw: Float, ch: Float, rot: Float, fl: Float, e: Float, z: Float) = @Composable {
@@ -102,7 +106,7 @@ fun WelcomeScreen() {
         Spacer(Modifier.height(18.dp))
         Enter(2) { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.logo_mark), null, Modifier.size(width = 132.dp, height = 119.dp)) }
         Spacer(Modifier.height(14.dp))
-        Enter(3) { Row(verticalAlignment = Alignment.Bottom) { T("Jusoor", 48.sp, 900, lh = 1.25f); T(".", 48.sp, 900, pal.m, lh = 1.25f) } }
+        Enter(3) { AnimTitle(48) }
         Enter(4) { T("وين تنبض القصص البصرية بالحياة", 15.sp, 500, pal.m) }
         Spacer(Modifier.weight(1f).defaultMinSize(minHeight = 28.dp))
         Enter(5) { Btn("ابدأ الآن", { Store.go("signup") }, Modifier.fillMaxWidth(), "s", "arrowL") }
@@ -122,6 +126,7 @@ fun WelcomeScreen() {
             }
         }
         Spacer(Modifier.height(10.dp))
+    }
     }
     if (keyOpen) androidx.compose.ui.window.Dialog({ keyOpen = false }) {
         Column(Modifier.clip(RoundedCornerShape(20.dp)).background(pal.s1).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -153,11 +158,13 @@ fun LoginScreen() {
         val e = Store.login(u, p)
         if (e != null) { err = e; scope.launch { repeat(3) { shake.animateTo(12f, tween(50)); shake.animateTo(-12f, tween(50)) }; shake.animateTo(0f, tween(50)) } }
     }
+    AuthBackdrop {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) { T("العربية", 14.sp, 500, pal.m); Ic("chevL", 14.dp, pal.m, modifier = Modifier.graphicsLayer { rotationZ = -90f }) }
+        Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) { LangButton() }
+        if (false) Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) { T("العربية", 14.sp, 500, pal.m); Ic("chevL", 14.dp, pal.m, modifier = Modifier.graphicsLayer { rotationZ = -90f }) }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(36.dp))
-            Enter(0) { T("جسور", 64.sp, 900, lh = 1.2f) }
+            Enter(0) { Column(horizontalAlignment = Alignment.CenterHorizontally) { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.logo_mark), null, Modifier.size(width = 110.dp, height = 99.dp)); Spacer(Modifier.height(8.dp)); AnimTitle(48) } }
             Spacer(Modifier.height(34.dp))
             Column(Modifier.graphicsLayer { translationX = shake.value }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Enter(1) { Field(u, { u = it; err = null }, if (Cloud.enabled) "البريد الإلكتروني أو اسم المستخدم" else "رقم الهاتف أو اسم المستخدم أو البريد", ltr = true) }
@@ -170,13 +177,15 @@ fun LoginScreen() {
             Enter(4) { Btn(if (busy) "جارٍ الدخول..." else "تسجيل الدخول", ::submit, Modifier.fillMaxWidth(), "b") }
             Spacer(Modifier.height(18.dp))
             Enter(5) { Sep("أو") }
-            Enter(6) { Row(Modifier.tap { Social.start("facebook") }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { FacebookLogo(22.dp); T("المتابعة بحساب فيسبوك", 15.sp, 700, Color(0xFF6AB6F5)) } }
+            Enter(6) { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("", { Social.start("google") }, Modifier.weight(1f), "o") { GoogleLogo(); T("Google", 15.sp, 700) }; Btn("", { Social.start("facebook") }, Modifier.weight(1f), "o") { FacebookLogo(); T("Facebook", 15.sp, 700) } } }
+            if (false) Enter(6) { Row(Modifier.tap { Social.start("facebook") }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { FacebookLogo(22.dp); T("المتابعة بحساب فيسبوك", 15.sp, 700, Color(0xFF6AB6F5)) } }
             Spacer(Modifier.height(8.dp))
         }
         Divider()
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.Center) {
             T("ليس لديك حساب؟ ", 14.sp, 400, pal.m); T("إنشاء حساب جديد", 14.sp, 800, Color(0xFF6AB6F5), modifier = Modifier.tap { Store.go("signup") })
         }
+    }
     }
 }
 
