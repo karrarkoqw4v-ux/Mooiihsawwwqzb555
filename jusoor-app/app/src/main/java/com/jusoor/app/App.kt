@@ -54,6 +54,8 @@ fun ScreenHost(r: Route) {
         "signup" -> SignupScreen()
         "reset" -> ResetScreen()
         "hello" -> HelloScreen()
+        "socialsetup" -> SocialSetupScreen()
+        "wallettransfer" -> TransferScreen()
         "wallet" -> WalletScreen()
         "setmore" -> MoreSettingsScreen(r.a)
         "editname" -> EditNameScreen()

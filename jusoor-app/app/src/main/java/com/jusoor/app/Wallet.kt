@@ -123,18 +123,25 @@ fun WalletScreen() {
         TopBar("المحفظة الرقمية")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(8.dp))
-            Box(Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(22.dp)).background(WalletGrad).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(22.dp))
-                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { if (Wallet.card.isNotEmpty()) Store.go("walletqr") }) }.padding(20.dp)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(22.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF1A1A1F), Color(0xFF2A2A31), Color(0xFF17171B))))
+                .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFE9C98E), Color(0x33FFFFFF), Color(0xFFB98B73))), RoundedCornerShape(22.dp))
+                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { if (Wallet.card.isNotEmpty()) Store.go("walletqr") else Store.toast("البطاقة غير جاهزة: تأكد من نشر قواعد قاعدة البيانات") }) }.padding(20.dp)) {
+                Box(Modifier.align(Alignment.TopEnd).offset(x = 40.dp, y = (-40).dp).size(170.dp).background(Brush.radialGradient(listOf(Color(0x44E9C98E), Color.Transparent)), CircleShape))
                 Row(Modifier.align(Alignment.TopStart).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column { T("Jusoor Pay", 18.sp, 800, Color.White, tr = false); T("بطاقة المحفظة", 12.sp, 400, Color(0xCCFFFFFF)) }
+                    Column { T("jusoor. card", 18.sp, 800, Color.White, tr = false); T("Jusoor Pay", 12.sp, 400, Color(0xCCFFFFFF), tr = false) }
                     Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(34.dp, 26.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFFD9B77E)))
+                    Box(Modifier.width(46.dp).height(30.dp)) {
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(Color(0xFFEF4444)).align(Alignment.CenterStart))
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(Color(0xCCF59E0B)).align(Alignment.CenterEnd))
+                    }
                 }
-                T(if (Wallet.card.isEmpty()) "•••• •••• •••• ••••" else fmtCard(Wallet.card), 22.sp, 700, Color.White, Modifier.align(Alignment.CenterStart), tr = false)
+                Box(Modifier.align(Alignment.CenterStart).offset(y = (-18).dp).size(44.dp, 34.dp).clip(RoundedCornerShape(7.dp)).background(Brush.linearGradient(listOf(Color(0xFFE9C98E), Color(0xFFB98B73)))))
+                T(if (Wallet.card.isEmpty()) "•••• •••• •••• ••••" else fmtCard(Wallet.card), 22.sp, 700, Color(0xFFDADADF), Modifier.align(Alignment.CenterStart).offset(y = 26.dp), tr = false)
                 Row(Modifier.align(Alignment.BottomStart).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                     T(Wallet.holder, 15.sp, 600, Color.White, tr = false)
                     Spacer(Modifier.weight(1f))
-                    T(SimpleDateFormat("MM / yy", Locale.ENGLISH).format(Date(if (Wallet.since > 0) Wallet.since + 4L * 365 * 86400000 else 0L)), 13.sp, 500, Color(0xCCFFFFFF), tr = false)
+                    T(if (Wallet.since > 0) SimpleDateFormat("MM / yy", Locale.ENGLISH).format(Date(Wallet.since + 4L * 365 * 86400000)) else "-- / --", 13.sp, 500, Color(0xCCFFFFFF), tr = false)
                 }
             }
             T("اضغط مرتين على البطاقة لعرض الباركود", 11.5.sp, 400, pal.m, Modifier.padding(top = 6.dp))
@@ -144,7 +151,7 @@ fun WalletScreen() {
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Btn("إضافة أموال", { val s = Wallet.supportUid; if (s.isNotEmpty()) Store.go("chat", s) else Store.toast("حساب الدعم غير متاح حالياً") }, Modifier.weight(1f), "b", "plus")
-                Btn("تحويل / مسح", { Store.go("walletscan") }, Modifier.weight(1f), "s", "send")
+                Btn("تحويل أموال", { Store.go("wallettransfer") }, Modifier.weight(1f), "s", "send")
             }
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(pal.s1).padding(12.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -322,6 +329,26 @@ private fun SendMoney(toCard: String, onClose: () -> Unit) {
                 val a = amt.toLongOrNull() ?: 0L
                 if (!busy) { busy = true; scope.launch { val e = Wallet.transfer(toCard, a); busy = false; if (e != null) Store.toast(e) else receipt = Triple(a, name, System.currentTimeMillis()) } }
             }, Modifier.fillMaxWidth(), "b")
+        }
+    }
+}
+
+@Composable
+fun TransferScreen() {
+    var num by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { Wallet.refresh() }
+    if (code != null) { SendMoney(code!!) { code = null; Store.back() }; return }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        TopBar("تحويل أموال")
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(WalletGrad).padding(18.dp)) {
+                T("رصيدك الحالي", 12.sp, 400, Color(0xCCFFFFFF)); T(iqd(Wallet.balance), 30.sp, 800, Color(0xFFE9C98E), tr = false)
+            }
+            T("رقم حساب المستلم", 14.sp, 700)
+            Field(num, { num = it.filter { c -> c.isDigit() }.take(16) }, "رقم البطاقة (16 رقم)", keyboard = KeyboardType.Number, ltr = true)
+            Btn("متابعة", { if (num.length == 16) code = num else Store.toast("أدخل رقم الحساب كاملاً (16 رقم)") }, Modifier.fillMaxWidth(), "b")
+            Btn("مسح باركود بدل الكتابة", { Store.go("walletscan") }, Modifier.fillMaxWidth(), "s", "camera")
         }
     }
 }

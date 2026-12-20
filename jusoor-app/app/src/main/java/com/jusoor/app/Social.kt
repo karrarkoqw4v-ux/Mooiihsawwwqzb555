@@ -4,10 +4,20 @@ import android.content.Intent
 import android.net.Uri
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.net.URL
 
 /** Google / Facebook sign-in through Supabase OAuth (browser redirect, tokens come back on jusoor://auth). */
 object Social {
     private const val BASE = "https://wlaubtcencsshjdxiukc.supabase.co/auth/v1"
+
+    suspend fun fetchPhoto(url: String): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val f = java.io.File(Store.ctx.filesDir, "social_${System.nanoTime()}.jpg")
+            val c = URL(url).openConnection() as java.net.HttpURLConnection; c.connectTimeout = 8000; c.readTimeout = 8000
+            c.inputStream.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+            "f:" + f.absolutePath
+        } catch (_: Throwable) { null }
+    }
 
     var act: androidx.activity.ComponentActivity? = null
     val cm: com.facebook.CallbackManager = com.facebook.CallbackManager.Factory.create()
@@ -35,7 +45,7 @@ object Social {
                     try {
                         val acc = com.google.android.gms.auth.api.signin.GoogleSignIn.getSignedInAccountFromIntent(r.data).getResult(com.google.android.gms.common.api.ApiException::class.java)
                         val email = acc.email.orEmpty().lowercase()
-                        if (email.isEmpty()) Store.toast("الحساب ما رجّع بريد") else Store.socialLogin(email, acc.displayName ?: email.substringBefore("@"))
+                        if (email.isEmpty()) Store.toast("الحساب ما رجّع بريد") else Store.socialLogin(email, acc.displayName ?: email.substringBefore("@"), acc.photoUrl?.toString()?.replace("s96-c", "s400-c") ?: "")
                     } catch (e: com.google.android.gms.common.api.ApiException) {
                         if (e.statusCode != 12501) Store.toast(if (e.statusCode == 10 || e.statusCode == 12500) "إعداد Google غير مكتمل (رمز ${e.statusCode}): تأكد من معرّف Android بنفس اسم الحزمة وبصمة SHA-1" else "فشل الدخول بـ Google (رمز ${e.statusCode})")
                     } catch (e: Throwable) { Store.toast("فشل الدخول بـ Google") }
@@ -53,9 +63,9 @@ object Social {
                 val r = com.facebook.GraphRequest.newMeRequest(result.accessToken, com.facebook.GraphRequest.GraphJSONObjectCallback { o, _ ->
                     val id = o?.optString("id").orEmpty()
                     val email = o?.optString("email").orEmpty().lowercase().ifEmpty { if (id.isNotEmpty()) "fb$id@facebook.jusoor" else "" }
-                    if (email.isEmpty()) Store.toast("تعذّر قراءة بيانات فيسبوك") else Store.socialLogin(email, o?.optString("name").orEmpty().ifEmpty { email.substringBefore("@") })
+                    if (email.isEmpty()) Store.toast("تعذّر قراءة بيانات فيسبوك") else Store.socialLogin(email, o?.optString("name").orEmpty().ifEmpty { email.substringBefore("@") }, o?.optJSONObject("picture")?.optJSONObject("data")?.optString("url").orEmpty())
                 })
-                r.parameters = android.os.Bundle().apply { putString("fields", "id,name,email") }; r.executeAsync()
+                r.parameters = android.os.Bundle().apply { putString("fields", "id,name,email,picture.type(large)") }; r.executeAsync()
             }
             override fun onCancel() {}
             override fun onError(error: com.facebook.FacebookException) { Store.toast("فشل الدخول بفيسبوك: ${error.message}") }

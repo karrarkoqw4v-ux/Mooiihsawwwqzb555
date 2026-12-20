@@ -190,10 +190,12 @@ object Store {
         if (err != null) { done(err); return@launch }
         if (!Cloud.createProfile(name.trim(), h, email.trim())) { Cloud.deleteAccount(); Cloud.clearSession(); done("تعذّر إنشاء الملف (تحقق من قواعد قاعدة البيانات أو اسم المستخدم)"); return@launch }
         val a = Acc(h, name.trim(), email.trim(), ""); a.avatar = "none"; a.extra["uid"] = Cloud.uid ?: ""
-        accounts[h] = a; cur = h; save(); Cloud.startSync(); done(null); replace("hello")
+        accounts[h] = a; cur = h; save(); Cloud.startSync(); done(null); replace("interests")
     }
 
-    fun socialLogin(email: String, name: String) = scope.launch {
+    var pendingSocial by mutableStateOf<Triple<String, String, String>?>(null)   // email, name, photo key
+
+    fun socialLogin(email: String, name: String, photo: String = "") = scope.launch {
         toast("جارٍ تسجيل الدخول...")
         val e = email.trim().lowercase()
         val ex = Cloud.get("emailIndex/${Cloud.ekey(e)}")
@@ -202,15 +204,24 @@ object Store {
             Cloud.takeUid(ex)
             val j = Cloud.myProfile()
             if (j != null) { adopt(j, e); Cloud.startSync(); replace(if (m().onboarded) "home" else "interests"); return@launch }
-        } else {
-            val err = Cloud.signUp(e, Cloud.rid() + Cloud.rid())
-            if (err != null) { toast(err); return@launch }
+            Cloud.clearSession()
         }
-        var h = e.substringBefore("@").lowercase().replace(Regex("[^a-z0-9._]"), "").take(20).ifEmpty { "user" }
-        while (Cloud.handleOwner(h).let { it != null && it != Cloud.FAIL }) h = h.take(14) + (100..9999).random()
-        if (!Cloud.createProfile(name, h, e)) { Cloud.clearSession(); toast("تعذّر إنشاء الملف"); return@launch }
-        val a = Acc(h, name, e, ""); a.avatar = "none"; a.extra["uid"] = Cloud.uid ?: ""
-        accounts[h] = a; cur = h; save(); Cloud.startSync(); replace("hello")
+        val key = if (photo.isNotEmpty()) Social.fetchPhoto(photo) ?: "" else ""
+        pendingSocial = Triple(e, name, key); go("socialsetup")
+    }
+
+    fun socialFinish(name: String, handle: String, done: (String?) -> Unit) = scope.launch {
+        val p = pendingSocial ?: run { done("انتهت الجلسة"); return@launch }
+        val h = handle.trim().lowercase()
+        if (!Regex("^[a-z0-9_.]{3,20}$").matches(h)) { done("اسم المستخدم: 3-20 حرف إنجليزي أو رقم أو _ أو ."); return@launch }
+        if (Cloud.handleOwner(h).let { it != null }) { done("اسم المستخدم مستخدم"); return@launch }
+        val err = Cloud.signUp(p.first, Cloud.rid() + Cloud.rid())
+        if (err != null) { done(err); return@launch }
+        if (!Cloud.createProfile(name.trim(), h, p.first)) { Cloud.clearSession(); done("تعذّر إنشاء الملف"); return@launch }
+        val a = Acc(h, name.trim(), p.first, ""); a.avatar = p.third.ifEmpty { "none" }; a.extra["uid"] = Cloud.uid ?: ""
+        accounts[h] = a; cur = h; save()
+        if (p.third.isNotEmpty()) Cloud.saveProfile(a)
+        pendingSocial = null; Cloud.startSync(); done(null); replace("interests")
     }
 
     fun onCloudEnabled() { PEOPLE.clear(); POSTS.clear(); accounts.remove("user_iraq"); cur = null; save() }
