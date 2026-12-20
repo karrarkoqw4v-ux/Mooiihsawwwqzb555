@@ -15,7 +15,14 @@ object Social {
 
     fun start(provider: String) {
         val a = act ?: return
-        if (provider == "google") googleIn(a) else facebookIn(a)
+        if (provider == "google") googleBrowser() else facebookIn(a)
+    }
+
+    private fun googleBrowser() {
+        try {
+            val url = "$BASE/authorize?provider=google&redirect_to=" + Uri.encode("jusoor://auth")
+            Store.ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Throwable) { Store.toast("تعذّر فتح المتصفح") }
     }
 
     private fun googleIn(a: android.app.Activity) {
