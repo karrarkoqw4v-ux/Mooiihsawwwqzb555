@@ -25,6 +25,8 @@ object Cloud {
     val enabled get() = true
 
     val FAIL = Any()
+    @Volatile var lastCode = 0
+    private fun netErr() = if (lastCode == 401 || lastCode == 403) "القاعدة رفضت الطلب (٤٠١): الصق ملف القواعد الجديد وانشره" else if (lastCode == 404) "رابط القاعدة غير صحيح (٤٠٤)" else "ما في اتصال بالإنترنت ($lastCode)"
     val stories = mutableStateMapOf<String, List<SEntry>>()
     val notifs = mutableStateListOf<Nt>()
     var feedLoading by mutableStateOf(false)
@@ -54,8 +56,8 @@ object Cloud {
             if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", if (form) "application/x-www-form-urlencoded" else "application/json"); c.outputStream.use { it.write(body.toByteArray()) } }
             val code = c.responseCode
             val s = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
-            code to s
-        } catch (e: Exception) { -1 to (e.message ?: "") }
+            lastCode = code; code to s
+        } catch (e: Exception) { lastCode = -1; -1 to (e.message ?: "") }
     }
 
     private fun arabicError(raw: String): String {
@@ -86,7 +88,7 @@ object Cloud {
         if (!Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(e)) return "البريد غير صالح"
         if (pw.length < 6) return "كلمة المرور ضعيفة (٦ أحرف على الأقل)"
         val ex = get("emailIndex/${ekey(e)}")
-        if (ex === FAIL) return "ما في اتصال بالإنترنت"
+        if (ex === FAIL) return netErr()
         if (ex != null) return "هذا البريد مسجّل من قبل"
         val id = rid(); val salt = rid()
         val acc = JSONObject().put("email", e).put("salt", salt).put("ph", sha(salt + pw)).put("ts", System.currentTimeMillis())
@@ -99,10 +101,10 @@ object Cloud {
     suspend fun signIn(id: String, pw: String): String? {
         val k = id.trim().lowercase().removePrefix("@")
         val u = get(if (k.contains("@")) "emailIndex/${ekey(k)}" else "handles/$k")
-        if (u === FAIL) return "ما في اتصال بالإنترنت"
+        if (u === FAIL) return netErr()
         val uidv = u as? String ?: return "البريد أو كلمة المرور غير صحيحة"
         val acc = get("accounts/$uidv")
-        if (acc === FAIL) return "ما في اتصال بالإنترنت"
+        if (acc === FAIL) return netErr()
         val j = acc as? JSONObject ?: return "البريد أو كلمة المرور غير صحيحة"
         if (j.optString("ph") != sha(j.optString("salt") + pw)) return "البريد أو كلمة المرور غير صحيحة"
         takeUid(uidv); return null
