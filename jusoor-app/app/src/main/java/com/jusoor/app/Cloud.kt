@@ -163,6 +163,7 @@ object Cloud {
                     "i64:" + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
                 }
                 key.startsWith("v:") -> { val f = File(key.removePrefix("v:")); if (f.length() > 6_500_000) null else "v64:" + android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP) }
+                key.startsWith("a:") -> { val f = File(key.removePrefix("a:")); if (f.length() > 3_000_000) null else "a64:" + android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP) }
                 else -> key
             }
         } catch (_: Throwable) { null }
@@ -173,6 +174,7 @@ object Cloud {
             when {
                 raw.startsWith("i64:") -> { val f = cacheFile("$name.jpg"); if (!f.exists()) f.writeBytes(android.util.Base64.decode(raw.removePrefix("i64:"), android.util.Base64.DEFAULT)); "f:" + f.absolutePath }
                 raw.startsWith("v64:") -> { val f = cacheFile("$name.mp4"); if (!f.exists()) f.writeBytes(android.util.Base64.decode(raw.removePrefix("v64:"), android.util.Base64.DEFAULT)); "v:" + f.absolutePath }
+                raw.startsWith("a64:") -> { val f = cacheFile("$name.m4a"); if (!f.exists()) f.writeBytes(android.util.Base64.decode(raw.removePrefix("a64:"), android.util.Base64.DEFAULT)); "a:" + f.absolutePath }
                 else -> raw
             }
         } catch (_: Throwable) { "none" }

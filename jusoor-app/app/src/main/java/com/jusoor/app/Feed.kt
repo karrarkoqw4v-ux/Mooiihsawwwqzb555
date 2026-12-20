@@ -35,7 +35,10 @@ fun HomeScreen() {
     val people = PEOPLE.filter { a.blocked[it.id] != true && (!Cloud.enabled || Cloud.stories.containsKey(it.id)) }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 6.dp)) {
-            T("جسور", 30.sp, 900, modifier = Modifier.align(Alignment.Center), lh = 1.25f)
+            val igT = rememberInfiniteTransition(label = "ig")
+            val igX by igT.animateFloat(0f, 1f, infiniteRepeatable(tween(3500, easing = LinearEasing)), label = "igx")
+            androidx.compose.material3.Text("Jusoor", Modifier.align(Alignment.Center), fontSize = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                style = androidx.compose.ui.text.TextStyle(brush = Brush.linearGradient(listOf(Color(0xFFF59E0B), Color(0xFFDD2A7B), Color(0xFF8A3FF0), Color(0xFF3B82F6), Color(0xFFF59E0B), Color(0xFFDD2A7B)), start = androidx.compose.ui.geometry.Offset(igX * 400f - 400f, 0f), end = androidx.compose.ui.geometry.Offset(igX * 400f + 200f, 60f), tileMode = androidx.compose.ui.graphics.TileMode.Repeated), fontSize = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif))
             IconBtn("plus", { UI.createMenu = true }, 30.dp, modifier = Modifier.align(Alignment.CenterStart))
             val nf = if (Cloud.enabled) Cloud.notifs.filter { it.week } else emptyList()
             val nFol = nf.count { it.kind == "follow" }; val nCom = nf.count { it.kind == "comment" }

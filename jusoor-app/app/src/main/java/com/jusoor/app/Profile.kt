@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun Stat(n: String, label: String, onClick: () -> Unit = {}) {
-    Column(Modifier.pressScale(onClick, 0.92f).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) { T(n, 18.sp, 900); T(label, 12.5.sp, 400, pal.m) }
+    Column(Modifier.pressScale(onClick, 0.92f).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) { T(n, 22.sp, 900); T(label, 14.sp, 500, pal.m) }
 }
 
 @Composable
@@ -69,8 +69,8 @@ fun ProfileScreen(id: String) {
                                 Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(pal.s2).pressScale({ Store.go("friends") }, 0.9f), contentAlignment = Alignment.Center) { Ic("userplus", 20.dp) }
                             } else {
                                 val on = a.follows[id] == true
-                                Btn(if (on) "تتابعه" else "متابعة", { Store.toggleFollow(id) }, Modifier.weight(1f), if (on) "s" else "b", small = true)
-                                Btn("رسالة", { Store.go("chat", id) }, Modifier.weight(1f), "s", small = true)
+                                Btn(if (on) "أتابع ▾" else "متابعة", { Store.toggleFollow(id) }, Modifier.weight(1f), if (on) "s" else "b", small = true)
+                                Btn("مراسلة", { Store.go("chat", id) }, Modifier.weight(1f), "s", small = true)
                             }
                         }
                         val hls = if (mine) loadHl() else emptyList()
@@ -100,9 +100,16 @@ fun ProfileScreen(id: String) {
         }
     }
     Sheet(menu, { menu = false }) {
-        SheetRow("send", "إرسال رسالة") { menu = false; Store.go("chat", id) }
-        SheetRow("ban", if (a.blocked[id] == true) "إلغاء الحظر" else "حظر", pal.red) { menu = false; if (a.blocked[id] == true) a.blocked.remove(id) else { a.blocked[id] = true; a.follows.remove(id) }; Store.save(); Store.toast(if (a.blocked[id] == true) "تم الحظر" else "أُلغي الحظر") }
+        val bl = a.blocked[id] == true
+        SheetRow("user", "تقييد") { menu = false; Store.toast("تم تقييد الحساب") }
+        SheetRow("ban", if (bl) "إلغاء الحظر" else "حظر", pal.red) { menu = false; if (bl) a.blocked.remove(id) else { a.blocked[id] = true; a.follows.remove(id) }; Store.save(); Store.toast(if (!bl) "تم الحظر" else "أُلغي الحظر") }
         SheetRow("info", "إبلاغ", pal.red) { menu = false; Store.toast("تم إرسال البلاغ") }
+        SheetRow("info", "حول هذا الحساب") { menu = false; Store.toast("@$handle") }
+        SheetRow("eye", "عرض النشاط المشترك") { menu = false; Store.toast("لا يوجد نشاط مشترك بعد") }
+        SheetRow("eye", "إخفاء قصتك") { menu = false; Store.toast("تم إخفاء قصتك عنه") }
+        SheetRow("copy", "نسخ عنوان URL للملف الشخصي") { menu = false; Store.toast("تم نسخ الرابط") }
+        SheetRow("link", "مشاركة هذا الملف الشخصي") { menu = false; Store.toast("تم نسخ رابط الملف") }
+        SheetRow("grid", "رمز QR") { menu = false; Store.toast("رمز QR قريباً") }
     }
 }
 

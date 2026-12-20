@@ -109,6 +109,10 @@ fun ChatScreen(id: String) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { us ->
         if (us.isNotEmpty()) { loading = true; Store.scope.launch(kotlinx.coroutines.Dispatchers.IO) { val r = us.mapNotNull { saveUriMedia(it) }; kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { pending = r; loading = false } } }
     }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var gallery by remember { mutableStateOf(false) }
+    var recording by remember { mutableStateOf(false) }
+    val micPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { g -> if (g) recording = true else Store.toast("لازم تسمح بالميكروفون") }
     val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { b -> if (b != null) saveBitmapImage(b)?.let { k -> pending = listOf(k) } }
     DisposableEffect(id) { Store.curChat = id; mt.unread = 0; onDispose { Store.curChat = "" } }
     val list = if (q.isBlank()) msgs.toList() else msgs.filter { it.text.contains(q) }
@@ -163,18 +167,20 @@ fun ChatScreen(id: String) {
                         IconBtn("x", { reply = null; editing = null; txt = "" }, 20.dp)
                     }
                 }
-                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF0095F6)).pressScale({ cam.launch(null) }, 0.88f), contentAlignment = Alignment.Center) { Ic("camera", 23.dp, Color.White) }
-                    Row(Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF262626)).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.weight(1f)) {
-                            if (txt.isEmpty()) T("رسالة...", 15.sp, 400, pal.m)
+                if (recording) VoiceBar({ recording = false }, { k -> recording = false; Store.send(id, "", img = k) })
+                else Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0xFFF1E6D2)).pressScale({ cam.launch(null) }, 0.88f), contentAlignment = Alignment.Center) { Ic("camera", 23.dp, Color(0xFF1A1A1A)) }
+                    Row(Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF262626)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.weight(1f).padding(start = 4.dp)) {
+                            if (txt.isEmpty()) T("مراسلة...", 15.sp, 400, pal.m)
                             androidx.compose.foundation.text.BasicTextField(txt, { txt = it }, Modifier.fillMaxWidth(), maxLines = 5,
                                 textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 16.sp, color = pal.t), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.t))
                         }
                         if (txt.isBlank()) {
-                            Box(Modifier.size(28.dp).tap { Store.toast("تسجيل الصوت غير متاح بهذه النسخة") }, contentAlignment = Alignment.Center) { Ic("mic", 24.dp) }
-                            Box(Modifier.size(28.dp).tap { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }, contentAlignment = Alignment.Center) { Ic("image", 24.dp) }
                             Box(Modifier.size(28.dp).tap { emoji = !emoji }, contentAlignment = Alignment.Center) { Ic("smile", 24.dp) }
+                            Box(Modifier.size(28.dp).tap { gallery = true }, contentAlignment = Alignment.Center) { Ic("image", 24.dp) }
+                            Box(Modifier.size(28.dp).tap { if (ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) recording = true else micPerm.launch(android.Manifest.permission.RECORD_AUDIO) }, contentAlignment = Alignment.Center) { Ic("mic", 24.dp) }
+                            Box(Modifier.size(28.dp).clip(CircleShape).border(1.6.dp, pal.t, CircleShape).tap { gallery = true }, contentAlignment = Alignment.Center) { T("+", 18.sp, 500, pal.t, lh = 1f) }
                         } else T("إرسال", 15.sp, 800, Color(0xFF3797F0), Modifier.tap { doSend() }.padding(4.dp))
                     }
                 }
@@ -183,6 +189,7 @@ fun ChatScreen(id: String) {
                 }
             }
         }
+        if (gallery) GallerySheet({ gallery = false }, { us -> gallery = false; loading = true; Store.scope.launch(kotlinx.coroutines.Dispatchers.IO) { val r = us.mapNotNull { saveUriMedia(it) }; kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { pending = r; loading = false } } })
         if (pending.isNotEmpty() || loading) Column(Modifier.fillMaxSize().background(Color.Black).imePadding().tap {}) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) { IconBtn("x", { pending = emptyList(); pcap = "" }, 24.dp, Color.White); T(if (loading) "جارٍ التحضير..." else "${pending.size} من الوسائط", 16.sp, 700, Color.White) }
             if (!loading) {
@@ -253,7 +260,7 @@ fun TypingDots() {
 fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean, onLong: () -> Unit, onRetry: () -> Unit) {
     if (m.isCall && m.callDur == 0) {
         val vid = m.callKind == "video"
-        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = if (m.me) Alignment.Start else Alignment.End) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = if (m.me) Alignment.End else Alignment.Start) {
             Column(Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(26.dp)).background(Color(0xFF262629)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.size(50.dp).clip(CircleShape).background(Color(0xFFEF7B88)), contentAlignment = Alignment.Center) { Ic(if (vid) "video" else "endcall", 26.dp, Color.White, filled = true) }
@@ -269,10 +276,14 @@ fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean
         return
     }
     if (m.isCall) {
-        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-            Row(Modifier.clip(CircleShape).background(pal.s1).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Ic(if (m.callKind == "video") "video" else "phone", 16.dp, if (m.callDur == 0) pal.red else pal.green)
-                T(if (m.callDur > 0) "مكالمة ${if (m.callKind == "video") "فيديو" else "صوتية"} • ${mmss(m.callDur)}" else if (m.me) "لم يتم الرد" else "مكالمة فائتة", 13.sp, 600); T(fmtTime(m.ts), 11.sp, 400, pal.m)
+        val vid = m.callKind == "video"
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = if (m.me) Arrangement.End else Arrangement.Start) {
+            Row(Modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFF262629)).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF3A3A3D)), contentAlignment = Alignment.Center) { Ic(if (vid) "video" else "phone", 20.dp, Color.White) }
+                Column {
+                    T(if (vid) "انتهت مكالمة الفيديو" else "انتهت المكالمة الصوتية", 15.sp, 700, Color.White, lh = 1.3f)
+                    T(mmss(m.callDur) + " • " + fmtTime(m.ts), 12.sp, 400, Color(0xAAFFFFFF), lh = 1.3f)
+                }
             }
         }
         return
@@ -280,13 +291,15 @@ fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean
     val ent = remember { Animatable(0f) }
     LaunchedEffect(Unit) { ent.animateTo(1f, spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMedium)) }
     val quoted = if (m.replyTo.isNotEmpty()) all.firstOrNull { it.id == m.replyTo } else null
-    Row(Modifier.fillMaxWidth().graphicsLayer { alpha = ent.value.coerceIn(0f, 1f); scaleX = 0.92f + 0.08f * ent.value; scaleY = 0.92f + 0.08f * ent.value }, horizontalArrangement = if (m.me) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.Bottom) {
-        Column(horizontalAlignment = if (m.me) Alignment.Start else Alignment.End, modifier = Modifier.widthIn(max = 290.dp)) {
+    Row(Modifier.fillMaxWidth().graphicsLayer { alpha = ent.value.coerceIn(0f, 1f); scaleX = 0.92f + 0.08f * ent.value; scaleY = 0.92f + 0.08f * ent.value }, horizontalArrangement = if (m.me) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
+        Column(horizontalAlignment = if (m.me) Alignment.End else Alignment.Start, modifier = Modifier.widthIn(max = 290.dp)) {
             if (m.fwd) T("↪ معاد توجيهها", 11.sp, 400, pal.m)
             Box {
                 val shape = RoundedCornerShape(20.dp)
-                val hasMedia = m.img.isNotEmpty() && !m.deleted
-                Column(horizontalAlignment = if (m.me) Alignment.Start else Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val isVoice = m.img.startsWith("a:") && !m.deleted
+                val hasMedia = m.img.isNotEmpty() && !m.deleted && !isVoice
+                Column(horizontalAlignment = if (m.me) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (isVoice) VoiceBubble(m, onLong)
                     if (hasMedia) MediaBlock(m.img, m.text, onLong)
                     if (m.deleted || m.text.isNotEmpty() || quoted != null) Column(Modifier.clip(RoundedCornerShape(22.dp)).then(if (m.deleted) Modifier else if (m.me) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF8A3FF0), Color(0xFF3B8CF5)))) else Modifier.background(Color(0xFF262626))).then(if (m.deleted) Modifier.border(1.dp, pal.line, shape) else Modifier)
                         .combinedClickable(onClick = { if (m.status == 3) onRetry() }, onLongClick = onLong).padding(12.dp, 8.dp)) {
