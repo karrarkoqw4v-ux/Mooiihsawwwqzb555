@@ -75,7 +75,7 @@ fun TabBar(cur: String) {
     Column(Modifier.fillMaxWidth().background(pal.bg)) {
         Divider()
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) { Row(Modifier.fillMaxWidth().navigationBarsPadding().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("home" to "home", "reels" to "reel", "messages" to "send", "explore" to "search", "me" to "user").forEach { (r, ic) ->
+            listOf("home" to "ig_home", "reels" to "ig_reel", "messages" to "ig_send", "explore" to "search", "me" to "user").forEach { (r, ic) ->
                 val on = cur == r || (cur == "profile" && r == "me")
                 val sc by animateFloatAsState(if (on) 1.12f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "tab")
                 Box(Modifier.weight(1f).fillMaxHeight().pressScale({
@@ -83,9 +83,9 @@ fun TabBar(cur: String) {
                 }, 0.82f), contentAlignment = Alignment.Center) {
                     Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }) {
                         when (r) {
-                            "messages" -> Box { Ic("send", 27.dp, pal.t, sw = 1.9f); val un = a.meta.values.sumOf { it.unread }; if (un > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp).size(17.dp).clip(CircleShape).background(pal.red), contentAlignment = Alignment.Center) { T("$un", 10.sp, 800, Color.White, lh = 1f) } }
+                            "messages" -> Box { Ic("ig_send", 26.dp, pal.t, sw = 2.0f); val un = a.meta.values.sumOf { it.unread }; if (un > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp).size(17.dp).clip(CircleShape).background(pal.red), contentAlignment = Alignment.Center) { T("$un", 10.sp, 800, Color.White, lh = 1f) } }
                             "me" -> Box(Modifier.size(32.dp).border(if (on) 2.dp else 0.dp, pal.t, CircleShape).padding(if (on) 2.dp else 0.dp)) { Avatar(a.avatar, 28.dp) }
-                            else -> Ic(ic, 27.dp, pal.t, filled = on && (r == "home"), sw = if (on) 2.4f else 1.8f)
+                            else -> Ic(ic, 27.dp, pal.t, filled = on && (r == "home"), sw = if (on) 2.6f else 2.0f)
                         }
                     }
                 }

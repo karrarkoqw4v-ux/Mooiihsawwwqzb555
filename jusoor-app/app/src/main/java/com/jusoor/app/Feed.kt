@@ -37,7 +37,13 @@ fun HomeScreen() {
         Box(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 6.dp)) {
             T("جسور", 30.sp, 900, modifier = Modifier.align(Alignment.Center), lh = 1.25f)
             IconBtn("plus", { UI.createMenu = true }, 30.dp, modifier = Modifier.align(Alignment.CenterStart))
-            Box(Modifier.align(Alignment.CenterEnd)) { IconBtn("heart", { Store.go("notifs") }, 28.dp); Box(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 8.dp).size(10.dp).clip(CircleShape).background(pal.red)) }
+            val nf = if (Cloud.enabled) Cloud.notifs.filter { it.week } else emptyList()
+            val nFol = nf.count { it.kind == "follow" }; val nCom = nf.count { it.kind == "comment" }
+            Box(Modifier.align(Alignment.CenterEnd)) { IconBtn("heart", { Store.go("notifs") }, 28.dp); if (nFol + nCom > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 8.dp).size(10.dp).clip(CircleShape).background(pal.red)) }
+            if (nFol + nCom > 0) Row(Modifier.align(Alignment.BottomEnd).offset(y = 26.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFEF4444)).tap { Store.go("notifs") }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (nFol > 0) { T(arNum(nFol.toString()), 15.sp, 700, Color.White, lh = 1.1f); Ic("user", 16.dp, Color.White, filled = true) }
+                if (nCom > 0) { T(arNum(nCom.toString()), 15.sp, 700, Color.White, lh = 1.1f); Ic("comment", 16.dp, Color.White, filled = true) }
+            }
         }
         val stories: @Composable () -> Unit = {
             LazyRow(contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
