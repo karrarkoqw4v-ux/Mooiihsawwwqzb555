@@ -98,7 +98,7 @@ fun PostCard(p: Post, detail: Boolean = false) {
     fun like() { Store.toggleLike(p); scope.launch { likeBounce.snapTo(0.6f); likeBounce.animateTo(1f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessMedium)) } }
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.pressScale({ if (p.user != "me") Store.go("profile", p.user) else Store.tab("profile") })) { StoryRing(Store.avatarOf(p.user), 36.dp, seen = true) }
+            Box(Modifier.pressScale({ if (p.user != "me") Store.go("profile", p.user) else Store.tab("profile") })) { Avatar(Store.avatarOf(p.user), 36.dp) }
             Column(Modifier.weight(1f).pressScale({ if (p.user != "me") Store.go("profile", p.user) else Store.tab("profile") }, 0.98f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(Store.handleOf(p.user), 14.5.sp, 700, maxLines = 1, modifier = Modifier.weight(1f, false)); if (ph?.verified == true || (p.user == "me" && a.verified)) Badge() }
                 if (p.place.isNotEmpty()) T(p.place, 12.sp, 400, pal.m, maxLines = 1)
@@ -237,14 +237,14 @@ fun StoryScreen(startId: String) {
                     Avatar(pAv, 32.dp)
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(pHandle, 13.sp, 800, Color.White, lh = 1.25f); Badge() }
-                        T("$pFirst • منذ ١٥ د", 12.sp, 400, Color(0xCCFFFFFF), lh = 1.25f)
+                        T(pFirst, 12.sp, 400, Color(0xCCFFFFFF), lh = 1.25f)
                     }
                     IconBtn("more", { if (hl != null) Store.go("hlnew", hl.id) else if (isMe) UI.confirm = Triple("حذف القصة؟", "راح تنحذف هذي القصة نهائياً (الأبرز تبقى).") { val raw = imgs[si].raw; val l = (a.extra["story"] ?: "").split("\n").filter { it.isNotBlank() && it != raw }; a.extra["story"] = l.joinToString("\n"); Store.save(); Store.back() } else UI.confirm = Triple("خيارات القصة", "كتم هذه القصة أو الإبلاغ عنها؟") { Store.toast("تم كتم القصة") } }, 20.dp, Color.White)
                     IconBtn("x", { Store.back() }, 22.dp, Color.White)
                 }
             }
         }
-        if (isMe) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ic("eye", 22.dp, Color.White); T(if (hl != null) "أبرز القصص" else "٠ مشاهدة", 15.sp, 600, Color.White) }
+        if (isMe) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ic("eye", 22.dp, Color.White); T(if (hl != null) "أبرز القصص" else "قصتك", 15.sp, 600, Color.White) }
         else Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.weight(1f).height(40.dp).clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
