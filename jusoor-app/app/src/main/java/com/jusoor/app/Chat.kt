@@ -311,6 +311,19 @@ fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean
 }
 
 // ---------------- CALL ----------------
+@Composable
+fun RtcView(track: org.webrtc.VideoTrack, mirror: Boolean, modifier: Modifier, overlay: Boolean = false) {
+    androidx.compose.runtime.key(track) {
+        val r = remember { mutableStateOf<org.webrtc.SurfaceViewRenderer?>(null) }
+        androidx.compose.ui.viewinterop.AndroidView({ ctx ->
+            org.webrtc.SurfaceViewRenderer(ctx).apply {
+                init(Rtc.egl.eglBaseContext, null); setScalingType(org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL); setEnableHardwareScaler(true)
+                setMirror(mirror); if (overlay) setZOrderMediaOverlay(true); track.addSink(this); r.value = this
+            }
+        }, modifier, update = { it.setMirror(mirror) }, onRelease = { try { track.removeSink(it); it.release() } catch (_: Throwable) {} })
+    }
+}
+
 // ---- global call host: keeps the call alive while the user browses the app ----
 @Composable
 fun CallHost() {
@@ -338,6 +351,13 @@ fun CallHost() {
     val fl = Store.m().settings.flags
     val secScreen = if (c.video) fl["sec_scr_cam"] == true else fl["sec_scr_call"] == true
     val secAudio = if (c.video) fl["sec_aud_cam"] == true else fl["sec_aud_call"] == true
+    val am0 = cctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+    DisposableEffect(c.state == "on") {
+        if (c.state == "on") am0.mode = android.media.AudioManager.MODE_IN_COMMUNICATION
+        onDispose { try { am0.mode = android.media.AudioManager.MODE_NORMAL; am0.isSpeakerphoneOn = false } catch (_: Throwable) {} }
+    }
+    LaunchedEffect(c.spk, c.video, c.state) { if (c.state == "on") am0.isSpeakerphoneOn = c.spk || c.video }
+    LaunchedEffect(c.mute, c.camOff) { Rtc.setMuted(c.mute); Rtc.setCamOff(c.camOff) }
     DisposableEffect(secScreen, secAudio) {
         var ac: android.content.Context = cctx; var act: android.app.Activity? = null
         while (ac is android.content.ContextWrapper) { if (ac is android.app.Activity) { act = ac; break }; ac = ac.baseContext }
@@ -372,19 +392,19 @@ fun CallScreen() {
     val secAudio = if (c.video) fl["sec_aud_cam"] == true else fl["sec_aud_call"] == true
     val cctx = androidx.compose.ui.platform.LocalContext.current
     var secOpen by remember { mutableStateOf(false) }
-    var front by remember { mutableStateOf(true) }
-    var selfBig by remember { mutableStateOf(false) }
-    var fx by remember { mutableIntStateOf(0) }
-    var fxOpen by remember { mutableStateOf(false) }
-    val camOn = c.video && !c.camOff && c.state != "in"
+    val remoteV = Rtc.remoteTrack; val localV = Rtc.localTrack
+    val camOn = remoteV != null
+    val perms = remember(c.video) { if (c.video) arrayOf(android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.CAMERA) else arrayOf(android.Manifest.permission.RECORD_AUDIO) }
+    val permL = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        if (r[android.Manifest.permission.RECORD_AUDIO] == true) { if (c.incoming) Cloud.acceptCall(c) else Cloud.beginOutgoing(c) }
+        else { Store.toast("لازم تسمح بالميكروفون للمكالمة"); Store.endCall(); Store.back() }
+    }
+    LaunchedEffect(c) { if (!c.incoming && c.state == "ring") permL.launch(perms) }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Photo(p.av, Modifier.fillMaxSize().blur(50.dp).alpha(0.75f))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x55000000), Color(0xCC000000)))))
-        if (camOn) {
-            SelfCam(front, fx, if (selfBig) Modifier.fillMaxSize() else Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 70.dp, start = 14.dp).size(width = 112.dp, height = 168.dp).clip(RoundedCornerShape(18.dp)).border(1.5.dp, Color(0x88FFFFFF), RoundedCornerShape(18.dp)).pressScale({ selfBig = true }, 0.96f))
-            if (selfBig) Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 70.dp, start = 14.dp).size(width = 112.dp, height = 168.dp).clip(RoundedCornerShape(18.dp)).border(1.5.dp, Color(0x88FFFFFF), RoundedCornerShape(18.dp)).pressScale({ selfBig = false }, 0.96f)) { Photo(p.av, Modifier.fillMaxSize()) }
-            else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x66000000), Color.Transparent, Color(0x99000000)))))
-        }
+        if (remoteV != null) { RtcView(remoteV, false, Modifier.fillMaxSize()); Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x66000000), Color.Transparent, Color(0x99000000))))) }
+        if (localV != null && c.video && !c.camOff) RtcView(localV, Rtc.frontCam, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 70.dp, start = 14.dp).size(width = 112.dp, height = 168.dp).clip(RoundedCornerShape(18.dp)).border(1.5.dp, Color(0x88FFFFFF), RoundedCornerShape(18.dp)), overlay = true)
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBtn("userplus", { Store.toast("إضافة شخص للمكالمة قريباً") }, 26.dp, Color.White)
@@ -402,30 +422,18 @@ fun CallScreen() {
             T(when (c.state) { "on" -> "\u202A" + arNum(mmss(c.sec)) + "\u202C"; "in" -> "مكالمة واردة..."; else -> "جارٍ الاتصال..." }, 16.sp, 500, Color(0xCCFFFFFF), lh = 1.3f)
             if (secScreen || secAudio) Row(Modifier.padding(top = 14.dp).clip(CircleShape).background(Color(0x4030D158)).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Ic("lock", 16.dp, Color.White); T("أمان الاتصال مفعّل — تم تنبيه ${p.first}", 13.sp, 600, Color.White, lh = 1.2f) }
             Spacer(Modifier.weight(1.3f))
-            if (camOn) Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                Box(Modifier.size(50.dp).clip(CircleShape).background(Color(0x66000000)).pressScale({ front = !front }, 0.88f), contentAlignment = Alignment.Center) { Ic("flip", 26.dp, Color.White) }
-                Box(Modifier.size(50.dp).clip(CircleShape).background(if (fx != 0) Color(0xFF0095F6) else Color(0x66000000)).pressScale({ fxOpen = true }, 0.88f), contentAlignment = Alignment.Center) { Ic("star", 26.dp, Color.White) }
+            if (c.video && c.state == "on") Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                Box(Modifier.size(50.dp).clip(CircleShape).background(Color(0x66000000)).pressScale({ Rtc.switchCamera() }, 0.88f), contentAlignment = Alignment.Center) { Ic("flip", 26.dp, Color.White) }
             }
             if (c.state == "in") Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 CallBtn("endcall", Color(0xFFE23B3B), "رفض", big = true) { Store.endCall(); Store.back() }
-                CallBtn("phone", Color(0xFF2EB86B), "قبول", big = true) { c.state = "on"; if (Cloud.enabled) Cloud.setCallState(Cloud.uid ?: "", "accepted") }
+                CallBtn("phone", Color(0xFF2EB86B), "قبول", big = true) { permL.launch(perms) }
             } else Row(Modifier.fillMaxWidth().padding(bottom = 18.dp).clip(RoundedCornerShape(40.dp)).background(Color(0x40FFFFFF)).padding(horizontal = 18.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 IG("endcall", Color(0xFFE23B3B), Color.White) { Store.endCall(); Store.back() }
-                IG(if (c.mute) "micoff" else "mic", if (c.mute) Color(0xFF0095F6) else Color(0x40FFFFFF), Color.White) { c.mute = !c.mute }
+                IG(if (c.mute) "micoff" else "mic", if (c.mute) Color(0xFF0095F6) else Color(0x40FFFFFF), Color.White) { c.mute = !c.mute; Rtc.setMuted(c.mute) }
                 IG("vol", if (c.spk) Color(0xFF0095F6) else Color(0x40FFFFFF), Color.White) { c.spk = !c.spk }
-                IG(if (c.video && !c.camOff) "video" else "videooff", if (c.video && !c.camOff) Color(0xFF0095F6) else Color(0x40FFFFFF), Color.White) { if (!c.video) c.video = true else c.camOff = !c.camOff }
+                IG(if (c.video && !c.camOff) "video" else "videooff", if (c.video && !c.camOff) Color(0xFF0095F6) else Color(0x40FFFFFF), Color.White) { if (!c.video) Store.toast("ابدأ مكالمة فيديو لتشغيل الكاميرا") else { c.camOff = !c.camOff; Rtc.setCamOff(c.camOff) } }
             }
-        }
-        Sheet(fxOpen, { fxOpen = false }) {
-            T("التأثيرات والفلاتر", 19.sp, 800, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), lh = 1.3f)
-            LazyRow(contentPadding = PaddingValues(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val fxn = listOf("بدون", "تجميل", "دافئ", "بارد", "أبيض وأسود", "حيوي")
-                items(fxn.size) { i -> val n = fxn[i]
-                    Box(Modifier.clip(RoundedCornerShape(14.dp)).background(if (fx == i) Color(0xFF0095F6) else pal.s2).pressScale({ fx = i }, 0.93f).padding(horizontal = 18.dp, vertical = 14.dp)) { T(n, 15.sp, 700, if (fx == i) Color.White else pal.t, lh = 1.2f) }
-                }
-            }
-            T("«تجميل» يفتّح الألوان ويلطّف البشرة بتدرج دافئ. ما فيه تنعيم للوجه بالذكاء الاصطناعي.", 12.5.sp, 400, pal.m, Modifier.padding(horizontal = 14.dp), lh = 1.5f)
-            Spacer(Modifier.height(12.dp))
         }
         Sheet(secOpen, { secOpen = false }) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Ic("shield", 26.dp); T("أمان الاتصال", 20.sp, 800, lh = 1.3f) }

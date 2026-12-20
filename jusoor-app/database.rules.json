@@ -872,6 +872,22 @@
         },
         "state": {
           ".validate": "newData.isString() && (newData.val() == 'ring' || newData.val() == 'accepted' || newData.val() == 'declined' || newData.val() == 'ended')"
+        },
+        "offer": {
+          ".validate": "newData.isString() && newData.val().length <= 30000"
+        },
+        "answer": {
+          ".validate": "newData.isString() && newData.val().length <= 30000"
+        },
+        "ice": {
+          "$side": {
+            "$k": {
+              ".validate": "newData.isString() && newData.val().length <= 2000"
+            }
+          }
+        },
+        "$other": {
+          ".validate": true
         }
       }
     }

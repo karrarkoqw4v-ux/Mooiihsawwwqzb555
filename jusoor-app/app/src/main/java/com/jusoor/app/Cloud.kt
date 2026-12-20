@@ -216,10 +216,45 @@ object Cloud {
             }
         }
     }
-    // ---------- calls (signaling through the database) ----------
+    // ---------- calls (signaling through the database, media over WebRTC) ----------
     private var lastCallTs = 0L
-    fun startCallSignal(other: String, video: Boolean) { Store.scope.launch { put("calls/$other", JSONObject().put("from", uid ?: "").put("video", video).put("ts", System.currentTimeMillis()).put("state", "ring")) } }
+    private val pendingOffers = HashMap<String, String>()
+    @Volatile private var answerApplied = false
+    private fun rkey() = java.lang.Long.toString(System.nanoTime(), 36) + (0..999).random()
+
     fun setCallState(callee: String, st: String) { if (callee.isBlank()) return; Store.scope.launch { patch("calls/$callee", JSONObject().put("state", st)) } }
+
+    private fun wireIce(callee: String, side: String) {
+        val publish: (String) -> Unit = { j -> Store.scope.launch { put("calls/$callee/ice/$side/${rkey()}", j) } }
+        Rtc.onIce = publish
+        val buf = synchronized(Rtc.outIce) { val l = ArrayList(Rtc.outIce); Rtc.outIce.clear(); l }
+        buf.forEach(publish)
+    }
+
+    /** caller side, once microphone/camera permission is granted */
+    fun beginOutgoing(c: CallState) {
+        Store.scope.launch {
+            answerApplied = false
+            val offer = Rtc.createOffer(ctx, c.video)
+            if (offer == null) { withContext(Dispatchers.Main) { Store.toast("تعذّر تشغيل الصوت/الكاميرا"); Store.endCall(); if (Store.stack.lastOrNull()?.name == "call") Store.back() }; return@launch }
+            put("calls/${c.id}", JSONObject().put("from", uid ?: "").put("video", c.video).put("ts", System.currentTimeMillis()).put("state", "ring").put("offer", offer))
+            wireIce(c.id, "c")
+        }
+    }
+
+    /** callee side, once permission is granted */
+    fun acceptCall(c: CallState) {
+        val me = uid ?: return
+        Store.scope.launch {
+            val offer = pendingOffers[c.id] ?: (get("calls/$me/offer") as? String) ?: ""
+            val ans = if (offer.isNotBlank()) Rtc.createAnswer(ctx, offer, c.video) else null
+            if (ans == null) { withContext(Dispatchers.Main) { Store.toast("تعذّر الاتصال"); Store.endCall(); if (Store.stack.lastOrNull()?.name == "call") Store.back() }; return@launch }
+            patch("calls/$me", JSONObject().put("answer", ans).put("state", "accepted"))
+            withContext(Dispatchers.Main) { c.state = "on" }
+            wireIce(me, "e")
+        }
+    }
+
     private suspend fun pollCalls() {
         val me = uid ?: return
         val c = Store.call
@@ -227,16 +262,20 @@ object Cloud {
             val j = get("calls/$me") as? JSONObject ?: return
             val ts = j.optLong("ts"); val from = j.optString("from")
             if (j.optString("state") == "ring" && from.isNotBlank() && ts != lastCallTs && System.currentTimeMillis() - ts < 40_000) {
-                lastCallTs = ts; loadUser(from)
+                lastCallTs = ts; loadUser(from); pendingOffers[from] = j.optString("offer")
                 withContext(Dispatchers.Main) { if (Store.call == null) { Store.call = CallState(from, j.optBoolean("video"), "in", incoming = true); Store.go("call") } }
             }
         } else {
             val callee = if (c.incoming) me else c.id
             val g = get("calls/$callee"); if (g === FAIL) return
             val j = g as? JSONObject; val st = j?.optString("state") ?: "none"
+            if (j != null && !c.incoming && !answerApplied && j.optString("answer").isNotBlank() && Rtc.active) { answerApplied = true; Rtc.applyAnswer(j.optString("answer")) }
+            // remote ICE candidates
+            val side = if (c.incoming) "c" else "e"
+            j?.optJSONObject("ice")?.optJSONObject(side)?.let { o -> o.keys().forEach { key -> Rtc.addRemoteIce("$side$key", o.optString(key)) } }
             withContext(Dispatchers.Main) {
                 if (Store.call !== c) return@withContext
-                val young = System.currentTimeMillis() - c.startedAt < 7000
+                val young = System.currentTimeMillis() - c.startedAt < 9000
                 when {
                     st == "accepted" && c.state == "ring" -> c.state = "on"
                     c.state == "in" && st != "ring" -> { Store.endCall(); if (Store.stack.lastOrNull()?.name == "call") Store.back(); Store.toast("مكالمة فائتة") }
@@ -482,7 +521,7 @@ object Cloud {
         loop?.cancel()
         if (uid == null) return
         callLoop?.cancel()
-        callLoop = Store.scope.launch { while (isActive && uid != null) { try { pollCalls() } catch (_: Throwable) {}; delay(1500) } }
+        callLoop = Store.scope.launch { while (isActive && uid != null) { try { pollCalls() } catch (_: Throwable) {}; delay(if (Store.call != null) 700L else 1500L) } }
         loop = Store.scope.launch {
             var n = 0
             while (isActive && uid != null) {

@@ -280,10 +280,10 @@ object Store {
     fun startCall(id: String, video: Boolean) {
         if (call != null) { go("call"); return }
         call = CallState(id, video, "ring"); go("call")
-        if (Cloud.enabled) Cloud.startCallSignal(id, video)
     }
     fun endCall() {
         val c = call ?: return
+        Rtc.stop()
         if (Cloud.enabled) Cloud.setCallState(if (c.incoming) (Cloud.uid ?: "") else c.id, if (c.state == "in") "declined" else "ended")
         val dur = if (c.state == "on") c.sec else 0
         conv(c.id).add(Msg(uid(), !c.incoming, "", System.currentTimeMillis(), 2, callKind = if (c.video) "video" else "voice", callDur = dur))

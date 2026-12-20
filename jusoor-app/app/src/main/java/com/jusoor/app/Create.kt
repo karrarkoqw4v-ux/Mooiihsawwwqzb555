@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -343,22 +344,33 @@ private fun EditStage(
             if (music.isNotEmpty()) Row(Modifier.align(Alignment.TopStart).padding(12.dp).clip(CircleShape).background(Color(0x88000000)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Ic("music", 18.dp, Color.White); T(music.substringBefore(" —"), 14.sp, 700, Color.White, maxLines = 1, lh = 1.2f) }
             if (ovs.isNotEmpty()) T("اضغط مطولاً على عنصر لحذفه", 12.sp, 500, Color(0xCCFFFFFF), Modifier.align(Alignment.TopCenter).padding(top = 66.dp))
-            // tools
-            val tools = listOf(
-                Triple("textT", "نص") { panel = "text"; typed = "" }, Triple("smile", "ملصقات") { panel = "stick" }, Triple("star", "فلاتر") { panel = "filt" },
-                Triple("music", "مقطع صوتي") { panel = "music" },
-            ) + (if (reel) listOf(Triple("mic", "تعليق صوتي") { Store.toast("التسجيل الصوتي غير متوفر بعد") }, Triple("cc", if (cc) "الشروح ✓" else "شروح توضيحية") { setCc(!cc) }) else emptyList()) +
-                (if (media.startsWith("bg:")) listOf(Triple("palette", "الخلفية") { bgIdx = (bgIdx + 1) % 12; setMedia("bg:$bgIdx") }) else emptyList())
+            // tools: vertical list like the Instagram story editor
             if (panel.isEmpty()) {
-                val tile: @Composable (Triple<String, String, () -> Unit>, Modifier) -> Unit = { t, mod ->
-                    Column(mod.pressScale(t.third, 0.93f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(width = 50.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x99222226)), contentAlignment = Alignment.Center) {
-                            if (t.first == "textT") T("Aa", 17.sp, 800, Color.White, lh = 1.1f) else Ic(t.first, 20.dp, Color.White) }
-                        T(t.second, 11.sp, 600, Color.White, Modifier.padding(top = 3.dp), maxLines = 2, align = TextAlign.Center, lh = 1.2f)
+                var more by remember { mutableStateOf(false) }
+                val main = listOf(
+                    Triple("textT", "النص") { panel = "text"; typed = "" }, Triple("smile", "ملصقات") { panel = "stick" }, Triple("music", "الموسيقى") { panel = "music" },
+                    Triple("star", "تأثيرات") { panel = "filt" }, Triple("at", "ذِكر") { panel = "text"; typed = "@" }, Triple("download", "حفظ") { saveToGallery(m) },
+                )
+                val extra = buildList<Triple<String, String, () -> Unit>> {
+                    add(Triple("edit", "رسم") { Store.toast("الرسم قريباً") })
+                    if (media.startsWith("bg:")) add(Triple("palette", "الخلفية") { bgIdx = (bgIdx + 1) % 12; setMedia("bg:$bgIdx") })
+                    if (reel) { add(Triple("mic", "تعليق صوتي") { Store.toast("التسجيل الصوتي غير متوفر بعد") }); add(Triple("cc", if (cc) "الشروح ✓" else "شروح") { setCc(!cc) }) }
+                }
+                CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                    Column(Modifier.align(Alignment.CenterStart).padding(start = 10.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        (main + if (more) extra else emptyList()).forEach { t ->
+                            Row(Modifier.pressScale(t.third, 0.93f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0x66000000)), contentAlignment = Alignment.Center) {
+                                    if (t.first == "textT") T("Aa", 16.sp, 800, Color.White, lh = 1.1f) else Ic(t.first, 22.dp, Color.White) }
+                                T(t.second, 14.sp, 700, Color.White, lh = 1.2f)
+                            }
+                        }
+                        Row(Modifier.pressScale({ more = !more }, 0.93f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0x66000000)), contentAlignment = Alignment.Center) { Ic(if (more) "chevL" else "more", 22.dp, Color.White, modifier = Modifier.rotate(if (more) 90f else 0f)) }
+                            T(if (more) "أقل" else "المزيد", 14.sp, 700, Color(0xCCFFFFFF), lh = 1.2f)
+                        }
                     }
                 }
-                if (tools.size <= 5) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) { tools.forEach { tile(it, Modifier.weight(1f)) } }
-                else LazyRow(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(tools) { tile(it, Modifier.width(62.dp)) } }
             }
             // panels
             if (panel == "stick") PanelBox("الملصقات", { panel = "" }) {
@@ -403,11 +415,18 @@ private fun EditStage(
                 if (thumbs.size > 1 && i == idx) Box(Modifier.align(Alignment.TopEnd).size(20.dp).clip(CircleShape).background(Color(0xCC000000)).pressScale({ onRemove(i) }, 0.85f), contentAlignment = Alignment.Center) { Ic("x", 12.dp, Color.White, sw = 3f) } } }
             if (thumbs.size < 5) item { Box(Modifier.size(54.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF26262A)).pressScale(onAdd, 0.92f), contentAlignment = Alignment.Center) { Ic("plus2", 24.dp, Color.White) } }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (reel) Box(Modifier.clip(CircleShape).background(Color(0xFF26262A)).pressScale({ panel = "filt" }, 0.95f).padding(horizontal = 20.dp, vertical = 11.dp)) { T("تعديل الفيديو", 14.sp, 800, Color.White, lh = 1.2f) }
+        if (reel) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.clip(CircleShape).background(Color(0xFF26262A)).pressScale({ panel = "filt" }, 0.95f).padding(horizontal = 20.dp, vertical = 11.dp)) { T("تعديل الفيديو", 14.sp, 800, Color.White, lh = 1.2f) }
             Spacer(Modifier.weight(1f))
-            Row(Modifier.then(if (reel) Modifier else Modifier.fillMaxWidth()).clip(CircleShape).background(Color(0xFF4F5BFF)).pressScale(onNext, 0.95f).padding(horizontal = 22.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                T(if (reel) "التالي" else "مشاركة في قصتك", 15.sp, 800, Color.White, lh = 1.2f); Spacer(Modifier.width(8.dp)); Ic("arrowL", 17.dp, Color.White) }
+            Row(Modifier.clip(CircleShape).background(Color(0xFF4F5BFF)).pressScale(onNext, 0.95f).padding(horizontal = 22.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                T("التالي", 15.sp, 800, Color.White, lh = 1.2f); Spacer(Modifier.width(8.dp)); Ic("arrowL", 17.dp, Color.White) }
+        } else Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.weight(1f).height(46.dp).clip(CircleShape).background(Color(0xFF26262A)).pressScale(onNext, 0.95f).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Avatar(Store.m().avatar, 30.dp); T("قصتك", 15.sp, 800, Color.White, lh = 1.2f, maxLines = 1) }
+            Row(Modifier.weight(1.5f).height(46.dp).clip(CircleShape).background(Color(0xFF26262A)).pressScale({ Store.toast("الأصدقاء المقربون قريباً") }, 0.95f).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0xFF22C55E)), contentAlignment = Alignment.Center) { Ic("star", 16.dp, Color.White, filled = true) }
+                T("الأصدقاء المقربون", 14.sp, 800, Color.White, lh = 1.2f, maxLines = 1) }
+            Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFF4F5BFF)).pressScale(onNext, 0.92f), contentAlignment = Alignment.Center) { Ic("chevL", 22.dp, Color.White) }
         }
     }
 }
