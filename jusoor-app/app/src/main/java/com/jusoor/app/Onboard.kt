@@ -75,7 +75,7 @@ fun SetupScreen(edit: Boolean = false) {
     val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { b -> if (b != null) saveBitmapImage(b, 600)?.let { a.avatar = it; a.extra["avset"] = "1"; Store.save() } }
     fun done() { a.name = name.ifBlank { a.name }; a.bio = bio; a.link = link; Store.save(); if (edit) { Store.back(); Store.toast("تم حفظ التغييرات") } else Store.go("friends") }
     Column(Modifier.fillMaxSize().imePadding()) {
-        if (edit) TopBar("تعديل الملف الشخصي") else { OnbHeader(1, "setup", false); Box(Modifier.padding(horizontal = 20.dp)) { Dots(4, 2) } }
+        if (edit) TopBar("تعديل الملف الشخصي") else Spacer(Modifier.statusBarsPadding().height(30.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!edit) { Enter(0) { T("جهّز ملفك الشخصي", 28.sp, 900) }; Enter(1) { T("أضف صورة ونبذة حتى يتعرف عليك أصدقاؤك", 14.5.sp, 400, pal.m, Modifier.padding(bottom = 10.dp)) } }
             Spacer(Modifier.height(12.dp))
@@ -92,12 +92,7 @@ fun SetupScreen(edit: Boolean = false) {
                 Btn("من المعرض", { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f), "s", "image", small = true)
             }
             Spacer(Modifier.height(14.dp))
-            Field(name, { name = it }, "الاسم", trailing = { Ic("edit", 20.dp, pal.m) }, label = "الاسم المعروض")
-            Spacer(Modifier.height(10.dp))
-            Field(bio, { if (it.length <= 150) bio = it }, "اكتب نبذة عنك...", singleLine = false, minLines = 3, label = "النبذة")
-            T("${bio.length}/150", 12.sp, 400, pal.m, Modifier.align(Alignment.End).padding(top = 4.dp))
-            Spacer(Modifier.height(10.dp))
-            Field(link, { link = it }, "yoursite.com أو رابط حساب", "link", ltr = true, label = "إضافة رابط / موقع")
+            Field(name, { name = it }, "الاسم")
         }
         Box(Modifier.navigationBarsPadding().padding(20.dp, 10.dp)) { Btn(if (edit) "حفظ" else "إكمال الإعداد", ::done, Modifier.fillMaxWidth(), "p", if (edit) null else "arrowL", pill = true) }
     }
@@ -111,19 +106,6 @@ fun FriendsScreen() {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp)) {
             Enter(0) { T("لاقي أصدقاءك", 28.sp, 900) }
             Enter(1) { T("تواصل وياهم حتى تشوف صورهم", 14.5.sp, 400, pal.m, Modifier.padding(bottom = 14.dp)) }
-            listOf(Triple("contacts", "مزامنة جهات الاتصال", "لاقي أصدقاءك من دفتر الهاتف"), Triple("facebook", "الربط مع فيسبوك", "شوف من أصدقاءك فيسبوك موجود")).forEachIndexed { i, (k, t, s) ->
-                val on = a.settings.on("c_$k", false)
-                Enter(i + 2) {
-                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(pal.s1).border(1.dp, pal.line, RoundedCornerShape(14.dp)).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(Modifier.size(44.dp).clip(CircleShape).background(if (k == "facebook") Color(0xFF1877F2) else pal.s2), contentAlignment = Alignment.Center) {
-                            if (k == "facebook") FacebookLogo(44.dp) else Ic("book", 22.dp)
-                        }
-                        Column(Modifier.weight(1f)) { T(t, 15.sp, 700); T(s, 12.5.sp, 400, pal.m) }
-                        Btn(if (on) "تم الربط" else "ربط", { a.settings.flags["c_$k"] = !on; Store.save(); Store.toast(if (!on) "تم الربط (تجريبي)" else "أُلغي الربط") }, style = if (on) "s" else "p", small = true)
-                    }
-                }
-            }
             T("مقترحات إلك", 17.sp, 800, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
             PEOPLE.take(6).forEachIndexed { i, p -> Enter(i + 4) { PersonRow(p, sub = "${fmtK(p.followers)} متابع", right = { FollowBtn(p.id) }) } }
         }
@@ -151,8 +133,14 @@ fun CustomScreen() {
             }
             Enter(3) {
                 Card2("الوضع", "مظهر التطبيق") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("midnight" to "منتصف الليل (داكن)", "navy" to "أزرق", "light" to "فاتح").forEach { (k, n) -> Chip(n, s.theme == k, check = true) { s.theme = k; Store.save() } }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(Triple("midnight", "داكن (منتصف الليل)", Color(0xFF0B0B0F)), Triple("navy", "أزرق", Color(0xFF0F1B33)), Triple("light", "فاتح", Color(0xFFF5F5F7))).forEach { (k, n, c) ->
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(if (s.theme == k) 2.dp else 1.dp, if (s.theme == k) pal.t else pal.line, RoundedCornerShape(14.dp)).pressScale({ s.theme = k; Store.save() }, 0.98f).padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Box(Modifier.size(28.dp).clip(CircleShape).background(c).border(1.dp, pal.m, CircleShape))
+                                T(n, 16.sp, if (s.theme == k) 800 else 500, modifier = Modifier.weight(1f)); if (s.theme == k) Ic("check", 20.dp, pal.t)
+                            }
+                        }
                     }
                 }
             }

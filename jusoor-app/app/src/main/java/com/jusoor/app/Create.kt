@@ -322,14 +322,16 @@ private fun EditStage(
                 Triple("music", "مقطع صوتي") { panel = "music" },
             ) + (if (reel) listOf(Triple("mic", "تعليق صوتي") { Store.toast("التسجيل الصوتي غير متوفر بعد") }, Triple("cc", if (cc) "الشروح ✓" else "شروح توضيحية") { setCc(!cc) }) else emptyList()) +
                 (if (media.startsWith("bg:")) listOf(Triple("palette", "الخلفية") { bgIdx = (bgIdx + 1) % 5 }) else emptyList())
-            if (panel.isEmpty()) LazyRow(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), contentPadding = PaddingValues(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(tools) { (ic, n, f) ->
-                    Column(Modifier.width(96.dp).pressScale(f, 0.93f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(width = 84.dp, height = 62.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x99222226)), contentAlignment = Alignment.Center) {
-                            if (ic == "textT") T("Aa", 26.sp, 800, Color.White, lh = 1.1f) else Ic(ic, 30.dp, Color.White) }
-                        T(n, 14.sp, 600, Color.White, Modifier.padding(top = 5.dp), maxLines = 2, align = TextAlign.Center, lh = 1.25f)
+            if (panel.isEmpty()) {
+                val tile: @Composable (Triple<String, String, () -> Unit>, Modifier) -> Unit = { t, mod ->
+                    Column(mod.pressScale(t.third, 0.93f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(width = 62.dp, height = 50.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x99222226)), contentAlignment = Alignment.Center) {
+                            if (t.first == "textT") T("Aa", 21.sp, 800, Color.White, lh = 1.1f) else Ic(t.first, 25.dp, Color.White) }
+                        T(t.second, 12.sp, 600, Color.White, Modifier.padding(top = 4.dp), maxLines = 2, align = TextAlign.Center, lh = 1.2f)
                     }
                 }
+                if (tools.size <= 5) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) { tools.forEach { tile(it, Modifier.weight(1f)) } }
+                else LazyRow(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(tools) { tile(it, Modifier.width(72.dp)) } }
             }
             // panels
             if (panel == "stick") PanelBox("الملصقات", { panel = "" }) {
@@ -365,11 +367,10 @@ private fun EditStage(
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (reel) Box(Modifier.clip(CircleShape).background(Color(0xFF26262A)).pressScale({ panel = "filt" }, 0.95f).padding(horizontal = 26.dp, vertical = 16.dp)) { T("تعديل الفيديو", 19.sp, 800, Color.White, lh = 1.2f) }
-            else Row(Modifier.clip(CircleShape).background(Color(0xFF26262A)).pressScale({ Store.toast("الأصدقاء المقربون قريباً") }, 0.95f).padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ic("star", 20.dp, Color(0xFF30D158), true); T("الأصدقاء المقربون", 16.sp, 700, Color.White, lh = 1.2f) }
+            if (reel) Box(Modifier.clip(CircleShape).background(Color(0xFF26262A)).pressScale({ panel = "filt" }, 0.95f).padding(horizontal = 26.dp, vertical = 16.dp)) { T("تعديل الفيديو", 17.sp, 800, Color.White, lh = 1.2f) }
             Spacer(Modifier.weight(1f))
-            Row(Modifier.clip(CircleShape).background(Color(0xFF4F5BFF)).pressScale(onNext, 0.95f).padding(horizontal = 28.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                T(if (reel) "التالي" else "قصتك", 19.sp, 800, Color.White, lh = 1.2f); Ic("arrowL", 20.dp, Color.White) }
+            Row(Modifier.then(if (reel) Modifier else Modifier.fillMaxWidth()).clip(CircleShape).background(Color(0xFF4F5BFF)).pressScale(onNext, 0.95f).padding(horizontal = 28.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                T(if (reel) "التالي" else "مشاركة في قصتك", 18.sp, 800, Color.White, lh = 1.2f); Spacer(Modifier.width(8.dp)); Ic("arrowL", 20.dp, Color.White) }
         }
     }
 }

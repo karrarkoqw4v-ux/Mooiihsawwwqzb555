@@ -309,12 +309,32 @@ fun CallScreen() {
         if (c.state == "ring") { delay(3200); if (Store.call === c) { if ((p.id.hashCode() and 3) == 0) { Store.endCall(); Store.back() } else c.state = "on" } }
     }
     LaunchedEffect(c.state) { if (c.state == "on") { while (true) { delay(1000); c.sec++ } } }
+    val fl = Store.m().settings.flags
+    val secScreen = if (c.video) fl["sec_scr_cam"] == true else fl["sec_scr_call"] == true
+    val secAudio = if (c.video) fl["sec_aud_cam"] == true else fl["sec_aud_call"] == true
+    val cctx = androidx.compose.ui.platform.LocalContext.current
+    var secOpen by remember { mutableStateOf(false) }
+    DisposableEffect(secScreen, secAudio) {
+        var ac: android.content.Context = cctx; var act: android.app.Activity? = null
+        while (ac is android.content.ContextWrapper) { if (ac is android.app.Activity) { act = ac; break }; ac = ac.baseContext }
+        val w = act?.window
+        if (secScreen) w?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        val am = cctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        if (android.os.Build.VERSION.SDK_INT >= 29) am.setAllowedCapturePolicy(if (secAudio) android.media.AudioAttributes.ALLOW_CAPTURE_BY_NONE else android.media.AudioAttributes.ALLOW_CAPTURE_BY_ALL)
+        onDispose {
+            w?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            if (android.os.Build.VERSION.SDK_INT >= 29) am.setAllowedCapturePolicy(android.media.AudioAttributes.ALLOW_CAPTURE_BY_ALL)
+        }
+    }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Photo(p.av, Modifier.fillMaxSize().blur(50.dp).alpha(0.75f))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x55000000), Color(0xCC000000)))))
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBtn("userplus", { Store.toast("إضافة شخص للمكالمة قريباً") }, 26.dp, Color.White)
+                Spacer(Modifier.weight(1f))
+                Row(Modifier.clip(CircleShape).background(Color(0x40FFFFFF)).pressScale({ secOpen = true }, 0.94f).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Ic("shield", 20.dp, if (secScreen || secAudio) Color(0xFF30D158) else Color.White); T("أمان الاتصال", 15.sp, 700, Color.White, lh = 1.2f) }
                 Spacer(Modifier.weight(1f))
                 IconBtn("shrink", { Store.back() }, 26.dp, Color.White)
             }
@@ -325,6 +345,7 @@ fun CallScreen() {
             Spacer(Modifier.height(18.dp))
             T(p.handle, 26.sp, 800, Color.White, lh = 1.3f)
             T(when (c.state) { "on" -> "\u202A" + arNum(mmss(c.sec)) + "\u202C"; "in" -> "مكالمة واردة..."; else -> "جارٍ الاتصال..." }, 16.sp, 500, Color(0xCCFFFFFF), lh = 1.3f)
+            if (secScreen || secAudio) Row(Modifier.padding(top = 14.dp).clip(CircleShape).background(Color(0x4030D158)).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Ic("lock", 16.dp, Color.White); T("أمان الاتصال مفعّل — تم تنبيه ${p.first}", 13.sp, 600, Color.White, lh = 1.2f) }
             Spacer(Modifier.weight(1.3f))
             if (c.state == "in") Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 CallBtn("endcall", Color(0xFFE23B3B), "رفض", big = true) { Store.endCall(); Store.back() }
@@ -335,6 +356,16 @@ fun CallScreen() {
                 IG("vol", if (c.spk) Color.White else Color(0x40FFFFFF), if (c.spk) Color.Black else Color.White) { c.spk = !c.spk }
                 IG(if (c.video && !c.camOff) "video" else "videooff", if (c.video && !c.camOff) Color.White else Color(0x40FFFFFF), if (c.video && !c.camOff) Color.Black else Color.White) { if (!c.video) c.video = true else c.camOff = !c.camOff }
             }
+        }
+        Sheet(secOpen, { secOpen = false }) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Ic("shield", 26.dp); T("أمان الاتصال", 20.sp, 800, lh = 1.3f) }
+            T("عند التفعيل يُمنع الطرف الثاني من تصوير الشاشة أو تسجيل الصوت، ويتم تنبيهه.", 13.5.sp, 400, pal.m, Modifier.padding(horizontal = 14.dp, vertical = 2.dp), lh = 1.5f)
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                listOf("sec_scr_call" to "منع تصوير الشاشة أثناء الاتصال", "sec_scr_cam" to "منع تصوير الشاشة أثناء الكاميرا", "sec_aud_call" to "منع تسجيل الصوت أثناء الاتصال", "sec_aud_cam" to "منع تسجيل الصوت أثناء الكاميرا").forEach { (k, n) ->
+                    ToggleRow(n, fl[k] == true) { fl[k] = it; Store.save(); if (it) Store.toast("تم تفعيل الحماية وتنبيه ${p.first}") }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
         }
     }
 }

@@ -196,19 +196,10 @@ fun SignupScreen() {
             })
         }
         Spacer(Modifier.height(10.dp))
-        Enter(5) { Field(e, { e = it; err = null }, "name@example.com", "mail", keyboard = KeyboardType.Email, ltr = true, label = "البريد الإلكتروني", clearable = true) }
+        Enter(5) { Field(e, { e = it; err = null }, "البريد الإلكتروني", "mail", keyboard = KeyboardType.Email, ltr = true) }
         Spacer(Modifier.height(10.dp))
         Enter(6) { Field(p, { p = it; err = null }, "كلمة المرور", "lock", password = true, ltr = true) }
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(4) { i ->
-                val c by animateColorAsState(if (i < score) (if (score < 2) pal.red else if (score < 3) Color(0xFFF59E0B) else pal.green) else pal.s2, label = "bar")
-                Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(c))
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            T("قوة كلمة المرور", 13.sp, 400, pal.m); T(listOf("", "ضعيفة", "ضعيفة", "جيدة", "قوية")[score], 13.sp, 800)
-        }
+        Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth().tap { ok = !ok }.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val bg by animateColorAsState(if (ok) pal.t else Color.Transparent, label = "chk")
             Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(bg).border(1.5.dp, if (ok) pal.t else pal.m, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
