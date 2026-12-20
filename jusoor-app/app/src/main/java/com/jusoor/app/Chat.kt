@@ -300,25 +300,19 @@ fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean
 }
 
 // ---------------- CALL ----------------
+// ---- global call host: keeps the call alive while the user browses the app ----
 @Composable
-fun CallScreen() {
-    val c = Store.call
-    if (c == null) { LaunchedEffect(Unit) { Store.back() }; return }
+fun CallHost() {
+    val c = Store.call ?: return
     val p = person(c.id)
+    val cctx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(c) {
-        if (c.state == "ring") { delay(3200); if (Store.call === c) { if ((p.id.hashCode() and 3) == 0) { Store.endCall(); Store.back() } else c.state = "on" } }
+        if (c.state == "ring") { delay(3200); if (Store.call === c) { if ((p.id.hashCode() and 3) == 0) { Store.endCall(); if (Store.stack.lastOrNull()?.name == "call") Store.back() } else c.state = "on" } }
     }
     LaunchedEffect(c.state) { if (c.state == "on") { while (true) { delay(1000); c.sec++ } } }
     val fl = Store.m().settings.flags
     val secScreen = if (c.video) fl["sec_scr_cam"] == true else fl["sec_scr_call"] == true
     val secAudio = if (c.video) fl["sec_aud_cam"] == true else fl["sec_aud_call"] == true
-    val cctx = androidx.compose.ui.platform.LocalContext.current
-    var secOpen by remember { mutableStateOf(false) }
-    var front by remember { mutableStateOf(true) }
-    var selfBig by remember { mutableStateOf(false) }
-    var fx by remember { mutableIntStateOf(0) }
-    var fxOpen by remember { mutableStateOf(false) }
-    val camOn = c.video && !c.camOff && c.state != "in"
     DisposableEffect(secScreen, secAudio) {
         var ac: android.content.Context = cctx; var act: android.app.Activity? = null
         while (ac is android.content.ContextWrapper) { if (ac is android.app.Activity) { act = ac; break }; ac = ac.baseContext }
@@ -331,6 +325,33 @@ fun CallScreen() {
             if (android.os.Build.VERSION.SDK_INT >= 29) am.setAllowedCapturePolicy(android.media.AudioAttributes.ALLOW_CAPTURE_BY_ALL)
         }
     }
+}
+
+@Composable
+fun CallBanner() {
+    val c = Store.call ?: return
+    val p = person(c.id)
+    Row(Modifier.fillMaxWidth().background(Color(0xFF2EB86B)).tap { Store.go("call") }.statusBarsPadding().height(34.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Ic(if (c.video) "video" else "phone", 16.dp, Color.White)
+        T(if (c.state == "on") "اضغط للعودة للمكالمة • " + "\u202A" + arNum(mmss(c.sec)) + "\u202C" else "جارٍ الاتصال بـ ${p.first}...", 13.5.sp, 700, Color.White, Modifier.weight(1f), lh = 1.2f)
+    }
+}
+
+@Composable
+fun CallScreen() {
+    val c = Store.call
+    if (c == null) { LaunchedEffect(Unit) { Store.back() }; return }
+    val p = person(c.id)
+    val fl = Store.m().settings.flags
+    val secScreen = if (c.video) fl["sec_scr_cam"] == true else fl["sec_scr_call"] == true
+    val secAudio = if (c.video) fl["sec_aud_cam"] == true else fl["sec_aud_call"] == true
+    val cctx = androidx.compose.ui.platform.LocalContext.current
+    var secOpen by remember { mutableStateOf(false) }
+    var front by remember { mutableStateOf(true) }
+    var selfBig by remember { mutableStateOf(false) }
+    var fx by remember { mutableIntStateOf(0) }
+    var fxOpen by remember { mutableStateOf(false) }
+    val camOn = c.video && !c.camOff && c.state != "in"
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Photo(p.av, Modifier.fillMaxSize().blur(50.dp).alpha(0.75f))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x55000000), Color(0xCC000000)))))

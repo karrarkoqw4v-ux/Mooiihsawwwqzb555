@@ -232,31 +232,31 @@ fun StoryScreen(startId: String) {
                     imgs.forEachIndexed { i, _ -> Box(Modifier.weight(1f).height(2.5.dp).clip(CircleShape).background(Color(0x66FFFFFF))) { Box(Modifier.fillMaxHeight().fillMaxWidth(if (i < si) 1f else if (i == si) prog.value else 0f).background(Color.White)) } }
                 }
                 Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Avatar(pAv, 38.dp)
+                    Avatar(pAv, 32.dp)
                     Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(pHandle, 14.sp, 800, Color.White, lh = 1.25f); Badge() }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(pHandle, 13.sp, 800, Color.White, lh = 1.25f); Badge() }
                         T("$pFirst • منذ ١٥ د", 12.sp, 400, Color(0xCCFFFFFF), lh = 1.25f)
                     }
-                    IconBtn("more", { if (hl != null) Store.go("hlnew", hl.id) else if (isMe) UI.confirm = Triple("حذف القصة؟", "راح تنحذف هذي القصة نهائياً (الأبرز تبقى).") { val raw = imgs[si].raw; val l = (a.extra["story"] ?: "").split("\n").filter { it.isNotBlank() && it != raw }; a.extra["story"] = l.joinToString("\n"); Store.save(); Store.back() } else UI.confirm = Triple("خيارات القصة", "كتم هذه القصة أو الإبلاغ عنها؟") { Store.toast("تم كتم القصة") } }, 24.dp, Color.White)
-                    IconBtn("x", { Store.back() }, 26.dp, Color.White)
+                    IconBtn("more", { if (hl != null) Store.go("hlnew", hl.id) else if (isMe) UI.confirm = Triple("حذف القصة؟", "راح تنحذف هذي القصة نهائياً (الأبرز تبقى).") { val raw = imgs[si].raw; val l = (a.extra["story"] ?: "").split("\n").filter { it.isNotBlank() && it != raw }; a.extra["story"] = l.joinToString("\n"); Store.save(); Store.back() } else UI.confirm = Triple("خيارات القصة", "كتم هذه القصة أو الإبلاغ عنها؟") { Store.toast("تم كتم القصة") } }, 20.dp, Color.White)
+                    IconBtn("x", { Store.back() }, 22.dp, Color.White)
                 }
             }
         }
         if (isMe) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ic("eye", 22.dp, Color.White); T(if (hl != null) "أبرز القصص" else "٠ مشاهدة", 15.sp, 600, Color.White) }
         else Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.weight(1f).height(46.dp).clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).height(40.dp).clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (reply.isEmpty()) T("إرسال رسالة...", 14.sp, 400, pal.m)
                     androidx.compose.foundation.text.BasicTextField(reply, { reply = it; paused = it.isNotEmpty() }, Modifier.fillMaxWidth(), singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 15.sp, color = Color.White), cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White))
                 }
-                Ic("image", 22.dp, pal.t)
+                Ic("image", 19.dp, pal.t)
             }
             CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconBtn("heart", { Store.toast("أُرسل إعجابك ❤️") }, 27.dp, Color.White)
-                    IconBtn("smile", { reply += "😍" }, 27.dp, Color.White)
-                    IconBtn("send", { if (reply.isNotBlank()) { Store.send(pid, reply); reply = ""; paused = false; Store.toast("تم إرسال الرد") } else POSTS.firstOrNull { it.user == pid }?.let { UI.sharePost = it } }, 26.dp, Color.White)
+                    IconBtn("heart", { Store.toast("أُرسل إعجابك ❤️") }, 22.dp, Color.White)
+                    IconBtn("smile", { reply += "😍" }, 22.dp, Color.White)
+                    IconBtn("send", { if (reply.isNotBlank()) { Store.send(pid, reply); reply = ""; paused = false; Store.toast("تم إرسال الرد") } else POSTS.firstOrNull { it.user == pid }?.let { UI.sharePost = it } }, 22.dp, Color.White)
                 }
             }
         }

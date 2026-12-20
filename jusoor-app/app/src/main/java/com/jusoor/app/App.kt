@@ -24,6 +24,11 @@ fun JusoorApp() {
             Box(Modifier.fillMaxHeight().widthIn(max = 560.dp).fillMaxWidth()) {
                 BackHandler(Store.stack.size > 1) { Store.back() }
                 val top = Store.stack.lastOrNull()
+                val showBanner = Store.call != null && top?.name != "call" && Store.me != null
+                if (Store.me != null) CallHost()
+                Column(Modifier.fillMaxSize()) {
+                if (showBanner) CallBanner()
+                Box(Modifier.weight(1f).fillMaxWidth().then(if (showBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
                 AnimatedContent(
                     top, Modifier.fillMaxSize(),
                     transitionSpec = {
@@ -32,6 +37,8 @@ fun JusoorApp() {
                             (slideOutHorizontally(tween(340, easing = FastOutSlowInEasing)) { it * d / 3 } + fadeOut(tween(200)))
                     }, label = "nav"
                 ) { r -> if (r != null) ScreenHost(r) }
+                }
+                }
                 if (Store.me != null) GlobalSheets()
                 ToastHost()
             }

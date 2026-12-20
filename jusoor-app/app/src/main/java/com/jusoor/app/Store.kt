@@ -196,6 +196,24 @@ object Store {
     // ---------- helpers ----------
     fun avatarOf(id: String): String = if (id == "me") m().avatar else person(id).av
     fun nameOf(id: String): String = if (id == "me") m().name else person(id).short
+
+    fun changeHandle(raw: String, done: (String?) -> Unit) {
+        val a = m(); val h = raw.trim().lowercase().removePrefix("@")
+        if (h == a.handle) { done(null); return }
+        if (!Regex("^[a-z0-9_.]{3,20}$").matches(h)) { done("اسم المستخدم: 3–20 حرف إنكليزي أو رقم أو _ أو ."); return }
+        if (accounts.containsKey(h) || PEOPLE.any { it.handle == h && it.id != "me" }) { done("اسم المستخدم مستخدم"); return }
+        val old = a.handle
+        if (!Cloud.enabled) { accounts.remove(old); a.handle = h; accounts[h] = a; cur = h; save(); done(null); return }
+        scope.launch {
+            val own = Cloud.handleOwner(h)
+            if (own != null && own != Cloud.FAIL && own != Cloud.uid) { done("اسم المستخدم مستخدم"); return@launch }
+            val id = Cloud.uid ?: run { done("سجّل الدخول أولاً"); return@launch }
+            val ok = Cloud.put("handles/$h", id) && Cloud.patch("users/$id", org.json.JSONObject().put("handle", h))
+            if (!ok) { done("تعذّر تغيير الاسم، جرّب مرة ثانية"); return@launch }
+            Cloud.del("handles/$old")
+            accounts.remove(old); a.handle = h; accounts[h] = a; cur = h; save(); done(null)
+        }
+    }
     fun handleOf(id: String): String = if (id == "me") m().handle else person(id).handle
     fun postById(id: String): Post? = m().posts.firstOrNull { it.id == id } ?: POSTS.firstOrNull { it.id == id }
     fun allPosts(): List<Post> = m().posts.toList() + POSTS

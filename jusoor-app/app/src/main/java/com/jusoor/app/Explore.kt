@@ -131,21 +131,21 @@ fun ReelsScreen() {
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xDD000000))))
                 Box(Modifier.align(Alignment.Center)) { Ic("heart", 100.dp, Color.White, filled = true, modifier = Modifier.graphicsLayer { scaleX = heart.value; scaleY = heart.value; alpha = heart.value.coerceIn(0f, 1f) }) }
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                Column(Modifier.align(Alignment.BottomEnd).padding(start = 8.dp, bottom = 22.dp).width(64.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.align(Alignment.BottomEnd).padding(start = 8.dp, bottom = 18.dp).width(52.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     RAct("heart", arK(p.likes * 5 + if (liked) 1 else 0), if (liked) pal.red else Color.White, liked) { Store.toggleLike(p) }
                     RAct("comment", arNum("%,d".format(Store.commentsOf(p).size * 600 + 1220)), Color.White) { UI.commentPost = p }
                     RAct("refresh", arNum("%,d".format(p.views * 3)), Color.White) { Store.toast("تمت إعادة النشر") }
                     RAct("send", arNum("%,d".format(p.views / 2 + 900)), Color.White) { UI.sharePost = p }
                     RAct("bookmark", arNum("%,d".format(p.views + 2000)), Color.White, a.saves[p.id] == true) { Store.toggleSave(p) }
-                    IconBtn("menu", { UI.optPost = p }, 26.dp, Color.White)
+                    IconBtn("menu", { UI.optPost = p }, 22.dp, Color.White)
                 }
                 }
                 Column(Modifier.align(Alignment.BottomEnd).fillMaxWidth().padding(start = 14.dp, end = 80.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.size(44.dp).clip(CircleShape).background(Brush.sweepGradient(listOf(Color(0xFFF59E0B), Color(0xFFDD2A7B), Color(0xFF8A3FF0), Color(0xFFF59E0B)))).padding(2.5.dp).pressScale({ Store.go("profile", p.user) })) { Avatar(Store.avatarOf(p.user), 39.dp) }
-                        T(Store.handleOf(p.user), 17.sp, 800, Color.White, lh = 1.2f, maxLines = 1, modifier = Modifier.weight(1f, false, ).widthIn(max = 150.dp)); Badge()
+                        Box(Modifier.size(36.dp).clip(CircleShape).background(Brush.sweepGradient(listOf(Color(0xFFF59E0B), Color(0xFFDD2A7B), Color(0xFF8A3FF0), Color(0xFFF59E0B)))).padding(2.5.dp).pressScale({ Store.go("profile", p.user) })) { Avatar(Store.avatarOf(p.user), 31.dp) }
+                        T(Store.handleOf(p.user), 14.sp, 800, Color.White, lh = 1.2f, maxLines = 1, modifier = Modifier.weight(1f, false, ).widthIn(max = 150.dp)); Badge()
                         val on = a.follows[p.user] == true
-                        Box(Modifier.clip(RoundedCornerShape(10.dp)).border(1.2.dp, Color.White, RoundedCornerShape(10.dp)).pressScale({ Store.toggleFollow(p.user) }, 0.92f).widthIn(min = 84.dp).padding(horizontal = 14.dp, vertical = 7.dp), contentAlignment = Alignment.Center) { T(if (on) "تتابعه" else "متابعة", 15.sp, 700, Color.White, lh = 1.2f, maxLines = 1, align = TextAlign.Center) }
+                        Box(Modifier.clip(RoundedCornerShape(10.dp)).border(1.2.dp, Color.White, RoundedCornerShape(10.dp)).pressScale({ Store.toggleFollow(p.user) }, 0.92f).widthIn(min = 70.dp).padding(horizontal = 12.dp, vertical = 5.dp), contentAlignment = Alignment.Center) { T(if (on) "تتابعه" else "متابعة", 12.5.sp, 700, Color.White, lh = 1.2f, maxLines = 1, align = TextAlign.Center) }
                     }
                     Rich("", p.caption, maxLines = 2)
                 }
@@ -153,12 +153,12 @@ fun ReelsScreen() {
             }
         }
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn("plus", { UI.createMenu = true }, 30.dp, Color.White)
+            IconBtn("plus", { UI.createMenu = true }, 24.dp, Color.White)
             Spacer(Modifier.width(8.dp))
-            T("ريلز", 21.sp, 800, Color.White, Modifier.padding(horizontal = 12.dp), lh = 1.3f)
+            T("ريلز", 17.sp, 800, Color.White, Modifier.padding(horizontal = 12.dp), lh = 1.3f)
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                T("الأصدقاء", 21.sp, 600, Color(0xCCFFFFFF), lh = 1.3f)
-                Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) { listOf("a1", "a2", "a3").forEach { Avatar(it, 22.dp, Modifier.border(1.5.dp, Color.Black, CircleShape)) } }
+                T("الأصدقاء", 17.sp, 600, Color(0xCCFFFFFF), lh = 1.3f)
+                Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) { listOf("a1", "a2", "a3").forEach { Avatar(it, 18.dp, Modifier.border(1.5.dp, Color.Black, CircleShape)) } }
             }
         }
     }
@@ -168,5 +168,5 @@ fun arK(n: Int): String = if (n >= 1000) arNum("%.1f".format(n / 1000.0).removeS
 
 @Composable
 fun RAct(icon: String, label: String, tint: Color, filled: Boolean = false, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.pressScale(onClick, 0.85f)) { Ic(icon, 30.dp, tint, filled); T(label, 12.sp, 600, Color.White, lh = 1.2f) }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.pressScale(onClick, 0.85f)) { Ic(icon, 24.dp, tint, filled); T(label, 11.sp, 600, Color.White, lh = 1.2f) }
 }

@@ -23,12 +23,12 @@ private val IGBLUE = Color(0xFF7C8CFF)
 
 @Composable
 private fun IgBox(label: String, value: String, onChange: ((String) -> Unit)?, multi: Boolean = false, ltr: Boolean = false, trail: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).border(1.dp, pal.line, RoundedCornerShape(18.dp)).then(if (onClick != null) Modifier.tap(onClick) else Modifier).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).heightIn(min = 52.dp), verticalArrangement = Arrangement.Center) {
-            T(label, 15.sp, 400, pal.m, lh = 1.3f)
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).border(1.dp, pal.line, RoundedCornerShape(18.dp)).then(if (onClick != null) Modifier.tap(onClick) else Modifier).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).heightIn(min = 42.dp), verticalArrangement = Arrangement.Center) {
+            T(label, 12.sp, 400, pal.m, lh = 1.3f)
             if (onChange != null) BasicTextField(value, onChange, Modifier.fillMaxWidth(), singleLine = !multi, minLines = if (multi) 2 else 1,
-                textStyle = TextStyle(fontFamily = Cairo, fontSize = 18.sp, color = pal.t, textDirection = if (ltr) androidx.compose.ui.text.style.TextDirection.Ltr else androidx.compose.ui.text.style.TextDirection.Content), cursorBrush = SolidColor(pal.t))
-            else T(value.ifEmpty { " " }, 18.sp, 500, lh = 1.4f)
+                textStyle = TextStyle(fontFamily = Cairo, fontSize = 15.sp, color = pal.t, textDirection = if (ltr) androidx.compose.ui.text.style.TextDirection.Ltr else androidx.compose.ui.text.style.TextDirection.Content), cursorBrush = SolidColor(pal.t))
+            else T(value.ifEmpty { " " }, 15.sp, 500, lh = 1.4f)
         }
         trail?.invoke()
     }
@@ -53,24 +53,26 @@ fun EditProfileScreen() {
     var ai by remember { mutableStateOf(a.extra["ailabel"] == "1") }
     var gmenu by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) saveUriImage(u, 600)?.let { a.avatar = it; a.extra["avset"] = "1"; Store.save() } }
-    fun save() { a.name = name.ifBlank { a.name }; a.bio = bio; a.link = link; a.extra["pron"] = pron; a.extra["gender"] = gender; a.extra["ailabel"] = if (ai) "1" else "0"; Store.save(); if (Cloud.enabled) Store.scope.launch { Cloud.saveProfile(a) }; Store.back(); Store.toast("تم حفظ التغييرات") }
+    var hnd by remember { mutableStateOf(a.handle) }
+    fun save() { val nm = name; val h = hnd; Store.changeHandle(h) { err -> if (err != null) Store.toast(err) else { a.name = nm.ifBlank { a.name }; a.bio = bio; a.link = link; a.extra["pron"] = pron; a.extra["gender"] = gender; a.extra["ailabel"] = if (ai) "1" else "0"; Store.save(); if (Cloud.enabled) Store.scope.launch { Cloud.saveProfile(a) }; Store.back(); Store.toast("تم حفظ التغييرات") } } }
+    fun saveOld() { a.name = name.ifBlank { a.name }; a.bio = bio; a.link = link; a.extra["pron"] = pron; a.extra["gender"] = gender; a.extra["ailabel"] = if (ai) "1" else "0"; Store.save(); if (Cloud.enabled) Store.scope.launch { Cloud.saveProfile(a) }; Store.back(); Store.toast("تم حفظ التغييرات") }
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().height(60.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("arrowL", { Store.back() }, 28.dp)
-            T("تعديل الملف الشخصي", 23.sp, 800, modifier = Modifier.weight(1f).padding(horizontal = 6.dp), lh = 1.3f)
-            Box(Modifier.tap(::save).padding(12.dp)) { T("تم", 19.sp, 800, IGBLUE, lh = 1.2f) }
+            T("تعديل الملف الشخصي", 18.sp, 800, modifier = Modifier.weight(1f).padding(horizontal = 6.dp), lh = 1.3f)
+            Box(Modifier.tap(::save).padding(12.dp)) { T("تم", 16.sp, 800, IGBLUE, lh = 1.2f) }
         }
         Divider()
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(a.avatar, 90.dp, Modifier.tap { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
-                    Box(Modifier.size(90.dp).clip(CircleShape).background(Color(0xFF0B0B3B)).tap { Store.toast("صانع الأفاتار قريباً") }, contentAlignment = Alignment.Center) { Ic("smile", 40.dp, Color(0xFF3B3BFF)) }
+                    Avatar(a.avatar, 72.dp, Modifier.tap { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
+                    Box(Modifier.size(72.dp).clip(CircleShape).background(Color(0xFF0B0B3B)).tap { Store.toast("صانع الأفاتار قريباً") }, contentAlignment = Alignment.Center) { Ic("smile", 32.dp, Color(0xFF3B3BFF)) }
                 }
-                T("تعديل الصورة أو الأفاتار", 20.sp, 800, IGBLUE, Modifier.padding(top = 14.dp).tap { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, lh = 1.3f)
+                T("تعديل الصورة أو الأفاتار", 15.sp, 800, IGBLUE, Modifier.padding(top = 14.dp).tap { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, lh = 1.3f)
             }
             IgBox("الاسم", name, { name = it })
-            IgBox("اسم المستخدم", a.handle, null, ltr = true)
+            IgBox("اسم المستخدم", hnd, { hnd = it.lowercase().filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(20) }, ltr = true)
             IgBox("الضمائر", pron, { pron = it })
             IgBox("السيرة الذاتية", bio, { if (it.length <= 150) bio = it }, multi = true)
             LinkRow("الروابط", "", if (link.isEmpty()) "إضافة رابط" else link) { Store.toast("اكتب الرابط بالحقل أدناه") }
@@ -80,20 +82,20 @@ fun EditProfileScreen() {
                 IgBox("الجنس", gender, null, trail = { Ic("chevL", 20.dp, pal.m, modifier = Modifier.padding(start = 4.dp)) }, onClick = { gmenu = !gmenu })
             }
             if (gmenu) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(pal.s1)) {
-                listOf("ذكر", "أنثى", "مخصص", "أفضّل عدم الرد").forEach { g -> Box(Modifier.fillMaxWidth().tap { gender = g; gmenu = false }.padding(16.dp)) { T(g, 17.sp, if (g == gender) 800 else 500) } }
+                listOf("ذكر", "أنثى", "مخصص", "أفضّل عدم الرد").forEach { g -> Box(Modifier.fillMaxWidth().tap { gender = g; gmenu = false }.padding(16.dp)) { T(g, 15.sp, if (g == gender) 800 else 500) } }
             }
             LinkRow("إعادة ترتيب الشبكة", "", "") { Store.toast("اسحب المنشورات لترتيبها قريباً") }
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
-                    T("ملف شخصي تم إنشاؤه بواسطة الذكاء الاصطناعي", 19.sp, 700, lh = 1.4f)
-                    T("أضف هذه التسمية إذا كان ملفك الشخصي يعرض شخصًا تم إنشاؤه بواسطة الذكاء الاصطناعي.", 15.sp, 400, pal.m, lh = 1.5f)
+                    T("ملف شخصي تم إنشاؤه بواسطة الذكاء الاصطناعي", 15.sp, 700, lh = 1.4f)
+                    T("أضف هذه التسمية إذا كان ملفك الشخصي يعرض شخصًا تم إنشاؤه بواسطة الذكاء الاصطناعي.", 12.sp, 400, pal.m, lh = 1.5f)
                 }
                 Toggle(ai) { ai = it }
             }
             Divider()
-            T(if (a.extra["pro"] == "1") "حسابك احترافي ✓" else "تبديل إلى حساب احترافي", 19.sp, 600, IGBLUE, Modifier.fillMaxWidth().tap { if (a.extra["pro"] != "1") Store.go("pro") }.padding(vertical = 12.dp), lh = 1.3f)
+            T(if (a.extra["pro"] == "1") "حسابك احترافي ✓" else "تبديل إلى حساب احترافي", 15.sp, 600, IGBLUE, Modifier.fillMaxWidth().tap { if (a.extra["pro"] != "1") Store.go("pro") }.padding(vertical = 12.dp), lh = 1.3f)
             Divider()
-            T("إعدادات المعلومات الشخصية", 19.sp, 600, IGBLUE, Modifier.fillMaxWidth().tap { Store.go("setgroup", "account") }.padding(vertical = 12.dp), lh = 1.3f)
+            T("إعدادات المعلومات الشخصية", 15.sp, 600, IGBLUE, Modifier.fillMaxWidth().tap { Store.go("setgroup", "account") }.padding(vertical = 12.dp), lh = 1.3f)
             Spacer(Modifier.height(30.dp).navigationBarsPadding())
         }
     }

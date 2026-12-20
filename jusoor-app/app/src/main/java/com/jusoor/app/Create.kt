@@ -207,7 +207,7 @@ private fun PickStage(mode: String, busy: Boolean, openGallery: () -> Unit, open
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().height(60.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconBtn("x", { Store.back() }, 30.dp, Color.White)
+                IconBtn("x", { Store.back() }, 24.dp, Color.White)
                 T(title, 22.sp, 800, Color.White, Modifier.weight(1f), align = TextAlign.Center)
                 if (sel.isNotEmpty()) Btn("التالي", { onNext(if (mode == "story") sel.first() else sel.joinToString("|")) }, style = "b", small = true) else Spacer(Modifier.width(40.dp))
             }
@@ -294,25 +294,25 @@ private fun CameraStage(mode: String, onShot: (String) -> Unit, onGallery: () ->
                 Btn("السماح بالكاميرا", { req.launch(Manifest.permission.CAMERA) }, style = "b", small = true)
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconBtn("x", { Store.back() }, 30.dp, Color.White)
+                IconBtn("x", { Store.back() }, 24.dp, Color.White)
                 Spacer(Modifier.weight(1f))
-                IconBtn("zap", { flash = !flash }, 26.dp, if (flash) Color(0xFFFFD60A) else Color.White, flash)
+                IconBtn("zap", { flash = !flash }, 22.dp, if (flash) Color(0xFFFFD60A) else Color.White, flash)
                 Spacer(Modifier.weight(1f))
-                IconBtn("gear", { Store.go("setgroup", "privacy") }, 26.dp, Color.White)
+                IconBtn("gear", { Store.go("setgroup", "privacy") }, 22.dp, Color.White)
             }
             Column(Modifier.align(Alignment.CenterStart).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 listOf(Triple("textT", "إنشاء", { onTextStory() }), Triple("infinity", "Boomerang", { Store.toast("بومرانغ غير متوفر بعد") }), Triple("star", "التأثيرات", { Store.toast("اختر الفلاتر بعد التقاط الصورة") })).forEach { (ic, n, f) ->
                     Row(Modifier.pressScale(f, 0.94f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        if (ic == "textT") Box(Modifier.width(30.dp), contentAlignment = Alignment.Center) { T("Aa", 22.sp, 800, Color.White, lh = 1.1f) } else Ic(ic, 30.dp, Color.White)
+                        if (ic == "textT") Box(Modifier.width(30.dp), contentAlignment = Alignment.Center) { T("Aa", 18.sp, 800, Color.White, lh = 1.1f) } else Ic(ic, 24.dp, Color.White)
                         T(n, 17.sp, 700, Color.White, lh = 1.2f)
                     }
                 }
             }
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp).size(86.dp).clip(CircleShape).border(5.dp, Color.White, CircleShape).padding(7.dp).clip(CircleShape).background(if (shooting) Color(0xFFCCCCCC) else Color.White).pressScale({ shoot() }, 0.9f))
-            Box(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 34.dp).size(54.dp).clip(RoundedCornerShape(12.dp)).border(2.dp, Color.White, RoundedCornerShape(12.dp)).pressScale(onGallery, 0.92f)) { Photo("s3", Modifier.fillMaxSize()) }
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp).size(72.dp).clip(CircleShape).border(4.dp, Color.White, CircleShape).padding(6.dp).clip(CircleShape).background(if (shooting) Color(0xFFCCCCCC) else Color.White).pressScale({ shoot() }, 0.9f))
+            Box(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 34.dp).size(44.dp).clip(RoundedCornerShape(10.dp)).border(2.dp, Color.White, RoundedCornerShape(12.dp)).pressScale(onGallery, 0.92f)) { Photo("s3", Modifier.fillMaxSize()) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).pressScale({ front = !front }, 0.85f), contentAlignment = Alignment.Center) { Ic("flip", 30.dp, Color.White) }
+            Box(Modifier.size(40.dp).pressScale({ front = !front }, 0.85f), contentAlignment = Alignment.Center) { Ic("flip", 24.dp, Color.White) }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { ModePill(mode, onMode) }
             Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).border(2.dp, Color.White, RoundedCornerShape(10.dp)).pressScale(onGallery, 0.9f)) { Avatar(Store.m().avatar, 42.dp) }
         }
@@ -339,7 +339,7 @@ private fun EditStage(
             StoryMedia(m, Modifier.fillMaxSize(), filter)
             Box(Modifier.fillMaxWidth().height(120.dp).background(Brush.verticalGradient(listOf(Color(0x99000000), Color.Transparent))))
             OvLayer(ovs, true) { ovs.remove(it); Store.toast("تم حذف العنصر") }
-            Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(46.dp).clip(CircleShape).background(Color(0x66000000)).pressScale(onClose, 0.9f), contentAlignment = Alignment.Center) { Ic("x", 26.dp, Color.White) }
+            Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(38.dp).clip(CircleShape).background(Color(0x66000000)).pressScale(onClose, 0.9f), contentAlignment = Alignment.Center) { Ic("x", 20.dp, Color.White) }
             if (music.isNotEmpty()) Row(Modifier.align(Alignment.TopStart).padding(12.dp).clip(CircleShape).background(Color(0x88000000)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Ic("music", 18.dp, Color.White); T(music.substringBefore(" —"), 14.sp, 700, Color.White, maxLines = 1, lh = 1.2f) }
             if (ovs.isNotEmpty()) T("اضغط مطولاً على عنصر لحذفه", 12.sp, 500, Color(0xCCFFFFFF), Modifier.align(Alignment.TopCenter).padding(top = 66.dp))
@@ -352,13 +352,13 @@ private fun EditStage(
             if (panel.isEmpty()) {
                 val tile: @Composable (Triple<String, String, () -> Unit>, Modifier) -> Unit = { t, mod ->
                     Column(mod.pressScale(t.third, 0.93f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(width = 62.dp, height = 50.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x99222226)), contentAlignment = Alignment.Center) {
-                            if (t.first == "textT") T("Aa", 21.sp, 800, Color.White, lh = 1.1f) else Ic(t.first, 25.dp, Color.White) }
-                        T(t.second, 12.sp, 600, Color.White, Modifier.padding(top = 4.dp), maxLines = 2, align = TextAlign.Center, lh = 1.2f)
+                        Box(Modifier.size(width = 50.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x99222226)), contentAlignment = Alignment.Center) {
+                            if (t.first == "textT") T("Aa", 17.sp, 800, Color.White, lh = 1.1f) else Ic(t.first, 20.dp, Color.White) }
+                        T(t.second, 11.sp, 600, Color.White, Modifier.padding(top = 3.dp), maxLines = 2, align = TextAlign.Center, lh = 1.2f)
                     }
                 }
                 if (tools.size <= 5) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) { tools.forEach { tile(it, Modifier.weight(1f)) } }
-                else LazyRow(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(tools) { tile(it, Modifier.width(72.dp)) } }
+                else LazyRow(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(tools) { tile(it, Modifier.width(62.dp)) } }
             }
             // panels
             if (panel == "stick") PanelBox("الملصقات", { panel = "" }) {
@@ -404,10 +404,10 @@ private fun EditStage(
             if (thumbs.size < 5) item { Box(Modifier.size(54.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF26262A)).pressScale(onAdd, 0.92f), contentAlignment = Alignment.Center) { Ic("plus2", 24.dp, Color.White) } }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (reel) Box(Modifier.clip(CircleShape).background(Color(0xFF26262A)).pressScale({ panel = "filt" }, 0.95f).padding(horizontal = 26.dp, vertical = 16.dp)) { T("تعديل الفيديو", 17.sp, 800, Color.White, lh = 1.2f) }
+            if (reel) Box(Modifier.clip(CircleShape).background(Color(0xFF26262A)).pressScale({ panel = "filt" }, 0.95f).padding(horizontal = 20.dp, vertical = 11.dp)) { T("تعديل الفيديو", 14.sp, 800, Color.White, lh = 1.2f) }
             Spacer(Modifier.weight(1f))
-            Row(Modifier.then(if (reel) Modifier else Modifier.fillMaxWidth()).clip(CircleShape).background(Color(0xFF4F5BFF)).pressScale(onNext, 0.95f).padding(horizontal = 28.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                T(if (reel) "التالي" else "مشاركة في قصتك", 18.sp, 800, Color.White, lh = 1.2f); Spacer(Modifier.width(8.dp)); Ic("arrowL", 20.dp, Color.White) }
+            Row(Modifier.then(if (reel) Modifier else Modifier.fillMaxWidth()).clip(CircleShape).background(Color(0xFF4F5BFF)).pressScale(onNext, 0.95f).padding(horizontal = 22.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                T(if (reel) "التالي" else "مشاركة في قصتك", 15.sp, 800, Color.White, lh = 1.2f); Spacer(Modifier.width(8.dp)); Ic("arrowL", 17.dp, Color.White) }
         }
     }
 }
