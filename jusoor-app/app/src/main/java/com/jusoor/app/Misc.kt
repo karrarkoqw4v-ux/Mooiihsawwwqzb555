@@ -37,13 +37,14 @@ fun NewPostScreen(initial: String = "") {
     var st by remember { mutableFloatStateOf(1f) }
     var tool by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { us ->
+    val opts = remember { PubOpts() }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(15)) { us ->
         if (us.isNotEmpty()) { busy = true; Store.scope.launch(kotlinx.coroutines.Dispatchers.IO) { val r = us.mapNotNull { saveUriMedia(it) }; kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { if (r.isNotEmpty()) img = r.joinToString("|"); busy = false } } }
     }
     val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { b -> if (b != null) saveBitmapImage(b)?.let { img = it } }
     fun publish() {
         val p = Post("m${System.currentTimeMillis()}", "me", img, cap.ifBlank { "منشور جديد" }, place, 0, "الآن", "تصوير", 0, 1.1f, emptyList(), filter, br, ct, st)
-        a.posts.add(0, p); Store.save(); Store.tab("profile"); Store.toast("تم نشر المنشور 🎉")
+        a.posts.add(0, p); a.extra["pm_${p.id}"] = opts.enc(); Store.save(); Store.tab("profile"); Store.toast("تم نشر المنشور 🎉")
     }
     Column(Modifier.fillMaxSize().imePadding()) {
         TopBar("منشور جديد", right = { if (img.isNotEmpty()) Btn("مشاركة", ::publish, style = "b", small = true) })
@@ -72,8 +73,10 @@ fun NewPostScreen(initial: String = "") {
                     Sl("السطوع", br, 0.6f..1.4f) { br = it }; Sl("التباين", ct, 0.6f..1.5f) { ct = it }; Sl("التشبع", st, 0f..2f) { st = it }
                 }
                 Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Field(cap, { cap = it }, "اكتب تعليقاً...", singleLine = false, minLines = 3)
+                    CaptionBox(cap, { cap = it }, "اكتب وصفاً... استخدم # للهاشتاغات")
+                    Divider()
                     Field(place, { place = it }, "إضافة موقع", "pin")
+                    OptionsSection(opts, "المنشور")
                     Spacer(Modifier.height(20.dp))
                 }
             }

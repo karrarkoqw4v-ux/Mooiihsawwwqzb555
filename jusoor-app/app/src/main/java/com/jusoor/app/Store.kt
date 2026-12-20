@@ -238,7 +238,7 @@ object Store {
 fun mmss(s: Int) = "%02d:%02d".format(s / 60, s % 60)
 
 // ---------- image saving ----------
-fun saveUriImage(uri: android.net.Uri, max: Int = 1280): String? = try {
+fun saveUriImage(uri: android.net.Uri, max: Int = 2048): String? = try {
     val ctx = Store.ctx
     val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
     ctx.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
@@ -248,11 +248,11 @@ fun saveUriImage(uri: android.net.Uri, max: Int = 1280): String? = try {
     bmp?.let { saveBitmapImage(it, max) }
 } catch (_: Throwable) { null }
 
-fun saveBitmapImage(b: android.graphics.Bitmap, max: Int = 1280): String? = try {
+fun saveBitmapImage(b: android.graphics.Bitmap, max: Int = 2048): String? = try {
     val sc = minOf(1f, max.toFloat() / maxOf(b.width, b.height))
     val out = if (sc < 1f) android.graphics.Bitmap.createScaledBitmap(b, (b.width * sc).toInt(), (b.height * sc).toInt(), true) else b
     val f = java.io.File(Store.ctx.filesDir, "img_${System.currentTimeMillis()}.jpg")
-    f.outputStream().use { out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
+    f.outputStream().use { out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 93, it) }
     "f:" + f.absolutePath
 } catch (_: Throwable) { null }
 

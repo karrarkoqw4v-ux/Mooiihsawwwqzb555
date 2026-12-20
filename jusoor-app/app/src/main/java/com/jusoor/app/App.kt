@@ -50,6 +50,7 @@ fun ScreenHost(r: Route) {
         "setup" -> SetupScreen()
         "editprofile" -> EditProfileScreen()
         "pro" -> ProScreen()
+        "hlnew" -> HighlightEditScreen(r.a)
         "friends" -> FriendsScreen()
         "custom" -> CustomScreen()
         "home" -> TabShell("home") { HomeScreen() }

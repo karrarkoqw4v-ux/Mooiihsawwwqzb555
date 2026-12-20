@@ -314,6 +314,11 @@ fun CallScreen() {
     val secAudio = if (c.video) fl["sec_aud_cam"] == true else fl["sec_aud_call"] == true
     val cctx = androidx.compose.ui.platform.LocalContext.current
     var secOpen by remember { mutableStateOf(false) }
+    var front by remember { mutableStateOf(true) }
+    var selfBig by remember { mutableStateOf(false) }
+    var fx by remember { mutableIntStateOf(0) }
+    var fxOpen by remember { mutableStateOf(false) }
+    val camOn = c.video && !c.camOff && c.state != "in"
     DisposableEffect(secScreen, secAudio) {
         var ac: android.content.Context = cctx; var act: android.app.Activity? = null
         while (ac is android.content.ContextWrapper) { if (ac is android.app.Activity) { act = ac; break }; ac = ac.baseContext }
@@ -329,6 +334,11 @@ fun CallScreen() {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Photo(p.av, Modifier.fillMaxSize().blur(50.dp).alpha(0.75f))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x55000000), Color(0xCC000000)))))
+        if (camOn) {
+            SelfCam(front, fx, if (selfBig) Modifier.fillMaxSize() else Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 70.dp, start = 14.dp).size(width = 112.dp, height = 168.dp).clip(RoundedCornerShape(18.dp)).border(1.5.dp, Color(0x88FFFFFF), RoundedCornerShape(18.dp)).pressScale({ selfBig = true }, 0.96f))
+            if (selfBig) Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 70.dp, start = 14.dp).size(width = 112.dp, height = 168.dp).clip(RoundedCornerShape(18.dp)).border(1.5.dp, Color(0x88FFFFFF), RoundedCornerShape(18.dp)).pressScale({ selfBig = false }, 0.96f)) { Photo(p.av, Modifier.fillMaxSize()) }
+            else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x66000000), Color.Transparent, Color(0x99000000)))))
+        }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBtn("userplus", { Store.toast("إضافة شخص للمكالمة قريباً") }, 26.dp, Color.White)
@@ -341,21 +351,35 @@ fun CallScreen() {
             Spacer(Modifier.weight(1f))
             val tr = rememberInfiniteTransition(label = "pulse")
             val br by tr.animateFloat(1f, 1.035f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "r")
-            Box(Modifier.graphicsLayer { scaleX = br; scaleY = br }) { Avatar(p.av, 150.dp) }
-            Spacer(Modifier.height(18.dp))
+            if (!camOn) { Box(Modifier.graphicsLayer { scaleX = br; scaleY = br }) { Avatar(p.av, 150.dp) }; Spacer(Modifier.height(18.dp)) }
             T(p.handle, 26.sp, 800, Color.White, lh = 1.3f)
             T(when (c.state) { "on" -> "\u202A" + arNum(mmss(c.sec)) + "\u202C"; "in" -> "مكالمة واردة..."; else -> "جارٍ الاتصال..." }, 16.sp, 500, Color(0xCCFFFFFF), lh = 1.3f)
             if (secScreen || secAudio) Row(Modifier.padding(top = 14.dp).clip(CircleShape).background(Color(0x4030D158)).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Ic("lock", 16.dp, Color.White); T("أمان الاتصال مفعّل — تم تنبيه ${p.first}", 13.sp, 600, Color.White, lh = 1.2f) }
             Spacer(Modifier.weight(1.3f))
+            if (camOn) Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                Box(Modifier.size(50.dp).clip(CircleShape).background(Color(0x66000000)).pressScale({ front = !front }, 0.88f), contentAlignment = Alignment.Center) { Ic("flip", 26.dp, Color.White) }
+                Box(Modifier.size(50.dp).clip(CircleShape).background(if (fx != 0) Color(0xFF0095F6) else Color(0x66000000)).pressScale({ fxOpen = true }, 0.88f), contentAlignment = Alignment.Center) { Ic("star", 26.dp, Color.White) }
+            }
             if (c.state == "in") Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 CallBtn("endcall", Color(0xFFE23B3B), "رفض", big = true) { Store.endCall(); Store.back() }
                 CallBtn("phone", Color(0xFF2EB86B), "قبول", big = true) { c.state = "on" }
             } else Row(Modifier.fillMaxWidth().padding(bottom = 18.dp).clip(RoundedCornerShape(40.dp)).background(Color(0x40FFFFFF)).padding(horizontal = 18.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 IG("endcall", Color(0xFFE23B3B), Color.White) { Store.endCall(); Store.back() }
-                IG(if (c.mute) "micoff" else "mic", if (c.mute) Color.White else Color(0x40FFFFFF), if (c.mute) Color.Black else Color.White) { c.mute = !c.mute }
-                IG("vol", if (c.spk) Color.White else Color(0x40FFFFFF), if (c.spk) Color.Black else Color.White) { c.spk = !c.spk }
-                IG(if (c.video && !c.camOff) "video" else "videooff", if (c.video && !c.camOff) Color.White else Color(0x40FFFFFF), if (c.video && !c.camOff) Color.Black else Color.White) { if (!c.video) c.video = true else c.camOff = !c.camOff }
+                IG(if (c.mute) "micoff" else "mic", if (c.mute) Color(0xFF0095F6) else Color(0x40FFFFFF), Color.White) { c.mute = !c.mute }
+                IG("vol", if (c.spk) Color(0xFF0095F6) else Color(0x40FFFFFF), Color.White) { c.spk = !c.spk }
+                IG(if (c.video && !c.camOff) "video" else "videooff", if (c.video && !c.camOff) Color(0xFF0095F6) else Color(0x40FFFFFF), Color.White) { if (!c.video) c.video = true else c.camOff = !c.camOff }
             }
+        }
+        Sheet(fxOpen, { fxOpen = false }) {
+            T("التأثيرات والفلاتر", 19.sp, 800, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), lh = 1.3f)
+            LazyRow(contentPadding = PaddingValues(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val fxn = listOf("بدون", "تجميل", "دافئ", "بارد", "أبيض وأسود", "حيوي")
+                items(fxn.size) { i -> val n = fxn[i]
+                    Box(Modifier.clip(RoundedCornerShape(14.dp)).background(if (fx == i) Color(0xFF0095F6) else pal.s2).pressScale({ fx = i }, 0.93f).padding(horizontal = 18.dp, vertical = 14.dp)) { T(n, 15.sp, 700, if (fx == i) Color.White else pal.t, lh = 1.2f) }
+                }
+            }
+            T("«تجميل» يفتّح الألوان ويلطّف البشرة بتدرج دافئ. ما فيه تنعيم للوجه بالذكاء الاصطناعي.", 12.5.sp, 400, pal.m, Modifier.padding(horizontal = 14.dp), lh = 1.5f)
+            Spacer(Modifier.height(12.dp))
         }
         Sheet(secOpen, { secOpen = false }) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Ic("shield", 26.dp); T("أمان الاتصال", 20.sp, 800, lh = 1.3f) }
@@ -423,4 +447,43 @@ fun MediaBlock(img: String, caption: String, onLong: () -> Unit) {
             }
         }
     }
+}
+
+fun fxPaint(i: Int): android.graphics.Paint? {
+    if (i == 0) return null
+    val cm = when (i) {
+        1 -> android.graphics.ColorMatrix(floatArrayOf(0.96f, 0f, 0f, 0f, 28f, 0f, 0.92f, 0f, 0f, 24f, 0f, 0f, 0.88f, 0f, 22f, 0f, 0f, 0f, 1f, 0f))
+        2 -> android.graphics.ColorMatrix(floatArrayOf(1.12f, 0f, 0f, 0f, 6f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 0.85f, 0f, 0f, 0f, 0f, 0f, 1f, 0f))
+        3 -> android.graphics.ColorMatrix(floatArrayOf(0.9f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1.14f, 0f, 8f, 0f, 0f, 0f, 1f, 0f))
+        4 -> android.graphics.ColorMatrix().apply { setSaturation(0f) }
+        else -> android.graphics.ColorMatrix().apply { setSaturation(1.6f) }
+    }
+    return android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(cm) }
+}
+
+@Composable
+fun SelfCam(front: Boolean, fx: Int, modifier: Modifier) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    var granted by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
+    val req = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted = it }
+    LaunchedEffect(Unit) { if (!granted) req.launch(android.Manifest.permission.CAMERA) }
+    val pv = remember { androidx.camera.view.PreviewView(ctx).apply { implementationMode = androidx.camera.view.PreviewView.ImplementationMode.COMPATIBLE; scaleType = androidx.camera.view.PreviewView.ScaleType.FILL_CENTER } }
+    DisposableEffect(granted, front) {
+        var prov: androidx.camera.lifecycle.ProcessCameraProvider? = null
+        if (granted) {
+            val f = androidx.camera.lifecycle.ProcessCameraProvider.getInstance(ctx)
+            f.addListener({
+                try {
+                    val pr = f.get(); prov = pr
+                    val prev = androidx.camera.core.Preview.Builder().build().also { it.setSurfaceProvider(pv.surfaceProvider) }
+                    pr.unbindAll()
+                    pr.bindToLifecycle(owner, if (front) androidx.camera.core.CameraSelector.DEFAULT_FRONT_CAMERA else androidx.camera.core.CameraSelector.DEFAULT_BACK_CAMERA, prev)
+                } catch (_: Throwable) { Store.toast("تعذّر تشغيل الكاميرا") }
+            }, androidx.core.content.ContextCompat.getMainExecutor(ctx))
+        }
+        onDispose { try { prov?.unbindAll() } catch (_: Throwable) {} }
+    }
+    LaunchedEffect(fx) { pv.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, fxPaint(fx)) }
+    if (granted) androidx.compose.ui.viewinterop.AndroidView({ pv }, modifier) else Box(modifier.background(Color(0xFF222226)), contentAlignment = Alignment.Center) { Ic("camera", 30.dp, Color.White) }
 }

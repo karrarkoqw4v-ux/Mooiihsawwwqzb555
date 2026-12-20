@@ -118,8 +118,15 @@ fun ReelsScreen() {
             Box(Modifier.fillMaxSize().pointerInput(p.id) {
                 detectTapGestures(onDoubleTap = { if (a.likes[p.id] != true) Store.toggleLike(p); scope.launch { heart.snapTo(0f); heart.animateTo(1.1f, spring(Spring.DampingRatioMediumBouncy)); delay(350); heart.animateTo(0f, tween(180)) } })
             }) {
-                Photo(p.img, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom.value; scaleY = zoom.value }, filter = postFilter(p.filter, p.bright, p.contrast, p.sat))
-                a.extra["ov_${p.id}"]?.let { OvLayer(remember(it) { decOv(it) }, false) }
+                val ml = remember(p.id) { mediaList(p.img) }
+                var mi by remember(p.id) { mutableIntStateOf(0) }
+                LaunchedEffect(pager.currentPage == i, ml.size) { if (ml.size > 1 && pager.currentPage == i) while (true) { delay(3500); mi = (mi + 1) % ml.size } }
+                val fls = remember(p.id) { (a.extra["fl_${p.id}"] ?: "").split(",").map { it.toIntOrNull() ?: 0 } }
+                val ovs = remember(p.id) { (a.extra["ov_${p.id}"] ?: "").split("\u0003").map { decOv(it) } }
+                val fi = fls.getOrNull(mi) ?: p.filter
+                if (ml.isNotEmpty()) Photo(ml[mi.coerceAtMost(ml.lastIndex)], Modifier.fillMaxSize().graphicsLayer { scaleX = zoom.value; scaleY = zoom.value }, filter = postFilter(fi, p.bright, p.contrast, p.sat))
+                ovs.getOrNull(mi)?.let { if (it.isNotEmpty()) OvLayer(it, false) }
+                if (ml.size > 1) Row(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 58.dp).fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { ml.indices.forEach { k -> Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(if (k == mi) Color.White else Color(0x66FFFFFF))) } }
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xDD000000))))
                 Box(Modifier.align(Alignment.Center)) { Ic("heart", 100.dp, Color.White, filled = true, modifier = Modifier.graphicsLayer { scaleX = heart.value; scaleY = heart.value; alpha = heart.value.coerceIn(0f, 1f) }) }
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {

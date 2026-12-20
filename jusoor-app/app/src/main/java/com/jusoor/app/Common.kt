@@ -115,6 +115,8 @@ fun GlobalSheets() {
         SheetRow("image", "منشور") { UI.createMenu = false; Store.go("create", "post") }
         SheetRow("reel", "ريلز") { UI.createMenu = false; Store.go("create", "reel") }
         SheetRow("camera", "قصة") { UI.createMenu = false; Store.go("create", "story") }
+        SheetRow("edit", "قصة نصية") { UI.createMenu = false; Store.go("create", "storytext") }
+        SheetRow("star", "أبرز القصص") { UI.createMenu = false; Store.go("hlnew") }
         Spacer(Modifier.height(8.dp))
     }
     Sheet(op != null, { UI.optPost = null }) {

@@ -41,7 +41,7 @@ fun HomeScreen() {
         }
         val stories: @Composable () -> Unit = {
             LazyRow(contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                item { val has = !a.extra["story"].isNullOrEmpty(); Box(Modifier.width(84.dp)) { StoryItem("قصتك", a.avatar, add = !has, size = 70.dp) { if (has) Store.go("story", "me") else Store.go("create", "story") } } }
+                item { val has = myStories().isNotEmpty(); Box(Modifier.width(84.dp)) { StoryItem("قصتك", a.avatar, add = !has, size = 70.dp) { if (has) Store.go("story", "me") else Store.go("create", "story") } } }
                 items(people) { p -> Box(Modifier.width(84.dp)) { StoryItem(p.first, p.av, seen = a.settings.flags["seen_${p.id}"] == true, size = 70.dp) { Store.go("story", p.id) } } }
             }
         }
@@ -125,6 +125,7 @@ fun PostCard(p: Post, detail: Boolean = false) {
                 Spacer(Modifier.width(6.dp))
                 Text(androidx.compose.ui.text.buildAnnotatedString { append("أعجب بها "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)); append("أحمد"); pop(); append(" و "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)); append(arNum(fmtN(lk))); pop(); append(" آخرين") }, color = pal.t, fontSize = 14.sp, fontFamily = Cairo)
             }
+            Store.m().extra["pm_${p.id}"]?.let { optsLabel(it) }?.takeIf { it.isNotEmpty() }?.let { T(it, 12.5.sp, 600, pal.m, Modifier.clip(RoundedCornerShape(8.dp)).background(pal.s1).padding(horizontal = 8.dp, vertical = 3.dp), lh = 1.3f) }
             Rich(Store.handleOf(p.user), p.caption, maxLines = if (detail) Int.MAX_VALUE else 3)
             if (!detail) { val n = Store.commentsOf(p).size; if (n > 0) T("عرض جميع التعليقات (${arNum(n.toString())})", 14.sp, 400, pal.m, Modifier.tap { Store.go("post", p.id) }) }
             T(p.time, 12.sp, 400, pal.m)
@@ -194,8 +195,10 @@ fun rememberLazyListStateCompat() = androidx.compose.foundation.lazy.rememberLaz
 @Composable
 fun StoryScreen(startId: String) {
     val a = Store.m()
-    val order = remember { if (startId == "me") listOf("me") else PEOPLE.filter { Store.m().blocked[it.id] != true }.map { it.id } }
+    val hlId = if (startId.startsWith("hl:")) startId.removePrefix("hl:") else null
+    val order = remember { if (startId == "me" || hlId != null) listOf("me") else PEOPLE.filter { Store.m().blocked[it.id] != true }.map { it.id } }
     var idx by remember { mutableIntStateOf(order.indexOf(startId).coerceAtLeast(0)) }
+    val hl = remember { hlId?.let { id -> loadHl().firstOrNull { it.id == id } } }
     val prog = remember { Animatable(0f) }
     var reply by remember { mutableStateOf("") }
     var paused by remember { mutableStateOf(false) }
@@ -204,8 +207,8 @@ fun StoryScreen(startId: String) {
     val person = person(pid)
     val pAv = if (isMe) a.avatar else person.av
     val pHandle = if (isMe) a.handle else person.handle
-    val pFirst = if (isMe) "قصتك" else person.first
-    val imgs = remember(pid, a.extra["story"]) { if (isMe) myStories().ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else POSTS.filter { it.user == pid }.take(5).map { SEntry(it.img, 0, emptyList()) }.ifEmpty { listOf(SEntry("s1", 0, emptyList())) } }
+    val pFirst = if (hl != null) hl.name else if (isMe) "قصتك" else person.first
+    val imgs = remember(pid, a.extra["story"]) { if (hl != null) hl.entries.map { parseEntry(it) }.ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else if (isMe) myStories().ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else POSTS.filter { it.user == pid }.take(5).map { SEntry(it.img, 0, emptyList()) }.ifEmpty { listOf(SEntry("s1", 0, emptyList())) } }
     var si by remember(pid) { mutableIntStateOf(0) }
     fun next() { if (si < imgs.size - 1) si++ else if (idx < order.size - 1) { a.settings.flags["seen_$pid"] = true; idx++ } else { a.settings.flags["seen_$pid"] = true; Store.back() } }
     fun prev() { if (si > 0) si-- else if (idx > 0) idx-- }
@@ -233,12 +236,12 @@ fun StoryScreen(startId: String) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(pHandle, 14.sp, 800, Color.White, lh = 1.25f); Badge() }
                         T("$pFirst • منذ ١٥ د", 12.sp, 400, Color(0xCCFFFFFF), lh = 1.25f)
                     }
-                    IconBtn("more", { if (isMe) UI.confirm = Triple("حذف القصة؟", "راح تنحذف قصتك الحالية.") { val l = (a.extra["story"] ?: "").split("\n").filter { it.isNotBlank() }.toMutableList(); if (si < l.size) l.removeAt(si); a.extra["story"] = l.joinToString("\n"); Store.save(); Store.back() } else UI.confirm = Triple("خيارات القصة", "كتم هذه القصة أو الإبلاغ عنها؟") { Store.toast("تم كتم القصة") } }, 24.dp, Color.White)
+                    IconBtn("more", { if (hl != null) Store.go("hlnew", hl.id) else if (isMe) UI.confirm = Triple("حذف القصة؟", "راح تنحذف هذي القصة نهائياً (الأبرز تبقى).") { val raw = imgs[si].raw; val l = (a.extra["story"] ?: "").split("\n").filter { it.isNotBlank() && it != raw }; a.extra["story"] = l.joinToString("\n"); Store.save(); Store.back() } else UI.confirm = Triple("خيارات القصة", "كتم هذه القصة أو الإبلاغ عنها؟") { Store.toast("تم كتم القصة") } }, 24.dp, Color.White)
                     IconBtn("x", { Store.back() }, 26.dp, Color.White)
                 }
             }
         }
-        if (isMe) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ic("eye", 22.dp, Color.White); T("٠ مشاهدة", 15.sp, 600, Color.White) }
+        if (isMe) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ic("eye", 22.dp, Color.White); T(if (hl != null) "أبرز القصص" else "٠ مشاهدة", 15.sp, 600, Color.White) }
         else Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.weight(1f).height(46.dp).clip(CircleShape).background(pal.s1).border(1.dp, pal.line, CircleShape).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {

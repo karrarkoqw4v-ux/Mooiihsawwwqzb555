@@ -71,9 +71,14 @@ fun ProfileScreen(id: String) {
                                 Btn("رسالة", { Store.go("chat", id) }, Modifier.weight(1f), "s", small = true)
                             }
                         }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                            val hl = listOf("بغداد" to "s1", "سفر" to "s5", "غروب" to "s8", "ناس" to "s3", "جديد" to "s11")
-                            items(hl) { (n, im) -> Column(horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(66.dp).border(1.5.dp, pal.line, CircleShape).padding(3.dp).clip(CircleShape)) { Photo(im, Modifier.fillMaxSize()) }; T(n, 12.sp, 400, modifier = Modifier.padding(top = 4.dp)) } }
+                        val hls = if (mine) loadHl() else emptyList()
+                        if (mine) LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                            items(hls, key = { it.id }) { h -> Column(Modifier.width(72.dp).pressScale({ Store.go("story", "hl:${h.id}") }, 0.93f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.size(68.dp).border(1.5.dp, pal.line, CircleShape).padding(3.dp).clip(CircleShape)) { StoryMedia(h.cover, Modifier.fillMaxSize()) }
+                                T(h.name, 12.sp, 500, maxLines = 1, modifier = Modifier.padding(top = 4.dp), lh = 1.3f, align = androidx.compose.ui.text.style.TextAlign.Center) } }
+                            item { Column(Modifier.width(72.dp).pressScale({ Store.go("hlnew") }, 0.93f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.size(68.dp).border(1.5.dp, pal.line, CircleShape), contentAlignment = Alignment.Center) { Ic("plus", 30.dp, pal.t) }
+                                T("جديد", 12.sp, 500, modifier = Modifier.padding(top = 4.dp), lh = 1.3f) } }
                         }
                         Row(Modifier.fillMaxWidth()) {
                             listOf("grid", if (mine) "bookmark" else "reel", "tag").forEachIndexed { i, ic ->
