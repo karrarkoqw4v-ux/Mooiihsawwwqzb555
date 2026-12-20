@@ -5,6 +5,8 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.*
 import androidx.compose.foundation.pager.VerticalPager
@@ -29,12 +31,50 @@ import kotlinx.coroutines.launch
 fun ExploreScreen() {
     val a = Store.m()
     var q by remember { mutableStateOf("") }
-    val list = visiblePosts().filter { p -> q.isBlank() || p.caption.contains(q) || Store.nameOf(p.user).contains(q) || Store.handleOf(p.user).contains(q, true) }
-    val people = if (q.isBlank()) emptyList() else PEOPLE.filter { it.name.contains(q) || it.handle.contains(q, true) }
+    var searching by remember { mutableStateOf(false) }
+    val fr = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.activity.compose.BackHandler(searching) { searching = false; q = "" }
+    LaunchedEffect(searching) { if (searching) try { fr.requestFocus() } catch (_: Throwable) {} }
+    val recent = (a.extra["recent"] ?: "").split(",").filter { it.isNotBlank() }
+    fun setRecent(l: List<String>) { a.extra["recent"] = l.joinToString(","); Store.save() }
+    fun open(id: String) { setRecent((listOf(id) + recent.filter { it != id }).take(8)); Store.go("profile", id) }
+    if (searching) {
+        val people = PEOPLE.filter { q.isBlank() || it.name.contains(q) || it.handle.contains(q, true) }
+        val posts = if (q.isBlank()) emptyList() else visiblePosts().filter { it.caption.contains(q) }.take(9)
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().height(58.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBtn("arrowL", { searching = false; q = "" }, 26.dp)
+                Box(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+                    if (q.isEmpty()) T("بحث", 20.sp, 500, pal.m, lh = 1.3f)
+                    androidx.compose.foundation.text.BasicTextField(q, { q = it }, Modifier.fillMaxWidth().focusRequester(fr), singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 20.sp, color = pal.t), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.t))
+                }
+                IconBtn("send", { Store.go("messages") }, 26.dp, Color(0xFF6C7BFF), true)
+            }
+            Divider()
+            LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+                if (q.isBlank() && recent.isNotEmpty()) {
+                    item { Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { T("الأحدث", 19.sp, 800, modifier = Modifier.weight(1f)); Box(Modifier.pressScale({ setRecent(emptyList()) }, 0.95f).padding(6.dp)) { T("عرض الكل", 16.sp, 600, pal.t) } } }
+                    items(recent, key = { "r$it" }) { id ->
+                        val p = person(id)
+                        SearchRow(p, { open(id) }) { setRecent(recent - id) }
+                    }
+                }
+                item { T(if (q.isBlank()) "مزيد من الاقتراحات" else "الحسابات", 19.sp, 800, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
+                items(people.filter { q.isNotBlank() || it.id !in recent }, key = { "p${it.id}" }) { p -> SearchRow(p, { open(p.id) }, null) }
+                if (posts.isNotEmpty()) item { T("منشورات", 19.sp, 800, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
+                items(posts, key = { "q${it.id}" }) { p -> Row(Modifier.fillMaxWidth().pressScale({ Store.go("post", p.id) }, 0.98f).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Photo(p.img, Modifier.size(54.dp).clip(RoundedCornerShape(8.dp))); T(p.caption, 15.sp, 500, maxLines = 2, lh = 1.4f, modifier = Modifier.weight(1f)) } }
+            }
+        }
+        return
+    }
+    val list = visiblePosts()
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) { Field(q, { q = it }, "بحث", "search") }
+        Row(Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).background(pal.s1).pressScale({ searching = true }, 0.99f).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Ic("search", 22.dp, pal.m); T("بحث", 17.sp, 400, pal.m, lh = 1.3f)
+        }
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(3), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (people.isNotEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(3) }) { Column(Modifier.padding(horizontal = 16.dp)) { people.forEach { PersonRow(it) { Store.go("profile", it.id) } } } }
             items(list.size, key = { list[it].id }) { i ->
                 val p = list[i]
                 Box(Modifier.aspectRatio(1f).pressScale({ Store.go("post", p.id) }, 0.96f)) {
@@ -43,8 +83,19 @@ fun ExploreScreen() {
                     else if (i % 4 == 1) Ic("reel", 20.dp, Color.White, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
                 }
             }
-            if (list.isEmpty() && people.isEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(3) }) { Empty("search", "ما لقينا نتائج", "جرّب كلمة ثانية") }
         }
+    }
+}
+
+@Composable
+private fun SearchRow(p: Person, onClick: () -> Unit, onX: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().pressScale(onClick, 0.985f).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Avatar(p.av, 58.dp)
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { T(p.name, 17.sp, 700, maxLines = 1, lh = 1.3f, modifier = Modifier.weight(1f, false)); if (p.verified) Badge() }
+            T(p.handle, 15.sp, 400, pal.m, maxLines = 1, lh = 1.3f)
+        }
+        if (onX != null) Box(Modifier.size(40.dp).pressScale(onX, 0.85f), contentAlignment = Alignment.Center) { Ic("x", 20.dp, pal.m) }
     }
 }
 
@@ -72,32 +123,36 @@ fun ReelsScreen() {
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xDD000000))))
                 Box(Modifier.align(Alignment.Center)) { Ic("heart", 100.dp, Color.White, filled = true, modifier = Modifier.graphicsLayer { scaleX = heart.value; scaleY = heart.value; alpha = heart.value.coerceIn(0f, 1f) }) }
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 22.dp).width(60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.align(Alignment.BottomEnd).padding(start = 8.dp, bottom = 22.dp).width(64.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     RAct("heart", arK(p.likes * 5 + if (liked) 1 else 0), if (liked) pal.red else Color.White, liked) { Store.toggleLike(p) }
                     RAct("comment", arNum("%,d".format(Store.commentsOf(p).size * 600 + 1220)), Color.White) { UI.commentPost = p }
-                    RAct("refresh", arNum("%,d".format(p.views * 3)), Color.White) { UI.sharePost = p }
+                    RAct("refresh", arNum("%,d".format(p.views * 3)), Color.White) { Store.toast("تمت إعادة النشر") }
+                    RAct("send", arNum("%,d".format(p.views / 2 + 900)), Color.White) { UI.sharePost = p }
                     RAct("bookmark", arNum("%,d".format(p.views + 2000)), Color.White, a.saves[p.id] == true) { Store.toggleSave(p) }
-                    IconBtn("more", { UI.optPost = p }, 26.dp, Color.White)
-                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(9.dp)).border(2.dp, Color.White, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { Ic("vol", 18.dp, Color.White) }
+                    IconBtn("menu", { UI.optPost = p }, 26.dp, Color.White)
                 }
                 }
-                Column(Modifier.align(Alignment.BottomEnd).fillMaxWidth().padding(start = 76.dp, end = 14.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Avatar(Store.avatarOf(p.user), 36.dp, Modifier.pressScale({ Store.go("profile", p.user) }))
-                            T(Store.handleOf(p.user), 15.sp, 800, Color.White, lh = 1.2f, maxLines = 1, modifier = Modifier.weight(1f, false)); Badge()
-                            Spacer(Modifier.weight(1f))
-                            val on = a.follows[p.user] == true
-                            Box(Modifier.clip(RoundedCornerShape(8.dp)).border(1.dp, Color.White, RoundedCornerShape(8.dp)).pressScale({ Store.toggleFollow(p.user) }, 0.92f).widthIn(min = 76.dp).padding(horizontal = 12.dp, vertical = 5.dp), contentAlignment = Alignment.Center) { T(if (on) "تتابعه" else "متابعة", 13.sp, 700, Color.White, lh = 1.2f, maxLines = 1, align = TextAlign.Center) }
-                        }
+                Column(Modifier.align(Alignment.BottomEnd).fillMaxWidth().padding(start = 14.dp, end = 80.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(44.dp).clip(CircleShape).background(Brush.sweepGradient(listOf(Color(0xFFF59E0B), Color(0xFFDD2A7B), Color(0xFF8A3FF0), Color(0xFFF59E0B)))).padding(2.5.dp).pressScale({ Store.go("profile", p.user) })) { Avatar(Store.avatarOf(p.user), 39.dp) }
+                        T(Store.handleOf(p.user), 17.sp, 800, Color.White, lh = 1.2f, maxLines = 1, modifier = Modifier.weight(1f, false, ).widthIn(max = 150.dp)); Badge()
+                        val on = a.follows[p.user] == true
+                        Box(Modifier.clip(RoundedCornerShape(10.dp)).border(1.2.dp, Color.White, RoundedCornerShape(10.dp)).pressScale({ Store.toggleFollow(p.user) }, 0.92f).widthIn(min = 84.dp).padding(horizontal = 14.dp, vertical = 7.dp), contentAlignment = Alignment.Center) { T(if (on) "تتابعه" else "متابعة", 15.sp, 700, Color.White, lh = 1.2f, maxLines = 1, align = TextAlign.Center) }
                     }
-                    Rich("", p.caption, maxLines = 3)
-                    Row(Modifier.clip(CircleShape).background(Color(0x66000000)).padding(horizontal = 10.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Ic("vol", 14.dp, Color.White); T("${Store.handleOf(p.user)} • الصوت الأصلي", 12.sp, 500, Color.White, maxLines = 1, lh = 1.2f) }
+                    Rich("", p.caption, maxLines = 2)
                 }
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(prog.value).height(2.dp).background(Color.White))
             }
         }
-        T("الريلز", 22.sp, 900, Color.White, Modifier.fillMaxWidth().statusBarsPadding().padding(vertical = 14.dp), TextAlign.Center)
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBtn("plus", { UI.createMenu = true }, 30.dp, Color.White)
+            Spacer(Modifier.width(8.dp))
+            T("ريلز", 21.sp, 800, Color.White, Modifier.padding(horizontal = 12.dp), lh = 1.3f)
+            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                T("الأصدقاء", 21.sp, 600, Color(0xCCFFFFFF), lh = 1.3f)
+                Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) { listOf("a1", "a2", "a3").forEach { Avatar(it, 22.dp, Modifier.border(1.5.dp, Color.Black, CircleShape)) } }
+            }
+        }
     }
 }
 

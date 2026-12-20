@@ -240,6 +240,23 @@ fun TypingDots() {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean, onLong: () -> Unit, onRetry: () -> Unit) {
+    if (m.isCall && m.callDur == 0) {
+        val vid = m.callKind == "video"
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = if (m.me) Alignment.Start else Alignment.End) {
+            Column(Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(26.dp)).background(Color(0xFF262629)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(50.dp).clip(CircleShape).background(Color(0xFFEF7B88)), contentAlignment = Alignment.Center) { Ic(if (vid) "video" else "endcall", 26.dp, Color.White, filled = true) }
+                    Column {
+                        T(if (vid) "مكالمة فيديو لم يتم الرد" else "مكالمة صوتية لم يتم الرد", 17.sp, 700, Color.White, lh = 1.3f)
+                        T(fmtTime(m.ts), 14.sp, 400, Color(0xCCFFFFFF), lh = 1.3f)
+                    }
+                }
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF38383C)).pressScale({ Store.call = CallState(p.id, vid, "ring"); Store.go("call") }, 0.97f).padding(vertical = 13.dp), contentAlignment = Alignment.Center) { T("إعادة الاتصال", 17.sp, 700, Color.White, lh = 1.2f) }
+            }
+            T("اضغط ضغطًا مزدوجًا للتفاعل باستخدام ❤️", 13.sp, 400, pal.m, Modifier.padding(top = 4.dp, start = 6.dp, end = 6.dp))
+        }
+        return
+    }
     if (m.isCall) {
         Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
             Row(Modifier.clip(CircleShape).background(pal.s1).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
