@@ -1,5 +1,8 @@
 package com.jusoor.app
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -95,13 +98,12 @@ fun WelcomeScreen() {
             Tag("✨ استكشاف", Modifier.align(Alignment.TopStart).offset(x = 2.dp, y = 10.dp + (f2 * 0.6f).dp))
             Tag("📷 بعدسة 35مم", Modifier.align(Alignment.TopEnd).offset(y = (f1 * 0.6f).dp))
             Tag("📍 بغداد، العراق", Modifier.align(Alignment.BottomStart).offset(x = 28.dp, y = (f3 * 0.5f).dp))
-            Tag("♥ 14.2K", Modifier.align(Alignment.BottomEnd).offset(x = (-14).dp, y = (f2 * 0.5f).dp))
         }
         Spacer(Modifier.height(18.dp))
         Enter(2) { Ic("camera", 84.dp, pal.t, sw = 1.6f) }
         Spacer(Modifier.height(14.dp))
         Enter(3) { Row(verticalAlignment = Alignment.Bottom) { T("جسور", 50.sp, 900, lh = 1.25f); T(".", 50.sp, 900, pal.m, lh = 1.25f) } }
-        Enter(4) { T("وين تنبض القصص البصرية بالحياة", 15.sp, 500, pal.m) }
+        Enter(4) { T("وين تنبض القصص البصرية بالحياة", 15.sp, 500, pal.m, Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { if (!Cloud.enabled) keyOpen = true }) }) }
         Spacer(Modifier.weight(1f).defaultMinSize(minHeight = 28.dp))
         Enter(5) { Btn("ابدأ الآن", { Store.go("signup") }, Modifier.fillMaxWidth(), "s", "arrowL") }
         Spacer(Modifier.height(10.dp))
@@ -120,7 +122,6 @@ fun WelcomeScreen() {
             }
         }
         Spacer(Modifier.height(10.dp))
-        if (!Cloud.enabled) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.Center) { T("ربط السيرفر (Firebase)", 13.sp, 700, Color(0xFF6AB6F5), Modifier.tap { keyOpen = true }.padding(8.dp), underline = true) }
     }
     if (keyOpen) androidx.compose.ui.window.Dialog({ keyOpen = false }) {
         Column(Modifier.clip(RoundedCornerShape(20.dp)).background(pal.s1).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -171,7 +172,6 @@ fun LoginScreen() {
             Enter(5) { Sep("أو") }
             Enter(6) { Row(Modifier.tap { Store.toast("الدخول عبر Facebook قريباً") }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { FacebookLogo(22.dp); T("المتابعة بحساب فيسبوك", 15.sp, 700, Color(0xFF6AB6F5)) } }
             Spacer(Modifier.height(8.dp))
-            if (!Cloud.enabled) T("للتجربة: demo@jusoor.app / 12345678", 12.sp, 400, pal.m)
         }
         Divider()
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.Center) {

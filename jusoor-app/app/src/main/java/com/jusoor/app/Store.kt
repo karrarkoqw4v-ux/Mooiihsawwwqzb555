@@ -45,8 +45,9 @@ object Store {
         prefs = ctx.getSharedPreferences("jusoor_v2", Context.MODE_PRIVATE)
         Cloud.init(c)
         load()
-        if (Cloud.enabled) { accounts.remove("user_iraq"); if (Cloud.uid == null) cur = null }
-        else { seedDemoData(); if (!accounts.containsKey("user_iraq")) seedDemo() }
+        accounts.remove("user_iraq")
+        if (Cloud.enabled && Cloud.uid == null) cur = null
+        else if (cur == "user_iraq") cur = null
         stack.clear()
         val a = me
         stack.add(Route(if (a == null) "welcome" else if (a.onboarded) "home" else "interests"))

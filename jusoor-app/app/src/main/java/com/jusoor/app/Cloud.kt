@@ -32,10 +32,13 @@ object Cloud {
     private val syncTs = HashMap<String, Long>()
     private val commentTs = HashMap<String, Long>()
 
+    /** Firebase Web API key; fill in to connect without the hidden dialog. */
+    const val DEFAULT_KEY = ""
+
     fun init(c: Context) {
         ctx = c.applicationContext
         sp = ctx.getSharedPreferences("jusoor_cloud", Context.MODE_PRIVATE)
-        apiKey = sp.getString("key", "") ?: ""
+        apiKey = sp.getString("key", "")?.ifBlank { DEFAULT_KEY } ?: DEFAULT_KEY
         uid = sp.getString("uid", null); idToken = sp.getString("tok", "") ?: ""; refresh = sp.getString("ref", "") ?: ""; exp = sp.getLong("exp", 0L)
     }
 

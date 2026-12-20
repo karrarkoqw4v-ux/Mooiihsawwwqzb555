@@ -106,16 +106,7 @@ class Nt(val kind: String, val user: String, val text: String, val time: String,
 @Composable
 fun NotifsScreen() {
     val a = Store.m()
-    val all = if (Cloud.enabled) Cloud.notifs.toList() else listOf(
-        Nt("follow", "mustafa", "بدأ بمتابعتك.", "٥ س", true),
-        Nt("like", "ahmed", "و٣ آخرين أعجبوا بصورتك.", "٣ س", true, "s1"),
-        Nt("comment", "noor", "علّقت: \"التكوين مذهل! 📸🙌\"", "٥ س", true, "s4"),
-        Nt("mention", "sara", "ذكرتك بتعليق: @${a.handle} شوف هذا!", "١ ي", true, "s6"),
-        Nt("tag", "mohammed", "أشار إليك بصورة.", "٢ ي", true, "s9"),
-        Nt("like", "ali", "أعجب بتعليقك.", "٣ أ", false, "s2"),
-        Nt("follow", "yasmin", "بدأت بمتابعتك.", "٣ أ", false),
-        Nt("like", "zain", "أعجب بمنشورك.", "٤ أ", false, "s7"),
-    )
+    val all = Cloud.notifs.toList()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("chevR", { Store.back() }, 26.dp)

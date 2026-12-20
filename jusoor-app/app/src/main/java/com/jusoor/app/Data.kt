@@ -146,4 +146,4 @@ class Acc(
     val verified get() = handle == "user_iraq"
 }
 
-fun seedDemoData() { if (PEOPLE.isEmpty()) PEOPLE.addAll(DEMO_PEOPLE); if (POSTS.isEmpty()) POSTS.addAll(demoPosts()) }
+fun seedDemoData() { /* no demo data: everything comes from the real database */ }

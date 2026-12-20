@@ -54,6 +54,17 @@ fun MessagesScreen() {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             T("الرسائل", 16.sp, 800, modifier = Modifier.weight(1f)); T("الطلبات", 15.sp, 700, Color(0xFF3797F0), Modifier.tap { Store.toast("لا توجد طلبات رسائل") })
         }
+        if (ps.isEmpty()) {
+            val tr = rememberInfiniteTransition(label = "bob")
+            val bob by tr.animateFloat(-6f, 6f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b")
+            val wig = remember { Animatable(0f) }
+            val sc = rememberCoroutineScope()
+            Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Box(Modifier.graphicsLayer { translationY = bob * density; rotationZ = wig.value }.pressScale({ sc.launch { for (v in listOf(-14f, 12f, -8f, 5f, 0f)) wig.animateTo(v, tween(80)) } }, 0.88f).padding(12.dp)) { Ic("comment", 58.dp, pal.m) }
+                T("ما عندك محادثات بعد", 17.sp, 700, modifier = Modifier.padding(top = 8.dp), lh = 1.3f)
+                T("ابحث عن شخص وابدأ المحادثة", 14.sp, 400, pal.m, lh = 1.4f)
+            }
+        }
         LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
             items(ps, key = { it.id }) { p ->
                 val last = Store.lastMsg(p.id); val mt = Store.meta(p.id)
