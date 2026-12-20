@@ -853,6 +853,27 @@
         ".write": true,
         ".validate": "newData.isString() && newData.val().length <= 40"
       }
+    },
+    "calls": {
+      ".read": false,
+      ".write": false,
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['from','ts','state'])",
+        "from": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "video": {
+          ".validate": "newData.isBoolean()"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "state": {
+          ".validate": "newData.isString() && (newData.val() == 'ring' || newData.val() == 'accepted' || newData.val() == 'declined' || newData.val() == 'ended')"
+        }
+      }
     }
   }
 }

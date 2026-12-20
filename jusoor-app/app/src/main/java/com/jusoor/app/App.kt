@@ -53,6 +53,7 @@ fun ScreenHost(r: Route) {
         "login" -> LoginScreen()
         "signup" -> SignupScreen()
         "reset" -> ResetScreen()
+        "hello" -> HelloScreen()
         "interests" -> InterestsScreen()
         "setup" -> SetupScreen()
         "editprofile" -> EditProfileScreen()

@@ -70,7 +70,7 @@ fun ViewerScreen(media: String, start: Int, caption: String = "") {
     val pager = rememberPagerState(start.coerceIn(0, (list.size - 1).coerceAtLeast(0))) { list.size }
     var ui by remember { mutableStateOf(true) }
     var share by remember { mutableStateOf(false) }
-    val cur = list.getOrElse(pager.currentPage) { "s1" }
+    val cur = list.getOrElse(pager.currentPage) { "none" }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { i ->
             val k = list[i]

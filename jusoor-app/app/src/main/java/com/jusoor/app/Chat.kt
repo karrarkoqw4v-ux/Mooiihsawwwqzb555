@@ -129,10 +129,10 @@ fun ChatScreen(id: String) {
                     Row(Modifier.weight(1f).pressScale({ Store.go("profile", id) }, 0.98f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Avatar(p.av, 40.dp, online = p.online)
                         Column { Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { T(p.short, 16.sp, 800, maxLines = 1, lh = 1.25f); if (p.verified) Badge() }
-                            T(if (typing) "يكتب الآن..." else if (p.online) "نشط الآن" else p.seen, 12.sp, 400, if (typing || p.online) pal.green else pal.m, maxLines = 1, lh = 1.3f) }
+                            T(if (typing) "يكتب الآن..." else if (p.online) "متصل الآن" else p.seen, 12.sp, 400, if (typing || p.online) pal.green else pal.m, maxLines = 1, lh = 1.3f) }
                     }
-                    IconBtn("phone", { Store.call = CallState(id, false, "ring"); Store.go("call") }, 24.dp)
-                    IconBtn("video", { Store.call = CallState(id, true, "ring"); Store.go("call") }, 26.dp)
+                    IconBtn("phone", { Store.startCall(id, false) }, 24.dp)
+                    IconBtn("video", { Store.startCall(id, true) }, 26.dp)
                     IconBtn("more", { menu = true }, 24.dp)
                 }
             }
@@ -262,7 +262,7 @@ fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean
                         T(fmtTime(m.ts), 14.sp, 400, Color(0xCCFFFFFF), lh = 1.3f)
                     }
                 }
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF38383C)).pressScale({ Store.call = CallState(p.id, vid, "ring"); Store.go("call") }, 0.97f).padding(vertical = 13.dp), contentAlignment = Alignment.Center) { T("إعادة الاتصال", 17.sp, 700, Color.White, lh = 1.2f) }
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF38383C)).pressScale({ Store.startCall(p.id, vid) }, 0.97f).padding(vertical = 13.dp), contentAlignment = Alignment.Center) { T("إعادة الاتصال", 17.sp, 700, Color.White, lh = 1.2f) }
             }
             T("اضغط ضغطًا مزدوجًا للتفاعل باستخدام ❤️", 13.sp, 400, pal.m, Modifier.padding(top = 4.dp, start = 6.dp, end = 6.dp))
         }
@@ -318,7 +318,21 @@ fun CallHost() {
     val p = person(c.id)
     val cctx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(c) {
-        if (c.state == "ring") { delay(3200); if (Store.call === c) { if ((p.id.hashCode() and 3) == 0) { Store.endCall(); if (Store.stack.lastOrNull()?.name == "call") Store.back() } else c.state = "on" } }
+        if (c.state == "ring") { delay(45000); if (Store.call === c && c.state == "ring") { Store.endCall(); if (Store.stack.lastOrNull()?.name == "call") Store.back() } }
+    }
+    DisposableEffect(c.state) {
+        var rt: android.media.Ringtone? = null; var tg: android.media.ToneGenerator? = null; var vb: android.os.Vibrator? = null
+        try {
+            if (c.state == "in") {
+                rt = android.media.RingtoneManager.getRingtone(cctx, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE))
+                if (android.os.Build.VERSION.SDK_INT >= 28) rt?.isLooping = true
+                rt?.play()
+                @Suppress("DEPRECATION") run { vb = cctx.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator; vb?.vibrate(longArrayOf(0, 800, 900), 0) }
+            } else if (c.state == "ring") {
+                tg = android.media.ToneGenerator(android.media.AudioManager.STREAM_VOICE_CALL, 80); tg?.startTone(android.media.ToneGenerator.TONE_SUP_RINGTONE)
+            }
+        } catch (_: Throwable) {}
+        onDispose { try { rt?.stop(); tg?.release(); vb?.cancel() } catch (_: Throwable) {} }
     }
     LaunchedEffect(c.state) { if (c.state == "on") { while (true) { delay(1000); c.sec++ } } }
     val fl = Store.m().settings.flags
@@ -394,7 +408,7 @@ fun CallScreen() {
             }
             if (c.state == "in") Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 CallBtn("endcall", Color(0xFFE23B3B), "رفض", big = true) { Store.endCall(); Store.back() }
-                CallBtn("phone", Color(0xFF2EB86B), "قبول", big = true) { c.state = "on" }
+                CallBtn("phone", Color(0xFF2EB86B), "قبول", big = true) { c.state = "on"; if (Cloud.enabled) Cloud.setCallState(Cloud.uid ?: "", "accepted") }
             } else Row(Modifier.fillMaxWidth().padding(bottom = 18.dp).clip(RoundedCornerShape(40.dp)).background(Color(0x40FFFFFF)).padding(horizontal = 18.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 IG("endcall", Color(0xFFE23B3B), Color.White) { Store.endCall(); Store.back() }
                 IG(if (c.mute) "micoff" else "mic", if (c.mute) Color(0xFF0095F6) else Color(0x40FFFFFF), Color.White) { c.mute = !c.mute }

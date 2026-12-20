@@ -60,6 +60,12 @@ fun Photo(key0: String, modifier: Modifier = Modifier, scale: ContentScale = Con
         val b = bmp
         if (b != null) Image(b, null, modifier, contentScale = scale, colorFilter = filter)
         else Box(modifier.background(pal.s2))
+    } else if (Imgs.ids[key] == null) {
+        androidx.compose.foundation.Canvas(modifier.background(Color(0xFFF0F0F3))) {
+            val w = size.width; val h = size.height
+            drawCircle(Color(0xFFC3C5CC), radius = w * 0.17f, center = androidx.compose.ui.geometry.Offset(w / 2, h * 0.38f))
+            drawOval(Color(0xFFC3C5CC), topLeft = androidx.compose.ui.geometry.Offset(w * 0.2f, h * 0.62f), size = androidx.compose.ui.geometry.Size(w * 0.6f, h * 0.55f))
+        }
     } else {
         val id = Imgs.ids[key] ?: R.drawable.s1
         Image(painterResource(id), null, modifier, contentScale = scale, colorFilter = filter)

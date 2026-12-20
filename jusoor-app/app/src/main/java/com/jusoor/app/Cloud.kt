@@ -31,6 +31,7 @@ object Cloud {
     val notifs = mutableStateListOf<Nt>()
     var feedLoading by mutableStateOf(false)
     private var loop: Job? = null
+    private var callLoop: Job? = null
     private val syncTs = HashMap<String, Long>()
     private val commentTs = HashMap<String, Long>()
 
@@ -45,7 +46,7 @@ object Cloud {
 
     fun setKey(k: String) { apiKey = k.trim(); sp.edit().putString("key", apiKey).apply() }
     private fun saveSession() { sp.edit().putString("uid", uid).putString("tok", "").apply() }
-    fun clearSession() { uid = null; idToken = ""; refresh = ""; exp = 0; saveSession(); loop?.cancel(); stories.clear(); notifs.clear(); syncTs.clear() }
+    fun clearSession() { uid = null; idToken = ""; refresh = ""; exp = 0; saveSession(); loop?.cancel(); callLoop?.cancel(); stories.clear(); notifs.clear(); syncTs.clear() }
 
     // ---------- http ----------
     private suspend fun http(method: String, url: String, body: String? = null, form: Boolean = false): Pair<Int, String> = withContext(Dispatchers.IO) {
@@ -174,7 +175,7 @@ object Cloud {
                 raw.startsWith("v64:") -> { val f = cacheFile("$name.mp4"); if (!f.exists()) f.writeBytes(android.util.Base64.decode(raw.removePrefix("v64:"), android.util.Base64.DEFAULT)); "v:" + f.absolutePath }
                 else -> raw
             }
-        } catch (_: Throwable) { "s1" }
+        } catch (_: Throwable) { "none" }
     }
 
     private fun cachedKey(name: String): String? {
@@ -183,7 +184,7 @@ object Cloud {
         return null
     }
 
-    private fun defaultAvatar(id: String) = "a${(Math.abs(id.hashCode()) % 8) + 1}"
+    private fun defaultAvatar(id: String) = "none"
 
     // ---------- users ----------
     private fun addPerson(p: Person) {
@@ -192,11 +193,65 @@ object Cloud {
         if (i >= 0) PEOPLE[i] = p else PEOPLE.add(p)
     }
 
+    private fun presenceOnline(ls: Long) = ls > 0 && System.currentTimeMillis() - ls < 70_000
+    private fun presenceText(ls: Long): String {
+        if (ls <= 0) return "غير متصل"
+        if (presenceOnline(ls)) return "متصل الآن"
+        val c = java.util.Calendar.getInstance().apply { timeInMillis = ls }
+        val now = java.util.Calendar.getInstance()
+        val h = c.get(java.util.Calendar.HOUR); val hh = if (h == 0) 12 else h
+        val t = arNum("%d:%02d".format(hh, c.get(java.util.Calendar.MINUTE))) + " " + (if (c.get(java.util.Calendar.AM_PM) == 0) "ص" else "م")
+        val sameDay = c.get(java.util.Calendar.DAY_OF_YEAR) == now.get(java.util.Calendar.DAY_OF_YEAR) && c.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR)
+        return "آخر ظهور " + (if (sameDay) "" else "قبل " + arNum(((now.timeInMillis - ls) / 86400000L + 1).toString()) + " يوم · ") + t
+    }
+    /** re-read presence of the given users */
+    suspend fun refreshPresence(ids: Collection<String>) {
+        for (id in ids.distinct().take(30)) {
+            if (id == uid) continue
+            val j = get("users/$id/lastSeen") as? Number ?: continue
+            val ls = j.toLong()
+            withContext(Dispatchers.Main) {
+                val i = PEOPLE.indexOfFirst { it.id == id }
+                if (i >= 0) { val o = PEOPLE[i]; PEOPLE[i] = Person(o.id, o.name, o.handle, o.av, o.verified, o.bio, presenceOnline(ls), presenceText(ls), o.followers, o.following, o.posts) }
+            }
+        }
+    }
+    // ---------- calls (signaling through the database) ----------
+    private var lastCallTs = 0L
+    fun startCallSignal(other: String, video: Boolean) { Store.scope.launch { put("calls/$other", JSONObject().put("from", uid ?: "").put("video", video).put("ts", System.currentTimeMillis()).put("state", "ring")) } }
+    fun setCallState(callee: String, st: String) { if (callee.isBlank()) return; Store.scope.launch { patch("calls/$callee", JSONObject().put("state", st)) } }
+    private suspend fun pollCalls() {
+        val me = uid ?: return
+        val c = Store.call
+        if (c == null) {
+            val j = get("calls/$me") as? JSONObject ?: return
+            val ts = j.optLong("ts"); val from = j.optString("from")
+            if (j.optString("state") == "ring" && from.isNotBlank() && ts != lastCallTs && System.currentTimeMillis() - ts < 40_000) {
+                lastCallTs = ts; loadUser(from)
+                withContext(Dispatchers.Main) { if (Store.call == null) { Store.call = CallState(from, j.optBoolean("video"), "in", incoming = true); Store.go("call") } }
+            }
+        } else {
+            val callee = if (c.incoming) me else c.id
+            val g = get("calls/$callee"); if (g === FAIL) return
+            val j = g as? JSONObject; val st = j?.optString("state") ?: "none"
+            withContext(Dispatchers.Main) {
+                if (Store.call !== c) return@withContext
+                val young = System.currentTimeMillis() - c.startedAt < 7000
+                when {
+                    st == "accepted" && c.state == "ring" -> c.state = "on"
+                    c.state == "in" && st != "ring" -> { Store.endCall(); if (Store.stack.lastOrNull()?.name == "call") Store.back(); Store.toast("مكالمة فائتة") }
+                    st == "ended" || st == "declined" || (st == "none" && !young) -> if (c.state != "in") { Store.endCall(); if (Store.stack.lastOrNull()?.name == "call") Store.back() }
+                }
+            }
+        }
+    }
+    suspend fun touch() { val id = uid ?: return; put("users/$id/lastSeen", System.currentTimeMillis()) }
+
     private suspend fun personFrom(id: String, j: JSONObject): Person {
         val av = j.optString("avatar")
         val key = if (av.startsWith("i64:")) unpackMedia("av_${id}_${av.length}_${av.hashCode()}", av) else defaultAvatar(id)
         return Person(id, j.optString("name", "مستخدم"), j.optString("handle", "user"), key, j.optBoolean("verified"), j.optString("bio"),
-            false, "", j.optInt("followerCount"), j.optInt("followingCount"), j.optInt("postCount"))
+            presenceOnline(j.optLong("lastSeen")), presenceText(j.optLong("lastSeen")), j.optInt("followerCount"), j.optInt("followingCount"), j.optInt("postCount"))
     }
 
     suspend fun loadUser(id: String): Person? {
@@ -281,8 +336,8 @@ object Cloud {
                     val keys = ArrayList<String>()
                     for (i in 0 until n) {
                         val k = cachedKey("pm_${pid}_$i") ?: when (mk.getOrNull(i)) {
-                            'b' -> raw.getOrElse(i) { "s1" }
-                            else -> { val m = get("postMedia/$pid/$i") as? String; if (m == null) "s1" else unpackMedia("pm_${pid}_$i", m) }
+                            'b' -> raw.getOrElse(i) { "none" }
+                            else -> { val m = get("postMedia/$pid/$i") as? String; if (m == null) "none" else unpackMedia("pm_${pid}_$i", m) }
                         }
                         keys.add(k)
                     }
@@ -426,10 +481,13 @@ object Cloud {
     fun startSync() {
         loop?.cancel()
         if (uid == null) return
+        callLoop?.cancel()
+        callLoop = Store.scope.launch { while (isActive && uid != null) { try { pollCalls() } catch (_: Throwable) {}; delay(1500) } }
         loop = Store.scope.launch {
             var n = 0
             while (isActive && uid != null) {
                 try {
+                    if (n % 3 == 0) { touch(); refreshPresence(PEOPLE.filter { Store.lastMsg(it.id) != null || Store.curChat == it.id }.map { it.id }) }
                     if (n % 8 == 0) { refreshFeed(); refreshStories(); loadNotifs(); if (n == 0) loadSuggestions() }
                     pollChats()
                 } catch (_: Throwable) { }

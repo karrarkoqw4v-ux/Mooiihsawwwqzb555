@@ -23,9 +23,9 @@ object Imgs {
 
 class Person(
     val id: String, val name: String, val handle: String, val av: String,
-    val verified: Boolean = false, val bio: String = "مصور هاوي | عاشق بغداد 📷",
-    val online: Boolean = false, val seen: String = "آخر ظهور اليوم",
-    val followers: Int = 1200, val following: Int = 180, val posts: Int = 40,
+    val verified: Boolean = false, val bio: String = "",
+    val online: Boolean = false, val seen: String = "",
+    val followers: Int = 0, val following: Int = 0, val posts: Int = 0,
 ) {
     val first get() = name.substringBefore("|").trim().substringBefore(" ")
     val short get() = name.substringBefore("|").trim()
@@ -128,7 +128,7 @@ class Acc(
     var name by mutableStateOf(name)
     var bio by mutableStateOf("")
     var link by mutableStateOf("")
-    var avatar by mutableStateOf("a5")
+    var avatar by mutableStateOf("none")
     var onboarded by mutableStateOf(false)
     var reqs by mutableIntStateOf(25)
     val topics: SnapshotStateList<Int> = mutableStateListOf()

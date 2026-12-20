@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.sp
 // ---------- stories: archive + highlights ----------
 fun parseEntry(l: String): SEntry {
     val p = l.split("\u0001")
-    return SEntry(p.getOrElse(0) { "s1" }, p.getOrElse(1) { "0" }.toIntOrNull() ?: 0, decOv(p.getOrElse(2) { "" }), l, p.getOrNull(3)?.toLongOrNull() ?: System.currentTimeMillis())
+    return SEntry(p.getOrElse(0) { "none" }, p.getOrElse(1) { "0" }.toIntOrNull() ?: 0, decOv(p.getOrElse(2) { "" }), l, p.getOrNull(3)?.toLongOrNull() ?: System.currentTimeMillis())
 }
 
 fun allStories(): List<SEntry> = (Store.m().extra["story"] ?: "").split("\n").filter { it.isNotBlank() }.map { parseEntry(it) }

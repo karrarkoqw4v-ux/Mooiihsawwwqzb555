@@ -57,8 +57,7 @@ fun InterestsScreen() {
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(22.dp)).background(pal.s1).border(1.dp, pal.line, RoundedCornerShape(22.dp)).padding(14.dp), horizontalAlignment = Alignment.Start) {
             Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row { listOf("a1", "a2", "a3").forEachIndexed { i, k -> Box(Modifier.offset(x = (i * 10).dp).border(1.5.dp, pal.s1, CircleShape)) { Avatar(k, 24.dp) } } }
-                Spacer(Modifier.width(10.dp)); T("${a.topics.size} مواضيع مختارة", 13.sp, 400, pal.m)
+                T("${a.topics.size} مواضيع مختارة", 13.sp, 400, pal.m)
             }
             Btn("متابعة (${a.topics.size})", { Store.go("setup") }, Modifier.fillMaxWidth(), "p", "arrowL", enabled = a.topics.size >= 3)
         }

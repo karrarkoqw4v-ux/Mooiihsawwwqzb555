@@ -53,7 +53,9 @@ fun ProfileScreen(id: String) {
                 item(span = { GridItemSpan(3) }) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Box(Modifier.pressScale({ if (!mine) Store.go("story", id) })) { StoryRing(av, 78.dp, seen = mine) }
+                            val hasStory = if (mine) myStories().isNotEmpty() else Cloud.stories.containsKey(id)
+                            if (hasStory) Box(Modifier.pressScale({ Store.go("story", id) })) { StoryRing(av, 78.dp, seen = mine) }
+                            else Box(Modifier.size(90.dp), contentAlignment = Alignment.Center) { Avatar(av, 78.dp) }
                             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 Stat("${posts.size}", "منشور"); Stat(fmtK(followers), "متابع") { Store.go("flist", if (mine) "me" else id, "followers") }; Stat(fmtK(following), "يتابع") { Store.go("flist", if (mine) "me" else id, "following") }
                             }

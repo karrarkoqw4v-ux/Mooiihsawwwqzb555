@@ -100,9 +100,9 @@ fun WelcomeScreen() {
             Tag("📍 بغداد، العراق", Modifier.align(Alignment.BottomStart).offset(x = 28.dp, y = (f3 * 0.5f).dp))
         }
         Spacer(Modifier.height(18.dp))
-        Enter(2) { Ic("camera", 84.dp, pal.t, sw = 1.6f) }
+        Enter(2) { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.logo_mark), null, Modifier.size(width = 132.dp, height = 119.dp)) }
         Spacer(Modifier.height(14.dp))
-        Enter(3) { Row(verticalAlignment = Alignment.Bottom) { T("جسور", 50.sp, 900, lh = 1.25f); T(".", 50.sp, 900, pal.m, lh = 1.25f) } }
+        Enter(3) { Row(verticalAlignment = Alignment.Bottom) { T("Jusoor", 48.sp, 900, lh = 1.25f); T(".", 48.sp, 900, pal.m, lh = 1.25f) } }
         Enter(4) { T("وين تنبض القصص البصرية بالحياة", 15.sp, 500, pal.m) }
         Spacer(Modifier.weight(1f).defaultMinSize(minHeight = 28.dp))
         Enter(5) { Btn("ابدأ الآن", { Store.go("signup") }, Modifier.fillMaxWidth(), "s", "arrowL") }

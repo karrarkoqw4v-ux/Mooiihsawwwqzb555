@@ -180,7 +180,7 @@ fun CreateScreen(start: String) {
                 medias, idx, { idx = it }, { if (medias.size < 5) addG.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) else Store.toast("الحد الأقصى ٥ عناصر") },
                 { i -> if (medias.size > 1) { medias.removeAt(i); filters.removeAt(i); ovsL.removeAt(i); idx = idx.coerceAtMost(medias.lastIndex) } },
                 textStart, { medias[idx] = it },
-                onClose = { stage = if (mode == "story") "cam" else "pick" },
+                onClose = { if (textStart) Store.back() else stage = if (mode == "story") "cam" else "pick" },
                 onNext = { if (mode == "story") publishStory() else stage = "final" }) }
             else -> FinalStage(medias.toList(), filters.firstOrNull() ?: 0, cap, { cap = it }, music, opts, ::publishReel) { stage = "edit" }
         }

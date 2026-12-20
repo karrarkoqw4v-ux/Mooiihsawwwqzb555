@@ -18,6 +18,7 @@ class CallState(val id: String, video: Boolean, state: String, val incoming: Boo
     var spk by mutableStateOf(false)
     var camOff by mutableStateOf(false)
     var min by mutableStateOf(false)
+    val startedAt = System.currentTimeMillis()
 }
 
 object Store {
@@ -172,7 +173,6 @@ object Store {
 
     fun cloudLogin(email: String, pw: String, done: (String?) -> Unit) = scope.launch {
         val e = email.trim()
-        if (!e.contains("@")) { done("اكتب البريد الإلكتروني (تسجيل الدخول باسم المستخدم غير متاح)"); return@launch }
         val err = Cloud.signIn(e, pw)
         if (err != null) { done(err); return@launch }
         val j = Cloud.myProfile()
@@ -187,8 +187,8 @@ object Store {
         val err = Cloud.signUp(email.trim(), pw)
         if (err != null) { done(err); return@launch }
         if (!Cloud.createProfile(name.trim(), h, email.trim())) { Cloud.deleteAccount(); Cloud.clearSession(); done("تعذّر إنشاء الملف (تحقق من قواعد قاعدة البيانات أو اسم المستخدم)"); return@launch }
-        val a = Acc(h, name.trim(), email.trim(), ""); a.avatar = "a${(Math.abs((Cloud.uid ?: "").hashCode()) % 8) + 1}"; a.extra["uid"] = Cloud.uid ?: ""
-        accounts[h] = a; cur = h; save(); Cloud.startSync(); done(null); replace("interests")
+        val a = Acc(h, name.trim(), email.trim(), ""); a.avatar = "none"; a.extra["uid"] = Cloud.uid ?: ""
+        accounts[h] = a; cur = h; save(); Cloud.startSync(); done(null); replace("hello")
     }
 
     fun onCloudEnabled() { PEOPLE.clear(); POSTS.clear(); accounts.remove("user_iraq"); cur = null; save() }
@@ -277,8 +277,14 @@ object Store {
         }
     }
 
+    fun startCall(id: String, video: Boolean) {
+        if (call != null) { go("call"); return }
+        call = CallState(id, video, "ring"); go("call")
+        if (Cloud.enabled) Cloud.startCallSignal(id, video)
+    }
     fun endCall() {
         val c = call ?: return
+        if (Cloud.enabled) Cloud.setCallState(if (c.incoming) (Cloud.uid ?: "") else c.id, if (c.state == "in") "declined" else "ended")
         val dur = if (c.state == "on") c.sec else 0
         conv(c.id).add(Msg(uid(), !c.incoming, "", System.currentTimeMillis(), 2, callKind = if (c.video) "video" else "voice", callDur = dur))
         call = null; save(); chatTick++

@@ -126,11 +126,7 @@ fun PostCard(p: Post, detail: Boolean = false) {
         } }
         Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             val lk = p.likes + if (liked) 1 else 0
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row { listOf("a1", "a3").forEachIndexed { i, k -> Box(Modifier.offset(x = (i * 10).dp).border(1.5.dp, pal.bg, CircleShape)) { Avatar(k, 22.dp) } } }
-                Spacer(Modifier.width(6.dp))
-                Text(androidx.compose.ui.text.buildAnnotatedString { append("أعجب بها "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)); append("أحمد"); pop(); append(" و "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)); append(arNum(fmtN(lk))); pop(); append(" آخرين") }, color = pal.t, fontSize = 14.sp, fontFamily = Cairo)
-            }
+            if (lk > 0) T(arNum(fmtN(lk)) + " إعجاب", 14.sp, 800, lh = 1.3f)
             Store.m().extra["pm_${p.id}"]?.let { optsLabel(it) }?.takeIf { it.isNotEmpty() }?.let { T(it, 12.5.sp, 600, pal.m, Modifier.clip(RoundedCornerShape(8.dp)).background(pal.s1).padding(horizontal = 8.dp, vertical = 3.dp), lh = 1.3f) }
             Rich(Store.handleOf(p.user), p.caption, maxLines = if (detail) Int.MAX_VALUE else 3)
             if (!detail) { val n = Store.commentsOf(p).size; if (n > 0) T("عرض جميع التعليقات (${arNum(n.toString())})", 14.sp, 400, pal.m, Modifier.tap { Store.go("post", p.id) }) }
@@ -215,7 +211,7 @@ fun StoryScreen(startId: String) {
     val pAv = if (isMe) a.avatar else person.av
     val pHandle = if (isMe) a.handle else person.handle
     val pFirst = if (hl != null) hl.name else if (isMe) "قصتك" else person.first
-    val imgs = remember(pid, a.extra["story"]) { if (hl != null) hl.entries.map { parseEntry(it) }.ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else if (isMe) myStories().ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else if (Cloud.enabled) (Cloud.stories[pid] ?: emptyList()).ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else POSTS.filter { it.user == pid }.take(5).map { SEntry(it.img, 0, emptyList()) }.ifEmpty { listOf(SEntry("s1", 0, emptyList())) } }
+    val imgs = remember(pid, a.extra["story"]) { if (hl != null) hl.entries.map { parseEntry(it) }.ifEmpty { listOf(SEntry("none", 0, emptyList())) } else if (isMe) myStories().ifEmpty { listOf(SEntry("none", 0, emptyList())) } else if (Cloud.enabled) (Cloud.stories[pid] ?: emptyList()).ifEmpty { listOf(SEntry("none", 0, emptyList())) } else POSTS.filter { it.user == pid }.take(5).map { SEntry(it.img, 0, emptyList()) }.ifEmpty { listOf(SEntry("none", 0, emptyList())) } }
     var si by remember(pid) { mutableIntStateOf(0) }
     fun next() { if (si < imgs.size - 1) si++ else if (idx < order.size - 1) { a.settings.flags["seen_$pid"] = true; idx++ } else { a.settings.flags["seen_$pid"] = true; Store.back() } }
     fun prev() { if (si > 0) si-- else if (idx > 0) idx-- }

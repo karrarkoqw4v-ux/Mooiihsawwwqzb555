@@ -104,9 +104,10 @@ private fun SearchRow(p: Person, onClick: () -> Unit, onX: (() -> Unit)?) {
 fun ReelsScreen() {
     val a = Store.m()
     val mineR = a.posts.filter { it.cat == "ريلز" }
-    val items = remember(mineR.size) { mineR + POSTS.filter { it.ratio >= 1.1f }.ifEmpty { POSTS } }
+    val items = remember(mineR.size, POSTS.size) { mineR + POSTS.filter { it.cat == "ريلز" } }
     val pager = rememberPagerState { items.size }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (items.isEmpty()) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { Ic("ig_reel", 56.dp, Color(0x99FFFFFF), sw = 2.2f); T("لا يوجد ريلز", 19.sp, 700, Color.White, Modifier.padding(top = 12.dp), lh = 1.3f); T("انشر أول ريلز أو تابع ناس ينشرون", 14.sp, 400, Color(0xAAFFFFFF), lh = 1.4f) }
         VerticalPager(pager, Modifier.fillMaxSize()) { i ->
             val p = items[i]
             val liked = a.likes[p.id] == true
@@ -132,11 +133,10 @@ fun ReelsScreen() {
                 Box(Modifier.align(Alignment.Center)) { Ic("heart", 100.dp, Color.White, filled = true, modifier = Modifier.graphicsLayer { scaleX = heart.value; scaleY = heart.value; alpha = heart.value.coerceIn(0f, 1f) }) }
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
                 Column(Modifier.align(Alignment.BottomEnd).padding(start = 8.dp, bottom = 18.dp).width(52.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    RAct("heart", arK(p.likes * 5 + if (liked) 1 else 0), if (liked) pal.red else Color.White, liked) { Store.toggleLike(p) }
-                    RAct("comment", arNum("%,d".format(Store.commentsOf(p).size * 600 + 1220)), Color.White) { UI.commentPost = p }
-                    RAct("refresh", arNum("%,d".format(p.views * 3)), Color.White) { Store.toast("تمت إعادة النشر") }
-                    RAct("send", arNum("%,d".format(p.views / 2 + 900)), Color.White) { UI.sharePost = p }
-                    RAct("bookmark", arNum("%,d".format(p.views + 2000)), Color.White, a.saves[p.id] == true) { Store.toggleSave(p) }
+                    RAct("heart", arK(p.likes + if (liked) 1 else 0), if (liked) pal.red else Color.White, liked) { Store.toggleLike(p) }
+                    RAct("comment", arNum(Store.commentsOf(p).size.toString()), Color.White) { UI.commentPost = p }
+                    RAct("send", "", Color.White) { UI.sharePost = p }
+                    RAct("bookmark", "", Color.White, a.saves[p.id] == true) { Store.toggleSave(p) }
                     IconBtn("menu", { UI.optPost = p }, 22.dp, Color.White)
                 }
                 }
@@ -158,7 +158,6 @@ fun ReelsScreen() {
             T("ريلز", 17.sp, 800, Color.White, Modifier.padding(horizontal = 12.dp), lh = 1.3f)
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 T("الأصدقاء", 17.sp, 600, Color(0xCCFFFFFF), lh = 1.3f)
-                Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) { listOf("a1", "a2", "a3").forEach { Avatar(it, 18.dp, Modifier.border(1.5.dp, Color.Black, CircleShape)) } }
             }
         }
     }
