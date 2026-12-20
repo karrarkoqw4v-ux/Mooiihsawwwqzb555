@@ -12,7 +12,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         Store.init(this)
         setContent { JusoorApp() }
+        Social.act = this
         handleAuth(intent)
+    }
+
+    @Deprecated("fb")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        Social.cm.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onNewIntent(intent: Intent) {

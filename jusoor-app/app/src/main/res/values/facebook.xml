@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="facebook_app_id" translatable="false">2819171141835236</string>
+    <string name="fb_login_protocol_scheme" translatable="false">fb2819171141835236</string>
+    <!-- Facebook client token: Facebook dashboard > Settings > Advanced > Client token -->
+    <string name="facebook_client_token" translatable="false">REPLACE_WITH_CLIENT_TOKEN</string>
+</resources>
