@@ -62,6 +62,7 @@ fun ProfileScreen(id: String) {
                         }
                         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { T(name, 16.sp, 800); if ((mine && a.verified) || ph?.verified == true) Badge() }
                         T(bio, 14.sp, 400, modifier = Modifier.padding(top = 2.dp))
+                        if (mine) Box(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF0095F6)).pressScale({ Store.go("wallet") }, 0.96f).padding(horizontal = 16.dp, vertical = 7.dp)) { T("المحفظة", 14.sp, 700, Color.White) }
                         if (mine && a.link.isNotBlank()) T(a.link, 13.5.sp, 600, pal.acc, Modifier.padding(top = 2.dp))
                         Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (mine) {

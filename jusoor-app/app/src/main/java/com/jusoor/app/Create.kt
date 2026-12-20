@@ -224,16 +224,24 @@ private fun PickStage(mode: String, busy: Boolean, openGallery: () -> Unit, open
                 if (mode != "story") Row(Modifier.clip(CircleShape).background(if (multi) Color(0xFF0095F6) else Color(0xFF26262A)).pressScale({ multi = !multi; if (!multi && sel.size > 1) { val f = sel.first(); sel.clear(); sel.add(f) } }, 0.95f).padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { T("تحديد", 16.sp, 700, Color.White, lh = 1.2f); Ic("copy", 20.dp, Color.White) }
             }
+            val (galItems, galOk, galAsk) = rememberGallery()
+            val keyOf = remember { mutableStateMapOf<android.net.Uri, String>() }
+            val galScope = rememberCoroutineScope()
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(bottom = 110.dp)) {
                 item { Box(Modifier.aspectRatio(0.8f).background(Color(0xFF1B1B1F)).pressScale(openCam, 0.97f), contentAlignment = Alignment.Center) { Ic("camera", 40.dp, Color.White) } }
                 item { Box(Modifier.aspectRatio(0.8f).background(Color(0xFF1B1B1F)).pressScale(openGallery, 0.97f), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) { Ic("image", 36.dp, Color.White); T(if (busy) "جارٍ التحضير..." else "من المعرض", 13.sp, 600, Color.White, Modifier.padding(top = 6.dp)) } } }
-                items(Imgs.scenes) { s ->
-                    val i = sel.indexOf(s)
+                if (!galOk) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(3) }) { Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) { T("اسمح بالوصول للصور والفيديوهات", 14.sp, 600, Color.White); Spacer(Modifier.height(10.dp)); Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFF0095F6)).tap { galAsk() }.padding(horizontal = 20.dp, vertical = 10.dp)) { T("سماح بالكل", 14.sp, 700, Color.White) } } }
+                items(galItems, key = { it.uri.toString() }) { g ->
+                    val s = keyOf[g.uri] ?: ""
+                    val i = if (s.isEmpty()) -1 else sel.indexOf(s)
                     Box(Modifier.aspectRatio(0.8f).pressScale({
-                        if (multi) { if (i >= 0) sel.remove(s) else if (sel.size < (if (mode == "post") 15 else 5)) sel.add(s) } else { sel.clear(); sel.add(s) }
+                        if (i >= 0) { sel.remove(s) } else galScope.launch {
+                            val k = keyOf[g.uri] ?: withContext(kotlinx.coroutines.Dispatchers.IO) { saveUriMedia(g.uri) }?.also { keyOf[g.uri] = it }
+                            if (k != null) { if (!multi) sel.clear(); if (sel.size < (if (mode == "post") 15 else 5)) sel.add(k) }
+                        }
                     }, 0.97f)) {
-                        Photo(s, Modifier.fillMaxSize())
+                        GThumbPublic(g, Modifier.fillMaxSize())
                         if (i >= 0) {
                             Box(Modifier.fillMaxSize().background(Color(0x44FFFFFF)))
                             Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).clip(CircleShape).background(Color(0xFF0095F6)).border(1.5.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {

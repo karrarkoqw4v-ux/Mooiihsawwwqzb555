@@ -100,6 +100,8 @@ fun ChatScreen(id: String) {
     var searching by remember { mutableStateOf(false) }
     var q by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
+    var creditOpen by remember { mutableStateOf(false) }
+    var creditAmt by remember { mutableStateOf("") }
     var wall by remember { mutableStateOf(false) }
     val ls = rememberLazyListState()
     val typing = Store.typing[id] == true
@@ -228,7 +230,15 @@ fun ChatScreen(id: String) {
                     PersonRow(pr, onClick = {}, right = { Btn(if (sent) "تم" else "إرسال", { if (!sent) { sent = true; fwd?.let { Store.send(pr.id, it.text, img = it.img, fwd = true) } } }, style = if (sent) "s" else "p", small = true) }) }
             }
         }
+        if (creditOpen) androidx.compose.ui.window.Dialog({ creditOpen = false }) {
+            Column(Modifier.clip(RoundedCornerShape(20.dp)).background(pal.s1).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                T("إضافة رصيد إلى ${p.first}", 16.sp, 800)
+                Field(creditAmt, { creditAmt = it.filter { ch -> ch.isDigit() } }, "المبلغ بالدينار", keyboard = androidx.compose.ui.text.input.KeyboardType.Number, ltr = true)
+                Btn("إضافة", { val n = creditAmt.toLongOrNull() ?: 0L; Store.scope.launch { val ok = Wallet.supportCredit(id, n); Store.toast(if (ok) "تمت إضافة ${iqd(n)}" else "تعذّر الإضافة (المستخدم ما عنده محفظة بعد؟)") }; creditOpen = false; creditAmt = "" }, Modifier.fillMaxWidth(), "b")
+            }
+        }
         Sheet(menu, { menu = false }) {
+            if (Store.m().email.lowercase() == SUPPORT_EMAIL) SheetRow("plus", "إضافة رصيد للمستخدم") { menu = false; creditOpen = true }
             SheetRow("search", "بحث في المحادثة") { menu = false; searching = true }
             SheetRow("palette", "خلفية المحادثة") { menu = false; wall = true }
             SheetRow("bell", if (mt.muted) "إلغاء كتم الإشعارات" else "كتم الإشعارات") { mt.muted = !mt.muted; menu = false; Store.save() }

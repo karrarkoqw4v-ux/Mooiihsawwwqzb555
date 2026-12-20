@@ -25,23 +25,25 @@ object Social {
         } catch (_: Throwable) { Store.toast("تعذّر فتح المتصفح") }
     }
 
-    private fun googleIn(a: android.app.Activity) {
-        Store.scope.launch {
-            try {
-                val opt = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
-                    .setServerClientId(GOOGLE_CLIENT_ID).setFilterByAuthorizedAccounts(false).build()
-                val req = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(opt).build()
-                val res = androidx.credentials.CredentialManager.create(a).getCredential(a, req)
-                val c = res.credential
-                if (c is androidx.credentials.CustomCredential && c.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    val g = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(c.data)
-                    val j = JSONObject(String(android.util.Base64.decode(g.idToken.split(".")[1], android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)))
-                    val email = j.optString("email").lowercase()
-                    if (email.isEmpty()) Store.toast("الحساب ما رجّع بريد") else Store.socialLogin(email, g.displayName ?: email.substringBefore("@"))
-                } else Store.toast("نوع الدخول غير مدعوم")
-            } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
-            } catch (e: Throwable) { Store.toast("فشل الدخول بـ Google: ${e.javaClass.simpleName} ${e.message?.take(80) ?: ""}") }
-        }
+    private fun googleIn(a: androidx.activity.ComponentActivity) {
+        try {
+            val gso = com.google.android.gms.auth.api.signin.GoogleSignInOptions.Builder(com.google.android.gms.auth.api.signin.GoogleSignInOptions.DEFAULT_SIGN_IN).requestEmail().requestProfile().build()
+            val cl = com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(a, gso)
+            cl.signOut().addOnCompleteListener {
+                var l: androidx.activity.result.ActivityResultLauncher<Intent>? = null
+                l = a.activityResultRegistry.register("g_${System.nanoTime()}", androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+                    try {
+                        val acc = com.google.android.gms.auth.api.signin.GoogleSignIn.getSignedInAccountFromIntent(r.data).getResult(com.google.android.gms.common.api.ApiException::class.java)
+                        val email = acc.email.orEmpty().lowercase()
+                        if (email.isEmpty()) Store.toast("الحساب ما رجّع بريد") else Store.socialLogin(email, acc.displayName ?: email.substringBefore("@"))
+                    } catch (e: com.google.android.gms.common.api.ApiException) {
+                        if (e.statusCode != 12501) Store.toast(if (e.statusCode == 10 || e.statusCode == 12500) "إعداد Google غير مكتمل (رمز ${e.statusCode}): تأكد من معرّف Android بنفس اسم الحزمة وبصمة SHA-1" else "فشل الدخول بـ Google (رمز ${e.statusCode})")
+                    } catch (e: Throwable) { Store.toast("فشل الدخول بـ Google") }
+                    l?.unregister()
+                }
+                l.launch(cl.signInIntent)
+            }
+        } catch (e: Throwable) { Store.toast("تعذّر بدء الدخول بـ Google") }
     }
 
     private fun facebookIn(a: androidx.activity.ComponentActivity) {

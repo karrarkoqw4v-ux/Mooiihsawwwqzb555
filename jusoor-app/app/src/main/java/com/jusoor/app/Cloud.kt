@@ -111,6 +111,35 @@ object Cloud {
         takeUid(uidv); return null
     }
 
+    suspend fun checkPw(pw: String): Boolean {
+        val id = uid ?: return false
+        val j = get("accounts/$id") as? JSONObject ?: return false
+        return j.optString("ph") == sha(j.optString("salt") + pw)
+    }
+
+    suspend fun changePassword(old: String, new: String): String? {
+        val id = uid ?: return "غير مسجّل"
+        if (new.length < 6) return "كلمة المرور الجديدة قصيرة (٦ أحرف على الأقل)"
+        if (!checkPw(old)) return "كلمة السر الحالية غير صحيحة"
+        val salt = rid()
+        return if (patch("accounts/$id", JSONObject().put("salt", salt).put("ph", sha(salt + new)))) null else netErr()
+    }
+
+    suspend fun changeEmail(pw: String, email: String): String? {
+        val id = uid ?: return "غير مسجّل"
+        val e = email.trim().lowercase()
+        if (!Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(e)) return "البريد غير صالح"
+        if (!checkPw(pw)) return "كلمة السر غير صحيحة"
+        val ex = get("emailIndex/${ekey(e)}")
+        if (ex === FAIL) return netErr()
+        if (ex != null && ex != id) return "هذا البريد مسجّل من قبل"
+        val old = (get("accounts/$id") as? JSONObject)?.optString("email").orEmpty()
+        if (!put("emailIndex/${ekey(e)}", id)) return netErr()
+        patch("accounts/$id", JSONObject().put("email", e)); put("userPrivate/$id/email", e)
+        if (old.isNotEmpty() && old != e) del("emailIndex/${ekey(old)}")
+        return null
+    }
+
     suspend fun resetPassword(email: String): String? = "تغيير كلمة المرور غير متاح حالياً"
 
     suspend fun deleteAccount(): Boolean {
@@ -399,6 +428,9 @@ object Cloud {
             withContext(Dispatchers.Main) { Store.save() }
         } finally { withContext(Dispatchers.Main) { feedLoading = false } }
     }
+
+    private val viewed = HashSet<String>()
+    fun viewPost(pid: String) { if (!viewed.add(pid)) return; Store.scope.launch { patch("", JSONObject().put("posts/$pid/views", inc(1))) } }
 
     fun like(pid: String, on: Boolean, owner: String) = Store.scope.launch {
         val me = uid ?: return@launch

@@ -11,7 +11,7 @@ android {
         applicationId = "com.jusoor.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 54
+        versionCode = 55
         versionName = "2.1"
     }
     signingConfigs {
@@ -47,6 +47,8 @@ dependencies {
     implementation("androidx.camera:camera-view:1.3.4")
     implementation("io.getstream:stream-webrtc-android:1.3.8")
     implementation("com.facebook.android:facebook-login:17.0.2")
+    implementation("com.google.android.gms:play-services-auth:21.2.0")
+    implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")

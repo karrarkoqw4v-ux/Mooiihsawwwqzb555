@@ -37,8 +37,13 @@ fun SettingsScreen() {
             if (show("المحظورون")) Item("ban", "الحسابات المحظورة", "${a.blocked.size}") { Store.go("blocked") }
             Section("كيف يمكن للآخرين التفاعل معك")
             if (show("طلبات المتابعة")) Item("userplus", "طلبات المتابعة", "${(a.reqs - a.reqDone.size).coerceAtLeast(0)}") { Store.go("requests") }
+            Section("المحفظة")
+            if (show("المحفظة")) Item("bookmark", "المحفظة الرقمية") { Store.go("wallet") }
+            if (show("الماسح")) Item("camera", "الماسح") { Store.go("walletscan") }
             Section("حسابك")
             if (show("معلومات الحساب")) Item("user", "معلومات الحساب") { Store.go("setgroup", "account") }
+            if (show("تغيير كلمة السر")) Item("lock", "تغيير كلمة السر") { Store.go("chpass") }
+            if (show("تغيير البريد")) Item("user", "تغيير البريد الإلكتروني") { Store.go("chemail") }
             if (show("الأمان")) Item("shield", "الأمان وكلمة السر") { Store.go("setgroup", "security") }
             Section("ما تراه")
             if (show("المظهر")) Item("palette", "المظهر والعرض") { Store.go("setgroup", "display") }

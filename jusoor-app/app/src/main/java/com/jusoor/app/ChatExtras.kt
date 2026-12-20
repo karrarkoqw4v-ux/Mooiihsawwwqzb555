@@ -60,6 +60,20 @@ private fun loadGallery(): List<GItem> {
     return out
 }
 
+@Composable
+fun rememberGallery(): Triple<List<GItem>, Boolean, () -> Unit> {
+    val ctx = LocalContext.current
+    fun has() = galleryPerms().all { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    var ok by remember { mutableStateOf(has()) }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { ok = has() }
+    var items by remember { mutableStateOf<List<GItem>>(emptyList()) }
+    LaunchedEffect(ok) { if (ok) items = withContext(Dispatchers.IO) { loadGallery() } else perm.launch(galleryPerms()) }
+    return Triple(items, ok) { perm.launch(galleryPerms()) }
+}
+
+@Composable
+fun GThumbPublic(g: GItem, mod: Modifier) = GThumb(g, mod)
+
 private val thumbCache = HashMap<Uri, Bitmap?>()
 
 @Composable

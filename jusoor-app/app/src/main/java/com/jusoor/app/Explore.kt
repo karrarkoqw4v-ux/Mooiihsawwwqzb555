@@ -106,6 +106,7 @@ fun ReelsScreen() {
     val mineR = a.posts.filter { it.cat == "ريلز" }
     val items = remember(mineR.size, POSTS.size) { mineR + POSTS.filter { it.cat == "ريلز" } }
     val pager = rememberPagerState { items.size }
+    LaunchedEffect(pager.currentPage, items.size) { items.getOrNull(pager.currentPage)?.let { if (it !in a.posts) Cloud.viewPost(it.id) } }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (items.isEmpty()) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { Ic("ig_reel", 56.dp, Color(0x99FFFFFF), sw = 2.2f); T("لا يوجد ريلز", 19.sp, 700, Color.White, Modifier.padding(top = 12.dp), lh = 1.3f); T("انشر أول ريلز أو تابع ناس ينشرون", 14.sp, 400, Color(0xAAFFFFFF), lh = 1.4f) }
         VerticalPager(pager, Modifier.fillMaxSize()) { i ->
