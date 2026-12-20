@@ -173,10 +173,10 @@ fun ChatScreen(id: String) {
                 }
                 if (recording) VoiceBar({ recording = false }, { k -> recording = false; Store.send(id, "", img = k) })
                 else Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val glassFill = Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x14FFFFFF)))
-                    val glassEdge = Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x1AFFFFFF)))
+                    val glassFill = Brush.linearGradient(listOf(Color(0x4DFFFFFF), Color(0x0DFFFFFF), Color(0x26FFFFFF)))
+                    val glassEdge = Brush.linearGradient(listOf(Color(0xCCFFFFFF), Color(0x14FFFFFF), Color(0x66FFFFFF)))
                     Box(Modifier.size(48.dp).clip(CircleShape).background(if (txt.isBlank()) Color(0x33141A24) else Color(0xFF2EA6FF)).background(if (txt.isBlank()) glassFill else Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x00FFFFFF)))).border(1.dp, glassEdge, CircleShape).pressScale({ if (txt.isNotBlank()) doSend() else if (ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) recording = true else micPerm.launch(android.Manifest.permission.RECORD_AUDIO) }, 0.88f), contentAlignment = Alignment.Center) { if (txt.isBlank()) Ic("mic", 24.dp, Color.White) else Ic("send", 22.dp, Color.White) }
-                    Row(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x33141A24)).background(glassFill).border(1.dp, glassEdge, RoundedCornerShape(26.dp)).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x40101620)).background(glassFill).border(1.2.dp, glassEdge, RoundedCornerShape(26.dp)).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(Modifier.weight(1f)) {
                             if (txt.isEmpty()) T("رسالة", 16.sp, 400, Color(0xCCFFFFFF))
                             androidx.compose.foundation.text.BasicTextField(txt, { txt = it; if (it.isNotEmpty()) Cloud.sendTyping(id) }, Modifier.fillMaxWidth(), maxLines = 5,
