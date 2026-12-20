@@ -32,6 +32,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleAuth(i: Intent?) {
+        val nr = i?.getStringExtra("nr")
+        if (!nr.isNullOrEmpty() && Store.me != null) {
+            val x = i.getStringExtra("nx").orEmpty()
+            if (nr == "call") { Notifier.cancel(9001); if (x == "decline") Store.endCall() }
+            else Store.go(nr, i.getStringExtra("na").orEmpty(), i.getStringExtra("nb").orEmpty())
+            i.removeExtra("nr")
+        }
         val u = i?.data ?: return
         if (u.scheme == "jusoor" && u.host == "auth") { Social.onCallback((u.fragment ?: u.query).orEmpty()); i.data = null }
     }

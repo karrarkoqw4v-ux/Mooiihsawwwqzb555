@@ -101,6 +101,12 @@ object Wallet {
         refresh(); return null
     }
 
+    suspend fun payRequest(toUid: String, amt: Long): String? {
+        if (amt > balance) return "رصيدك غير كافٍ"
+        val toCard = Cloud.get("wallet/$toUid/card") as? String ?: return "المستلم ما عنده محفظة"
+        return transfer(toCard, amt)
+    }
+
     /** Support account only: credit another user's wallet. */
     suspend fun supportCredit(userId: String, amt: Long): Boolean {
         if (Store.m().email.lowercase() != SUPPORT_EMAIL) return false
@@ -119,7 +125,7 @@ private val WalletGrad = Brush.linearGradient(listOf(Color(0xFF2B1B4E), Color(0x
 @Composable
 fun WalletScreen() {
     LaunchedEffect(Unit) { Wallet.refresh(); Wallet.syncEarnings() }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B1030), Color(0xFF0E0A1A), Color(0xFF050508))))) {
         TopBar("المحفظة الرقمية")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(8.dp))
@@ -294,7 +300,7 @@ private fun SendMoney(toCard: String, onClose: () -> Unit) {
         if (uid == null) { Store.toast("البطاقة غير موجودة"); onClose(); return@LaunchedEffect }
         name = (Cloud.get("users/$uid/name") as? String) ?: "مستخدم"; verifying = false
     }
-    Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth()) { Box(Modifier.size(40.dp).clip(CircleShape).tap { onClose() }, contentAlignment = Alignment.Center) { Ic("x", 22.dp) } }
         val r = receipt
         if (r != null) {
@@ -323,7 +329,7 @@ private fun SendMoney(toCard: String, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp)); T("رصيدك: ${iqd(Wallet.balance)}", 14.sp, 600, pal.m, tr = false)
             Spacer(Modifier.height(10.dp))
-            Field(amt, { amt = it.filter { c -> c.isDigit() } }, "المبلغ بالدينار", keyboard = KeyboardType.Number, ltr = true)
+            AmountField(amt, { amt = it }, "المبلغ بالدينار")
             Spacer(Modifier.height(12.dp))
             Btn(if (busy) "جارٍ الإرسال..." else "إضافة أموال", {
                 val a = amt.toLongOrNull() ?: 0L
@@ -350,5 +356,29 @@ fun TransferScreen() {
             Btn("متابعة", { if (num.length == 16) code = num else Store.toast("أدخل رقم الحساب كاملاً (16 رقم)") }, Modifier.fillMaxWidth(), "b")
             Btn("مسح باركود بدل الكتابة", { Store.go("walletscan") }, Modifier.fillMaxWidth(), "s", "camera")
         }
+    }
+}
+
+class ThousandsTransform : androidx.compose.ui.text.input.VisualTransformation {
+    override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
+        val raw = text.text
+        val out = StringBuilder()
+        val map = IntArray(raw.length + 1)
+        for (i in raw.indices) { if (i > 0 && (raw.length - i) % 3 == 0) out.append(','); map[i] = out.length; out.append(raw[i]) }
+        map[raw.length] = out.length
+        return androidx.compose.ui.text.input.TransformedText(androidx.compose.ui.text.AnnotatedString(out.toString()), object : androidx.compose.ui.text.input.OffsetMapping {
+            override fun originalToTransformed(offset: Int) = map[offset.coerceIn(0, raw.length)]
+            override fun transformedToOriginal(offset: Int): Int { var o = 0; for (i in 0..raw.length) { if (map[i] <= offset) o = i }; return o }
+        })
+    }
+}
+
+@Composable
+fun AmountField(value: String, onChange: (String) -> Unit, placeholder: String) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(14.dp)).background(pal.s1).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
+        if (value.isEmpty()) T(placeholder, 15.sp, 400, pal.m)
+        androidx.compose.foundation.text.BasicTextField(value, { onChange(it.filter { c -> c.isDigit() }.take(12).trimStart('0')) }, Modifier.fillMaxWidth(), singleLine = true,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number), visualTransformation = ThousandsTransform(),
+            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 20.sp, color = pal.t, textAlign = androidx.compose.ui.text.style.TextAlign.Start), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.t))
     }
 }

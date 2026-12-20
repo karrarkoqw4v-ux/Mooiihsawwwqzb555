@@ -101,6 +101,8 @@ fun ChatScreen(id: String) {
     var q by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     var creditOpen by remember { mutableStateOf(false) }
+    var reqOpen by remember { mutableStateOf(false) }
+    var reqAmt by remember { mutableStateOf("") }
     var creditAmt by remember { mutableStateOf("") }
     var wall by remember { mutableStateOf(false) }
     val ls = rememberLazyListState()
@@ -170,21 +172,20 @@ fun ChatScreen(id: String) {
                     }
                 }
                 if (recording) VoiceBar({ recording = false }, { k -> recording = false; Store.send(id, "", img = k) })
-                else Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0xFFF1E6D2)).pressScale({ cam.launch(null) }, 0.88f), contentAlignment = Alignment.Center) { Ic("camera", 23.dp, Color(0xFF1A1A1A)) }
-                    Row(Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF262626)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.weight(1f).padding(start = 4.dp)) {
-                            if (txt.isEmpty()) T("مراسلة...", 15.sp, 400, pal.m)
-                            androidx.compose.foundation.text.BasicTextField(txt, { txt = it; if (it.isNotEmpty()) Cloud.sendTyping(id) }, Modifier.fillMaxWidth(), maxLines = 5,
-                                textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 16.sp, color = pal.t), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.t))
-                        }
-                        if (txt.isBlank()) {
-                            Box(Modifier.size(28.dp).tap { emoji = !emoji }, contentAlignment = Alignment.Center) { Ic("smile", 24.dp) }
-                            Box(Modifier.size(28.dp).tap { gallery = true }, contentAlignment = Alignment.Center) { Ic("image", 24.dp) }
-                            Box(Modifier.size(28.dp).tap { if (ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) recording = true else micPerm.launch(android.Manifest.permission.RECORD_AUDIO) }, contentAlignment = Alignment.Center) { Ic("mic", 24.dp) }
-                            Box(Modifier.size(28.dp).clip(CircleShape).border(1.6.dp, pal.t, CircleShape).tap { gallery = true }, contentAlignment = Alignment.Center) { T("+", 18.sp, 500, pal.t, lh = 1f) }
-                        } else T("إرسال", 15.sp, 800, Color(0xFF3797F0), Modifier.tap { doSend() }.padding(4.dp))
+                else Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp).heightIn(min = 56.dp).clip(RoundedCornerShape(30.dp)).background(Color(0xFF343D39)).padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFFE8E8DC)).pressScale({ cam.launch(null) }, 0.88f), contentAlignment = Alignment.Center) { Ic("camera", 24.dp, Color(0xFF111111)) }
+                    Box(Modifier.weight(1f)) {
+                        if (txt.isEmpty()) T("مراسلة...", 16.sp, 400, Color(0xFF9AA19D))
+                        androidx.compose.foundation.text.BasicTextField(txt, { txt = it; if (it.isNotEmpty()) Cloud.sendTyping(id) }, Modifier.fillMaxWidth(), maxLines = 5,
+                            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 16.sp, color = pal.t), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.t))
                     }
+                    if (txt.isBlank()) {
+                        Box(Modifier.size(30.dp).tap { if (ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) recording = true else micPerm.launch(android.Manifest.permission.RECORD_AUDIO) }, contentAlignment = Alignment.Center) { Ic("mic", 26.dp) }
+                        Box(Modifier.size(30.dp).tap { gallery = true }, contentAlignment = Alignment.Center) { Ic("image", 26.dp) }
+                        Box(Modifier.size(30.dp).tap { emoji = !emoji }, contentAlignment = Alignment.Center) { Ic("smile", 26.dp) }
+                        Box(Modifier.size(30.dp).clip(CircleShape).border(2.dp, pal.t, CircleShape).tap { gallery = true }, contentAlignment = Alignment.Center) { T("+", 20.sp, 500, pal.t, lh = 1f, tr = false) }
+                        Spacer(Modifier.width(4.dp))
+                    } else Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF3797F0)).tap { doSend() }, contentAlignment = Alignment.Center) { Ic("send", 22.dp, Color.White) }
                 }
                 AnimatedVisibility(emoji) {
                     Row(Modifier.fillMaxWidth().background(pal.s1).padding(8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) { EMOJI_PANEL.forEach { e -> T(e, 28.sp, modifier = Modifier.pressScale({ txt += e }, 0.8f).padding(6.dp)) } }
@@ -230,6 +231,13 @@ fun ChatScreen(id: String) {
                     PersonRow(pr, onClick = {}, right = { Btn(if (sent) "تم" else "إرسال", { if (!sent) { sent = true; fwd?.let { Store.send(pr.id, it.text, img = it.img, fwd = true) } } }, style = if (sent) "s" else "p", small = true) }) }
             }
         }
+        if (reqOpen) androidx.compose.ui.window.Dialog({ reqOpen = false }) {
+            Column(Modifier.clip(RoundedCornerShape(20.dp)).background(pal.s1).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                T("طلب أموال من ${p.first}", 16.sp, 800)
+                AmountField(reqAmt, { reqAmt = it }, "المبلغ بالدينار")
+                Btn("إرسال الطلب", { val n = reqAmt.toLongOrNull() ?: 0L; if (n > 0) { Store.send(id, "\u0001REQ|$n|p"); reqOpen = false; reqAmt = "" } else Store.toast("أدخل المبلغ") }, Modifier.fillMaxWidth(), "b")
+            }
+        }
         if (creditOpen) androidx.compose.ui.window.Dialog({ creditOpen = false }) {
             Column(Modifier.clip(RoundedCornerShape(20.dp)).background(pal.s1).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 T("إضافة رصيد إلى ${p.first}", 16.sp, 800)
@@ -238,6 +246,7 @@ fun ChatScreen(id: String) {
             }
         }
         Sheet(menu, { menu = false }) {
+            SheetRow("plus", "طلب أموال") { menu = false; reqOpen = true }
             if (Store.m().email.lowercase() == SUPPORT_EMAIL) SheetRow("plus", "إضافة رصيد للمستخدم") { menu = false; creditOpen = true }
             SheetRow("search", "بحث في المحادثة") { menu = false; searching = true }
             SheetRow("palette", "خلفية المحادثة") { menu = false; wall = true }
@@ -268,6 +277,7 @@ fun TypingDots() {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean, onLong: () -> Unit, onRetry: () -> Unit) {
+    if (m.text.startsWith("\u0001REQ|")) { RequestCard(m, p); return }
     if (m.isCall && m.callDur == 0) {
         val vid = m.callKind == "video"
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = if (m.me) Alignment.End else Alignment.Start) {
@@ -318,7 +328,7 @@ fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean
                             if (quoted != null) Row(Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22000000)).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(Modifier.width(3.dp).height(26.dp).background(Salmon)); T(if (quoted.deleted) "رسالة محذوفة" else Store.preview(quoted), 12.5.sp, 400, pal.m, maxLines = 1)
                             }
-                            if (m.text.isNotEmpty()) T(m.text, 15.sp, 500, Color(0xFFF5F5F5), tr = false)
+                            if (m.text.isNotEmpty()) LinkText(m.text)
                         }
                     }
                 }

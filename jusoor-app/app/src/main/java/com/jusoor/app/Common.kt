@@ -75,15 +75,16 @@ fun TabBar(cur: String) {
     Column(Modifier.fillMaxWidth().background(pal.bg)) {
         Divider()
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) { Row(Modifier.fillMaxWidth().navigationBarsPadding().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("home" to "ig_home", "reels" to "ig_reel", "messages" to "ig_send", "explore" to "search", "me" to "user").forEach { (r, ic) ->
+            listOf("home" to "ig_home", "reels" to "ig_reel", "messages" to "ig_send", "wallet" to "wallet", "explore" to "search", "me" to "user").forEach { (r, ic) ->
                 val on = cur == r || (cur == "profile" && r == "me")
                 val sc by animateFloatAsState(if (on) 1.12f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "tab")
                 Box(Modifier.weight(1f).fillMaxHeight().pressScale({
-                    when (r) { "messages" -> Store.go("messages"); "me" -> Store.tab("profile"); else -> if (!on) Store.tab(r) }
+                    when (r) { "messages" -> Store.go("messages"); "wallet" -> Store.go("wallet"); "me" -> Store.tab("profile"); else -> if (!on) Store.tab(r) }
                 }, 0.82f), contentAlignment = Alignment.Center) {
                     Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }) {
                         when (r) {
                             "messages" -> Box { Ic("ig_send", 30.dp, pal.t, sw = 2.5f); val un = a.meta.values.sumOf { it.unread }; if (un > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp).size(17.dp).clip(CircleShape).background(pal.red), contentAlignment = Alignment.Center) { T("$un", 10.sp, 800, Color.White, lh = 1f) } }
+                            "wallet" -> Column(horizontalAlignment = Alignment.CenterHorizontally) { Ic("wallet", 26.dp, pal.t, sw = 2.3f); T("المحفظة", 10.sp, 600, pal.t, lh = 1.1f) }
                             "me" -> Box(Modifier.size(34.dp).border(if (on) 2.dp else 0.dp, pal.t, CircleShape).padding(if (on) 3.dp else 0.dp)) { Avatar(a.avatar, if (on) 28.dp else 34.dp) }
                             else -> Ic(ic, 30.dp, pal.t, filled = on && (r == "home"), sw = 2.5f)
                         }

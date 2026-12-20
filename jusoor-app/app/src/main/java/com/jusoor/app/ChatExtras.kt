@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -191,5 +192,99 @@ fun VoiceBubble(m: Msg, onLong: () -> Unit) {
             for (i in 0 until 26) { val h = 6 + ((seed * (i + 7) * 31) and 0x7fffffff) % 18; Box(Modifier.width(3.dp).height(h.dp).clip(CircleShape).background(Color.White.copy(alpha = if (i / 26f <= pos && playing) 1f else 0.55f))) }
         }
         T("%d:%02d".format(dur / 60, dur % 60), 12.sp, 600, Color.White)
+    }
+}
+
+// ---------- money request card ----------
+@Composable
+fun RequestCard(m: Msg, p: Person) {
+    val parts = m.text.split("|")
+    val amt = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+    val state = parts.getOrNull(2) ?: "p"
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = if (m.me) Arrangement.End else Arrangement.Start) {
+        Column(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF2B1B4E), Color(0xFF7A2A5A)))).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Avatar(if (m.me) Store.m().avatar else p.av, 36.dp)
+                Column { T("طلب أموال", 12.sp, 500, Color(0xCCFFFFFF)); T(if (m.me) Store.m().name else p.first, 14.sp, 700, Color.White, tr = false, maxLines = 1) }
+            }
+            T(iqd(amt), 26.sp, 800, Color(0xFFE9C98E), tr = false)
+            when {
+                state == "a" -> T("✅ تمت الموافقة", 13.sp, 600, Color(0xFF4ADE80))
+                state == "d" -> T("❌ تم الرفض", 13.sp, 600, Color(0xFFF87171))
+                m.me -> T("بانتظار الموافقة...", 13.sp, 500, Color(0xCCFFFFFF))
+                else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color.White).tap {
+                        if (!busy) { busy = true; scope.launch { val e = Wallet.payRequest(p.id, amt); busy = false; if (e != null) Store.toast(e) else { m.text = "\u0001REQ|$amt|a"; Store.save(); Store.send(p.id, "✅ تمت الموافقة على طلب ${iqd(amt)}") } } }
+                    }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { T(if (busy) "..." else "موافقة", 14.sp, 700, Color(0xFF2B1B4E)) }
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0x33FFFFFF)).tap { m.text = "\u0001REQ|$amt|d"; Store.save(); Store.send(p.id, "❌ تم رفض الطلب") }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { T("رفض", 14.sp, 700, Color.White) }
+                }
+            }
+        }
+    }
+}
+
+// ---------- links ----------
+private val URL_RE = Regex("(https?://[^\\s]+|www\\.[^\\s]+)", RegexOption.IGNORE_CASE)
+
+class Verdict(val level: Int, val note: String)   // 0 safe, 1 unknown, 2 danger
+
+fun linkVerdict(raw: String): Verdict {
+    val url = if (raw.startsWith("http", true)) raw else "http://$raw"
+    val host = try { android.net.Uri.parse(url).host?.lowercase() ?: "" } catch (_: Throwable) { "" }
+    if (host.isEmpty()) return Verdict(2, "رابط غير صالح")
+    val trusted = listOf("google.com", "youtube.com", "youtu.be", "facebook.com", "instagram.com", "wikipedia.org", "github.com", "whatsapp.com", "apple.com", "microsoft.com", "x.com", "twitter.com", "tiktok.com", "snapchat.com", "t.me", "telegram.org", "linkedin.com", "amazon.com")
+    if (trusted.any { host == it || host.endsWith(".$it") }) return Verdict(0, "موقع معروف وآمن")
+    val flags = ArrayList<String>()
+    if (Regex("^\\d{1,3}(\\.\\d{1,3}){3}$").matches(host)) flags.add("يستخدم عنوان IP بدل اسم موقع")
+    if (host.contains("xn--")) flags.add("اسم موقع مموّه")
+    if (host in listOf("bit.ly", "tinyurl.com", "cutt.ly", "is.gd", "rb.gy", "shorturl.at", "t.ly")) flags.add("رابط مختصر يخفي الوجهة")
+    if (host.substringAfterLast('.') in listOf("xyz", "top", "click", "tk", "ml", "ga", "cf", "gq", "zip", "mov", "work", "support", "icu", "buzz")) flags.add("نطاق يُستخدم كثيراً بالاحتيال")
+    if (host.count { it == '-' } >= 3 || host.count { it == '.' } >= 4) flags.add("اسم موقع مشبوه")
+    val brands = listOf("facebook", "instagram", "google", "paypal", "whatsapp", "apple", "microsoft", "bank", "visa", "mastercard", "superqi", "zaincash")
+    if (brands.any { host.contains(it) }) flags.add("ينتحل اسم علامة معروفة")
+    val bait = listOf("login", "verify", "secure", "account", "password", "otp", "gift", "free", "prize", "claim", "wallet")
+    if (bait.any { (host + url.substringAfter(host)).lowercase().contains(it) } && flags.isNotEmpty()) flags.add("يطلب معلومات حساسة")
+    if (url.startsWith("http://", true) && flags.isNotEmpty()) flags.add("اتصال غير مشفّر")
+    return if (flags.isNotEmpty()) Verdict(2, flags.joinToString(" • ")) else Verdict(1, "لم نرصد مخاطر، لكن الموقع غير موثّق")
+}
+
+@Composable
+fun LinkText(text: String, color: Color = Color(0xFFF5F5F5)) {
+    val ms = URL_RE.findAll(text).toList()
+    var open by remember { mutableStateOf<String?>(null) }
+    if (ms.isEmpty()) { T(text, 15.sp, 500, color, tr = false); return }
+    val ann = androidx.compose.ui.text.buildAnnotatedString {
+        var i = 0
+        ms.forEach { r ->
+            append(text.substring(i, r.range.first))
+            pushStringAnnotation("URL", r.value)
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFF8AB4F8), textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)); append(r.value); pop(); pop()
+            i = r.range.last + 1
+        }
+        append(text.substring(i))
+    }
+    @Suppress("DEPRECATION")
+    androidx.compose.foundation.text.ClickableText(ann, style = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 15.sp, color = color, lineHeight = 22.sp)) { off ->
+        ann.getStringAnnotations("URL", off, off).firstOrNull()?.let { open = it.item }
+    }
+    open?.let { u ->
+        val v = remember(u) { linkVerdict(u) }
+        androidx.compose.ui.window.Dialog({ open = null }) {
+            Column(Modifier.clip(RoundedCornerShape(20.dp)).background(pal.s1).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(when (v.level) { 0 -> Color(0xFF22C55E); 1 -> Color(0xFFEAB308); else -> Color(0xFFEF4444) }))
+                    T(when (v.level) { 0 -> "رابط آمن"; 1 -> "رابط غير موثّق"; else -> "رابط غير آمن" }, 16.sp, 800, when (v.level) { 0 -> Color(0xFF22C55E); 1 -> Color(0xFFEAB308); else -> Color(0xFFEF4444) })
+                }
+                T(v.note, 13.sp, 500, pal.m)
+                T(u, 13.sp, 400, Color(0xFF8AB4F8), maxLines = 3, tr = false)
+                val ctx = LocalContext.current
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Btn("فتح", { open = null; try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(if (u.startsWith("http", true)) u else "https://$u")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Throwable) {} }, Modifier.weight(1f), if (v.level == 2) "s" else "b", small = true)
+                    Btn("نسخ الرابط", { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("url", u)); Store.toast("تم نسخ الرابط"); open = null }, Modifier.weight(1f), "s", small = true)
+                }
+            }
+        }
     }
 }

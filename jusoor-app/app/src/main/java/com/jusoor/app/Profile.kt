@@ -38,7 +38,10 @@ fun ProfileScreen(id: String) {
     var tab by remember { mutableIntStateOf(0) }
     val shown = when (tab) { 1 -> if (mine) POSTS.filter { a.saves[it.id] == true } else posts.filter { it.ratio >= 1.1f }; 2 -> posts.reversed().take(4); else -> posts }
     var menu by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
+    var otherBg by remember { mutableStateOf("") }
+    if (!mine) LaunchedEffect(id) { otherBg = (Cloud.get("users/$id/pbg") as? String) ?: "" }
+    val bgB = pbgBrush(if (mine) (a.extra["pbg"] ?: "none") else otherBg)
+    Column(Modifier.fillMaxSize().then(if (bgB != null) Modifier.background(bgB) else Modifier)) {
         if (mine) Box(Modifier.fillMaxWidth().statusBarsPadding().height(58.dp).padding(horizontal = 12.dp)) {
             Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 T(handle, 21.sp, 900, maxLines = 1, lh = 1.3f, modifier = Modifier.widthIn(max = 220.dp))
@@ -51,10 +54,7 @@ fun ProfileScreen(id: String) {
         Box(Modifier.weight(1f)) {
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item(span = { GridItemSpan(3) }) {
-                    var otherBg by remember { mutableStateOf("") }
-                    if (!mine) LaunchedEffect(id) { otherBg = (Cloud.get("users/$id/pbg") as? String) ?: "" }
-                    val bgB = pbgBrush(if (mine) (a.extra["pbg"] ?: "none") else otherBg)
-                    Column(Modifier.fillMaxWidth().then(if (bgB != null) Modifier.background(bgB) else Modifier).padding(horizontal = 16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             val hasStory = if (mine) myStories().isNotEmpty() else Cloud.stories.containsKey(id)
                             if (hasStory) Box(Modifier.pressScale({ Store.go("story", id) })) { StoryRing(av, 78.dp, seen = mine) }
@@ -65,7 +65,6 @@ fun ProfileScreen(id: String) {
                         }
                         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { T(name, 16.sp, 800); if ((mine && a.verified) || ph?.verified == true) Badge() }
                         T(bio, 14.sp, 400, modifier = Modifier.padding(top = 2.dp))
-                        if (mine) Box(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF0095F6)).pressScale({ Store.go("wallet") }, 0.96f).padding(horizontal = 16.dp, vertical = 7.dp)) { T("المحفظة", 14.sp, 700, Color.White) }
                         if (mine && a.link.isNotBlank()) T(a.link, 13.5.sp, 600, pal.acc, Modifier.padding(top = 2.dp))
                         Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (mine) {

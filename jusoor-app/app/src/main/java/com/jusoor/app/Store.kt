@@ -52,7 +52,7 @@ object Store {
         if (!Cloud.enabled) { accounts.clear(); cur = null } else if (Cloud.uid == null) cur = null
         stack.clear()
         val a = me
-        stack.add(Route(if (a == null) "welcome" else if (a.onboarded) "home" else "interests"))
+        stack.add(Route(if (a == null) "welcome" else "home"))
         if (Cloud.enabled && a != null && Cloud.uid != null) Cloud.startSync()
     }
 
@@ -147,7 +147,7 @@ object Store {
         val k = accounts.values.firstOrNull { it.handle.equals(u.trim(), true) || it.email.equals(u.trim(), true) }
             ?: return "ما لقينا حساب بهذا الاسم"
         if (k.pw != p) return "كلمة المرور غير صحيحة"
-        cur = k.handle; save(); replace(if (k.onboarded) "home" else "interests"); return null
+        cur = k.handle; save(); replace("home"); return null
     }
     fun signup(name: String, handle: String, email: String, pw: String): String? {
         if (!Cloud.enabled) return "السيرفر غير مربوط بعد"
@@ -160,7 +160,7 @@ object Store {
         if (pw.length < 8) return "كلمة المرور قصيرة (٨ أحرف على الأقل)"
         val a = Acc(h, name.trim(), email.trim(), pw)
         a.avatar = "a${(accounts.size % 8) + 1}"
-        accounts[h] = a; cur = h; save(); replace("interests"); return null
+        accounts[h] = a; cur = h; save(); replace("home"); return null
     }
     private fun adopt(j: JSONObject, email: String) {
         val h = j.optString("handle", "user")
@@ -180,7 +180,7 @@ object Store {
         val j = Cloud.myProfile()
         if (j == null) { Cloud.clearSession(); done("ما لقينا ملف هذا الحساب على السيرفر"); return@launch }
         adopt(j, e); Cloud.startSync(); done(null)
-        replace(if (m().onboarded) "home" else "interests")
+        m().onboarded = true; replace("home")
     }
 
     fun cloudSignup(name: String, handle: String, email: String, pw: String, done: (String?) -> Unit) = scope.launch {
@@ -190,7 +190,7 @@ object Store {
         if (err != null) { done(err); return@launch }
         if (!Cloud.createProfile(name.trim(), h, email.trim())) { Cloud.deleteAccount(); Cloud.clearSession(); done("تعذّر إنشاء الملف (تحقق من قواعد قاعدة البيانات أو اسم المستخدم)"); return@launch }
         val a = Acc(h, name.trim(), email.trim(), ""); a.avatar = "none"; a.extra["uid"] = Cloud.uid ?: ""
-        accounts[h] = a; cur = h; save(); Cloud.startSync(); done(null); replace("interests")
+        accounts[h] = a; cur = h; save(); Cloud.startSync(); done(null); m().onboarded = true; replace("home")
     }
 
     var pendingSocial by mutableStateOf<Triple<String, String, String>?>(null)   // email, name, photo key
@@ -203,7 +203,7 @@ object Store {
         if (ex is String) {
             Cloud.takeUid(ex)
             val j = Cloud.myProfile()
-            if (j != null) { adopt(j, e); Cloud.startSync(); replace(if (m().onboarded) "home" else "interests"); return@launch }
+            if (j != null) { adopt(j, e); Cloud.startSync(); m().onboarded = true; replace("home"); return@launch }
             Cloud.clearSession()
         }
         val key = if (photo.isNotEmpty()) Social.fetchPhoto(photo) ?: "" else ""
@@ -221,7 +221,7 @@ object Store {
         val a = Acc(h, name.trim(), p.first, ""); a.avatar = p.third.ifEmpty { "none" }; a.extra["uid"] = Cloud.uid ?: ""
         accounts[h] = a; cur = h; save()
         if (p.third.isNotEmpty()) Cloud.saveProfile(a)
-        pendingSocial = null; Cloud.startSync(); done(null); replace("interests")
+        pendingSocial = null; Cloud.startSync(); done(null); m().onboarded = true; replace("home")
     }
 
     fun onCloudEnabled() { PEOPLE.clear(); POSTS.clear(); accounts.remove("user_iraq"); cur = null; save() }

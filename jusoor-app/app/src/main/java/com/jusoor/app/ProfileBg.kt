@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 val PBG_COLORS = listOf("none" to Color.Transparent, "red" to Color(0xFFEF4444), "pink" to Color(0xFFEC4899), "orange" to Color(0xFFF97316), "yellow" to Color(0xFFEAB308),
     "green" to Color(0xFF22C55E), "teal" to Color(0xFF14B8A6), "blue" to Color(0xFF3B82F6), "purple" to Color(0xFF8B5CF6), "gray" to Color(0xFF6B7280))
 
-fun pbgBrush(key: String): Brush? { val c = PBG_COLORS.firstOrNull { it.first == key }?.second ?: return null; if (key == "none" || key.isEmpty()) return null; return Brush.verticalGradient(listOf(c.copy(alpha = 0.55f), Color.Transparent)) }
+fun pbgBrush(key: String): Brush? { val c = PBG_COLORS.firstOrNull { it.first == key }?.second ?: return null; if (key == "none" || key.isEmpty()) return null; return Brush.verticalGradient(listOf(c.copy(alpha = 0.6f), c.copy(alpha = 0.22f), Color.Transparent)) }
 
 @Composable
 fun PbgPicker() {
