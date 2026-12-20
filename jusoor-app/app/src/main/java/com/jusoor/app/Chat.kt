@@ -172,20 +172,20 @@ fun ChatScreen(id: String) {
                     }
                 }
                 if (recording) VoiceBar({ recording = false }, { k -> recording = false; Store.send(id, "", img = k) })
-                else Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp).heightIn(min = 56.dp).clip(RoundedCornerShape(30.dp)).background(Color(0xFF343D39)).padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFFE8E8DC)).pressScale({ cam.launch(null) }, 0.88f), contentAlignment = Alignment.Center) { Ic("camera", 24.dp, Color(0xFF111111)) }
-                    Box(Modifier.weight(1f)) {
-                        if (txt.isEmpty()) T("مراسلة...", 16.sp, 400, Color(0xFF9AA19D))
-                        androidx.compose.foundation.text.BasicTextField(txt, { txt = it; if (it.isNotEmpty()) Cloud.sendTyping(id) }, Modifier.fillMaxWidth(), maxLines = 5,
-                            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 16.sp, color = pal.t), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.t))
+                else Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val glassFill = Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x14FFFFFF)))
+                    val glassEdge = Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x1AFFFFFF)))
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(if (txt.isBlank()) Color(0x33141A24) else Color(0xFF2EA6FF)).background(if (txt.isBlank()) glassFill else Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x00FFFFFF)))).border(1.dp, glassEdge, CircleShape).pressScale({ if (txt.isNotBlank()) doSend() else if (ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) recording = true else micPerm.launch(android.Manifest.permission.RECORD_AUDIO) }, 0.88f), contentAlignment = Alignment.Center) { if (txt.isBlank()) Ic("mic", 24.dp, Color.White) else Ic("send", 22.dp, Color.White) }
+                    Row(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x33141A24)).background(glassFill).border(1.dp, glassEdge, RoundedCornerShape(26.dp)).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            if (txt.isEmpty()) T("رسالة", 16.sp, 400, Color(0xCCFFFFFF))
+                            androidx.compose.foundation.text.BasicTextField(txt, { txt = it; if (it.isNotEmpty()) Cloud.sendTyping(id) }, Modifier.fillMaxWidth(), maxLines = 5,
+                                textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 16.sp, color = Color.White), cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White))
+                        }
+                        Box(Modifier.size(28.dp).tap { gallery = true }, contentAlignment = Alignment.Center) { Ic("image", 24.dp, Color.White) }
+                        Box(Modifier.size(28.dp).tap { cam.launch(null) }, contentAlignment = Alignment.Center) { Ic("camera", 24.dp, Color.White) }
+                        Box(Modifier.size(28.dp).tap { emoji = !emoji }, contentAlignment = Alignment.Center) { Ic("smile", 24.dp, Color.White) }
                     }
-                    if (txt.isBlank()) {
-                        Box(Modifier.size(30.dp).tap { if (ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) recording = true else micPerm.launch(android.Manifest.permission.RECORD_AUDIO) }, contentAlignment = Alignment.Center) { Ic("mic", 26.dp) }
-                        Box(Modifier.size(30.dp).tap { gallery = true }, contentAlignment = Alignment.Center) { Ic("image", 26.dp) }
-                        Box(Modifier.size(30.dp).tap { emoji = !emoji }, contentAlignment = Alignment.Center) { Ic("smile", 26.dp) }
-                        Box(Modifier.size(30.dp).clip(CircleShape).border(2.dp, pal.t, CircleShape).tap { gallery = true }, contentAlignment = Alignment.Center) { T("+", 20.sp, 500, pal.t, lh = 1f, tr = false) }
-                        Spacer(Modifier.width(4.dp))
-                    } else Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF3797F0)).tap { doSend() }, contentAlignment = Alignment.Center) { Ic("send", 22.dp, Color.White) }
                 }
                 AnimatedVisibility(emoji) {
                     Row(Modifier.fillMaxWidth().background(pal.s1).padding(8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) { EMOJI_PANEL.forEach { e -> T(e, 28.sp, modifier = Modifier.pressScale({ txt += e }, 0.8f).padding(6.dp)) } }
