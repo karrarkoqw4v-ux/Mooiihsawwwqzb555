@@ -1,5 +1,6 @@
 package com.jusoor.app
 
+import kotlinx.coroutines.launch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,7 +53,7 @@ fun EditProfileScreen() {
     var ai by remember { mutableStateOf(a.extra["ailabel"] == "1") }
     var gmenu by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) saveUriImage(u, 600)?.let { a.avatar = it; a.extra["avset"] = "1"; Store.save() } }
-    fun save() { a.name = name.ifBlank { a.name }; a.bio = bio; a.link = link; a.extra["pron"] = pron; a.extra["gender"] = gender; a.extra["ailabel"] = if (ai) "1" else "0"; Store.save(); Store.back(); Store.toast("تم حفظ التغييرات") }
+    fun save() { a.name = name.ifBlank { a.name }; a.bio = bio; a.link = link; a.extra["pron"] = pron; a.extra["gender"] = gender; a.extra["ailabel"] = if (ai) "1" else "0"; Store.save(); if (Cloud.enabled) Store.scope.launch { Cloud.saveProfile(a) }; Store.back(); Store.toast("تم حفظ التغييرات") }
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().height(60.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("arrowL", { Store.back() }, 28.dp)

@@ -44,7 +44,7 @@ fun NewPostScreen(initial: String = "") {
     val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { b -> if (b != null) saveBitmapImage(b)?.let { img = it } }
     fun publish() {
         val p = Post("m${System.currentTimeMillis()}", "me", img, cap.ifBlank { "منشور جديد" }, place, 0, "الآن", "تصوير", 0, 1.1f, emptyList(), filter, br, ct, st)
-        a.posts.add(0, p); a.extra["pm_${p.id}"] = opts.enc(); Store.save(); Store.tab("profile"); Store.toast("تم نشر المنشور 🎉")
+        a.posts.add(0, p); a.extra["pm_${p.id}"] = opts.enc(); Store.save(); if (Cloud.enabled) Store.scope.launch { Cloud.publishPost(p, mapOf("pm_${p.id}" to opts.enc())) }; Store.tab("profile"); Store.toast("تم نشر المنشور 🎉")
     }
     Column(Modifier.fillMaxSize().imePadding()) {
         TopBar("منشور جديد", right = { if (img.isNotEmpty()) Btn("مشاركة", ::publish, style = "b", small = true) })
@@ -106,7 +106,7 @@ class Nt(val kind: String, val user: String, val text: String, val time: String,
 @Composable
 fun NotifsScreen() {
     val a = Store.m()
-    val all = listOf(
+    val all = if (Cloud.enabled) Cloud.notifs.toList() else listOf(
         Nt("follow", "mustafa", "بدأ بمتابعتك.", "٥ س", true),
         Nt("like", "ahmed", "و٣ آخرين أعجبوا بصورتك.", "٣ س", true, "s1"),
         Nt("comment", "noor", "علّقت: \"التكوين مذهل! 📸🙌\"", "٥ س", true, "s4"),
@@ -122,7 +122,7 @@ fun NotifsScreen() {
             T("الإشعارات", 22.sp, 800, modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
         }
         LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-            item {
+            if (!Cloud.enabled) item {
                 val left = (a.reqs - a.reqDone.size).coerceAtLeast(0)
                 Row(Modifier.fillMaxWidth().pressScale({ Store.go("requests") }, 0.98f).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.size(54.dp)) { Avatar("a3", 40.dp, Modifier.align(Alignment.TopStart)); Avatar("a2", 40.dp, Modifier.align(Alignment.BottomEnd).border(2.dp, pal.bg, CircleShape)) }
@@ -153,7 +153,7 @@ fun NotifsScreen() {
 @Composable
 fun RequestsScreen() {
     val a = Store.m()
-    val ps = PEOPLE.filter { a.reqDone[it.id] != true }
+    val ps = if (Cloud.enabled) emptyList() else PEOPLE.filter { a.reqDone[it.id] != true }
     Column(Modifier.fillMaxSize()) {
         TopBar("طلبات المتابعة")
         LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp)) {

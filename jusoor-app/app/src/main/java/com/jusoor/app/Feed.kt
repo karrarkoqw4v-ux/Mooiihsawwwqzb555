@@ -32,7 +32,7 @@ fun HomeScreen() {
     val a = Store.m()
     val posts = visiblePosts()
     val grid = a.settings.layout == "grid"
-    val people = PEOPLE.filter { a.blocked[it.id] != true }
+    val people = PEOPLE.filter { a.blocked[it.id] != true && (!Cloud.enabled || Cloud.stories.containsKey(it.id)) }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 6.dp)) {
             T("جسور", 30.sp, 900, modifier = Modifier.align(Alignment.Center), lh = 1.25f)
@@ -158,6 +158,7 @@ fun PostScreen(id: String) {
     val a = Store.m()
     val p = Store.postById(id)
     if (p == null) { TopBar("منشور"); return }
+    LaunchedEffect(id) { if (Cloud.enabled) Cloud.loadComments(id) }
     var txt by remember { mutableStateOf("") }
     val state = rememberLazyListStateCompat()
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -183,7 +184,7 @@ fun PostScreen(id: String) {
             Box(Modifier.weight(1f)) { Field(txt, { txt = it }, "أضف تعليقاً...", onDone = { }) }
             val ok = txt.isNotBlank()
             Box(Modifier.size(44.dp).clip(CircleShape).background(if (ok) pal.t else pal.s2).pressScale({
-                if (ok) { a.cmts[p.id] = (a.cmts[p.id] ?: emptyList()) + Cmt("me", txt.trim()); txt = ""; Store.save() }
+                if (ok) { a.cmts[p.id] = (a.cmts[p.id] ?: emptyList()) + Cmt("me", txt.trim()); if (Cloud.enabled) Cloud.comment(p.id, txt.trim(), p.user); txt = ""; Store.save() }
             }, 0.88f), contentAlignment = Alignment.Center) { Ic("send", 20.dp, if (ok) pal.onBtn else pal.m) }
         }
     }
@@ -196,7 +197,7 @@ fun rememberLazyListStateCompat() = androidx.compose.foundation.lazy.rememberLaz
 fun StoryScreen(startId: String) {
     val a = Store.m()
     val hlId = if (startId.startsWith("hl:")) startId.removePrefix("hl:") else null
-    val order = remember { if (startId == "me" || hlId != null) listOf("me") else PEOPLE.filter { Store.m().blocked[it.id] != true }.map { it.id } }
+    val order = remember { if (startId == "me" || hlId != null) listOf("me") else PEOPLE.filter { Store.m().blocked[it.id] != true && (!Cloud.enabled || Cloud.stories.containsKey(it.id)) }.map { it.id } }
     var idx by remember { mutableIntStateOf(order.indexOf(startId).coerceAtLeast(0)) }
     val hl = remember { hlId?.let { id -> loadHl().firstOrNull { it.id == id } } }
     val prog = remember { Animatable(0f) }
@@ -208,7 +209,7 @@ fun StoryScreen(startId: String) {
     val pAv = if (isMe) a.avatar else person.av
     val pHandle = if (isMe) a.handle else person.handle
     val pFirst = if (hl != null) hl.name else if (isMe) "قصتك" else person.first
-    val imgs = remember(pid, a.extra["story"]) { if (hl != null) hl.entries.map { parseEntry(it) }.ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else if (isMe) myStories().ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else POSTS.filter { it.user == pid }.take(5).map { SEntry(it.img, 0, emptyList()) }.ifEmpty { listOf(SEntry("s1", 0, emptyList())) } }
+    val imgs = remember(pid, a.extra["story"]) { if (hl != null) hl.entries.map { parseEntry(it) }.ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else if (isMe) myStories().ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else if (Cloud.enabled) (Cloud.stories[pid] ?: emptyList()).ifEmpty { listOf(SEntry("s1", 0, emptyList())) } else POSTS.filter { it.user == pid }.take(5).map { SEntry(it.img, 0, emptyList()) }.ifEmpty { listOf(SEntry("s1", 0, emptyList())) } }
     var si by remember(pid) { mutableIntStateOf(0) }
     fun next() { if (si < imgs.size - 1) si++ else if (idx < order.size - 1) { a.settings.flags["seen_$pid"] = true; idx++ } else { a.settings.flags["seen_$pid"] = true; Store.back() } }
     fun prev() { if (si > 0) si-- else if (idx > 0) idx-- }
@@ -255,7 +256,7 @@ fun StoryScreen(startId: String) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconBtn("heart", { Store.toast("أُرسل إعجابك ❤️") }, 27.dp, Color.White)
                     IconBtn("smile", { reply += "😍" }, 27.dp, Color.White)
-                    IconBtn("send", { if (reply.isNotBlank()) { Store.send(pid, reply); reply = ""; paused = false; Store.toast("تم إرسال الرد") } else UI.sharePost = POSTS.first { it.user == pid } }, 26.dp, Color.White)
+                    IconBtn("send", { if (reply.isNotBlank()) { Store.send(pid, reply); reply = ""; paused = false; Store.toast("تم إرسال الرد") } else POSTS.firstOrNull { it.user == pid }?.let { UI.sharePost = it } }, 26.dp, Color.White)
                 }
             }
         }

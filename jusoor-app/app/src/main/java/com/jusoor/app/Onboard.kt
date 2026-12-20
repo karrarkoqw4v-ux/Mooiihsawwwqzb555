@@ -1,5 +1,6 @@
 package com.jusoor.app
 
+import kotlinx.coroutines.launch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,7 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-fun finishOnboard() { Store.m().onboarded = true; Store.save(); Store.replace("home") }
+fun finishOnboard() { Store.m().onboarded = true; Store.save(); if (Cloud.enabled) Store.scope.launch { Cloud.saveProfile(Store.m()) }; Store.replace("home") }
 fun skipOnboard(cur: String) = when (cur) { "interests" -> Store.go("setup"); "setup" -> Store.go("friends"); "friends" -> Store.go("custom"); else -> finishOnboard() }
 
 @Composable
@@ -73,7 +74,7 @@ fun SetupScreen(edit: Boolean = false) {
     var link by remember { mutableStateOf(a.link) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) saveUriImage(u, 600)?.let { a.avatar = it; a.extra["avset"] = "1"; Store.save() } }
     val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { b -> if (b != null) saveBitmapImage(b, 600)?.let { a.avatar = it; a.extra["avset"] = "1"; Store.save() } }
-    fun done() { a.name = name.ifBlank { a.name }; a.bio = bio; a.link = link; Store.save(); if (edit) { Store.back(); Store.toast("تم حفظ التغييرات") } else Store.go("friends") }
+    fun done() { a.name = name.ifBlank { a.name }; a.bio = bio; a.link = link; Store.save(); if (Cloud.enabled) Store.scope.launch { Cloud.saveProfile(a) }; if (edit) { Store.back(); Store.toast("تم حفظ التغييرات") } else Store.go("friends") }
     Column(Modifier.fillMaxSize().imePadding()) {
         if (edit) TopBar("تعديل الملف الشخصي") else Spacer(Modifier.statusBarsPadding().height(30.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {

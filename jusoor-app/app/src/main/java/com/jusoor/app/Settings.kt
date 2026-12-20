@@ -1,5 +1,6 @@
 package com.jusoor.app
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -97,7 +98,7 @@ fun SettingsGroupScreen(g: String) {
                     Btn("حفظ التغييرات", { a.name = name.ifBlank { a.name }; a.extra["phone"] = phone; a.extra["bday"] = bday; a.extra["gender"] = gender; Store.save(); Store.toast("تم حفظ معلومات الحساب") }, Modifier.fillMaxWidth())
                     Section("منطقة الخطر")
                     Item("lock", "إيقاف الحساب مؤقتاً") { UI.confirm = Triple("إيقاف الحساب؟", "راح تتسجل خروج، وتقدر ترجع بأي وقت.") { Store.logout() } }
-                    Item("trash", "حذف الحساب نهائياً") { UI.confirm = Triple("حذف الحساب؟", "راح تنمسح كل بياناتك من هذا الجهاز ولا ترجع.") { val h = a.handle; Store.logout(); Store.accounts.remove(h); Store.save() } }
+                    Item("trash", "حذف الحساب نهائياً") { UI.confirm = Triple("حذف الحساب؟", "راح تنمسح كل بياناتك من هذا الجهاز ولا ترجع.") { val h = a.handle; Store.scope.launch { if (Cloud.enabled) Cloud.deleteAccount(); Store.logout(); Store.accounts.remove(h); Store.save() } } }
                 }
                 "privacy" -> {
                     Sw("private", "حساب خاص", "فقط المتابعين المقبولين يشوفون منشوراتك", false)

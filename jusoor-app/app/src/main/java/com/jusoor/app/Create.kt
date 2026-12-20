@@ -157,15 +157,18 @@ fun CreateScreen(start: String) {
     fun publishStory() {
         val e = listOf(medias[0], filters[0].toString(), encOv(ovsL[0]), System.currentTimeMillis().toString()).joinToString("\u0001")
         val c = a.extra["story"]; a.extra["story"] = if (c.isNullOrEmpty()) e else "$c\n$e"; Store.save()
+        if (Cloud.enabled) Store.scope.launch { Cloud.publishStory(medias[0], filters[0], encOv(ovsL[0])) }
         Store.tab("home"); Store.toast("تمت إضافة قصتك ✨")
     }
     fun publishReel() {
         val id = "r${System.currentTimeMillis()}"
         val c = (cap.ifBlank { "ريلز جديد" } + if (music.isNotEmpty()) "\n♪ ${music.substringBefore(" —")}" else "")
-        a.posts.add(0, Post(id, "me", medias.joinToString("|"), c, "", 0, "الآن", "ريلز", 0, 1.7f, emptyList(), filters[0], 1f, 1f, 1f))
+        val rp = Post(id, "me", medias.joinToString("|"), c, "", 0, "الآن", "ريلز", 0, 1.7f, emptyList(), filters[0], 1f, 1f, 1f)
+        a.posts.add(0, rp)
         a.extra["fl_$id"] = filters.joinToString(",")
         a.extra["ov_$id"] = ovsL.joinToString("\u0003") { encOv(it) }
         a.extra["pm_$id"] = opts.enc()
+        if (Cloud.enabled) Store.scope.launch { Cloud.publishPost(rp, mapOf("fl_$id" to a.extra["fl_$id"]!!, "ov_$id" to a.extra["ov_$id"]!!, "pm_$id" to opts.enc())) }
         Store.save(); Store.tab("reels"); Store.toast("تم نشر الريلز 🎬")
     }
 

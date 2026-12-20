@@ -1,5 +1,6 @@
 package com.jusoor.app
 
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -134,7 +135,7 @@ fun GlobalSheets() {
                     OptRow("edit", "تعديل") { UI.optPost = null; UI.editPost = p }
                     OptRow("eye", "إخفاء عدد الإعجابات") { UI.optPost = null; Store.toast("تم إخفاء عدد الإعجابات") }
                     OptRow("comment", "إيقاف التعليقات") { UI.optPost = null; Store.toast("تم إيقاف التعليقات") }
-                    Divider(); OptRow("trash", "حذف", pal.red) { UI.optPost = null; UI.confirm = Triple("حذف المنشور؟", "ما تقدر ترجع المنشور بعد الحذف.") { a.posts.remove(p); Store.save(); Store.toast("تم حذف المنشور") } }
+                    Divider(); OptRow("trash", "حذف", pal.red) { UI.optPost = null; UI.confirm = Triple("حذف المنشور؟", "ما تقدر ترجع المنشور بعد الحذف.") { a.posts.remove(p); Store.save(); if (Cloud.enabled) Store.scope.launch { Cloud.deletePost(p.id) }; Store.toast("تم حذف المنشور") } }
                 } else {
                     OptRow("star", if (a.settings.on("fav_${p.user}", false)) "إزالة من المفضلة" else "إضافة إلى المفضلة") { a.settings.flags["fav_${p.user}"] = !a.settings.on("fav_${p.user}", false); Store.save(); UI.optPost = null; Store.toast("تم التحديث") }
                     OptRow("userplus", if (a.follows[p.user] == true) "إلغاء المتابعة" else "متابعة") { Store.toggleFollow(p.user); UI.optPost = null }
@@ -181,7 +182,7 @@ fun GlobalSheets() {
                 Avatar(a.avatar, 36.dp)
                 Box(Modifier.weight(1f)) { Field(txt, { txt = it }, "أضف تعليقاً...") }
                 val ok = txt.isNotBlank()
-                Box(Modifier.size(44.dp).clip(CircleShape).background(if (ok) pal.t else pal.s2).pressScale({ if (ok) { a.cmts[p.id] = (a.cmts[p.id] ?: emptyList()) + Cmt("me", txt.trim()); txt = ""; Store.save() } }, 0.88f), contentAlignment = Alignment.Center) { Ic("send", 20.dp, if (ok) pal.onBtn else pal.m) }
+                Box(Modifier.size(44.dp).clip(CircleShape).background(if (ok) pal.t else pal.s2).pressScale({ if (ok) { a.cmts[p.id] = (a.cmts[p.id] ?: emptyList()) + Cmt("me", txt.trim()); if (Cloud.enabled) Cloud.comment(p.id, txt.trim(), p.user); txt = ""; Store.save() } }, 0.88f), contentAlignment = Alignment.Center) { Ic("send", 20.dp, if (ok) pal.onBtn else pal.m) }
             }
         }
     }

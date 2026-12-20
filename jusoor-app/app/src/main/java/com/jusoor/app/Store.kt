@@ -43,11 +43,14 @@ object Store {
     fun init(c: Context) {
         ctx = c.applicationContext
         prefs = ctx.getSharedPreferences("jusoor_v2", Context.MODE_PRIVATE)
+        Cloud.init(c)
         load()
-        if (!accounts.containsKey("user_iraq")) seedDemo()
+        if (Cloud.enabled) { accounts.remove("user_iraq"); if (Cloud.uid == null) cur = null }
+        else { seedDemoData(); if (!accounts.containsKey("user_iraq")) seedDemo() }
         stack.clear()
         val a = me
         stack.add(Route(if (a == null) "welcome" else if (a.onboarded) "home" else "interests"))
+        if (Cloud.enabled && a != null && Cloud.uid != null) Cloud.startSync()
     }
 
     private fun seedDemo() {
@@ -147,13 +150,48 @@ object Store {
         if (name.isBlank()) return "اكتب اسمك"
         if (!Regex("^[a-z0-9_.]{3,20}$").matches(h)) return "اسم المستخدم غير صالح"
         if (accounts.containsKey(h) || PEOPLE.any { it.handle == h }) return "اسم المستخدم مستخدم"
+        if (Cloud.enabled) return "cloud"
         if (!Regex("^\\S+@\\S+\\.\\S+$").matches(email.trim())) return "البريد غير صالح"
         if (pw.length < 8) return "كلمة المرور قصيرة (٨ أحرف على الأقل)"
         val a = Acc(h, name.trim(), email.trim(), pw)
         a.avatar = "a${(accounts.size % 8) + 1}"
         accounts[h] = a; cur = h; save(); replace("interests"); return null
     }
-    fun logout() { cur = null; save(); replace("welcome") }
+    private fun adopt(j: JSONObject, email: String) {
+        val h = j.optString("handle", "user")
+        val a = accounts[h] ?: Acc(h, j.optString("name", h), email, "").also { accounts[h] = it }
+        a.name = j.optString("name", a.name); a.bio = j.optString("bio"); a.link = j.optString("link")
+        a.onboarded = j.optBoolean("onboarded", false)
+        a.extra["fc"] = j.optInt("followerCount").toString(); a.extra["uid"] = Cloud.uid ?: ""
+        val av = j.optString("avatar")
+        if (av.startsWith("i64:")) try { val f = java.io.File(ctx.filesDir, "myavatar_${av.length}.jpg"); if (!f.exists()) f.writeBytes(android.util.Base64.decode(av.removePrefix("i64:"), android.util.Base64.DEFAULT)); a.avatar = "f:" + f.absolutePath; a.extra["avset"] = "1" } catch (_: Exception) {}
+        cur = h; save()
+    }
+
+    fun cloudLogin(email: String, pw: String, done: (String?) -> Unit) = scope.launch {
+        val e = email.trim()
+        if (!e.contains("@")) { done("اكتب البريد الإلكتروني (تسجيل الدخول باسم المستخدم غير متاح)"); return@launch }
+        val err = Cloud.signIn(e, pw)
+        if (err != null) { done(err); return@launch }
+        val j = Cloud.myProfile()
+        if (j == null) { Cloud.clearSession(); done("ما لقينا ملف هذا الحساب على السيرفر"); return@launch }
+        adopt(j, e); Cloud.startSync(); done(null)
+        replace(if (m().onboarded) "home" else "interests")
+    }
+
+    fun cloudSignup(name: String, handle: String, email: String, pw: String, done: (String?) -> Unit) = scope.launch {
+        val h = handle.trim().lowercase()
+        if (Cloud.handleOwner(h).let { it != null && it != Cloud.FAIL }) { done("اسم المستخدم مستخدم"); return@launch }
+        val err = Cloud.signUp(email.trim(), pw)
+        if (err != null) { done(err); return@launch }
+        if (!Cloud.createProfile(name.trim(), h, email.trim())) { Cloud.deleteAccount(); Cloud.clearSession(); done("تعذّر إنشاء الملف (تحقق من قواعد قاعدة البيانات أو اسم المستخدم)"); return@launch }
+        val a = Acc(h, name.trim(), email.trim(), ""); a.avatar = "a${(Math.abs((Cloud.uid ?: "").hashCode()) % 8) + 1}"; a.extra["uid"] = Cloud.uid ?: ""
+        accounts[h] = a; cur = h; save(); Cloud.startSync(); done(null); replace("interests")
+    }
+
+    fun onCloudEnabled() { PEOPLE.clear(); POSTS.clear(); accounts.remove("user_iraq"); cur = null; save() }
+
+    fun logout() { cur = null; save(); if (Cloud.enabled) Cloud.clearSession(); replace("welcome") }
 
     // ---------- helpers ----------
     fun avatarOf(id: String): String = if (id == "me") m().avatar else person(id).av
@@ -161,9 +199,9 @@ object Store {
     fun handleOf(id: String): String = if (id == "me") m().handle else person(id).handle
     fun postById(id: String): Post? = m().posts.firstOrNull { it.id == id } ?: POSTS.firstOrNull { it.id == id }
     fun allPosts(): List<Post> = m().posts.toList() + POSTS
-    fun toggleFollow(id: String) { val a = m(); if (a.follows[id] == true) a.follows.remove(id) else a.follows[id] = true; save() }
-    fun toggleLike(p: Post) { val a = m(); if (a.likes[p.id] == true) a.likes.remove(p.id) else a.likes[p.id] = true; save() }
-    fun toggleSave(p: Post) { val a = m(); if (a.saves[p.id] == true) a.saves.remove(p.id) else a.saves[p.id] = true; save(); toast(if (a.saves[p.id] == true) "تم الحفظ" else "أُزيل من المحفوظات") }
+    fun toggleFollow(id: String) { val a = m(); if (a.follows[id] == true) a.follows.remove(id) else a.follows[id] = true; save(); if (Cloud.enabled) Cloud.follow(id, a.follows[id] == true) }
+    fun toggleLike(p: Post) { val a = m(); if (a.likes[p.id] == true) a.likes.remove(p.id) else a.likes[p.id] = true; save(); if (Cloud.enabled) Cloud.like(p.id, a.likes[p.id] == true, p.user) }
+    fun toggleSave(p: Post) { val a = m(); if (a.saves[p.id] == true) a.saves.remove(p.id) else a.saves[p.id] = true; save(); toast(if (a.saves[p.id] == true) "تم الحفظ" else "أُزيل من المحفوظات"); if (Cloud.enabled) Cloud.save(p.id, a.saves[p.id] == true) }
     fun commentsOf(p: Post): List<Cmt> = p.cm + (m().cmts[p.id] ?: emptyList())
 
     // ---------- chat ----------
@@ -182,6 +220,7 @@ object Store {
         val a = m()
         val ex = a.chats[id]
         if (ex != null && ex.isNotEmpty()) { a.meta.getOrPut(id) { Meta() }; return ex }
+        if (Cloud.enabled) { val e = mutableStateListOf<Msg>(); a.chats[id] = e; a.meta.getOrPut(id) { Meta() }; return e }
         val now = System.currentTimeMillis()
         val h = HIST[id] ?: listOf(listOf(0, "هلا بيك، شلونك؟", 600), listOf(1, "هلا، تمام الحمد لله", 590))
         val l = mutableStateListOf<Msg>()
@@ -202,7 +241,7 @@ object Store {
         val c = conv(id)
         val m = Msg(uid(), true, text, System.currentTimeMillis(), if (online) 0 else 3, img, replyTo, fwd)
         c.add(m); save(); chatTick++
-        if (online) deliver(id, m)
+        if (Cloud.enabled) Cloud.sendMessage(id, m) else if (online) deliver(id, m)
     }
 
     fun deliver(id: String, m: Msg) {

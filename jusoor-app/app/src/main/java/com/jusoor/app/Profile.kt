@@ -33,7 +33,7 @@ fun ProfileScreen(id: String) {
     val bio = if (mine) a.bio.ifEmpty { "أهلاً بك في جسور 👋" } else ph!!.bio
     val av = if (mine) a.avatar else ph!!.av
     val posts = if (mine) a.posts.toList() else POSTS.filter { it.user == id }
-    val followers = if (mine) 0 + (a.follows.size.coerceAtMost(0)) else ph!!.followers + if (a.follows[id] == true) 1 else 0
+    val followers = if (mine) (a.extra["fc"]?.toIntOrNull() ?: 0) else ph!!.followers + if (a.follows[id] == true) 1 else 0
     val following = if (mine) a.follows.size else ph!!.following
     var tab by remember { mutableIntStateOf(0) }
     val shown = when (tab) { 1 -> if (mine) POSTS.filter { a.saves[it.id] == true } else posts.filter { it.ratio >= 1.1f }; 2 -> posts.reversed().take(4); else -> posts }
@@ -109,7 +109,14 @@ fun FollowListScreen(id: String, kind: String) {
     val a = Store.m()
     var tab by remember { mutableIntStateOf(if (kind == "following") 1 else 0) }
     var q by remember { mutableStateOf("") }
-    val base = if (id == "me") (if (tab == 1) PEOPLE.filter { a.follows[it.id] == true } else PEOPLE.take(6)) else PEOPLE.filter { it.id != id }.let { if (tab == 1) it.take(5) else it.take(7) }
+    val cloudIds by produceState<List<String>?>(null, id, tab) {
+        if (Cloud.enabled) {
+            val t = if (id == "me") Cloud.uid else id
+            val ids = (Cloud.get(if (tab == 1) "follows/$t" else "followers/$t") as? org.json.JSONObject)?.keys()?.asSequence()?.toList() ?: emptyList()
+            ids.forEach { Cloud.loadUser(it) }; value = ids
+        }
+    }
+    val base = if (Cloud.enabled) (cloudIds ?: emptyList()).map { person(it) } else if (id == "me") (if (tab == 1) PEOPLE.filter { a.follows[it.id] == true } else PEOPLE.take(6)) else PEOPLE.filter { it.id != id }.let { if (tab == 1) it.take(5) else it.take(7) }
     val list = base.filter { q.isBlank() || it.name.contains(q) || it.handle.contains(q, true) }
     val h = if (id == "me") a.handle else person(id).handle
     Column(Modifier.fillMaxSize()) {

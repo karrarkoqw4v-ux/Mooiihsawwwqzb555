@@ -34,6 +34,7 @@ fun ExploreScreen() {
     var searching by remember { mutableStateOf(false) }
     val fr = remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.activity.compose.BackHandler(searching) { searching = false; q = "" }
+    LaunchedEffect(q) { if (Cloud.enabled && q.length >= 2) { delay(400); Cloud.searchUsers(q) } }
     LaunchedEffect(searching) { if (searching) try { fr.requestFocus() } catch (_: Throwable) {} }
     val recent = (a.extra["recent"] ?: "").split(",").filter { it.isNotBlank() }
     fun setRecent(l: List<String>) { a.extra["recent"] = l.joinToString(","); Store.save() }

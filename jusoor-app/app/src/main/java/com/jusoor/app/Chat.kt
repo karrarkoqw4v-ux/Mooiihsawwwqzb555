@@ -42,7 +42,7 @@ fun MessagesScreen() {
     val a = Store.m()
     var q by remember { mutableStateOf("") }
     Store.chatTick
-    val ps = PEOPLE.filter { a.blocked[it.id] != true && (q.isBlank() || it.name.contains(q) || it.handle.contains(q, true)) }
+    val ps = PEOPLE.filter { a.blocked[it.id] != true && (!Cloud.enabled || q.isNotBlank() || Store.lastMsg(it.id) != null) && (q.isBlank() || it.name.contains(q) || it.handle.contains(q, true)) }
         .sortedByDescending { Store.lastMsg(it.id)?.ts ?: 0L }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {

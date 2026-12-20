@@ -1,0 +1,427 @@
+package com.jusoor.app
+
+import android.content.Context
+import androidx.compose.runtime.*
+import kotlinx.coroutines.*
+import org.json.JSONArray
+import org.json.JSONObject
+import org.json.JSONTokener
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+/** Firebase (Auth REST + Realtime Database REST) client. Active only when an API key is configured. */
+object Cloud {
+    const val DB = "https://karrrrrrrrrr-c8328-default-rtdb.firebaseio.com"
+    private lateinit var sp: android.content.SharedPreferences
+    lateinit var ctx: Context
+
+    var apiKey by mutableStateOf("")
+    var uid by mutableStateOf<String?>(null)
+    private var idToken = ""
+    private var refresh = ""
+    private var exp = 0L
+    val enabled get() = apiKey.isNotBlank()
+
+    val FAIL = Any()
+    val stories = mutableStateMapOf<String, List<SEntry>>()
+    val notifs = mutableStateListOf<Nt>()
+    var feedLoading by mutableStateOf(false)
+    private var loop: Job? = null
+    private val syncTs = HashMap<String, Long>()
+    private val commentTs = HashMap<String, Long>()
+
+    fun init(c: Context) {
+        ctx = c.applicationContext
+        sp = ctx.getSharedPreferences("jusoor_cloud", Context.MODE_PRIVATE)
+        apiKey = sp.getString("key", "") ?: ""
+        uid = sp.getString("uid", null); idToken = sp.getString("tok", "") ?: ""; refresh = sp.getString("ref", "") ?: ""; exp = sp.getLong("exp", 0L)
+    }
+
+    fun setKey(k: String) { apiKey = k.trim(); sp.edit().putString("key", apiKey).apply() }
+    private fun saveSession() { sp.edit().putString("uid", uid).putString("tok", idToken).putString("ref", refresh).putLong("exp", exp).apply() }
+    fun clearSession() { uid = null; idToken = ""; refresh = ""; exp = 0; saveSession(); loop?.cancel(); stories.clear(); notifs.clear(); syncTs.clear() }
+
+    // ---------- http ----------
+    private suspend fun http(method: String, url: String, body: String? = null, form: Boolean = false): Pair<Int, String> = withContext(Dispatchers.IO) {
+        try {
+            val c = URL(url).openConnection() as HttpURLConnection
+            c.connectTimeout = 15000; c.readTimeout = 30000
+            if (method == "PATCH") { c.requestMethod = "POST"; c.setRequestProperty("X-HTTP-Method-Override", "PATCH") } else c.requestMethod = method
+            if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", if (form) "application/x-www-form-urlencoded" else "application/json"); c.outputStream.use { it.write(body.toByteArray()) } }
+            val code = c.responseCode
+            val s = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+            code to s
+        } catch (e: Exception) { -1 to (e.message ?: "") }
+    }
+
+    private fun arabicError(raw: String): String {
+        val m = try { JSONObject(raw).getJSONObject("error").getString("message") } catch (_: Exception) { raw }
+        return when {
+            m.startsWith("EMAIL_EXISTS") -> "هذا البريد مسجّل من قبل"
+            m.startsWith("INVALID_LOGIN") || m.startsWith("INVALID_PASSWORD") || m.startsWith("EMAIL_NOT_FOUND") -> "البريد أو كلمة المرور غير صحيحة"
+            m.startsWith("WEAK_PASSWORD") -> "كلمة المرور ضعيفة (٦ أحرف على الأقل)"
+            m.startsWith("INVALID_EMAIL") -> "البريد غير صالح"
+            m.startsWith("TOO_MANY") -> "محاولات كثيرة، حاول بعد قليل"
+            m.startsWith("USER_DISABLED") -> "الحساب موقوف"
+            m.contains("OPERATION_NOT_ALLOWED") -> "فعّل تسجيل البريد وكلمة المرور من Firebase Authentication"
+            m.contains("API key") || m.contains("API_KEY") -> "مفتاح API غير صحيح"
+            m.isBlank() || m.startsWith("Unable") || m.contains("resolve") -> "ما في اتصال بالإنترنت"
+            else -> "تعذّر الاتصال: $m"
+        }
+    }
+
+    // ---------- auth ----------
+    private fun takeSession(j: JSONObject) {
+        uid = j.getString("localId"); idToken = j.getString("idToken"); refresh = j.getString("refreshToken")
+        exp = System.currentTimeMillis() + j.optString("expiresIn", "3600").toLong() * 1000L; saveSession()
+    }
+
+    /** returns error text or null on success */
+    suspend fun signUp(email: String, pw: String): String? {
+        val (c, b) = http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$apiKey", JSONObject().put("email", email).put("password", pw).put("returnSecureToken", true).toString())
+        if (c != 200) return arabicError(b)
+        takeSession(JSONObject(b)); return null
+    }
+
+    suspend fun signIn(email: String, pw: String): String? {
+        val (c, b) = http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$apiKey", JSONObject().put("email", email).put("password", pw).put("returnSecureToken", true).toString())
+        if (c != 200) return arabicError(b)
+        takeSession(JSONObject(b)); return null
+    }
+
+    suspend fun resetPassword(email: String): String? {
+        val (c, b) = http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=$apiKey", JSONObject().put("requestType", "PASSWORD_RESET").put("email", email).toString())
+        return if (c == 200) null else arabicError(b)
+    }
+
+    suspend fun deleteAccount(): Boolean {
+        val t = token() ?: return false
+        return http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=$apiKey", JSONObject().put("idToken", t).toString()).first == 200
+    }
+
+    private suspend fun token(): String? {
+        if (uid == null) return null
+        if (System.currentTimeMillis() < exp - 60_000) return idToken
+        val (c, b) = http("POST", "https://securetoken.googleapis.com/v1/token?key=$apiKey", "grant_type=refresh_token&refresh_token=" + URLEncoder.encode(refresh, "UTF-8"), form = true)
+        if (c != 200) return if (c == -1) idToken else null
+        val j = JSONObject(b)
+        idToken = j.getString("id_token"); refresh = j.getString("refresh_token"); exp = System.currentTimeMillis() + j.optString("expires_in", "3600").toLong() * 1000L; saveSession()
+        return idToken
+    }
+
+    // ---------- database ----------
+    private fun enc(v: Any?): String = when (v) { null -> "null"; is JSONObject -> v.toString(); is JSONArray -> v.toString(); is String -> JSONObject.quote(v); else -> v.toString() }
+    private fun url(path: String, q: String, t: String?) = "$DB/$path.json?" + (if (t != null) "auth=$t&" else "") + q
+    private fun qs(s: String) = URLEncoder.encode(s, "UTF-8")
+
+    suspend fun get(path: String, q: String = "", anon: Boolean = false): Any? {
+        val (c, b) = http("GET", url(path, q, if (anon) null else token()))
+        if (c != 200) return FAIL
+        return try { val v = JSONTokener(b).nextValue(); if (v == JSONObject.NULL) null else v } catch (_: Exception) { FAIL }
+    }
+    suspend fun put(path: String, v: Any?): Boolean = http("PUT", url(path, "", token()), enc(v)).first == 200
+    suspend fun patch(path: String, v: JSONObject): Boolean = http("PATCH", url(path, "", token()), v.toString()).first == 200
+    suspend fun del(path: String): Boolean = http("DELETE", url(path, "", token())).first == 200
+    private fun inc(n: Int) = JSONObject().put(".sv", JSONObject().put("increment", n))
+
+    // ---------- helpers ----------
+    fun ago(ts: Long): String {
+        val s = (System.currentTimeMillis() - ts) / 1000
+        return when { s < 60 -> "الآن"; s < 3600 -> "منذ ${arNum((s / 60).toString())} د"; s < 86400 -> "منذ ${arNum((s / 3600).toString())} س"; s < 86400 * 30 -> "منذ ${arNum((s / 86400).toString())} يوم"; else -> "منذ مدة" }
+    }
+
+    private fun cacheFile(name: String): File { val d = File(ctx.filesDir, "cloud"); d.mkdirs(); return File(d, name) }
+
+    /** local media key -> string stored in the cloud (base64 or a built-in key) */
+    private suspend fun packMedia(key: String): String? = withContext(Dispatchers.IO) {
+        try {
+            when {
+                key.startsWith("f:") -> {
+                    val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeFile(key.removePrefix("f:"), o)
+                    var ss = 1; while (o.outWidth / ss > 2200) ss *= 2
+                    val b = android.graphics.BitmapFactory.decodeFile(key.removePrefix("f:"), android.graphics.BitmapFactory.Options().apply { inSampleSize = ss }) ?: return@withContext null
+                    val sc = minOf(1f, 1280f / maxOf(b.width, b.height))
+                    val r = if (sc < 1f) android.graphics.Bitmap.createScaledBitmap(b, (b.width * sc).toInt(), (b.height * sc).toInt(), true) else b
+                    val out = java.io.ByteArrayOutputStream(); r.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
+                    "i64:" + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                }
+                key.startsWith("v:") -> { val f = File(key.removePrefix("v:")); if (f.length() > 6_500_000) null else "v64:" + android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP) }
+                else -> key
+            }
+        } catch (_: Throwable) { null }
+    }
+
+    private suspend fun unpackMedia(name: String, raw: String): String = withContext(Dispatchers.IO) {
+        try {
+            when {
+                raw.startsWith("i64:") -> { val f = cacheFile("$name.jpg"); if (!f.exists()) f.writeBytes(android.util.Base64.decode(raw.removePrefix("i64:"), android.util.Base64.DEFAULT)); "f:" + f.absolutePath }
+                raw.startsWith("v64:") -> { val f = cacheFile("$name.mp4"); if (!f.exists()) f.writeBytes(android.util.Base64.decode(raw.removePrefix("v64:"), android.util.Base64.DEFAULT)); "v:" + f.absolutePath }
+                else -> raw
+            }
+        } catch (_: Throwable) { "s1" }
+    }
+
+    private fun cachedKey(name: String): String? {
+        val j = cacheFile("$name.jpg"); if (j.exists()) return "f:" + j.absolutePath
+        val v = cacheFile("$name.mp4"); if (v.exists()) return "v:" + v.absolutePath
+        return null
+    }
+
+    private fun defaultAvatar(id: String) = "a${(Math.abs(id.hashCode()) % 8) + 1}"
+
+    // ---------- users ----------
+    private fun addPerson(p: Person) {
+        if (p.id == uid) return
+        val i = PEOPLE.indexOfFirst { it.id == p.id }
+        if (i >= 0) PEOPLE[i] = p else PEOPLE.add(p)
+    }
+
+    private suspend fun personFrom(id: String, j: JSONObject): Person {
+        val av = j.optString("avatar")
+        val key = if (av.startsWith("i64:")) unpackMedia("av_${id}_${av.length}_${av.hashCode()}", av) else defaultAvatar(id)
+        return Person(id, j.optString("name", "مستخدم"), j.optString("handle", "user"), key, j.optBoolean("verified"), j.optString("bio"),
+            false, "", j.optInt("followerCount"), j.optInt("followingCount"), j.optInt("postCount"))
+    }
+
+    suspend fun loadUser(id: String): Person? {
+        if (id == uid) return null
+        PEOPLE.firstOrNull { it.id == id }?.let { return it }
+        val j = get("users/$id") as? JSONObject ?: return null
+        val p = personFrom(id, j); withContext(Dispatchers.Main) { addPerson(p) }; return p
+    }
+
+    suspend fun myProfile(): JSONObject? { val id = uid ?: return null; return get("users/$id") as? JSONObject }
+
+    suspend fun handleOwner(h: String): Any? = get("handles/$h", anon = true)
+
+    suspend fun createProfile(name: String, handle: String, email: String): Boolean {
+        val id = uid ?: return false
+        val u = JSONObject().put("name", name).put("handle", handle).put("bio", "").put("link", "").put("avatar", "")
+            .put("createdAt", System.currentTimeMillis()).put("followerCount", 0).put("followingCount", 0).put("postCount", 0).put("verified", false)
+        if (!put("handles/$handle", id)) return false
+        if (!put("users/$id", u)) { del("handles/$handle"); return false }
+        put("userPrivate/$id", JSONObject().put("email", email).put("createdAt", System.currentTimeMillis()))
+        return true
+    }
+
+    suspend fun saveProfile(a: Acc) {
+        val id = uid ?: return
+        val j = JSONObject().put("name", a.name).put("bio", a.bio).put("link", a.link).put("onboarded", a.onboarded)
+        if (a.avatar.startsWith("f:")) packMedia(a.avatar)?.let { j.put("avatar", it) }
+        patch("users/$id", j)
+    }
+
+    suspend fun searchUsers(q: String) {
+        if (q.length < 2) return
+        val ql = q.lowercase()
+        val r = get("users", "orderBy=${qs("\"handle\"")}&startAt=${qs("\"$ql\"")}&endAt=${qs("\"$ql\uf8ff\"")}&limitToFirst=20") as? JSONObject ?: return
+        r.keys().forEach { k -> val j = r.optJSONObject(k) ?: return@forEach; val p = personFrom(k, j); withContext(Dispatchers.Main) { addPerson(p) } }
+    }
+
+    suspend fun loadSuggestions() {
+        val r = get("users", "orderBy=${qs("\"createdAt\"")}&limitToLast=30") as? JSONObject ?: return
+        r.keys().forEach { k -> val j = r.optJSONObject(k) ?: return@forEach; val p = personFrom(k, j); withContext(Dispatchers.Main) { addPerson(p) } }
+    }
+
+    // ---------- posts ----------
+    suspend fun publishPost(p: Post, extra: Map<String, String>): Boolean {
+        val id = uid ?: return false
+        val ml = mediaList(p.img)
+        val kinds = StringBuilder()
+        ml.forEachIndexed { i, k ->
+            val packed = packMedia(k)
+            if (packed == null) { Store.toast("تعذّر رفع أحد الملفات (حجمه كبير)"); return false }
+            kinds.append(if (packed.startsWith("v64:")) 'v' else if (packed.startsWith("i64:")) 'i' else 'b')
+            if (!put("postMedia/${p.id}/$i", packed)) { Store.toast("فشل رفع الوسائط، تحقق من قواعد قاعدة البيانات"); return false }
+        }
+        val ex = JSONObject(); extra.forEach { (k, v) -> ex.put(k, v) }
+        val meta = JSONObject().put("uid", id).put("caption", p.caption).put("place", p.place).put("ts", System.currentTimeMillis()).put("cat", p.cat)
+            .put("ratio", p.ratio.toDouble()).put("filter", p.filter).put("bright", p.bright.toDouble()).put("contrast", p.contrast.toDouble()).put("sat", p.sat.toDouble())
+            .put("n", ml.size).put("mk", kinds.toString()).put("likeCount", 0).put("commentCount", 0).put("views", 0).put("ex", ex)
+            .put("raw", ml.mapIndexed { i, k -> if (kinds[i] == 'b') k else "" }.joinToString("|"))
+        if (!put("posts/${p.id}", meta)) { Store.toast("فشل النشر، تحقق من قواعد قاعدة البيانات"); return false }
+        patch("users/$id", JSONObject().put("postCount", inc(1)))
+        return true
+    }
+
+    suspend fun deletePost(pid: String) {
+        val id = uid ?: return
+        if (del("posts/$pid")) { del("postMedia/$pid"); del("comments/$pid"); del("likes/$pid"); patch("users/$id", JSONObject().put("postCount", inc(-1))) }
+    }
+
+    suspend fun refreshFeed() {
+        val me = uid ?: return
+        withContext(Dispatchers.Main) { feedLoading = true }
+        try {
+            val a = Store.m()
+            val r = get("posts", "orderBy=${qs("\"ts\"")}&limitToLast=40") as? JSONObject
+            if (r != null) {
+                val items = r.keys().asSequence().mapNotNull { k -> r.optJSONObject(k)?.let { k to it } }.sortedByDescending { it.second.optLong("ts") }.toList()
+                val others = ArrayList<Post>(); val mine = ArrayList<Post>()
+                for ((pid, j) in items) {
+                    val owner = j.optString("uid")
+                    if (owner != me && PEOPLE.none { it.id == owner }) loadUser(owner)
+                    val n = j.optInt("n"); val mk = j.optString("mk"); val raw = j.optString("raw").split("|")
+                    val keys = ArrayList<String>()
+                    for (i in 0 until n) {
+                        val k = cachedKey("pm_${pid}_$i") ?: when (mk.getOrNull(i)) {
+                            'b' -> raw.getOrElse(i) { "s1" }
+                            else -> { val m = get("postMedia/$pid/$i") as? String; if (m == null) "s1" else unpackMedia("pm_${pid}_$i", m) }
+                        }
+                        keys.add(k)
+                    }
+                    val post = Post(pid, if (owner == me) "me" else owner, keys.joinToString("|"), j.optString("caption"), j.optString("place"), j.optInt("likeCount"), ago(j.optLong("ts")), j.optString("cat", "تصوير"),
+                        j.optInt("views"), j.optDouble("ratio", 1.0).toFloat(), emptyList(), j.optInt("filter"), j.optDouble("bright", 1.0).toFloat(), j.optDouble("contrast", 1.0).toFloat(), j.optDouble("sat", 1.0).toFloat())
+                    j.optJSONObject("ex")?.let { ex -> withContext(Dispatchers.Main) { ex.keys().forEach { k -> a.extra[k] = ex.getString(k) } } }
+                    if (owner == me) mine.add(post) else others.add(post)
+                }
+                withContext(Dispatchers.Main) {
+                    POSTS.clear(); POSTS.addAll(others)
+                    mine.forEach { mp -> val i = a.posts.indexOfFirst { it.id == mp.id }; if (i >= 0) a.posts[i].likes = mp.likes else a.posts.add(mp) }
+                    a.posts.sortByDescending { it.id }
+                }
+            }
+            (get("userLikes/$me") as? JSONObject)?.let { o -> withContext(Dispatchers.Main) { a.likes.clear(); o.keys().forEach { a.likes[it] = true } } }
+            (get("follows/$me") as? JSONObject)?.let { o -> withContext(Dispatchers.Main) { a.follows.clear(); o.keys().forEach { a.follows[it] = true; } }; o.keys().forEach { loadUser(it) } }
+            (get("saves/$me") as? JSONObject)?.let { o -> withContext(Dispatchers.Main) { a.saves.clear(); o.keys().forEach { a.saves[it] = true } } }
+            withContext(Dispatchers.Main) { Store.save() }
+        } finally { withContext(Dispatchers.Main) { feedLoading = false } }
+    }
+
+    fun like(pid: String, on: Boolean, owner: String) = Store.scope.launch {
+        val me = uid ?: return@launch
+        val u = JSONObject().put("likes/$pid/$me", if (on) true else JSONObject.NULL).put("userLikes/$me/$pid", if (on) true else JSONObject.NULL).put("posts/$pid/likeCount", inc(if (on) 1 else -1))
+        patch("", u)
+        if (on && owner != "me" && owner != me) notify(owner, "like", "أعجب بمنشورك.", pid)
+    }
+
+    fun save(pid: String, on: Boolean) = Store.scope.launch { val me = uid ?: return@launch; if (on) put("saves/$me/$pid", true) else del("saves/$me/$pid") }
+
+    fun follow(target: String, on: Boolean) = Store.scope.launch {
+        val me = uid ?: return@launch
+        val u = JSONObject().put("follows/$me/$target", if (on) true else JSONObject.NULL).put("followers/$target/$me", if (on) true else JSONObject.NULL)
+            .put("users/$target/followerCount", inc(if (on) 1 else -1)).put("users/$me/followingCount", inc(if (on) 1 else -1))
+        patch("", u)
+        if (on) notify(target, "follow", "بدأ بمتابعتك.", "")
+    }
+
+    fun comment(pid: String, text: String, owner: String) = Store.scope.launch {
+        val me = uid ?: return@launch
+        val cid = "c${System.currentTimeMillis()}"
+        put("comments/$pid/$cid", JSONObject().put("uid", me).put("text", text).put("ts", System.currentTimeMillis()))
+        patch("posts/$pid", JSONObject().put("commentCount", inc(1)))
+        if (owner != "me" && owner != me) notify(owner, "comment", "علّق: \"${text.take(60)}\"", pid)
+    }
+
+    fun loadComments(pid: String) = Store.scope.launch {
+        val now = System.currentTimeMillis(); if (now - (commentTs[pid] ?: 0L) < 4000) return@launch; commentTs[pid] = now
+        val me = uid ?: return@launch
+        val o = get("comments/$pid") as? JSONObject ?: return@launch
+        val list = o.keys().asSequence().mapNotNull { k -> o.optJSONObject(k) }.sortedBy { it.optLong("ts") }.toList()
+        list.forEach { j -> if (j.optString("uid") != me) loadUser(j.optString("uid")) }
+        Store.m().cmts[pid] = list.map { Cmt(if (it.optString("uid") == me) "me" else it.optString("uid"), it.optString("text")) }
+    }
+
+    fun notify(to: String, kind: String, text: String, ref: String) = Store.scope.launch {
+        val me = uid ?: return@launch
+        put("notifications/$to/n${System.currentTimeMillis()}_${me.take(4)}", JSONObject().put("from", me).put("kind", kind).put("text", text).put("ref", ref).put("ts", System.currentTimeMillis()))
+    }
+
+    private suspend fun loadNotifs() {
+        val me = uid ?: return
+        val o = get("notifications/$me", "orderBy=${qs("\"ts\"")}&limitToLast=40") as? JSONObject ?: return
+        val l = o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.sortedByDescending { it.optLong("ts") }.toList()
+        l.forEach { loadUser(it.optString("from")) }
+        val out = l.map { j -> val ts = j.optLong("ts"); Nt(j.optString("kind"), j.optString("from"), j.optString("text"), ago(ts), System.currentTimeMillis() - ts < 7 * 86400_000L, "") }
+        withContext(Dispatchers.Main) { notifs.clear(); notifs.addAll(out) }
+    }
+
+    // ---------- stories ----------
+    suspend fun publishStory(media: String, filter: Int, ov: String): Boolean {
+        val id = uid ?: return false
+        val sid = "s${System.currentTimeMillis()}"
+        val packed = if (media.startsWith("bg:")) media else packMedia(media) ?: return false
+        val kind = if (packed.startsWith("i64:")) "i" else if (packed.startsWith("v64:")) "v" else "b"
+        if (kind != "b" && !put("storyMedia/$sid", packed)) return false
+        return put("storyFeed/$sid", JSONObject().put("uid", id).put("ts", System.currentTimeMillis()).put("filter", filter).put("ov", ov).put("mk", kind).put("raw", if (kind == "b") packed else ""))
+    }
+
+    private suspend fun refreshStories() {
+        val me = uid ?: return
+        val since = System.currentTimeMillis() - 24L * 3600_000L
+        val o = get("storyFeed", "orderBy=${qs("\"ts\"")}&startAt=$since") as? JSONObject ?: return
+        val by = HashMap<String, MutableList<SEntry>>()
+        val items = o.keys().asSequence().mapNotNull { k -> o.optJSONObject(k)?.let { k to it } }.sortedBy { it.second.optLong("ts") }.toList()
+        for ((sid, j) in items) {
+            val owner = j.optString("uid"); if (owner == me) continue
+            if (PEOPLE.none { it.id == owner }) loadUser(owner)
+            val mk = j.optString("mk")
+            val key = if (mk == "b") j.optString("raw") else cachedKey("sm_$sid") ?: ((get("storyMedia/$sid") as? String)?.let { unpackMedia("sm_$sid", it) } ?: continue)
+            by.getOrPut(owner) { ArrayList() }.add(SEntry(key, j.optInt("filter"), decOv(j.optString("ov")), "", j.optLong("ts")))
+        }
+        withContext(Dispatchers.Main) { stories.clear(); by.forEach { (k, v) -> stories[k] = v } }
+    }
+
+    // ---------- chat ----------
+    fun cid(other: String): String { val me = uid ?: ""; return if (me < other) "${me}_$other" else "${other}_$me" }
+
+    fun sendMessage(other: String, m: Msg) = Store.scope.launch {
+        val me = uid ?: return@launch
+        val packed = if (m.img.isNotEmpty()) packMedia(m.img.substringBefore("|")) ?: "" else ""
+        val ok = put("chats/${cid(other)}/m/${m.id}", JSONObject().put("from", me).put("text", m.text).put("ts", m.ts).put("img", packed).put("re", m.replyTo).put("fw", m.fwd))
+        if (ok) {
+            val now = System.currentTimeMillis()
+            patch("", JSONObject().put("userChats/$me/$other", JSONObject().put("ts", now).put("last", m.text.take(60)))
+                .put("userChats/$other/$me", JSONObject().put("ts", now).put("last", m.text.take(60))))
+            m.status = 1
+        } else m.status = 3
+    }
+
+    private suspend fun pollChats() {
+        val me = uid ?: return
+        val uc = get("userChats/$me") as? JSONObject ?: return
+        for (other in uc.keys()) {
+            val ts = uc.optJSONObject(other)?.optLong("ts") ?: continue
+            if (ts <= (syncTs[other] ?: 0L)) continue
+            loadUser(other)
+            val q = "orderBy=${qs("\"ts\"")}&startAt=${(syncTs[other] ?: 0L) + 1}"
+            val ms = get("chats/${cid(other)}/m", q) as? JSONObject ?: continue
+            val list = ms.keys().asSequence().mapNotNull { k -> ms.optJSONObject(k)?.let { k to it } }.sortedBy { it.second.optLong("ts") }.toList()
+            withContext(Dispatchers.Main) {
+                val conv = Store.conv(other); val mt = Store.meta(other)
+                var changed = false
+                for ((mid, j) in list) {
+                    if (conv.any { it.id == mid }) continue
+                    val mineMsg = j.optString("from") == me
+                    val img = j.optString("img").let { if (it.isEmpty()) "" else it }
+                    conv.add(Msg(mid, mineMsg, j.optString("text"), j.optLong("ts"), 2, "", j.optString("re"), j.optBoolean("fw")))
+                    if (img.isNotEmpty()) Store.scope.launch { val k = unpackMedia("cm_$mid", img); val i = conv.indexOfFirst { it.id == mid }; if (i >= 0) { val old = conv[i]; conv[i] = Msg(old.id, old.me, old.text, old.ts, old.status, k, old.replyTo, old.fwd) } }
+                    if (!mineMsg) { changed = true; if (Store.curChat != other) { mt.unread++; if (!mt.muted) Store.toast("رسالة جديدة من ${person(other).first}") } }
+                }
+                conv.sortBy { it.ts }
+                if (changed) Store.chatTick++
+                Store.save()
+            }
+            syncTs[other] = ts
+        }
+    }
+
+    // ---------- background sync ----------
+    fun startSync() {
+        loop?.cancel()
+        if (uid == null) return
+        loop = Store.scope.launch {
+            var n = 0
+            while (isActive && uid != null) {
+                try {
+                    if (n % 8 == 0) { refreshFeed(); refreshStories(); loadNotifs(); if (n == 0) loadSuggestions() }
+                    pollChats()
+                } catch (_: Throwable) { }
+                n++; delay(4000)
+            }
+        }
+    }
+}

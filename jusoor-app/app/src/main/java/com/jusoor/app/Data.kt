@@ -31,7 +31,7 @@ class Person(
     val short get() = name.substringBefore("|").trim()
 }
 
-val PEOPLE = listOf(
+val DEMO_PEOPLE = listOf(
     Person("ahmed", "أحمد علي", "ahmed_ali", "a1", online = true, followers = 3400, following = 410, posts = 88),
     Person("noor", "نور الهدى", "noor_alhuda", "a2", online = true, followers = 8100, following = 290, posts = 134),
     Person("sara", "سارة محمود", "sara_mahmoud", "a3", online = true, followers = 5600, following = 350, posts = 97),
@@ -43,7 +43,8 @@ val PEOPLE = listOf(
     Person("yasmin", "ياسمين كريم", "yasmin_art", "a4", seen = "آخر ظهور منذ ٣ ساعات", followers = 4300, following = 220, posts = 76),
     Person("zain", "زين العابدين", "zain_lens", "a6", seen = "آخر ظهور منذ ٥ ساعات", followers = 2900, following = 340, posts = 64),
 )
-fun person(id: String) = PEOPLE.firstOrNull { it.id == id } ?: PEOPLE[0]
+val PEOPLE: androidx.compose.runtime.snapshots.SnapshotStateList<Person> = mutableStateListOf()
+fun person(id: String) = PEOPLE.firstOrNull { it.id == id } ?: Person(id, "مستخدم", "user", "a${(Math.abs(id.hashCode()) % 8) + 1}", bio = "", followers = 0, following = 0, posts = 0)
 
 class Cmt(val user: String, val text: String)
 
@@ -71,7 +72,8 @@ val TIMES = listOf("منذ 9 ساعات", "منذ ساعتين", "أمس", "من
 val RATIOS = listOf(1.25f, 1f, 1.5f, 1.1f, 1.35f, .9f)
 val FEED_USERS = listOf("karar", "ahmed", "noor", "sara", "mohammed", "mustafa", "ali", "yasmin", "zain")
 
-val POSTS: List<Post> = (0 until 24).map { i ->
+val POSTS: androidx.compose.runtime.snapshots.SnapshotStateList<Post> = mutableStateListOf()
+fun demoPosts(): List<Post> = (0 until 24).map { i ->
     Post(
         "p$i", FEED_USERS[i % FEED_USERS.size], "s${(i * 5 + i / 3) % 12 + 1}", CAPS[i % CAPS.size], PLACES[i % PLACES.size],
         600 + (i * 977) % 8000, TIMES[i % 5], CATS[i % 4], 500 + (i * 613) % 2400, RATIOS[i % 6],
@@ -142,3 +144,5 @@ class Acc(
     val settings = Settings()
     val verified get() = handle == "user_iraq"
 }
+
+fun seedDemoData() { if (PEOPLE.isEmpty()) PEOPLE.addAll(DEMO_PEOPLE); if (POSTS.isEmpty()) POSTS.addAll(demoPosts()) }

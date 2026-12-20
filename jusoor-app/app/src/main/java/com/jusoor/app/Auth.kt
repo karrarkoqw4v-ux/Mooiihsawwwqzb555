@@ -32,7 +32,7 @@ fun Enter(i: Int = 0, modifier: Modifier = Modifier, content: @Composable () -> 
 
 @Composable
 fun SocialRow(full: Boolean) {
-    val go: (String) -> Unit = { Store.toast("الدخول عبر $it يحتاج ربط خادم وحساب مطوّر، غير متاح بالنسخة التجريبية") }
+    val go: (String) -> Unit = { Store.toast("الدخول عبر $it قريباً") }
     if (full) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Btn("", { go("Google") }, Modifier.fillMaxWidth(), "o") { GoogleLogo(); T("المتابعة عبر Google", 15.sp, 700) }
         Btn("", { go("Facebook") }, Modifier.fillMaxWidth(), "o") { FacebookLogo(); T("المتابعة عبر Facebook", 15.sp, 700) }
@@ -75,6 +75,8 @@ fun WelcomeScreen() {
     val f2 by inf.animateFloat(8f, -8f, infiniteRepeatable(tween(5000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "f2")
     val f3 by inf.animateFloat(-6f, 10f, infiniteRepeatable(tween(4600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "f3")
     var go by remember { mutableStateOf(false) }
+    var keyOpen by remember { mutableStateOf(false) }
+    var keyTxt by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { go = true }
     val spr = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)
     val e1 by animateFloatAsState(if (go) 1f else 0f, spr, label = "e1")
@@ -108,8 +110,8 @@ fun WelcomeScreen() {
         }
         Enter(7) { Sep("أو تابع باستخدام") }
         Enter(8) { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Btn("", { Store.toast("الدخول عبر Apple يحتاج ربط خادم وحساب مطوّر، غير متاح بالنسخة التجريبية") }, Modifier.weight(1f), "o") { Ic("apple", 22.dp, pal.t, filled = true); T("Apple", 15.sp, 700) }
-            Btn("", { Store.toast("الدخول عبر Google يحتاج ربط خادم وحساب مطوّر، غير متاح بالنسخة التجريبية") }, Modifier.weight(1f), "o") { GoogleLogo(); T("Google", 15.sp, 700) }
+            Btn("", { Store.toast("الدخول عبر Apple قريباً") }, Modifier.weight(1f), "o") { Ic("apple", 22.dp, pal.t, filled = true); T("Apple", 15.sp, 700) }
+            Btn("", { Store.toast("الدخول عبر Google قريباً") }, Modifier.weight(1f), "o") { GoogleLogo(); T("Google", 15.sp, 700) }
         } }
         Spacer(Modifier.height(16.dp))
         Enter(9) {
@@ -118,6 +120,14 @@ fun WelcomeScreen() {
             }
         }
         Spacer(Modifier.height(10.dp))
+        if (!Cloud.enabled) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.Center) { T("ربط السيرفر (Firebase)", 13.sp, 700, Color(0xFF6AB6F5), Modifier.tap { keyOpen = true }.padding(8.dp), underline = true) }
+    }
+    if (keyOpen) androidx.compose.ui.window.Dialog({ keyOpen = false }) {
+        Column(Modifier.clip(RoundedCornerShape(20.dp)).background(pal.s1).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            T("ربط السيرفر", 20.sp, 800); T("الصق مفتاح Web API Key من إعدادات مشروع Firebase (Project settings → General).", 13.5.sp, 400, pal.m, lh = 1.5f)
+            Field(keyTxt, { keyTxt = it }, "AIza...", ltr = true)
+            Btn("حفظ وتفعيل", { if (keyTxt.trim().length > 20) { Cloud.setKey(keyTxt); Store.onCloudEnabled(); keyOpen = false; Store.toast("تم تفعيل السيرفر، سجّل حساباً جديداً") } else Store.toast("المفتاح غير صالح") }, Modifier.fillMaxWidth(), "b")
+        }
     }
 }
 
@@ -134,7 +144,11 @@ fun LoginScreen() {
     var err by remember { mutableStateOf<String?>(null) }
     val shake = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    fun fail(e: String) { err = e; scope.launch { repeat(3) { shake.animateTo(12f, tween(50)); shake.animateTo(-12f, tween(50)) }; shake.animateTo(0f, tween(50)) } }
     fun submit() {
+        if (busy) return
+        if (Cloud.enabled) { busy = true; Store.cloudLogin(u, p) { r -> busy = false; if (r != null) fail(r) }; return }
         val e = Store.login(u, p)
         if (e != null) { err = e; scope.launch { repeat(3) { shake.animateTo(12f, tween(50)); shake.animateTo(-12f, tween(50)) }; shake.animateTo(0f, tween(50)) } }
     }
@@ -145,19 +159,19 @@ fun LoginScreen() {
             Enter(0) { T("جسور", 64.sp, 900, lh = 1.2f) }
             Spacer(Modifier.height(34.dp))
             Column(Modifier.graphicsLayer { translationX = shake.value }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Enter(1) { Field(u, { u = it; err = null }, "رقم الهاتف أو اسم المستخدم أو البريد", ltr = true) }
+                Enter(1) { Field(u, { u = it; err = null }, if (Cloud.enabled) "البريد الإلكتروني" else "رقم الهاتف أو اسم المستخدم أو البريد", ltr = true) }
                 Enter(2) { Field(p, { p = it; err = null }, "كلمة السر", password = true, ltr = true, onDone = ::submit) }
             }
             AnimatedVisibility(err != null) { T(err ?: "", 13.sp, 600, pal.red, Modifier.padding(top = 8.dp)) }
             Spacer(Modifier.height(10.dp))
             Enter(3) { Row(Modifier.fillMaxWidth()) { T("هل نسيت كلمة السر؟", 13.5.sp, 600, Color(0xFF6AB6F5), modifier = Modifier.tap { Store.go("reset") }.padding(vertical = 4.dp)) } }
             Spacer(Modifier.height(14.dp))
-            Enter(4) { Btn("تسجيل الدخول", ::submit, Modifier.fillMaxWidth(), "b") }
+            Enter(4) { Btn(if (busy) "جارٍ الدخول..." else "تسجيل الدخول", ::submit, Modifier.fillMaxWidth(), "b") }
             Spacer(Modifier.height(18.dp))
             Enter(5) { Sep("أو") }
-            Enter(6) { Row(Modifier.tap { Store.toast("الدخول عبر Facebook يحتاج ربط خادم، غير متاح بالنسخة التجريبية") }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { FacebookLogo(22.dp); T("المتابعة بحساب فيسبوك", 15.sp, 700, Color(0xFF6AB6F5)) } }
+            Enter(6) { Row(Modifier.tap { Store.toast("الدخول عبر Facebook قريباً") }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { FacebookLogo(22.dp); T("المتابعة بحساب فيسبوك", 15.sp, 700, Color(0xFF6AB6F5)) } }
             Spacer(Modifier.height(8.dp))
-            T("للتجربة: demo@jusoor.app / 12345678", 12.sp, 400, pal.m)
+            if (!Cloud.enabled) T("للتجربة: demo@jusoor.app / 12345678", 12.sp, 400, pal.m)
         }
         Divider()
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.Center) {
@@ -174,6 +188,7 @@ fun SignupScreen() {
     var e by remember { mutableStateOf("") }
     var p by remember { mutableStateOf("") }
     var ok by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
     val hl = h.trim().lowercase()
     val hState = when {
@@ -208,8 +223,12 @@ fun SignupScreen() {
             T("أوافق على شروط الخدمة وسياسة الخصوصية", 14.sp)
         }
         AnimatedVisibility(err != null) { T(err ?: "", 13.sp, 600, pal.red, Modifier.padding(bottom = 8.dp)) }
-        Btn("إنشاء الحساب", {
-            if (!ok) err = "وافق على الشروط أولاً" else err = Store.signup(n, h, e, p)
+        Btn(if (busy) "جارٍ إنشاء الحساب..." else "إنشاء الحساب", {
+            if (busy) return@Btn
+            if (!ok) err = "وافق على الشروط أولاً" else {
+                val r = Store.signup(n, h, e, p)
+                if (r == "cloud") { busy = true; Store.cloudSignup(n, h, e, p) { x -> busy = false; err = x } } else err = r
+            }
         }, Modifier.fillMaxWidth(), "b")
         Sep("أو سجّل عبر")
         SocialRow(false)
@@ -241,7 +260,7 @@ fun ResetScreen() {
             Spacer(Modifier.height(14.dp))
             Btn("إرسال رابط الاستعادة", {
                 val ok = Regex("^\\S+@\\S+\\.\\S+$").matches(e.trim()) || Store.accounts.containsKey(e.trim().lowercase())
-                if (!ok) err = "اكتب بريداً صحيحاً" else sent = true
+                if (!ok) err = "اكتب بريداً صحيحاً" else if (Cloud.enabled) Store.scope.launch { val r = Cloud.resetPassword(e.trim()); if (r == null) sent = true else err = r } else sent = true
             }, Modifier.fillMaxWidth(), "p", "arrowL", pill = true)
             Spacer(Modifier.height(10.dp))
             Btn("جرّب طريقة ثانية", { Store.toast("جرّب البريد الإلكتروني أو اسم المستخدم") }, Modifier.fillMaxWidth(), "o", pill = true)
