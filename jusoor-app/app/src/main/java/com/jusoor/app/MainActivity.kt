@@ -1,5 +1,6 @@
 package com.jusoor.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,5 +12,16 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         Store.init(this)
         setContent { JusoorApp() }
+        handleAuth(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleAuth(intent)
+    }
+
+    private fun handleAuth(i: Intent?) {
+        val u = i?.data ?: return
+        if (u.scheme == "jusoor" && u.host == "auth") { Social.onCallback((u.fragment ?: u.query).orEmpty()); i.data = null }
     }
 }

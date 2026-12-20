@@ -191,6 +191,26 @@ object Store {
         accounts[h] = a; cur = h; save(); Cloud.startSync(); done(null); replace("hello")
     }
 
+    fun socialLogin(email: String, name: String) = scope.launch {
+        toast("جارٍ تسجيل الدخول...")
+        val e = email.trim().lowercase()
+        val ex = Cloud.get("emailIndex/${Cloud.ekey(e)}")
+        if (ex === Cloud.FAIL) { toast(Cloud.netErr()); return@launch }
+        if (ex is String) {
+            Cloud.takeUid(ex)
+            val j = Cloud.myProfile()
+            if (j != null) { adopt(j, e); Cloud.startSync(); replace(if (m().onboarded) "home" else "interests"); return@launch }
+        } else {
+            val err = Cloud.signUp(e, Cloud.rid() + Cloud.rid())
+            if (err != null) { toast(err); return@launch }
+        }
+        var h = e.substringBefore("@").lowercase().replace(Regex("[^a-z0-9._]"), "").take(20).ifEmpty { "user" }
+        while (Cloud.handleOwner(h).let { it != null && it != Cloud.FAIL }) h = h.take(14) + (100..9999).random()
+        if (!Cloud.createProfile(name, h, e)) { Cloud.clearSession(); toast("تعذّر إنشاء الملف"); return@launch }
+        val a = Acc(h, name, e, ""); a.avatar = "none"; a.extra["uid"] = Cloud.uid ?: ""
+        accounts[h] = a; cur = h; save(); Cloud.startSync(); replace("hello")
+    }
+
     fun onCloudEnabled() { PEOPLE.clear(); POSTS.clear(); accounts.remove("user_iraq"); cur = null; save() }
 
     fun logout() { cur = null; save(); if (Cloud.enabled) Cloud.clearSession(); replace("welcome") }

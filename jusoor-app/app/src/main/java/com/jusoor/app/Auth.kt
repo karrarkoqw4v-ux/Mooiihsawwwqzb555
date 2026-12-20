@@ -35,7 +35,7 @@ fun Enter(i: Int = 0, modifier: Modifier = Modifier, content: @Composable () -> 
 
 @Composable
 fun SocialRow(full: Boolean) {
-    val go: (String) -> Unit = { Store.toast("الدخول عبر $it قريباً") }
+    val go: (String) -> Unit = { Social.start(it.lowercase()) }
     if (full) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Btn("", { go("Google") }, Modifier.fillMaxWidth(), "o") { GoogleLogo(); T("المتابعة عبر Google", 15.sp, 700) }
         Btn("", { go("Facebook") }, Modifier.fillMaxWidth(), "o") { FacebookLogo(); T("المتابعة عبر Facebook", 15.sp, 700) }
@@ -112,8 +112,8 @@ fun WelcomeScreen() {
         }
         Enter(7) { Sep("أو تابع باستخدام") }
         Enter(8) { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Btn("", { Store.toast("الدخول عبر Apple قريباً") }, Modifier.weight(1f), "o") { Ic("apple", 22.dp, pal.t, filled = true); T("Apple", 15.sp, 700) }
-            Btn("", { Store.toast("الدخول عبر Google قريباً") }, Modifier.weight(1f), "o") { GoogleLogo(); T("Google", 15.sp, 700) }
+            Btn("", { Social.start("facebook") }, Modifier.weight(1f), "o") { FacebookLogo(); T("Facebook", 15.sp, 700) }
+            Btn("", { Social.start("google") }, Modifier.weight(1f), "o") { GoogleLogo(); T("Google", 15.sp, 700) }
         } }
         Spacer(Modifier.height(16.dp))
         Enter(9) {
@@ -170,7 +170,7 @@ fun LoginScreen() {
             Enter(4) { Btn(if (busy) "جارٍ الدخول..." else "تسجيل الدخول", ::submit, Modifier.fillMaxWidth(), "b") }
             Spacer(Modifier.height(18.dp))
             Enter(5) { Sep("أو") }
-            Enter(6) { Row(Modifier.tap { Store.toast("الدخول عبر Facebook قريباً") }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { FacebookLogo(22.dp); T("المتابعة بحساب فيسبوك", 15.sp, 700, Color(0xFF6AB6F5)) } }
+            Enter(6) { Row(Modifier.tap { Social.start("facebook") }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { FacebookLogo(22.dp); T("المتابعة بحساب فيسبوك", 15.sp, 700, Color(0xFF6AB6F5)) } }
             Spacer(Modifier.height(8.dp))
         }
         Divider()

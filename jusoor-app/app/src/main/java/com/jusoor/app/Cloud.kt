@@ -26,7 +26,7 @@ object Cloud {
 
     val FAIL = Any()
     @Volatile var lastCode = 0
-    private fun netErr() = if (lastCode == 401 || lastCode == 403) "القاعدة رفضت الطلب (٤٠١): الصق ملف القواعد الجديد وانشره" else if (lastCode == 404) "رابط القاعدة غير صحيح (٤٠٤)" else "ما في اتصال بالإنترنت ($lastCode)"
+    fun netErr() = if (lastCode == 401 || lastCode == 403) "القاعدة رفضت الطلب (٤٠١): الصق ملف القواعد الجديد وانشره" else if (lastCode == 404) "رابط القاعدة غير صحيح (٤٠٤)" else "ما في اتصال بالإنترنت ($lastCode)"
     val stories = mutableStateMapOf<String, List<SEntry>>()
     val notifs = mutableStateListOf<Nt>()
     var feedLoading by mutableStateOf(false)
@@ -79,9 +79,9 @@ object Cloud {
 
     // ---------- auth (accounts live in the database itself) ----------
     private fun sha(s: String): String = java.security.MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
-    private fun ekey(email: String) = email.trim().lowercase().replace(".", ",").replace("#", "_").replace("$", "_").replace("[", "_").replace("]", "_").replace("/", "_")
-    private fun rid(): String { val cs = "abcdefghijklmnopqrstuvwxyz0123456789"; val r = java.security.SecureRandom(); return (1..20).map { cs[r.nextInt(cs.length)] }.joinToString("") }
-    private fun takeUid(id: String) { uid = id; saveSession() }
+    fun ekey(email: String) = email.trim().lowercase().replace(".", ",").replace("#", "_").replace("$", "_").replace("[", "_").replace("]", "_").replace("/", "_")
+    fun rid(): String { val cs = "abcdefghijklmnopqrstuvwxyz0123456789"; val r = java.security.SecureRandom(); return (1..20).map { cs[r.nextInt(cs.length)] }.joinToString("") }
+    fun takeUid(id: String) { uid = id; saveSession() }
 
     /** returns error text or null on success */
     suspend fun signUp(email: String, pw: String): String? {
