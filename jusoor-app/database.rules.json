@@ -1,0 +1,913 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      ".read": false,
+      ".write": false
+    },
+    "appConfig": {
+      ".read": true,
+      ".write": true,
+      "$k": {
+        ".validate": "newData.isString() || newData.isNumber() || newData.isBoolean()"
+      }
+    },
+    "handles": {
+      "$handle": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "userPrivate": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "email": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 120"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "phone": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 20"
+        },
+        "birthday": {
+          ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 20"
+        },
+        "gender": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+        },
+        "$other": {
+          ".validate": true
+        }
+      }
+    },
+    "users": {
+      ".indexOn": [
+        "handle",
+        "createdAt",
+        "name"
+      ],
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['name','handle'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+        },
+        "handle": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 20 && newData.val().matches(/^[a-z0-9_.]{3,20}$/) && root.child('handles').child(newData.val()).val() == $uid"
+        },
+        "bio": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 300"
+        },
+        "link": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+        },
+        "avatar": {
+          ".validate": "newData.isString() && newData.val().length <= 160000 && (newData.val() == '' || newData.val().beginsWith('i64:'))"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && (data.exists() ? newData.val() == data.val() : newData.val() <= now + 600000)"
+        },
+        "onboarded": {
+          ".validate": "newData.isBoolean()"
+        },
+        "private": {
+          ".validate": "newData.isBoolean()"
+        },
+        "lastSeen": {
+          ".validate": "newData.isNumber()"
+        },
+        "pronouns": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+        },
+        "gender": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 20"
+        },
+        "aiLabel": {
+          ".validate": "newData.isBoolean()"
+        },
+        "pro": {
+          ".validate": "newData.isBoolean()"
+        },
+        "verified": {},
+        "followerCount": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() ? newData.val() == 0 : (newData.val() == data.val() || newData.val() == data.val() + 1 || newData.val() == data.val() - 1))"
+        },
+        "followingCount": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() ? newData.val() == 0 : (newData.val() == data.val() || newData.val() == data.val() + 1 || newData.val() == data.val() - 1))"
+        },
+        "postCount": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() ? newData.val() == 0 : (newData.val() == data.val() || newData.val() == data.val() + 1 || newData.val() == data.val() - 1))"
+        },
+        "storyCount": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() ? newData.val() == 0 : (newData.val() == data.val() || newData.val() == data.val() + 1 || newData.val() == data.val() - 1))"
+        },
+        "reelCount": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() ? newData.val() == 0 : (newData.val() == data.val() || newData.val() == data.val() + 1 || newData.val() == data.val() - 1))"
+        },
+        "$other": {
+          ".validate": true
+        }
+      },
+      ".read": true
+    },
+    "userStatus": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "online": {
+          ".validate": "newData.isBoolean()"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "$o": {
+          ".validate": false
+        }
+      }
+    },
+    "posts": {
+      ".indexOn": [
+        "ts",
+        "uid"
+      ],
+      "$pid": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['uid','caption','ts','n'])",
+        "uid": {},
+        "caption": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 2200"
+        },
+        "place": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
+        },
+        "ts": {
+          ".validate": "newData.isNumber() && (data.exists() ? newData.val() == data.val() : newData.val() <= now + 600000)"
+        },
+        "cat": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 30"
+        },
+        "ratio": {
+          ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 5"
+        },
+        "filter": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 12"
+        },
+        "bright": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+        },
+        "contrast": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+        },
+        "sat": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+        },
+        "n": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 15"
+        },
+        "mk": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 20"
+        },
+        "raw": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 1200"
+        },
+        "likeCount": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() ? newData.val() == 0 : (newData.val() == data.val() || newData.val() == data.val() + 1 || newData.val() == data.val() - 1))"
+        },
+        "commentCount": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() ? newData.val() == 0 : (newData.val() == data.val() || newData.val() == data.val() + 1 || newData.val() == data.val() - 1))"
+        },
+        "views": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "shareCount": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() ? newData.val() == 0 : (newData.val() == data.val() || newData.val() == data.val() + 1 || newData.val() == data.val() - 1))"
+        },
+        "saveCount": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() ? newData.val() == 0 : (newData.val() == data.val() || newData.val() == data.val() + 1 || newData.val() == data.val() - 1))"
+        },
+        "ex": {
+          "$k": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 12000"
+          }
+        },
+        "audience": {
+          ".validate": "newData.isString() && newData.val().matches(/^(all|community|followers|friends|me)$/)"
+        },
+        "ageGate": {
+          ".validate": "newData.isString() && newData.val().matches(/^(all|u18|o18)$/)"
+        },
+        "ai": {
+          ".validate": "newData.isBoolean()"
+        },
+        "commentsOff": {
+          ".validate": "newData.isBoolean()"
+        },
+        "hideLikes": {
+          ".validate": "newData.isBoolean()"
+        },
+        "pinned": {
+          ".validate": "newData.isBoolean()"
+        },
+        "$other": {
+          ".validate": true
+        }
+      },
+      ".read": true
+    },
+    "postMedia": {
+      "$pid": {
+        "$i": {
+          ".read": true,
+          ".write": true,
+          ".validate": "$i.matches(/^([0-9]|1[0-4])$/) && newData.isString() && newData.val().length <= 9500000"
+        }
+      }
+    },
+    "likes": {
+      "$pid": {
+        ".read": true,
+        "$uid": {
+          ".write": true,
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "userLikes": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$pid": {
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "saves": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$pid": {
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "comments": {
+      "$pid": {
+        ".read": true,
+        ".indexOn": [
+          "ts"
+        ],
+        "$cid": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['uid','text','ts'])",
+          "uid": {
+            ".validate": "newData.isString()"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1000"
+          },
+          "ts": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+          },
+          "parent": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 64"
+          },
+          "likeCount": {
+            ".write": true,
+            ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() ? newData.val() == 0 : (newData.val() == data.val() || newData.val() == data.val() + 1 || newData.val() == data.val() - 1))"
+          },
+          "$o": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "commentLikes": {
+      "$cid": {
+        ".read": true,
+        "$uid": {
+          ".write": true,
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "follows": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$t": {
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "followers": {
+      "$uid": {
+        ".read": true,
+        "$f": {
+          ".write": true,
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "followRequests": {
+      "$target": {
+        ".read": true,
+        "$from": {
+          ".write": true,
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "closeFriends": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$f": {
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "blocks": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$b": {
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "mutes": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$b": {
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    },
+    "hiddenPosts": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$p": {
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "storyFeed": {
+      ".indexOn": [
+        "ts",
+        "uid"
+      ],
+      "$sid": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['uid','ts','mk'])",
+        "uid": {},
+        "ts": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+        },
+        "filter": {
+          ".validate": "newData.isNumber()"
+        },
+        "ov": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 20000"
+        },
+        "mk": {
+          ".validate": "newData.isString() && newData.val().matches(/^[ivb]$/)"
+        },
+        "raw": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+        },
+        "music": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 100"
+        },
+        "audience": {
+          ".validate": "newData.isString()"
+        },
+        "views": {
+          ".write": true,
+          ".validate": "newData.isNumber()"
+        },
+        "$o": {
+          ".validate": false
+        }
+      },
+      ".read": true
+    },
+    "storyMedia": {
+      "$sid": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.isString() && newData.val().length <= 9500000"
+      }
+    },
+    "storyViews": {
+      "$sid": {
+        ".read": true,
+        "$uid": {
+          ".write": true,
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "highlights": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$hid": {
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 15"
+          },
+          "cover": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+          },
+          "entries": {
+            ".validate": "newData.isString() && newData.val().length <= 600000"
+          },
+          "$o": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "chats": {
+      "$cid": {
+        ".read": true,
+        "m": {
+          ".indexOn": [
+            "ts"
+          ],
+          "$mid": {
+            ".write": true,
+            ".validate": "newData.hasChildren(['from','ts'])",
+            "from": {},
+            "text": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 4000"
+            },
+            "ts": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            },
+            "img": {
+              ".validate": "newData.isString() && newData.val().length <= 9500000"
+            },
+            "re": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 64"
+            },
+            "fw": {
+              ".validate": "newData.isBoolean()"
+            },
+            "edited": {
+              ".validate": "newData.isBoolean()"
+            },
+            "deleted": {
+              ".validate": "newData.isBoolean()"
+            },
+            "reaction": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 8"
+            },
+            "kind": {
+              ".validate": "newData.isString() && newData.val().matches(/^(text|image|video|voice|call|post|story)$/)"
+            },
+            "$o": {
+              ".validate": false
+            }
+          }
+        },
+        "reactions": {
+          "$mid": {
+            "$uid": {
+              ".write": true,
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 8"
+            }
+          }
+        },
+        "typing": {
+          "$uid": {
+            ".write": true,
+            ".validate": "newData.isNumber()"
+          }
+        },
+        "$o": {
+          ".validate": false
+        }
+      }
+    },
+    "userChats": {
+      "$uid": {
+        ".read": true,
+        ".indexOn": [
+          "ts"
+        ],
+        "$other": {
+          ".write": true,
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "last": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 80"
+          },
+          "muted": {
+            ".validate": "newData.isBoolean()"
+          },
+          "pinned": {
+            ".validate": "newData.isBoolean()"
+          },
+          "archived": {
+            ".validate": "newData.isBoolean()"
+          },
+          "unread": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "$o": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "notifications": {
+      "$uid": {
+        ".read": true,
+        ".indexOn": [
+          "ts"
+        ],
+        "$nid": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['from','kind','ts'])",
+          "from": {},
+          "kind": {
+            ".validate": "newData.isString() && newData.val().matches(/^(like|comment|follow|mention|tag|request|story|message)$/)"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+          },
+          "ref": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 64"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "seen": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$o": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "settings": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$k": {
+          ".validate": "newData.isBoolean() || (newData.isString() && newData.val().length <= 60) || newData.isNumber()"
+        }
+      }
+    },
+    "pushTokens": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$t": {
+          ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 400"
+        }
+      },
+      ".read": false
+    },
+    "reports": {
+      ".read": false,
+      "$rid": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['by','kind','ts'])",
+        "by": {
+          ".validate": "newData.isString()"
+        },
+        "kind": {
+          ".validate": "newData.isString() && newData.val().matches(/^(post|user|comment|story|message)$/)"
+        },
+        "ref": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 100"
+        },
+        "reason": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 500"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "$o": {
+          ".validate": false
+        }
+      }
+    },
+    "hashtags": {
+      "$tag": {
+        ".read": true,
+        "$pid": {
+          ".write": true,
+          ".validate": "newData.isNumber()"
+        }
+      },
+      ".read": true
+    },
+    "saved_searches": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$k": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 60"
+        }
+      }
+    },
+    "callLog": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$id": {
+          "with": {
+            ".validate": "newData.isString()"
+          },
+          "kind": {
+            ".validate": "newData.isString()"
+          },
+          "dur": {
+            ".validate": "newData.isNumber()"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$o": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "callSecurity": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$k": {
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    },
+    "communities": {
+      ".indexOn": [
+        "createdAt",
+        "owner"
+      ],
+      "$cid": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['name','owner','createdAt'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 60"
+        },
+        "desc": {
+          ".validate": "newData.isString() && newData.val().length <= 400"
+        },
+        "owner": {},
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "private": {
+          ".validate": "newData.isBoolean()"
+        },
+        "cover": {
+          ".validate": "newData.isString() && newData.val().length <= 160000"
+        },
+        "memberCount": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "$o": {
+          ".validate": false
+        }
+      },
+      ".read": true
+    },
+    "communityMembers": {
+      "$cid": {
+        ".read": true,
+        "$uid": {
+          ".write": true,
+          ".validate": "newData.isString() && newData.val().matches(/^(member|admin|owner)$/)"
+        }
+      }
+    },
+    "communityPosts": {
+      "$cid": {
+        ".read": true,
+        ".indexOn": [
+          "ts"
+        ],
+        "$pid": {
+          ".write": true,
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "drafts": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$did": {
+          "kind": {
+            ".validate": "newData.isString() && newData.val().matches(/^(post|reel|story)$/)"
+          },
+          "caption": {
+            ".validate": "newData.isString() && newData.val().length <= 2200"
+          },
+          "media": {
+            ".validate": "newData.isString() && newData.val().length <= 2000"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$o": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "storyArchive": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$sid": {
+          "media": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "filter": {
+            ".validate": "newData.isNumber()"
+          },
+          "ov": {
+            ".validate": "newData.isString() && newData.val().length <= 20000"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$o": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "searchHistory": {
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        "$h": {
+          "q": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$o": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "reelsMeta": {
+      "$pid": {
+        ".read": true,
+        ".write": true,
+        "music": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "cc": {
+          ".validate": "newData.isBoolean()"
+        },
+        "duration": {
+          ".validate": "newData.isNumber()"
+        },
+        "$o": {
+          ".validate": false
+        }
+      }
+    },
+    "feedback": {
+      "$fid": {
+        ".write": true,
+        ".read": true,
+        "uid": {
+          ".validate": "newData.isString()"
+        },
+        "text": {
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "$o": {
+          ".validate": false
+        }
+      },
+      ".read": false
+    },
+    "accounts": {
+      ".read": false,
+      ".write": false,
+      "$id": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChild('email')",
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "salt": {
+          ".validate": "newData.isString() && newData.val().length <= 64"
+        },
+        "ph": {
+          ".validate": "newData.isString() && newData.val().length == 64"
+        },
+        "$other": {
+          ".validate": true
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "emailIndex": {
+      ".read": false,
+      ".write": false,
+      "$k": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.isString() && newData.val().length <= 40"
+      }
+    },
+    "calls": {
+      ".read": false,
+      ".write": false,
+      "$uid": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['from','ts','state'])",
+        "from": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "video": {
+          ".validate": "newData.isBoolean()"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "state": {
+          ".validate": "newData.isString() && (newData.val() == 'ring' || newData.val() == 'accepted' || newData.val() == 'declined' || newData.val() == 'ended')"
+        },
+        "offer": {
+          ".validate": "newData.isString() && newData.val().length <= 30000"
+        },
+        "answer": {
+          ".validate": "newData.isString() && newData.val().length <= 30000"
+        },
+        "ice": {
+          "$side": {
+            "$k": {
+              ".validate": "newData.isString() && newData.val().length <= 2000"
+            }
+          }
+        },
+        "$other": {
+          ".validate": true
+        }
+      }
+    },
+    "wallet": {
+      "$uid": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "cards": {
+      "$n": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "typing": {
+      "$c": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}

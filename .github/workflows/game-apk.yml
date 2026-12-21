@@ -1,0 +1,49 @@
+name: Build Game APK
+
+on:
+  push:
+    branches: [ccr-abec024d-xgtgpy]
+    paths: ['game/**', 'android-app/**', '.github/workflows/game-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Prepare game wrapper
+        run: |
+          cp -r android-app android-game
+          A=android-game/app/src/main
+          mkdir -p $A/assets
+          cp -r game/index.html game/js game/lib $A/assets/
+          touch $A/assets/fullscreen
+          sed -i "s/applicationId .com.iraqweather.app./applicationId 'com.iraqweather.game'/" android-game/app/build.gradle
+          sed -i 's/android:label="الطقس"/android:label="مدينة بغداد"/' $A/AndroidManifest.xml
+          sed -i 's/android:exported="true"/android:exported="true" android:screenOrientation="sensorLandscape"/' $A/AndroidManifest.xml
+      - name: Build debug APK
+        working-directory: android-game
+        run: gradle assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp android-game/app/build/outputs/apk/debug/app-debug.apk baghdad-city-game.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-apk
+          path: baghdad-city-game.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "game-${{ github.run_number }}" baghdad-city-game.apk \
+            --title "Baghdad City Game #${{ github.run_number }}" \
+            --notes "Installable Android APK of the open-world city game (debug-signed)."
