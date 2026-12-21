@@ -269,6 +269,16 @@ object Store {
 
     fun uid() = UUID.randomUUID().toString().take(8)
 
+    /** وضع المعاينة: يفتح شاشة محادثة بدون حساب (للقطات الشاشة في CI) */
+    fun demoChat() {
+        PEOPLE.clear(); PEOPLE.addAll(DEMO_PEOPLE)
+        val a = Acc("demo", "Demo", "demo@x.y", ""); lastMe = a
+        val now = System.currentTimeMillis()
+        a.chats["ahmed"] = mutableStateListOf(Msg("d1", false, "تمام، دزيتلك الملف", now - 3 * 60000L, 2), Msg("d2", true, "شكراً حبيبي، وصل", now - 60000L, 2))
+        a.meta["ahmed"] = Meta()
+        stack.clear(); stack.add(Route("chat", "ahmed", ""))
+    }
+
     fun conv(id: String): SnapshotStateList<Msg> {
         val a = m()
         val ex = a.chats[id]
