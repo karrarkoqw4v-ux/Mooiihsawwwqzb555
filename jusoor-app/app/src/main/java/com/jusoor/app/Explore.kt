@@ -34,40 +34,12 @@ fun ExploreScreen() {
     var searching by remember { mutableStateOf(false) }
     val fr = remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.activity.compose.BackHandler(searching) { searching = false; q = "" }
-    LaunchedEffect(q) { if (Cloud.enabled && q.length >= 2) { delay(400); Cloud.searchUsers(q) } }
     LaunchedEffect(searching) { if (searching) try { fr.requestFocus() } catch (_: Throwable) {} }
     val recent = (a.extra["recent"] ?: "").split(",").filter { it.isNotBlank() }
     fun setRecent(l: List<String>) { a.extra["recent"] = l.joinToString(","); Store.save() }
     fun open(id: String) { setRecent((listOf(id) + recent.filter { it != id }).take(8)); Store.go("profile", id) }
     if (searching) {
-        val people = PEOPLE.filter { q.isBlank() || it.name.contains(q) || it.handle.contains(q, true) }
-        val posts = if (q.isBlank()) emptyList() else visiblePosts().filter { it.caption.contains(q) }.take(9)
-        Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().height(58.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconBtn("arrowL", { searching = false; q = "" }, 26.dp)
-                Box(Modifier.weight(1f).padding(horizontal = 6.dp)) {
-                    if (q.isEmpty()) T("بحث", 20.sp, 500, pal.m, lh = 1.3f)
-                    androidx.compose.foundation.text.BasicTextField(q, { q = it }, Modifier.fillMaxWidth().focusRequester(fr), singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 20.sp, color = pal.t), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.t))
-                }
-                IconBtn("send", { Store.go("messages") }, 26.dp, Color(0xFF6C7BFF), true)
-            }
-            Divider()
-            LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-                if (q.isBlank() && recent.isNotEmpty()) {
-                    item { Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { T("الأحدث", 19.sp, 800, modifier = Modifier.weight(1f)); Box(Modifier.pressScale({ setRecent(emptyList()) }, 0.95f).padding(6.dp)) { T("عرض الكل", 16.sp, 600, pal.t) } } }
-                    items(recent, key = { "r$it" }) { id ->
-                        val p = person(id)
-                        SearchRow(p, { open(id) }) { setRecent(recent - id) }
-                    }
-                }
-                item { T(if (q.isBlank()) "مزيد من الاقتراحات" else "الحسابات", 19.sp, 800, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
-                items(people.filter { q.isNotBlank() || it.id !in recent }, key = { "p${it.id}" }) { p -> SearchRow(p, { open(p.id) }, null) }
-                if (posts.isNotEmpty()) item { T("منشورات", 19.sp, 800, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
-                items(posts, key = { "q${it.id}" }) { p -> Row(Modifier.fillMaxWidth().pressScale({ Store.go("post", p.id) }, 0.98f).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Photo(p.img, Modifier.size(54.dp).clip(RoundedCornerShape(8.dp))); T(p.caption, 15.sp, 500, maxLines = 2, lh = 1.4f, modifier = Modifier.weight(1f)) } }
-            }
-        }
+        SearchPanel { searching = false }
         return
     }
     val list = visiblePosts()

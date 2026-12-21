@@ -215,7 +215,7 @@ object Cloud {
     private fun cacheFile(name: String): File { val d = File(ctx.filesDir, "cloud"); d.mkdirs(); return File(d, name) }
 
     /** local media key -> string stored in the cloud (base64 or a built-in key) */
-    private suspend fun packMedia(key: String): String? = withContext(Dispatchers.IO) {
+    suspend fun packMedia(key: String): String? = withContext(Dispatchers.IO) {
         try {
             when {
                 key.startsWith("f:") -> {
@@ -235,7 +235,7 @@ object Cloud {
         } catch (_: Throwable) { null }
     }
 
-    private suspend fun unpackMedia(name: String, raw: String): String = withContext(Dispatchers.IO) {
+    suspend fun unpackMedia(name: String, raw: String): String = withContext(Dispatchers.IO) {
         try {
             when {
                 raw.startsWith("i64:") -> { val f = cacheFile("$name.jpg"); if (!f.exists()) f.writeBytes(android.util.Base64.decode(raw.removePrefix("i64:"), android.util.Base64.DEFAULT)); "f:" + f.absolutePath }
