@@ -13,7 +13,7 @@ interface MediaBackend {
 }
 
 object InlineMedia : MediaBackend {
-    override suspend fun upload(localKey: String) = Cloud.packMedia(localKey)
+    override suspend fun upload(localKey: String) = Cloud.packMedia(localKey)  // يرفع إلى Supabase Storage (bucket media) مع احتياط base64
     override suspend fun resolve(name: String, stored: String) = Cloud.unpackMedia(name, stored)
 }
 

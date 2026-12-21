@@ -214,8 +214,30 @@ object Cloud {
 
     private fun cacheFile(name: String): File { val d = File(ctx.filesDir, "cloud"); d.mkdirs(); return File(d, name) }
 
-    /** local media key -> string stored in the cloud (base64 or a built-in key) */
-    suspend fun packMedia(key: String): String? = withContext(Dispatchers.IO) {
+    private const val SB = "https://wlaubtcencsshjdxiukc.supabase.co"
+    private const val SB_KEY = "sb_publishable_13tWaCt5If6zV4yhdYh07Q_OF0vVPsF"
+
+    /** يرفع بايتات إلى Supabase Storage ويرجع الرابط العام، أو null إذا فشل */
+    private fun sbUpload(bytes: ByteArray, ext: String, mime: String): String? {
+        val owner = uid ?: return null
+        return try {
+            val path = "$owner/${rid()}.$ext"
+            val c = java.net.URL("$SB/storage/v1/object/media/$path").openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 15000; c.readTimeout = 60000; c.requestMethod = "POST"; c.doOutput = true
+            c.setRequestProperty("apikey", SB_KEY); c.setRequestProperty("Authorization", "Bearer $SB_KEY"); c.setRequestProperty("Content-Type", mime)
+            c.setFixedLengthStreamingMode(bytes.size); c.outputStream.use { it.write(bytes) }
+            if (c.responseCode in 200..299) "$SB/storage/v1/object/public/media/$path" else null
+        } catch (_: Throwable) { null }
+    }
+    private fun b64(bytes: ByteArray) = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+    /** يخزَّن "<prefix>@<url>" عند نجاح الرفع (نفس البادئات القديمة، فتبقى كل الفحوص تعمل)، وإلا base64 كاحتياط */
+    private fun store(prefix: String, bytes: ByteArray, ext: String, mime: String, inline: Boolean): String {
+        if (!inline) sbUpload(bytes, ext, mime)?.let { return "$prefix@$it" }
+        return prefix + b64(bytes)
+    }
+
+    /** local media key -> string stored in the cloud (storage url or base64 fallback or a built-in key) */
+    suspend fun packMedia(key: String, inline: Boolean = false): String? = withContext(Dispatchers.IO) {
         try {
             when {
                 key.startsWith("f:") -> {
@@ -226,21 +248,34 @@ object Cloud {
                     val sc = minOf(1f, 1280f / maxOf(b.width, b.height))
                     val r = if (sc < 1f) android.graphics.Bitmap.createScaledBitmap(b, (b.width * sc).toInt(), (b.height * sc).toInt(), true) else b
                     val out = java.io.ByteArrayOutputStream(); r.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
-                    "i64:" + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                    store("i64:", out.toByteArray(), "jpg", "image/jpeg", inline)
                 }
-                key.startsWith("v:") -> { val f = File(key.removePrefix("v:")); if (f.length() > 6_500_000) null else "v64:" + android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP) }
-                key.startsWith("a:") -> { val f = File(key.removePrefix("a:")); if (f.length() > 3_000_000) null else "a64:" + android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP) }
+                key.startsWith("v:") -> { val f = File(key.removePrefix("v:")); val by = f.readBytes()
+                    val u = if (!inline) sbUpload(by, "mp4", "video/mp4") else null
+                    if (u != null) "v64:@$u" else if (f.length() > 6_500_000) null else "v64:" + b64(by) }
+                key.startsWith("a:") -> { val f = File(key.removePrefix("a:")); val by = f.readBytes()
+                    val u = if (!inline) sbUpload(by, "m4a", "audio/mp4") else null
+                    if (u != null) "a64:@$u" else if (f.length() > 3_000_000) null else "a64:" + b64(by) }
                 else -> key
             }
         } catch (_: Throwable) { null }
     }
 
+    private fun fetchTo(f: File, payload: String) {
+        if (f.exists() && f.length() > 0) return
+        if (payload.startsWith("@")) {
+            val c = java.net.URL(payload.removePrefix("@")).openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 15000; c.readTimeout = 60000
+            val tmp = File(f.path + ".part"); c.inputStream.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }; tmp.renameTo(f)
+        } else f.writeBytes(android.util.Base64.decode(payload, android.util.Base64.DEFAULT))
+    }
+
     suspend fun unpackMedia(name: String, raw: String): String = withContext(Dispatchers.IO) {
         try {
             when {
-                raw.startsWith("i64:") -> { val f = cacheFile("$name.jpg"); if (!f.exists()) f.writeBytes(android.util.Base64.decode(raw.removePrefix("i64:"), android.util.Base64.DEFAULT)); "f:" + f.absolutePath }
-                raw.startsWith("v64:") -> { val f = cacheFile("$name.mp4"); if (!f.exists()) f.writeBytes(android.util.Base64.decode(raw.removePrefix("v64:"), android.util.Base64.DEFAULT)); "v:" + f.absolutePath }
-                raw.startsWith("a64:") -> { val f = cacheFile("$name.m4a"); if (!f.exists()) f.writeBytes(android.util.Base64.decode(raw.removePrefix("a64:"), android.util.Base64.DEFAULT)); "a:" + f.absolutePath }
+                raw.startsWith("i64:") -> { val f = cacheFile("$name.jpg"); fetchTo(f, raw.removePrefix("i64:")); "f:" + f.absolutePath }
+                raw.startsWith("v64:") -> { val f = cacheFile("$name.mp4"); fetchTo(f, raw.removePrefix("v64:")); "v:" + f.absolutePath }
+                raw.startsWith("a64:") -> { val f = cacheFile("$name.m4a"); fetchTo(f, raw.removePrefix("a64:")); "a:" + f.absolutePath }
                 else -> raw
             }
         } catch (_: Throwable) { "none" }
@@ -387,7 +422,7 @@ object Cloud {
     suspend fun saveProfile(a: Acc) {
         val id = uid ?: return
         val j = JSONObject().put("name", a.name).put("bio", a.bio).put("link", a.link).put("onboarded", a.onboarded)
-        if (a.avatar.startsWith("f:")) packMedia(a.avatar)?.let { j.put("avatar", it) }
+        if (a.avatar.startsWith("f:")) packMedia(a.avatar, inline = true)?.let { j.put("avatar", it) }
         patch("users/$id", j)
     }
 
