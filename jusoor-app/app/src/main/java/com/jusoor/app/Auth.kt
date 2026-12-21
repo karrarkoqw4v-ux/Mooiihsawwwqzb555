@@ -208,7 +208,7 @@ fun SignupScreen() {
     }
     val score = listOf(p.length >= 8, p.any { it.isUpperCase() } && p.any { it.isLowerCase() }, p.any { it.isDigit() }, p.any { !it.isLetterOrDigit() }).count { it }
     AuthScaffold(trailing = { T("دخول", 14.sp, 800, underline = true, modifier = Modifier.tap { Store.go("login") }.padding(12.dp)) }) {
-        Enter(0) { T("جسور", 54.sp, 900, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center, lh = 1.2f) }
+        Enter(0) { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { AnimTitle(54) } }
         Spacer(Modifier.height(8.dp))
         Enter(2) { T("سجّل لمشاهدة صور وفيديوهات أصدقائك.", 15.sp, 600, pal.m, Modifier.fillMaxWidth(), TextAlign.Center) }
         Spacer(Modifier.height(20.dp))
@@ -272,7 +272,7 @@ fun ResetScreen() {
         }
         T(if (sent) "تم الإرسال!" else "استعادة كلمة المرور", 26.sp, 900, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
-        T(if (sent) "فحصنا حسابك وأرسلنا تعليمات إعادة التعيين إلى بريدك. افحص صندوق الوارد." else "أدخل البريد المرتبط بحسابك حتى نرسل لك تعليمات إعادة التعيين",
+        T(if (sent) "فحصنا حسابك وأرسلنا تعليمات إعادة التعيين إلى بريدك. افحص صندوق الوارد." else "أدخل البريد المرتبط بحسابك وسنرسل لك رمز تحقق لإعادة التعيين",
             14.5.sp, 400, pal.m, Modifier.fillMaxWidth().padding(bottom = 20.dp), TextAlign.Center)
         if (!sent) {
             Field(e, { e = it; err = null }, "name@example.com", "mail", keyboard = KeyboardType.Email, ltr = true, label = "البريد الإلكتروني", clearable = true)
@@ -289,7 +289,7 @@ fun ResetScreen() {
                 } } else sent = true
             }, Modifier.fillMaxWidth(), "p", "arrowL", pill = true)
             Spacer(Modifier.height(10.dp))
-            Btn("جرّب طريقة ثانية", { Store.toast("جرّب البريد الإلكتروني أو اسم المستخدم") }, Modifier.fillMaxWidth(), "o", pill = true)
+            Spacer(Modifier.height(0.dp))
         } else Btn("العودة لتسجيل الدخول", { Store.back() }, Modifier.fillMaxWidth(), "p")
         Row(Modifier.fillMaxWidth().padding(top = 22.dp).tap { Store.back() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Ic("arrowL", 18.dp); Spacer(Modifier.width(6.dp)); T("الرجوع لتسجيل الدخول", 14.sp, 700, underline = true)

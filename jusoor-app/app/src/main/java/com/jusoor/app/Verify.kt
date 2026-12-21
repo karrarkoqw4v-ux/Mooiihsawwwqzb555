@@ -68,8 +68,8 @@ fun VerifyScreen() {
     AuthScaffold {
         T(if (step == 1) "كلمة مرور جديدة" else "أدخل رمز التحقق", 26.sp, 900, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
-        T(if (step == 1) "اختر كلمة مرور جديدة لحسابك." else "أرسلنا رمزاً من ٦ أرقام إلى ${pv.email}. اكتبه هنا لإكمال ${if (reset) "الاستعادة" else "إنشاء الحساب"}.",
-            14.5.sp, 400, pal.m, Modifier.fillMaxWidth().padding(bottom = 20.dp), TextAlign.Center)
+        T(if (step == 1) "اختر كلمة مرور جديدة لحسابك." else "أرسلنا رمزاً من ٦ أرقام إلى بريدك، اكتبه هنا.", 14.5.sp, 400, pal.m, Modifier.fillMaxWidth(), TextAlign.Center)
+        if (step == 0) T(pv.email, 14.5.sp, 700, Color.White, Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp), TextAlign.Center, tr = false) else Spacer(Modifier.height(20.dp))
         if (step == 0) Field(code, { v -> code = v.filter { it.isDigit() }.take(6); err = null }, "······", "lock", keyboard = KeyboardType.Number, ltr = true, label = "رمز التحقق")
         else Field(np, { np = it; err = null }, "كلمة المرور الجديدة", "lock", password = true, ltr = true)
         AnimatedVisibility(err != null) { T(err ?: "", 13.sp, 600, pal.red, Modifier.padding(top = 8.dp)) }
