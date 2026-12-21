@@ -523,7 +523,7 @@ object Cloud {
         val out = l.map { j -> val ts = j.optLong("ts"); Nt(j.optString("kind"), j.optString("from"), j.optString("text"), ago(ts), System.currentTimeMillis() - ts < 7 * 86400_000L, "") }
         val newest = l.maxOfOrNull { it.optLong("ts") } ?: 0L
         if (lastNotifTs == 0L) lastNotifTs = System.currentTimeMillis()
-        if (!Store.fg) l.filter { it.optLong("ts") > lastNotifTs && it.optString("from") != me }.forEach { j ->
+        if (!Store.fg) l.filter { it.optLong("ts") > lastNotifTs && it.optString("from") != me && Store.notifAllowed(it.optString("kind")) }.forEach { j ->
             val from = j.optString("from"); val nm = person(from).first; val kind = j.optString("kind")
             val postImg = (POSTS + Store.m().posts).firstOrNull { it.id == j.optString("ref") }?.img?.substringBefore("|") ?: ""
             Notifier.post(j.optString("ts").hashCode(), nm, when (kind) { "like" -> "أعجب بمنشورك"; "follow" -> "بدأ بمتابعتك"; "comment" -> "علّق: ${j.optString("text")}"; "story" -> "أعجب بقصتك"; else -> j.optString("text").ifEmpty { "إشعار جديد" } },
@@ -593,7 +593,7 @@ object Cloud {
                     val img = j.optString("img").let { if (it.isEmpty()) "" else it }
                     conv.add(Msg(mid, mineMsg, j.optString("text"), j.optLong("ts"), 2, "", j.optString("re"), j.optBoolean("fw")))
                     if (img.isNotEmpty()) Store.scope.launch { val k = unpackMedia("cm_$mid", img); val i = conv.indexOfFirst { it.id == mid }; if (i >= 0) { val old = conv[i]; conv[i] = Msg(old.id, old.me, old.text, old.ts, old.status, k, old.replyTo, old.fwd) } }
-                    if (!mineMsg) { changed = true; if (Store.curChat != other) { mt.unread++; if (!mt.muted) { if (Store.fg) Store.toast("رسالة جديدة من ${person(other).first}") else Notifier.post(other.hashCode(), person(other).first, j.optString("text").let { t -> if (t.startsWith("\u0001REQ|")) "💰 طلب أموال" else t }.ifEmpty { j.optString("img").let { im -> if (im.startsWith("v64:")) "🎥 فيديو" else if (im.startsWith("a64:")) "🎤 رسالة صوتية" else if (im.isNotEmpty()) "📷 صورة" else "📎" } }, Store.avatarOf(other), "", "chat", other) } } }
+                    if (!mineMsg) { changed = true; if (Store.curChat != other) { mt.unread++; if (!mt.muted && Store.notifAllowed("msg")) { if (Store.fg) Store.toast("رسالة جديدة من ${person(other).first}") else Notifier.post(other.hashCode(), person(other).first, j.optString("text").let { t -> if (t.startsWith("\u0001REQ|")) "💰 طلب أموال" else t }.ifEmpty { j.optString("img").let { im -> if (im.startsWith("v64:")) "🎥 فيديو" else if (im.startsWith("a64:")) "🎤 رسالة صوتية" else if (im.isNotEmpty()) "📷 صورة" else "📎" } }, Store.avatarOf(other), "", "chat", other) } } }
                 }
                 conv.sortBy { it.ts }
                 if (changed) Store.chatTick++

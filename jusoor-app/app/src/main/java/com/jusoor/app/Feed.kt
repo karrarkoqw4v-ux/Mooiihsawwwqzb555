@@ -124,14 +124,14 @@ fun PostCard(p: Post, detail: Boolean = false) {
         }
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) { Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.graphicsLayer { scaleX = likeBounce.value; scaleY = likeBounce.value }) { IconBtn("heart", { like() }, 27.dp, if (liked) pal.red else pal.t, liked) }
-            IconBtn("comment", { if (!detail) Store.go("post", p.id) }, 26.dp)
+            IconBtn("comment", { if (p.user == "me" && !a.settings.on("commentsOn")) Store.toast("التعليقات متوقفة على هذا المنشور") else if (!detail) Store.go("post", p.id) }, 26.dp)
             IconBtn("send", { UI.sharePost = p }, 25.dp)
             Spacer(Modifier.weight(1f))
             IconBtn("bookmark", { Store.toggleSave(p) }, 26.dp, filled = saved)
         } }
         Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             val lk = p.likes + if (liked) 1 else 0
-            if (lk > 0) T(arNum(fmtN(lk)) + " إعجاب", 14.sp, 800, lh = 1.3f)
+            if (lk > 0 && a.settings.on("showLikes")) T(arNum(fmtN(lk)) + " إعجاب", 14.sp, 800, lh = 1.3f)
             Store.m().extra["pm_${p.id}"]?.let { optsLabel(it) }?.takeIf { it.isNotEmpty() }?.let { T(it, 12.5.sp, 600, pal.m, Modifier.clip(RoundedCornerShape(8.dp)).background(pal.s1).padding(horizontal = 8.dp, vertical = 3.dp), lh = 1.3f) }
             Rich(Store.handleOf(p.user), p.caption, maxLines = if (detail) Int.MAX_VALUE else 3)
             if (!detail) { val n = Store.commentsOf(p).size; if (n > 0) T("عرض جميع التعليقات (${arNum(n.toString())})", 14.sp, 400, pal.m, Modifier.tap { Store.go("post", p.id) }) }

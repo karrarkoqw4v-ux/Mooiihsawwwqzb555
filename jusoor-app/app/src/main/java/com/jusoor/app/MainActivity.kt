@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
         Social.cm.onActivityResult(requestCode, resultCode, data)
     }
 
-    override fun onStart() { super.onStart(); Store.fg = true }
+    override fun onStart() { super.onStart(); Store.fg = true; Store.startUsageTimer() }
     override fun onStop() { super.onStop(); Store.fg = false }
 
     override fun onNewIntent(intent: Intent) {

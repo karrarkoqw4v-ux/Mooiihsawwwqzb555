@@ -28,8 +28,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun Enter(i: Int = 0, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     var s by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(70L * i + 40); s = true }
-    val a by animateFloatAsState(if (s) 1f else 0f, tween(560, easing = FastOutSlowInEasing), label = "enter")
+    val calm = Store.m().settings.on("reduceMotion", false) || Store.m().settings.on("reduce", false)
+    LaunchedEffect(Unit) { if (!calm) delay(70L * i + 40); s = true }
+    val a by animateFloatAsState(if (s) 1f else 0f, tween(if (calm) 0 else 560, easing = FastOutSlowInEasing), label = "enter")
     Box(modifier.graphicsLayer { alpha = a; translationY = (1 - a) * 44.dp.toPx() }) { content() }
 }
 

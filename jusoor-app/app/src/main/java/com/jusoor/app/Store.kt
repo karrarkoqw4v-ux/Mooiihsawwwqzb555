@@ -257,7 +257,36 @@ object Store {
     fun toggleFollow(id: String) { val a = m(); if (a.follows[id] == true) a.follows.remove(id) else a.follows[id] = true; save(); if (Cloud.enabled) Cloud.follow(id, a.follows[id] == true) }
     fun toggleLike(p: Post) { val a = m(); if (a.likes[p.id] == true) a.likes.remove(p.id) else a.likes[p.id] = true; save(); if (Cloud.enabled) Cloud.like(p.id, a.likes[p.id] == true, p.user) }
     fun toggleSave(p: Post) { val a = m(); if (a.saves[p.id] == true) a.saves.remove(p.id) else a.saves[p.id] = true; save(); toast(if (a.saves[p.id] == true) "تم الحفظ" else "أُزيل من المحفوظات"); if (Cloud.enabled) Cloud.save(p.id, a.saves[p.id] == true) }
-    fun commentsOf(p: Post): List<Cmt> = p.cm + (m().cmts[p.id] ?: emptyList())
+    private val BAD = listOf("حقير", "قذر", "كلب", "حمار", "غبي", "تافه", "زبالة", "اخرس", "خرا", "عرص", "شرموط", "قحبة", "fuck", "shit", "bitch", "idiot", "stupid")
+    fun isAbusive(t: String): Boolean { val x = t.lowercase(); return BAD.any { x.contains(it) } }
+    fun commentsOf(p: Post): List<Cmt> {
+        val s = m().settings
+        if (p.user == "me" && !s.on("commentsOn")) return emptyList()
+        val all = p.cm + (m().cmts[p.id] ?: emptyList())
+        return if (s.on("hideWords") || s.on("commentFilter")) all.filter { it.user == "me" || !isAbusive(it.text) } else all
+    }
+    /** هل يُسمح بإشعار من هذا النوع (حسب إعدادات الإشعارات ووضع الهدوء) */
+    private var usageMin = 0
+    private var usageJob: kotlinx.coroutines.Job? = null
+    /** تذكيرات إدارة الوقت: تعدّ دقائق الاستخدام وهو بالواجهة */
+    fun startUsageTimer() {
+        if (usageJob?.isActive == true) return
+        usageJob = scope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(60_000); if (!fg) continue
+                usageMin++
+                val s = m().settings
+                val hit = (usageMin == 30 && s.on("limit30", false)) || (usageMin == 60 && s.on("limit60", false)) || (usageMin == 120 && s.on("limit120", false))
+                if (hit) toast("استخدمت جسور ${usageMin} دقيقة اليوم ⏱️")
+                else if (s.on("breakRemind", false) && usageMin % 45 == 0) toast("خذ استراحة قصيرة ☕")
+            }
+        }
+    }
+    fun notifAllowed(kind: String): Boolean {
+        val s = m().settings
+        if (s.on("quietMode", false)) { val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY); if (h >= 22 || h < 7) return false }
+        return when (kind) { "like" -> s.on("nLikes"); "comment" -> s.on("nCmts"); "follow" -> s.on("nFol"); "story" -> s.on("nStory"); "msg" -> s.on("nMsgs"); else -> true }
+    }
 
     // ---------- chat ----------
     private val HIST: Map<String, List<List<Any>>> = mapOf(
