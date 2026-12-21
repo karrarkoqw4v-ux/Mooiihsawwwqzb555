@@ -827,7 +827,7 @@
       "$id": {
         ".read": true,
         ".write": true,
-        ".validate": "newData.hasChildren(['email','salt','ph'])",
+        ".validate": "newData.hasChild('email')",
         "email": {
           ".validate": "newData.isString() && newData.val().length <= 120"
         },
