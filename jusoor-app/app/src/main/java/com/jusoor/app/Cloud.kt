@@ -142,6 +142,16 @@ object Cloud {
 
     suspend fun resetPassword(email: String): String? = "تغيير كلمة المرور غير متاح حالياً"
 
+    suspend fun emailExists(email: String): Boolean? { val r = get("emailIndex/${ekey(email)}"); return if (r === FAIL) null else r is String }
+
+    /** يُستدعى بعد التحقق من رمز البريد فقط */
+    suspend fun setPasswordByEmail(email: String, new: String): String? {
+        if (new.length < 6) return "كلمة المرور قصيرة (٦ أحرف على الأقل)"
+        val id = get("emailIndex/${ekey(email)}") as? String ?: return "الحساب غير موجود"
+        val salt = rid()
+        return if (patch("accounts/$id", JSONObject().put("salt", salt).put("ph", sha(salt + new)))) null else netErr()
+    }
+
     suspend fun deleteAccount(): Boolean {
         val id = uid ?: return false
         val acc = get("accounts/$id") as? JSONObject

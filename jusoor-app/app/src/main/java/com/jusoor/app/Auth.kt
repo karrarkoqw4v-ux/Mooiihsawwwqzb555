@@ -236,7 +236,17 @@ fun SignupScreen() {
             if (busy) return@Btn
             if (!ok) err = "وافق على الشروط أولاً" else {
                 val r = Store.signup(n, h, e, p)
-                if (r == "cloud") { busy = true; Store.cloudSignup(n, h, e, p) { x -> busy = false; err = x } } else err = r
+                if (r == "cloud") {
+                    busy = true
+                    Store.scope.launch {
+                        if (Cloud.handleOwner(hl).let { it != null && it != Cloud.FAIL }) { busy = false; err = "اسم المستخدم مستخدم"; return@launch }
+                        if (Cloud.emailExists(e.trim().lowercase()) == true) { busy = false; err = "هذا البريد مسجّل من قبل"; return@launch }
+                        val m = Mail.call("send", e.trim(), "signup")
+                        if (m == null) { busy = false; Store.pendingVerify = PendingVerify("signup", e.trim().lowercase(), n, h, p); Store.go("verify") }
+                        else if (Mail.notConfigured(m)) { Store.toast("التحقق بالبريد غير مفعّل بعد، سيتم إنشاء الحساب مباشرة"); Store.cloudSignup(n, h, e, p) { x -> busy = false; err = x } }
+                        else { busy = false; err = Mail.text(m) }
+                    }
+                } else err = r
             }
         }, Modifier.fillMaxWidth(), "b")
         Sep("أو سجّل عبر")
@@ -252,6 +262,7 @@ fun SignupScreen() {
 fun ResetScreen() {
     var e by remember { mutableStateOf("") }
     var sent by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
     val inf = rememberInfiniteTransition(label = "lock")
     val pulse by inf.animateFloat(1f, 1.08f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "p")
@@ -267,9 +278,15 @@ fun ResetScreen() {
             Field(e, { e = it; err = null }, "name@example.com", "mail", keyboard = KeyboardType.Email, ltr = true, label = "البريد الإلكتروني", clearable = true)
             AnimatedVisibility(err != null) { T(err ?: "", 13.sp, 600, pal.red, Modifier.padding(top = 8.dp)) }
             Spacer(Modifier.height(14.dp))
-            Btn("إرسال رابط الاستعادة", {
+            Btn(if (busy) "جارٍ الإرسال..." else "إرسال رمز التحقق", {
                 val ok = Regex("^\\S+@\\S+\\.\\S+$").matches(e.trim()) || Store.accounts.containsKey(e.trim().lowercase())
-                if (!ok) err = "اكتب بريداً صحيحاً" else if (Cloud.enabled) Store.scope.launch { val r = Cloud.resetPassword(e.trim()); if (r == null) sent = true else err = r } else sent = true
+                if (!ok) err = "اكتب بريداً صحيحاً" else if (Cloud.enabled) { busy = true; Store.scope.launch {
+                    val ex = Cloud.emailExists(e.trim().lowercase())
+                    if (ex == null) { busy = false; err = "تعذّر الاتصال بالإنترنت"; return@launch }
+                    if (!ex) { busy = false; err = "لا يوجد حساب بهذا البريد"; return@launch }
+                    val m = Mail.call("send", e.trim(), "reset"); busy = false
+                    if (m == null) { Store.pendingVerify = PendingVerify("reset", e.trim().lowercase()); Store.go("verify") } else err = Mail.text(m)
+                } } else sent = true
             }, Modifier.fillMaxWidth(), "p", "arrowL", pill = true)
             Spacer(Modifier.height(10.dp))
             Btn("جرّب طريقة ثانية", { Store.toast("جرّب البريد الإلكتروني أو اسم المستخدم") }, Modifier.fillMaxWidth(), "o", pill = true)

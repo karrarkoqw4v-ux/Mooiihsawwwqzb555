@@ -193,6 +193,8 @@ object Store {
         accounts[h] = a; cur = h; save(); Cloud.startSync(); done(null); m().onboarded = true; replace("home")
     }
 
+    var pendingVerify by mutableStateOf<PendingVerify?>(null)
+
     var pendingSocial by mutableStateOf<Triple<String, String, String>?>(null)   // email, name, photo key
 
     fun socialLogin(email: String, name: String, photo: String = "") = scope.launch {
@@ -276,6 +278,7 @@ object Store {
         val now = System.currentTimeMillis()
         a.chats["ahmed"] = mutableStateListOf(Msg("d1", false, "تمام، دزيتلك الملف", now - 3 * 60000L, 2), Msg("d2", true, "شكراً حبيبي، وصل", now - 60000L, 2))
         a.meta["ahmed"] = Meta()
+        pendingVerify = PendingVerify("signup", "name@example.com", "Demo", "demo", "pw")
         stack.clear(); stack.add(Route(route, arg, ""))
     }
 
