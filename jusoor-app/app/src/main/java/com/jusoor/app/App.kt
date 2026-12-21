@@ -21,7 +21,7 @@ fun JusoorApp() {
     val d = androidx.compose.ui.platform.LocalDensity.current
     CompositionLocalProvider(LocalPal provides p, LocalLayoutDirection provides (if (Lang.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr), androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale.coerceAtMost(1.1f) * fs)) {
         Box(Modifier.fillMaxSize().background(p.bg), contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.fillMaxHeight().widthIn(max = 560.dp).fillMaxWidth()) {
+            Box(Modifier.fillMaxHeight().widthIn(max = 560.dp).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) {
                 BackHandler(Store.stack.size > 1) { Store.back() }
                 val top = Store.stack.lastOrNull()
                 val showBanner = Store.call != null && top?.name != "call" && Store.me != null
@@ -56,7 +56,7 @@ fun ScreenHost(r: Route) {
         "hello" -> HelloScreen()
         "socialsetup" -> SocialSetupScreen()
         "wallettransfer" -> TransferScreen()
-        "wallet" -> WalletScreen()
+        "wallet" -> TabShell("wallet") { WalletScreen() }
         "setmore" -> MoreSettingsScreen(r.a)
         "editname" -> EditNameScreen()
         "langs" -> LangScreen()

@@ -6,3 +6,4 @@ for r in chat home messages profile wallet settings login welcome; do
   sleep 9
   adb exec-out screencap -p > "shot-$r.png"
 done
+
