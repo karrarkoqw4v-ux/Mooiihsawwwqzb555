@@ -13,6 +13,7 @@ class MainActivity : ComponentActivity() {
         Store.init(this)
         if (intent.getBooleanExtra("demo_chat", false)) Store.demoChat()
         intent.getStringExtra("demo_route")?.let { Store.demoChat(it.substringBefore(":"), it.substringAfter(":", "")) }
+        intent.getStringExtra("demo_video")?.let { Store.demoReel(it) }
         setContent { JusoorApp() }
         Social.act = this
         if (android.os.Build.VERSION.SDK_INT >= 33) registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}.launch(android.Manifest.permission.POST_NOTIFICATIONS)

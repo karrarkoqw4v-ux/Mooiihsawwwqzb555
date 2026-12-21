@@ -311,6 +311,11 @@ object Store {
         stack.clear(); stack.add(Route(route, arg, ""))
     }
 
+    /** معاينة فقط: يضيف ريلز فيديو محلي للاختبار في CI */
+    fun demoReel(path: String) {
+        m().posts.add(0, Post("demo_reel", "ahmed", "v:$path", "ريلز تجريبي للمعاينة #جسور", "", 1240, "الآن", "ريلز", 5000, 0.56f))
+    }
+
     fun conv(id: String): SnapshotStateList<Msg> {
         val a = m()
         val ex = a.chats[id]
