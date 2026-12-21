@@ -1,6 +1,9 @@
 name: Jusoor screenshot (emulator)
 on:
   workflow_dispatch:
+  push:
+    branches: [ccr-abec024d-xgtgpy]
+    paths: [".github/workflows/jusoor-shot.yml"]
 permissions:
   contents: read
 jobs:
