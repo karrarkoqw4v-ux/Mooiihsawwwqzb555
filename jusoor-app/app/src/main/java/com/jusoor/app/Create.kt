@@ -365,7 +365,7 @@ private fun EditStage(
                     if (reel) { add(Triple("mic", "تعليق صوتي") { Store.toast("التسجيل الصوتي غير متوفر بعد") }); add(Triple("cc", if (cc) "الشروح ✓" else "شروح") { setCc(!cc) }) }
                 }
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                    Column(Modifier.align(Alignment.CenterStart).padding(start = 10.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.align(Alignment.CenterEnd).padding(start = 12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         (main + if (more) extra else emptyList()).forEach { t ->
                             Row(Modifier.pressScale(t.third, 0.93f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0x66000000)), contentAlignment = Alignment.Center) {
