@@ -12,6 +12,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         Store.init(this)
         if (intent.getBooleanExtra("demo_chat", false)) Store.demoChat()
+        intent.getStringExtra("demo_route")?.let { Store.demoChat(it.substringBefore(":"), it.substringAfter(":", "")) }
         setContent { JusoorApp() }
         Social.act = this
         if (android.os.Build.VERSION.SDK_INT >= 33) registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}.launch(android.Manifest.permission.POST_NOTIFICATIONS)

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ccr-abec024d-xgtgpy]
-    paths: [".github/workflows/jusoor-shot.yml"]
+    paths: [".github/workflows/jusoor-shot.yml", "scripts/shots.sh"]
 permissions:
   contents: write
 jobs:
@@ -30,11 +30,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: |
-            adb install -g jusoor-app/app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -n com.jusoor.app/.MainActivity --ez demo_chat true
-            sleep 15
-            adb exec-out screencap -p > shot-chat.png
+          script: sh scripts/shots.sh
       - uses: actions/upload-artifact@v4
         with:
           name: shots
@@ -44,5 +40,5 @@ jobs:
         run: |
           gh release view shots >/dev/null 2>&1 || gh release create shots --title "Screenshots" --notes "emulator screenshots" --prerelease
           gh release upload shots shot-*.png --clobber
-# run 2
+
 # run 3
