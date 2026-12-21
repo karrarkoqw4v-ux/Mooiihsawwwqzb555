@@ -30,13 +30,13 @@ fun SettingsScreen() {
             }
             Section("الطريقة التي تستخدم بها جسور")
             if (show("المحفوظات")) Item("bookmark", "العناصر المحفوظة") { Store.go("saved") }
-            if (show("الأرشيف")) Item("activity", "الأرشيف") { Store.go("setmore", "archive") }
+            if (show("الأرشيف")) Item("book", "الأرشيف") { Store.go("setmore", "archive") }
             if (show("نشاطاتك")) Item("activity", "نشاطاتك") { Store.go("activity") }
             if (show("الإشعارات")) Item("bell", "الإشعارات") { Store.go("setgroup", "notifs") }
-            if (show("إدارة الوقت")) Item("activity", "إدارة الوقت") { Store.go("setmore", "time") }
-            if (show("للأجهزة اللوحية")) Item("phone", "جسور للأجهزة اللوحية") { Store.go("setmore", "tablet") }
+            if (show("إدارة الوقت")) Item("moon", "إدارة الوقت") { Store.go("setmore", "time") }
+            if (show("للأجهزة اللوحية")) Item("grid", "جسور للأجهزة اللوحية") { Store.go("setmore", "tablet") }
             Section("المحفظة")
-            if (show("المحفظة")) Item("bookmark", "المحفظة الرقمية") { Store.go("wallet") }
+            if (show("المحفظة")) Item("wallet", "المحفظة الرقمية") { Store.go("wallet") }
             if (show("الماسح")) Item("camera", "الماسح") { Store.go("walletscan") }
             Section("من يمكنه رؤية المحتوى الخاص بك")
             if (show("خصوصية الحساب")) Item("lock", "خصوصية الحساب", if (a.settings.on("private", false)) "خاص" else "عام") { Store.go("setgroup", "privacy") }
@@ -58,22 +58,22 @@ fun SettingsScreen() {
             if (show("تفضيلات المحتوى")) Item("image", "تفضيلات المحتوى") { Store.go("setmore", "contentpref") }
             if (show("الإعجاب")) Item("heart", "إعدادات تسجيلات الإعجاب والمشاركات") { Store.go("setmore", "likecounts") }
             Section("التطبيق والوسائط الخاصة بك")
-            if (show("أذونات الجهاز")) Item("phone", "أذونات الجهاز") { Store.go("setmore", "perms") }
+            if (show("أذونات الجهاز")) Item("gear", "أذونات الجهاز") { Store.go("setmore", "perms") }
             if (show("أرشفة وتنزيل")) Item("download", "أرشفة وتنزيل") { Store.go("setmore", "download") }
-            if (show("إمكانية الوصول")) Item("user", "إمكانية الوصول") { Store.go("setmore", "access") }
+            if (show("إمكانية الوصول")) Item("sliders", "إمكانية الوصول") { Store.go("setmore", "access") }
             if (show("اللغة")) Item("globe", "اللغة والترجمات", Lang.name) { Store.go("langs") }
-            if (show("البيانات")) Item("activity", "استخدام بيانات الاتصال وجودة الوسائط") { Store.go("setmore", "datause") }
+            if (show("البيانات")) Item("shrink", "استخدام بيانات الاتصال وجودة الوسائط") { Store.go("setmore", "datause") }
             if (show("المظهر")) Item("palette", "المظهر والعرض") { Store.go("setgroup", "display") }
             Section("مركز العائلة")
-            if (show("العائلة")) Item("user", "الإشراف على حسابات المراهقين") { Store.go("setmore", "family") }
+            if (show("العائلة")) Item("userplus", "الإشراف على حسابات المراهقين") { Store.go("setmore", "family") }
             Section("الرؤى والأدوات الخاصة بك")
-            if (show("لوحة المعلومات")) Item("activity", "لوحة المعلومات الخاصة بك") { Store.go("setmore", "insights") }
-            if (show("نوع الملف")) Item("user", "نوع الملف الشخصي والأدوات") { Store.go("setmore", "acctype") }
+            if (show("لوحة المعلومات")) Item("filters", "لوحة المعلومات الخاصة بك") { Store.go("setmore", "insights") }
+            if (show("نوع الملف")) Item("tag", "نوع الملف الشخصي والأدوات") { Store.go("setmore", "acctype") }
             Section("طلباتك والمدفوعات")
-            if (show("الطلبات")) Item("bookmark", "الطلبات وعمليات الدفع") { Store.go("setmore", "orders") }
+            if (show("الطلبات")) Item("pin", "الطلبات وعمليات الدفع") { Store.go("setmore", "orders") }
             Section("حسابك")
             if (show("الأمان والخصوصية")) Item("shield", "الأمان والخصوصية") { Store.go("setmore", "privsec") }
-            if (show("معلومات الحساب")) Item("user", "معلومات الحساب") { Store.go("setgroup", "account") }
+            if (show("معلومات الحساب")) Item("mail", "معلومات الحساب") { Store.go("setgroup", "account") }
             Section("مساعدة وحول")
             if (show("المساعدة")) Item("help", "المساعدة") { Store.go("help") }
             if (show("حول")) Item("info", "حول جسور", "2.0") { Store.go("setgroup", "about") }
