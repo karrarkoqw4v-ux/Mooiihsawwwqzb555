@@ -83,6 +83,34 @@ object Cloud {
     fun rid(): String { val cs = "abcdefghijklmnopqrstuvwxyz0123456789"; val r = java.security.SecureRandom(); return (1..20).map { cs[r.nextInt(cs.length)] }.joinToString("") }
     fun takeUid(id: String) { uid = id; saveSession() }
 
+    private const val AUTH_URL = "https://wlaubtcencsshjdxiukc.supabase.co/functions/v1/auth"
+    private const val AUTH_KEY = "sb_publishable_13tWaCt5If6zV4yhdYh07Q_OF0vVPsF"
+
+    /** returns null on success, else server error code ("network" if unreachable) */
+    private suspend fun authCall(body: JSONObject): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val c = java.net.URL(AUTH_URL).openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 15000; c.readTimeout = 30000; c.requestMethod = "POST"; c.doOutput = true
+            c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("apikey", AUTH_KEY)
+            c.outputStream.use { it.write(body.toString().toByteArray()) }
+            val t = (if (c.responseCode in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+            val j = try { JSONObject(t) } catch (_: Exception) { JSONObject() }
+            if (j.optBoolean("ok")) null else j.optString("error", "network")
+        } catch (_: Exception) { "network" }
+    }
+    private fun authText(c: String) = when (c) {
+        "network" -> "تعذّر الاتصال بالإنترنت"
+        "locked" -> "محاولات كثيرة، جرّب بعد ٥ دقائق"
+        "weak" -> "كلمة المرور ضعيفة (٦ أحرف على الأقل)"
+        "exists" -> "الحساب موجود من قبل"
+        "wrong", "none" -> "كلمة المرور غير صحيحة"
+        "no_code", "expired" -> "انتهت صلاحية الرمز، اطلب رمزاً جديداً"
+        "too_many" -> "محاولات كثيرة، اطلب رمزاً جديداً"
+        "no_account" -> "الحساب غير موجود"
+        else -> "حدث خطأ، حاول مرة أخرى"
+    }
+    private fun ab(action: String, id: String, pw: String = "") = JSONObject().put("action", action).put("uid", id).put("pw", pw)
+
     /** returns error text or null on success */
     suspend fun signUp(email: String, pw: String): String? {
         val e = email.trim().lowercase()
@@ -91,8 +119,9 @@ object Cloud {
         val ex = get("emailIndex/${ekey(e)}")
         if (ex === FAIL) return netErr()
         if (ex != null) return "هذا البريد مسجّل من قبل"
-        val id = rid(); val salt = rid()
-        val acc = JSONObject().put("email", e).put("salt", salt).put("ph", sha(salt + pw)).put("ts", System.currentTimeMillis())
+        val id = rid()
+        authCall(ab("signup", id, pw))?.let { return authText(it) }
+        val acc = JSONObject().put("email", e).put("ts", System.currentTimeMillis())
         if (!put("accounts/$id", acc)) return "تعذّر إنشاء الحساب، تأكد من نشر القواعد"
         if (!put("emailIndex/${ekey(e)}", id)) { del("accounts/$id"); return "تعذّر إنشاء الحساب" }
         takeUid(id); return null
@@ -104,25 +133,21 @@ object Cloud {
         val u = get(if (k.contains("@")) "emailIndex/${ekey(k)}" else "handles/$k")
         if (u === FAIL) return netErr()
         val uidv = u as? String ?: return "البريد أو كلمة المرور غير صحيحة"
-        val acc = get("accounts/$uidv")
-        if (acc === FAIL) return netErr()
-        val j = acc as? JSONObject ?: return "البريد أو كلمة المرور غير صحيحة"
-        if (j.optString("ph") != sha(j.optString("salt") + pw)) return "البريد أو كلمة المرور غير صحيحة"
+        val r = authCall(ab("login", uidv, pw))
+        if (r != null) return if (r == "wrong" || r == "none") "البريد أو كلمة المرور غير صحيحة" else authText(r)
         takeUid(uidv); return null
     }
 
     suspend fun checkPw(pw: String): Boolean {
         val id = uid ?: return false
-        val j = get("accounts/$id") as? JSONObject ?: return false
-        return j.optString("ph") == sha(j.optString("salt") + pw)
+        return authCall(ab("check", id, pw)) == null
     }
 
     suspend fun changePassword(old: String, new: String): String? {
         val id = uid ?: return "غير مسجّل"
         if (new.length < 6) return "كلمة المرور الجديدة قصيرة (٦ أحرف على الأقل)"
-        if (!checkPw(old)) return "كلمة السر الحالية غير صحيحة"
-        val salt = rid()
-        return if (patch("accounts/$id", JSONObject().put("salt", salt).put("ph", sha(salt + new)))) null else netErr()
+        val r = authCall(ab("change", id, old).put("new", new)) ?: return null
+        return if (r == "wrong" || r == "none") "كلمة السر الحالية غير صحيحة" else authText(r)
     }
 
     suspend fun changeEmail(pw: String, email: String): String? {
@@ -144,16 +169,18 @@ object Cloud {
 
     suspend fun emailExists(email: String): Boolean? { val r = get("emailIndex/${ekey(email)}"); return if (r === FAIL) null else r is String }
 
-    /** يُستدعى بعد التحقق من رمز البريد فقط */
-    suspend fun setPasswordByEmail(email: String, new: String): String? {
+    /** يتحقق الخادم من رمز البريد بنفسه ثم يغيّر كلمة المرور */
+    suspend fun resetWithCode(email: String, code: String, new: String): String? {
         if (new.length < 6) return "كلمة المرور قصيرة (٦ أحرف على الأقل)"
-        val id = get("emailIndex/${ekey(email)}") as? String ?: return "الحساب غير موجود"
-        val salt = rid()
-        return if (patch("accounts/$id", JSONObject().put("salt", salt).put("ph", sha(salt + new)))) null else netErr()
+        val e = email.trim().lowercase()
+        val id = get("emailIndex/${ekey(e)}") as? String ?: return "الحساب غير موجود"
+        val r = authCall(ab("reset", id).put("email", e).put("code", code).put("new", new)) ?: return null
+        return if (r == "wrong") "الرمز غير صحيح" else authText(r)
     }
 
-    suspend fun deleteAccount(): Boolean {
+    suspend fun deleteAccount(pw: String = ""): Boolean {
         val id = uid ?: return false
+        if (pw.isNotEmpty() && authCall(ab("delete", id, pw)) != null) return false
         val acc = get("accounts/$id") as? JSONObject
         acc?.optString("email")?.takeIf { it.isNotBlank() }?.let { del("emailIndex/${ekey(it)}") }
         val me = get("users/$id") as? JSONObject

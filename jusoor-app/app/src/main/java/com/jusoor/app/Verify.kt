@@ -80,17 +80,17 @@ fun VerifyScreen() {
                 if (code.length != 6) { err = "اكتب الرمز المكوّن من ٦ أرقام"; return@Btn }
                 busy = true
                 Store.scope.launch {
+                    if (reset) { busy = false; step = 1; return@launch }
                     val r = Mail.call("verify", pv.email, pv.purpose, code)
                     if (r != null) { busy = false; err = Mail.text(r); return@launch }
-                    if (reset) { busy = false; step = 1 }
-                    else Store.cloudSignup(pv.name, pv.handle, pv.email, pv.pw) { x -> busy = false; err = x; if (x == null) Store.pendingVerify = null }
+                    Store.cloudSignup(pv.name, pv.handle, pv.email, pv.pw) { x -> busy = false; err = x; if (x == null) Store.pendingVerify = null }
                 }
             } else {
                 if (np.length < 6) { err = "كلمة المرور قصيرة (٦ أحرف على الأقل)"; return@Btn }
                 busy = true
                 Store.scope.launch {
-                    val r = Cloud.setPasswordByEmail(pv.email, np); busy = false
-                    if (r != null) err = r else { Store.pendingVerify = null; Store.toast("تم تغيير كلمة المرور، سجّل الدخول"); Store.replace("login") }
+                    val r = Cloud.resetWithCode(pv.email, code, np); busy = false
+                    if (r != null) { err = r; if (r.contains("الرمز") || r.contains("صلاحية")) step = 0 } else { Store.pendingVerify = null; Store.toast("تم تغيير كلمة المرور، سجّل الدخول"); Store.replace("login") }
                 }
             }
         }, Modifier.fillMaxWidth(), "p", pill = true)

@@ -11,7 +11,7 @@ android {
         applicationId = "com.jusoor.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 67
+        versionCode = 68
         versionName = "2.1"
     }
     signingConfigs {
