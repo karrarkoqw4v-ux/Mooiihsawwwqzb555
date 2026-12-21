@@ -5,7 +5,7 @@ on:
     branches: [ccr-abec024d-xgtgpy]
     paths: [".github/workflows/jusoor-shot.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   shot:
     runs-on: ubuntu-latest
@@ -39,3 +39,8 @@ jobs:
         with:
           name: shots
           path: shot-*.png
+      - name: Publish screenshots to release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view shots >/dev/null 2>&1 || gh release create shots --title "Screenshots" --notes "emulator screenshots" --prerelease
+          gh release upload shots shot-*.png --clobber
