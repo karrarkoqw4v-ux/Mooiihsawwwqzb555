@@ -33,6 +33,7 @@ fun ReelVideo(path: String, active: Boolean, paused: Boolean, modifier: Modifier
     val vv = remember { arrayOfNulls<VideoView>(1) }
     val mpr = remember { arrayOfNulls<android.media.MediaPlayer>(1) }
     val prepared = remember { mutableStateOf(false) }
+    val failed = remember { mutableStateOf(false) }
     val act by rememberUpdatedState(active); val pz by rememberUpdatedState(paused); val mt = ReelAudio.muted
     fun sync() {
         val v = vv[0] ?: return
@@ -45,6 +46,7 @@ fun ReelVideo(path: String, active: Boolean, paused: Boolean, modifier: Modifier
         val v = VideoView(c); vv[0] = v
         fl.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER))
         v.setVideoPath(path)
+        v.setOnErrorListener { _, _, _ -> failed.value = true; true }
         v.setOnPreparedListener { mp ->
             mpr[0] = mp; mp.isLooping = true; prepared.value = true
             val vw = mp.videoWidth.toFloat(); val vh = mp.videoHeight.toFloat()
@@ -59,6 +61,7 @@ fun ReelVideo(path: String, active: Boolean, paused: Boolean, modifier: Modifier
         }
         fl
     }, modifier, update = { sync() })
+    if (failed.value) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { T("تعذّر تشغيل الفيديو", 14.sp, 600, Color(0xB3FFFFFF)) }
     LaunchedEffect(active, paused, mt, prepared.value) { sync() }
     LaunchedEffect(active) { while (active) { delay(120); val v = vv[0]; if (v != null && prepared.value && v.duration > 0) onProgress(v.currentPosition / v.duration.toFloat()) } }
     DisposableEffect(Unit) { onDispose { try { vv[0]?.stopPlayback() } catch (_: Throwable) {}; vv[0] = null; mpr[0] = null } }
@@ -122,7 +125,7 @@ fun ReelsScreen() {
 
                 // العمود الجانبي (أيقونات كبيرة مع الأعداد مثل إنستغرام)
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                    Column(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 26.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                    Column(Modifier.align(Alignment.BottomEnd).padding(start = 12.dp, bottom = 26.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
                         RailBtn("heart", arK(p.likes + if (liked) 1 else 0), if (liked) pal.red else Color.White, liked) { Store.toggleLike(p) }
                         RailBtn("comment", arK(Store.commentsOf(p).size)) { UI.commentPost = p }
                         RailBtn("send", "") { UI.sharePost = p }
