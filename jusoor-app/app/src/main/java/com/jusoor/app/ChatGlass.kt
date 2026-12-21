@@ -32,5 +32,5 @@ fun Modifier.glass(shape: Shape = CircleShape): Modifier =
 /** خلفية المحادثة من تصميم المستخدم */
 @Composable
 fun ChatDoodleBg(modifier: Modifier = Modifier) {
-    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.jusoor.app.R.drawable.chat_bg), null, modifier, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.jusoor.app.R.drawable.chat_bg), null, modifier, alpha = 0.6f, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
 }

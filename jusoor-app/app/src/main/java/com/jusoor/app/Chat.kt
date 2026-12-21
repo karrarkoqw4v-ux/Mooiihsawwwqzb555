@@ -130,8 +130,9 @@ fun ChatScreen(id: String) {
     Box(Modifier.fillMaxSize()) {
         if (mt.bg != "dark") { Photo(mt.bg, Modifier.fillMaxSize()); Box(Modifier.fillMaxSize().background(Color(0xBB000000))) } else ChatDoodleBg(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().imePadding()) {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
             Row(Modifier.fillMaxWidth().background(Color(0x0AFFFFFF)).statusBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(38.dp).glass().pressScale({ Store.back() }, 0.9f), contentAlignment = Alignment.Center) { Ic("chevR", 22.dp, Color.White) }
+                Box(Modifier.size(38.dp).glass().pressScale({ Store.back() }, 0.9f), contentAlignment = Alignment.Center) { Ic("chevL", 22.dp, Color.White) }
                 if (searching) { Box(Modifier.weight(1f)) { Field(q, { q = it }, "بحث في المحادثة", "search") }; IconBtn("x", { searching = false; q = "" }, 22.dp) }
                 else {
                     Row(Modifier.weight(1f).pressScale({ Store.go("profile", id) }, 0.98f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -147,14 +148,9 @@ fun ChatScreen(id: String) {
                     IconBtn("more", { menu = true }, 22.dp)
                 }
             }
+            }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = ls, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                item {
-                    if (!mt.older) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Btn("تحميل الرسائل الأقدم", {
-                        mt.older = true; val t0 = (msgs.firstOrNull()?.ts ?: System.currentTimeMillis()) - 86400000L * 3
-                        OLDER.reversed().forEachIndexed { i, (m, t) -> msgs.add(0, Msg(Store.uid(), m, t, t0 - i * 60000L, 2)) }; Store.save()
-                    }, style = "s", small = true) }
-                }
                 items(list.size) { i ->
                     val m = list[i]; val prev = list.getOrNull(i - 1)
                     if (prev == null || fmtDay(prev.ts) != fmtDay(m.ts)) Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) { Box(Modifier.clip(CircleShape).border(1.dp, pal.line, CircleShape).padding(horizontal = 14.dp, vertical = 4.dp)) { T(fmtDay(m.ts), 12.5.sp, 500, pal.m, lh = 1.2f) } }
@@ -177,7 +173,7 @@ fun ChatScreen(id: String) {
                 if (recording) VoiceBar({ recording = false }, { k -> recording = false; Store.send(id, "", img = k) })
                 else Row(Modifier.fillMaxWidth().background(Color(0x14FFFFFF)).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val glassFill = GlassFill; val glassEdge = GlassEdge
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0x33141A24)).background(glassFill).border(1.dp, glassEdge, CircleShape).pressScale({ gallery = true }, 0.88f), contentAlignment = Alignment.Center) { T("+", 26.sp, 300, Color.White, lh = 1f, tr = false) }
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0x33141A24)).background(glassFill).border(1.dp, glassEdge, CircleShape).pressScale({ gallery = true }, 0.88f), contentAlignment = Alignment.Center) { Ic("plus", 22.dp, Color.White) }
                     Row(Modifier.weight(1f).heightIn(min = 42.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x33141A24)).background(glassFill).border(1.dp, glassEdge, RoundedCornerShape(26.dp)).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(32.dp).clip(CircleShape).background(Color(0x33FFFFFF)).border(1.dp, glassEdge, CircleShape).pressScale({ cam.launch(null) }, 0.88f), contentAlignment = Alignment.Center) { Ic("camera", 18.dp, Color.White) }
                         Box(Modifier.size(28.dp).tap { emoji = !emoji }, contentAlignment = Alignment.Center) { Ic("smile", 20.dp, Color.White) }
@@ -332,12 +328,16 @@ fun Bubble(m: Msg, all: List<Msg>, p: Person, lastMine: Boolean, showAv: Boolean
                                 Box(Modifier.width(3.dp).height(26.dp).background(Salmon)); T(if (quoted.deleted) "رسالة محذوفة" else Store.preview(quoted), 12.5.sp, 400, pal.m, maxLines = 1)
                             }
                             if (m.text.isNotEmpty()) LinkText(m.text)
+                            if (m.text.isNotEmpty() && !hasMedia && !isVoice) Row(Modifier.align(Alignment.Start).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                T(arNum(fmtTime(m.ts)) + if (m.edited) " • معدّلة" else "", 11.sp, 400, Color(0xB3FFFFFF), lh = 1.2f)
+                                if (m.me && m.status != 3) { if (m.status == 0) Ic("refresh", 13.dp, Color(0xB3FFFFFF)) else Ic(if (m.status == 2) "tick" else "check", 14.dp, Color(0xFFE6E0FF), sw = 2.2f) }
+                            }
                         }
                     }
                 }
                 if (m.reaction.isNotEmpty()) Row(Modifier.align(Alignment.BottomEnd).offset(y = 14.dp, x = (-6).dp).clip(CircleShape).background(pal.s2).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) { Reaction(m.reaction, 16.dp); T("1", 12.sp, 600, pal.m, lh = 1.1f) }
             }
-            Row(Modifier.padding(top = if (m.reaction.isNotEmpty()) 14.dp else 2.dp, start = 4.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!(m.text.isNotEmpty() && m.img.isEmpty() && !m.deleted) || m.status == 3) Row(Modifier.padding(top = if (m.reaction.isNotEmpty()) 14.dp else 2.dp, start = 4.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 T(arNum(fmtTime(m.ts)) + if (m.edited) " • معدّلة" else "", 11.sp, 400, pal.m)
                 if (m.me && m.status == 3) T("فشل الإرسال • اضغط للإعادة", 11.sp, 700, pal.red)
                 else if (m.me) { if (m.status == 0) Ic("refresh", 13.dp, pal.m) else Ic(if (m.status == 2) "tick" else "check", 14.dp, if (m.status == 2) Color(0xFF9DB8FF) else pal.m, sw = 2.2f) }
