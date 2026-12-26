@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Google Cloud / Firebase: Web client ID (OAuth client من نوع Web) -->
+    <!-- القيمة السابقة (مشروع Firebase gvzkkf): 165127146964-aukov756m9drtll2395eujri14m2s1d3.apps.googleusercontent.com -->
+    <string name="web_client_id" translatable="false">243958943928-v5ir71s2jn61lscda6319m37ndb2uo4d.apps.googleusercontent.com</string>
+    <!-- Firebase Web API key (إعدادات المشروع > General) -->
+    <string name="firebase_api_key" translatable="false">AIzaSyBDmGpVEYltnsqs0e4K9cbWd_3grJ_qvlI</string>
+    <!-- رابط Realtime Database، مثل https://xxxx-default-rtdb.firebaseio.com -->
+    <string name="firebase_db_url" translatable="false">https://gvzkkf-default-rtdb.firebaseio.com</string>
+    <!-- اسم مستخدم المسؤول: يظهر له زر لوحة المسؤول وحصة الأرباح (25%) -->
+    <string name="admin_username" translatable="false">admin</string>
+</resources>
